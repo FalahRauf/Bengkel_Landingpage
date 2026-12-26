@@ -185,6 +185,19 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Slogan tetap tampil sampai tertutup halaman Anatomi. Posisi vertikal halaman dikunci dengan CSS sticky selama transisi. Getaran dan kemiringan diterapkan pada bodi SVG, dengan efek knalpot dan tekstur jalan. Sudut kedua roda dalam radian dihitung dari jarak tempuh dibagi radius ban pada ukuran tampil.
 - Chrome pada 360×740, 390×844 dan 1440×900 menunjukkan perubahan posisi vertikal slide 0 px sepanjang 89 sampel gerak per ukuran. Uji mencakup putaran kedua roda, scroll balik, tautan navigasi dan tombol jenis motor. Build produksi dan 27 tes Node lulus.
 
+### [2026-12-26] Palet warna BJM
+- Warna utama mengikuti lima nilai brand dari CSS publik Forge Automotive (#0C0C0C, #161616, #410306, #C5A064, #F2F1ED). Warna diterapkan pada navigasi, slogan, skuter, anatomi, kontrol layanan, ikon dan footer. Boot tetap putih dan warna status dibedakan.
+- Chrome pada 360×740, 390×844 dan 1440×900 menampilkan transisi motor, anatomi, footer dan navigasi tanpa luapan horizontal. Build produksi dan 27 tes Node lulus.
+
+### [2026-12-26] Monitor gelap dan tur enam komponen
+- Mengikuti referensi visual Forge Automotive dan memeriksa kembali hasil REA serta JavaScript publik untuk efek pengisian teks per baris. Monitor menggunakan tekstur SVG lokal, warna hitam dan teks gading. Area kerja oli, estimasi dan informasi memakai tema gelap.
+- Anatomi memperlihatkan model, enam titik, penjelasan yang berubah saat digulir, zoom dan panel gejala/perawatan. Komponen yang dipilih untuk brief tetap tersimpan selama pengunjung membaca bagian lain. Saat mode minim gerak aktif atau layar terlalu pendek, pengunjung berpindah memakai panah atau titik dan teks langsung terang.
+- Build produksi dan 27 tes Node lulus. Simulasi Chrome pada 360×740, 390×844, 768×1024 dan 1440×900 menampilkan urutan enam komponen maju dan mundur. Uji tambahan mencakup 844×390, mode minim gerak, zoom, jenis motor, panel, brief lokal, pilihan pemakaian oli, serta estimasi. Tidak mengirim pesan ke WhatsApp.
+
+### [2026-12-26] Navbar transparan
+- Menghapus pergantian latar dan penyembunyian logo serta kontak saat menggulir. WhatsApp dan Maps selalu di kiri, logo BJM di tengah dan tombol menu di kanan. Tombol chat HP pindah ke sebelah tombol menu.
+- Chrome pada lebar 320, 360, 390 dan 1440 px menunjukkan latar transparan, logo terpusat dan tombol dapat diakses di semua bagian serta menu. Build produksi dan 27 tes Node lulus.
+
 ### [2026-12-26] Perawatan Berkala Lengkap per Tipe Motor & Sistem Pendingin
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, `antislop` during)
 - **Masalah / Target:** Seksi `02 / Perawatan` sebelumnya hanya menghitung ganti oli mesin, padahal kebutuhan perawatan berkala berbeda antara matic, bebek, dan sport (serta model berpendingin cairan vs udara).
@@ -233,6 +246,29 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - Menguji ulang 5 suite unit test Node, build produksi Vite, dan interaksi langsung di browser lokal (`http://localhost:5173/#cek-oli`).
 
+### [2026-12-26] Koreografi Scroll 3D Anatomi Motor (Body Hilang, Part Menjauh, Putar 360°, & Teks Nyala per Kata)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Menyempurnakan tampilan 3D anatomi motor agar sejalan dengan alur scroll-story halaman: saat digulir pada 6 komponen utama (`Mesin`, `CVT/Penggerak`, `Sistem Rem`, `Ban & Pelek`, `Kelistrikan`, `Suspensi`), bodi langsung menghilang, semua komponen lain menjauh dari motor, komponen fokus berputar 360° sambil penjelasan di kanan menyala kata demi kata lalu memudar (gaya Forge) saat seluruh komponen kembali menyatu sebelum masuk komponen berikutnya, sambil tetap mempertahankan klik & inspeksi 360° untuk seluruh 36–37 komponen.
+- **Hasil Teknis:**
+  - `src/data/anatomy.js`: menambahkan katalog 6 komponen utama `mainTourFor(type)` dengan pemetaan langsung ke node GLB masing-masing motor (`BeAT 110 eSP`, `Supra X 125 FI`, `CB150R StreetFire`) beserta panduan gejala & perawatan suspensi.
+  - `src/modules/anatomy/tourTimeline.js`: fungsi murni `computeTourFrame()`, `scrollProgressForStep()`, dan `wordLightProgress()` yang mengatur fase hilang bodi, dispersi radial komponen non-fokus, putaran 360° mulus (`0 → 2π`), pencahayaan teks kata demi kata, efek fade-out blur+scale antar-bab, serta penyatuan ulang sebelum lanjut ke komponen berikutnya dan seksi `02 / Perawatan`.
+  - `src/modules/anatomy/studio.js`: menambahkan transisi transparansi panel bodi tanpa artefak z-buffer, dispersi radial 3D komponen lain menjauh dari pusat komponen fokus, pemusatan & pembesaran otomatis komponen fokus dengan rotasi 360° berbasis scroll, serta tetap mendukung klik langsung pada part 3D mana saja.
+  - `src/modules/anatomy/MotorcycleAnatomy.jsx` & `src/modules/anatomy/anatomy.css`: sinkronisasi 60fps tanpa re-render React per piksel scroll untuk teks nyala kata demi kata, tombol lompat bab `01`–`06`, tombol `Bedah` & `Gejala`, akses penuh `Daftar bagian` (36–37 komponen 360°), serta fallback otomatis untuk `prefers-reduced-motion` dan layar pendek.
+- **Validasi & Koreksi Manusia:**
+  - Menambah 4 unit test baru di `tests/anatomy.test.js` (total 49/49 tes lulus) dan memverifikasi `vite build` serta uji visual Chrome lokal di desktop (`1440×900`) dan mobile (`390×844`) tanpa error maupun luapan horizontal.
+
+### [2026-12-26] Perampingan Teks & Progressive Disclosure (Seksi 02, 03, & 04)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, branch lokal `refactor/copy-scannability`)
+- **Masalah / Target:** Terlalu banyak teks terbuka rata di Seksi 02, 03, dan 04 (default 16 kartu di estimator, box penjelasan panjang di kalkulator oli, paragraf berulang di info bengkel) sehingga halaman terasa penuh meski fiturnya sudah jelas.
+- **Hasil Teknis:**
+  - `src/utils/oilCalculator.js` & `src/modules/oil/OilCalculatorSection.jsx`: memendekkan headline status jadi 3-5 kata, menghapus subjudul pengulang di kartu hasil, melipat `Info & tanda cek` menjadi toggle interaktif per komponen (reset otomatis saat ganti slide), merangkum acuan & disclaimer menjadi 1 baris mikro, dan memperingkas keterangan slider.
+  - `src/modules/estimator/ServiceEstimator.jsx`: mengubah kategori default dari `Semua` ke `Paket Servis` (3 kartu) lengkap dengan jumlah layanan di tiap pill kategori, menampilkan 1 baris gejala utama dengan toggle `Detail pengerjaan` untuk deskripsi teknis, merangkum sidebar `Ringkasan Estimasi`, dan melipat `Stok Spare Part Umum` secara default.
+  - Perbaikan ruang kosong kartu `ServiceEstimator.jsx`: menambah `items-start` pada grid kartu agar membuka `Detail` tidak menarik tinggi kartu sebelah, mengubah tombol opsi menjadi grid 2 kolom penuh beserta selisih harga, dan menggabung toggle `Detail`/`Tutup` sejajar dengan durasi di footer kartu.
+  - Perbaikan kontras dark-mode & surface kartu (`OilCalculatorSection.jsx`, `ServiceEstimator.jsx`, `WorkshopInfoSection.jsx`, `index.css`): mengganti sisa `bg-white`/`text-white` yang bentrok dengan tema gelap `.workshop-chapter` (slider komponen, panah `<`/`>`, badge aksi, empty state), menyembunyikan scrollbar abu-abu slider, serta mengembalikan fill solid & border penuh pada 4 kartu komitmen dan 6 item FAQ di `#info-bengkel`.
+  - `src/data/workshop.js` & `src/components/WorkshopInfoSection.jsx`: memendekkan deskripsi 4 komitmen menjadi 1 baris padat tanpa kicker `Komitmen 0X`, merapikan bar `Pola Keramaian` tanpa paragraf catatan panjang, memendekkan catatan pembayaran, menutup seluruh FAQ secara default (`openFaq = -1`), dan menghapus kicker kategori di tiap baris FAQ.
+- **Validasi & Koreksi Manusia:**
+  - Menjalankan seluruh 6 suite unit test Node (`anatomy`, `chat`, `liveStatus`, `scooterPose`, `security`, `waBrief`), build produksi Vite, dan uji visual/interaktif di browser lokal pada desktop (`1440×900`) dan mobile (`390×844`).
+
 ### [2026-12-26] Audit & Perbaikan Bug Kecil UI/UX Desktop & Mobile (`fix/ui-ux-bug-audit`)
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, 5 subagent paralel — 1 orchestrator + 4 executor CDP desktop/mobile)
 - **Masalah / Target:** Mengaudit dan memperbaiki bug kecil fungsional, responsivitas, aksesibilitas, dan overlay pada `1440×900`, `1280×800`, `390×844`, dan `360×740` (termasuk `prefers-reduced-motion: reduce`) tanpa menambah backend, data UMKM fiktif, atau `!important` CSS.
@@ -246,4 +282,3 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - `node --test tests/*.test.js` lulus **42/42**, `npm run build` lulus, dan verifikasi ulang CDP desktop (`1440×900`, `1280×800`) + mobile (`390×844`, `360×740`) mengonfirmasi 0 error konsol, 0 exception, 0 permintaan gagal, 0 horizontal overflow, serta inspeksi visual screenshot sebelum & sesudah perbaikan (termasuk menangkap dan memperbaiki regresi `min-w-0` kartu `#anatomi` di `360px` saat verifikasi).
   - Catatan jujur: `POST /api/chat` mengembalikan `404` saat diuji lewat Vite dev lokal (normal karena fungsi serverless Vercel tidak berjalan di dev server) dan otomatis memakai fallback `Panduan lokal`.
-

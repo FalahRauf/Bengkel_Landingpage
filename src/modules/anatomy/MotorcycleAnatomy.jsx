@@ -1,331 +1,846 @@
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Info,
+  List,
+  Minus,
+  Plus,
+  Rotate3D,
+  RotateCcw,
+  X,
+} from 'lucide-react'
 import Scooter from '../../components/Scooter'
 import {
-  RotateCcw,
-  AlertTriangle,
-  Wrench,
-  ShieldCheck,
-  Check,
-  Plus,
-  Gauge,
-  Info,
-} from 'lucide-react'
-import {
-  motorcycleTypes,
-  anatomyHotspots,
   ANATOMY_SAFETY_DISCLAIMER,
-} from '../../data/anatomy.js'
-import MotorcycleSVG from './MotorcycleSVG.jsx'
+  anatomyHotspots,
+  catalogFor,
+  findPart,
+  mainTourFor,
+  motorcycleTypes,
+  referenceModels,
+} from '../../data/anatomy'
+import MotorcycleSVG from './MotorcycleSVG'
+import { computeTourFrame, scrollProgressForStep, wordLightProgress } from './tourTimeline'
+import './anatomy.css'
 
-const URGENCY_BADGE = {
-  hijau: { label: 'Cek Rutin', cls: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
-  kuning: { label: 'Periksa Berkala', cls: 'border-amber-200 bg-amber-50 text-amber-800' },
-  merah: { label: 'Prioritas Keselamatan', cls: 'border-red-200 bg-red-50 text-red-800' },
+const fmt = (n) => String(n).padStart(2, '0')
+const anchors = {
+  rem: [75, 70],
+  ban: [18, 76],
+  lampu: [77, 39],
+  oli_mesin: [48, 69],
+  penggerak: [31, 60],
+  aki_kelistrikan: [49, 47],
+}
+const maticHotspots = anatomyHotspots.map((h) => {
+  const [x, y] = anchors[h.id]
+  return { ...h, calloutAnchor: { x, y } }
+})
+
+function wordColor(lit) {
+  if (lit <= 0.01) return 'rgba(242, 241, 237, 0.2)'
+  if (lit >= 0.99) return 'rgb(242, 241, 237)'
+  // Subtle warm gold glint right on the illumination frontier, settling to pure ivory
+  const glow = Math.sin(lit * Math.PI)
+  const r = Math.round(242 - 12 * glow)
+  const g = Math.round(241 - 44 * glow)
+  const b = Math.round(237 - 95 * glow)
+  const alpha = 0.2 + 0.8 * lit
+  return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`
 }
 
-function clamp(v, min, max) {
-  return Math.max(min, Math.min(max, v))
+function applyStoryVisuals(storyNode, frame, interactiveMode, pinned) {
+  if (!storyNode) return
+  const words = storyNode.querySelectorAll('.story-word')
+
+  if (interactiveMode || !pinned) {
+    storyNode.style.opacity = '1'
+    storyNode.style.transform = 'none'
+    storyNode.style.filter = 'none'
+    for (const w of words) {
+      w.style.color = 'rgb(242, 241, 237)'
+    }
+    return
+  }
+
+  // Forge-style enter (scale up + unblur) and exit (expand + blur + fade out)
+  const enter = frame.textEnter
+  const exit = frame.textExit
+  const opacity = Math.max(0, Math.min(1, enter * (1 - exit)))
+  const scale = enter < 1 ? 0.93 + 0.07 * enter : 1 + 0.08 * exit * exit
+  const blur = enter < 1 ? (1 - enter) * 7 : exit * 7.5
+
+  storyNode.style.opacity = opacity.toFixed(4)
+  storyNode.style.transform =
+    Math.abs(scale - 1) < 0.001 ? 'none' : `scale(${scale.toFixed(4)})`
+  storyNode.style.filter = blur < 0.05 ? 'none' : `blur(${blur.toFixed(2)}px)`
+
+  const total = words.length
+  for (let i = 0; i < total; i++) {
+    const lit = wordLightProgress(i, total, frame.wordRead)
+    words[i].style.color = wordColor(lit)
+  }
+}
+
+function ModelView({
+  type,
+  groups,
+  group,
+  part,
+  tourRef,
+  studioRef,
+  shadowRef,
+  choose,
+  inspect,
+  onClickShell,
+}) {
+  const host = useRef(null)
+  const canvas = useRef(null)
+  const [status, setStatus] = useState('loading')
+  const [attempt, retry] = useState(0)
+  const [near, setNear] = useState(false)
+
+  const count = group?.parts.length || 1
+  const columns = count <= 3 ? count : Math.ceil(count / 2)
+  const ready = status === 'ready'
+  const failure = status === 'error' || status === 'lost'
+  const overview = !group
+  const hasPanel = group && !part
+
+  const latest = useRef()
+  useLayoutEffect(() => {
+    latest.current = {
+      group: group?.id,
+      part: part?.id,
+      ids: group?.parts.map((p) => p.id),
+      columns,
+      tour: tourRef.current,
+      choose,
+      onClickShell,
+    }
+    studioRef.current?.set(latest.current)
+  })
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '600px' }
+    )
+    observer.observe(host.current)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!near) return
+    let alive = true
+    setStatus('loading')
+    import('./studio.js')
+      .then(({ createStudio }) => {
+        if (!alive) return
+        const instance = createStudio(canvas.current, type, groups, (s) => {
+          if (alive) setStatus(s)
+        })
+        studioRef.current = instance
+        instance.set(latest.current)
+      })
+      .catch((error) => {
+        if (alive) {
+          console.warn('3D tidak tersedia', error)
+          setStatus('error')
+        }
+      })
+    return () => {
+      alive = false
+      studioRef.current?.dispose()
+      studioRef.current = null
+    }
+  }, [near, type, groups, attempt, studioRef])
+
+  const control = (action) => studioRef.current?.control(action)
+  function keyboard(event) {
+    const cmd = {
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      '+': 'in',
+      '=': 'in',
+      '-': 'out',
+      0: 'reset',
+    }[event.key]
+    if (cmd) {
+      event.preventDefault()
+      control(cmd)
+    }
+  }
+
+  const grid = hasPanel && (
+    <div className="part-grid" style={{ '--cols': columns }}>
+      {group.parts.map((item, i) => {
+        const rowStart = Math.floor(i / columns) * columns
+        const n = Math.min(columns, group.parts.length - rowStart)
+        return (
+          <button
+            key={item.id}
+            type="button"
+            style={{
+              left: (((i % columns) + 0.5 - n / 2) / columns + 0.5) * 100 + '%',
+              top: ((1 + Math.floor(i / columns)) / Math.ceil(group.parts.length / columns)) * 100 + '%',
+            }}
+            onClick={() => choose(group.id, item.id)}
+          >
+            {item.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <>
+      <div
+        className="motor-window"
+        ref={host}
+        data-level={part ? 'part' : group ? 'group' : 'bike'}
+        data-status={status}
+      >
+        {ready && overview && <div className="motor-shadow" ref={shadowRef} />}
+        <canvas
+          key={attempt}
+          ref={canvas}
+          tabIndex={ready && !hasPanel ? 0 : -1}
+          onKeyDown={keyboard}
+          aria-label={
+            part
+              ? part.label +
+                ' 360°. Gunakan panah untuk memutar dan tombol plus atau minus untuk zoom.'
+              : 'Model 3D ' +
+                referenceModels[type] +
+                '. Gulir untuk tur komponen utama, geser untuk memutar, atau klik bagian motor.'
+          }
+        />
+        {!ready && status !== 'detail' && (
+          <div className="motor-backup">
+            <MotorcycleSVG
+              vehicleType={type}
+              hotspots={type === 'matic' ? maticHotspots : anatomyHotspots}
+              currentId={part?.topic}
+              onSelect={inspect}
+            />
+          </div>
+        )}
+        {ready && grid}
+      </div>
+      <div className="motor-tools">
+        {ready ? (
+          <>
+            <span>
+              <Rotate3D size={17} aria-hidden="true" />
+              {hasPanel
+                ? 'Pilih bagian untuk dilihat 360°'
+                : part
+                  ? 'Putar 360° · Zoom'
+                  : 'Geser putar · Klik part untuk bedah'}
+            </span>
+            {part && (
+              <>
+                <button type="button" onClick={() => control('out')} aria-label="Perkecil">
+                  <Minus />
+                </button>
+                <button type="button" onClick={() => control('in')} aria-label="Perbesar">
+                  <Plus />
+                </button>
+              </>
+            )}
+            {!hasPanel && (
+              <button type="button" onClick={() => control('reset')} aria-label="Atur ulang sudut">
+                <RotateCcw />
+              </button>
+            )}
+          </>
+        ) : failure ? (
+          <>
+            <span>Mode 2D</span>
+            <button type="button" onClick={() => retry((a) => a + 1)}>
+              Coba 3D lagi <RotateCcw />
+            </button>
+          </>
+        ) : (
+          <span role="status">Memuat model 3D…</span>
+        )}
+      </div>
+    </>
+  )
 }
 
 export default function MotorcycleAnatomy({
+  ref,
   vehicleType,
-  onChangeVehicleType,
-  selectedPartId,
   onSelectPart,
+  selectedPartId,
   includePartInBrief,
   onTogglePartInBrief,
 }) {
-  const activeHotspot = anatomyHotspots.find((h) => h.id === selectedPartId) || null
-  const vehicleMeta = activeHotspot?.byVehicleType?.[vehicleType] || null
+  const section = useRef(null)
+  const sheet = useRef(null)
+  const directory = useRef(null)
+  const details = useRef(null)
+  const storyRef = useRef(null)
+  const shadowRef = useRef(null)
+  const railRef = useRef(null)
+  const studioRef = useRef(null)
 
-  const displayLabel = vehicleMeta?.label || activeHotspot?.label
-  const commonIssues = vehicleMeta?.commonIssues || activeHotspot?.commonIssues || []
-  const replacementSigns = vehicleMeta?.replacementSigns || activeHotspot?.replacementSigns || []
-  const careTips = vehicleMeta?.careTips || activeHotspot?.careTips || []
-  const urgency = activeHotspot ? URGENCY_BADGE[activeHotspot.urgencyHint] || URGENCY_BADGE.kuning : null
+  const [type, setType] = useState(vehicleType)
+  const [focus, setFocus] = useState({})
+  const [tourIndex, setTourIndex] = useState(0)
+  const [pinned, setPinned] = useState(true)
 
-  // Exact zoom-to-center transform with edge clamping + matching SVG visibleBounds
-  let stageTransform = 'translate(0%, 0%) scale(1)'
-  let visibleBounds = { minX: 0, minY: 0, maxX: 1000, maxY: 625 }
-  if (activeHotspot) {
-    const { x, y, scale } = activeHotspot.zoomTarget
-    const minShift = 100 - 100 * scale
-    const tx = clamp(50 - x * scale, minShift, 0)
-    const ty = clamp(50 - y * scale, minShift, 0)
-    stageTransform = `translate(${tx}%, ${ty}%) scale(${scale})`
-    const minX = (-tx / (100 * scale)) * 1000
-    const minY = (-ty / (100 * scale)) * 625
-    const visW = 1000 / scale
-    const visH = 625 / scale
-    visibleBounds = { minX, minY, maxX: minX + visW, maxY: minY + visH }
+  const groups = useMemo(() => catalogFor(type), [type])
+  const tourParts = useMemo(() => mainTourFor(type), [type])
+  const all = useMemo(() => groups.flatMap((g) => g.parts), [groups])
+
+  const group = groups.find((g) => g.id === focus.group)
+  const part = group?.parts.find((p) => p.id === focus.part)
+  const inspecting = Boolean(group)
+  const activeTourPart = tourParts[tourIndex] || tourParts[0]
+
+  const spanRef = useRef(0)
+  const tourIndexRef = useRef(0)
+  const inspectingRef = useRef(false)
+  const pinnedRef = useRef(true)
+  const tourPartsRef = useRef(tourParts)
+  const frameRef = useRef(computeTourFrame(0, tourParts.length))
+  const tourPayloadRef = useRef({
+    index: 0,
+    focusNodes: tourParts[0].focusNodes,
+    bodyAlpha: 1,
+    disperse: 0,
+    focusBlend: 0,
+    spinRadians: 0,
+    spinProgress: 0,
+  })
+
+  tourPartsRef.current = tourParts
+  inspectingRef.current = inspecting
+  pinnedRef.current = pinned
+
+  const pushTourVisuals = useCallback((frame) => {
+    frameRef.current = frame
+    const list = tourPartsRef.current
+    const stepPart = list[frame.index] || list[0]
+    const payload = {
+      index: frame.index,
+      focusNodes: stepPart.focusNodes,
+      bodyAlpha: frame.bodyAlpha,
+      disperse: frame.disperse,
+      focusBlend: frame.focusBlend,
+      spinRadians: frame.spinRadians,
+      spinProgress: frame.spinProgress,
+    }
+    tourPayloadRef.current = payload
+
+    if (studioRef.current && !inspectingRef.current) {
+      studioRef.current.set({
+        group: undefined,
+        part: undefined,
+        ids: undefined,
+        columns: 1,
+        tour: payload,
+        choose: chooseRef.current,
+        onClickShell: onClickShellRef.current,
+      })
+    }
+    if (shadowRef.current) {
+      shadowRef.current.style.opacity = String(
+        Math.max(0, (1 - frame.disperse) * (0.2 + 0.8 * frame.bodyAlpha))
+      )
+    }
+    if (railRef.current) {
+      const ratio = pinnedRef.current
+        ? frame.progress
+        : (frame.index + 1) / Math.max(1, list.length)
+      railRef.current.style.setProperty('--tour-read', ratio.toFixed(4))
+    }
+    applyStoryVisuals(storyRef.current, frame, inspectingRef.current, pinnedRef.current)
+  }, [])
+
+  const choose = useCallback(
+    (groupId, partId) => {
+      directory.current?.close()
+      setFocus(groupId ? { group: groupId, part: partId } : {})
+      if (!includePartInBrief) onSelectPart(partId ?? null)
+    },
+    [includePartInBrief, onSelectPart]
+  )
+
+  const jumpToTourStep = useCallback(
+    (nextIndex, smooth = true) => {
+      const count = tourPartsRef.current.length
+      const clamped = ((nextIndex % count) + count) % count
+      setFocus({})
+      tourIndexRef.current = clamped
+      setTourIndex(clamped)
+
+      if (spanRef.current > 0 && section.current) {
+        const targetProgress = scrollProgressForStep(clamped, count)
+        const top = window.scrollY + section.current.getBoundingClientRect().top
+        window.scrollTo({
+          top: Math.round(top + targetProgress * spanRef.current),
+          behavior: smooth ? 'smooth' : 'instant',
+        })
+      } else {
+        // Reduced motion / unpinned mode: immediately display focused part with full lit text
+        const steppedFrame = {
+          ...computeTourFrame(scrollProgressForStep(clamped, count), count),
+          index: clamped,
+          bodyAlpha: 0,
+          disperse: 1,
+          focusBlend: 1,
+          spinProgress: 0.14,
+          spinRadians: 0.14 * Math.PI * 2,
+          textEnter: 1,
+          wordRead: 1,
+          textExit: 0,
+        }
+        pushTourVisuals(steppedFrame)
+      }
+    },
+    [pushTourVisuals]
+  )
+
+  const onClickShell = useCallback(() => {
+    jumpToTourStep(tourIndexRef.current, true)
+  }, [jumpToTourStep])
+
+  const chooseRef = useRef(choose)
+  const onClickShellRef = useRef(onClickShell)
+  chooseRef.current = choose
+  onClickShellRef.current = onClickShell
+
+  // Continuous scroll-driven choreography for the 6 main motorcycle parts
+  useLayoutEffect(() => {
+    const node = section.current
+    const panel = sheet.current
+    if (!node || !panel) return
+
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+    let raf = 0
+
+    function read() {
+      raf = 0
+      const count = tourPartsRef.current.length
+      if (!spanRef.current) {
+        const idx = Math.min(count - 1, tourIndexRef.current)
+        const staticFrame = {
+          ...computeTourFrame(scrollProgressForStep(idx, count), count),
+          index: idx,
+          bodyAlpha: 0,
+          disperse: 1,
+          focusBlend: 1,
+          spinProgress: 0.14,
+          spinRadians: 0.14 * Math.PI * 2,
+          textEnter: 1,
+          wordRead: 1,
+          textExit: 0,
+        }
+        pushTourVisuals(staticFrame)
+        return
+      }
+
+      const ratio = -node.getBoundingClientRect().top / spanRef.current
+      const frame = computeTourFrame(ratio, count)
+      if (frame.index !== tourIndexRef.current) {
+        tourIndexRef.current = frame.index
+        setTourIndex(frame.index)
+      }
+      pushTourVisuals(frame)
+    }
+
+    function measure() {
+      const count = tourPartsRef.current.length
+      const canPin = motion.matches && panel.clientHeight <= window.innerHeight + 2
+      const nextSpan = canPin ? Math.round(count * window.innerHeight * 1.15) : 0
+      spanRef.current = nextSpan
+      pinnedRef.current = canPin
+      setPinned(canPin)
+      node.style.setProperty('--reading-distance', nextSpan + 'px')
+      read()
+    }
+
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(read)
+    }
+
+    const size = new ResizeObserver(measure)
+    size.observe(panel)
+    measure()
+    motion.addEventListener('change', measure)
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    return () => {
+      size.disconnect()
+      cancelAnimationFrame(raf)
+      motion.removeEventListener('change', measure)
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [pushTourVisuals])
+
+  // Re-apply focusNodes and word lighting immediately after chapter swaps or vehicle type changes
+  useLayoutEffect(() => {
+    const stepPart = tourParts[frameRef.current.index] || tourParts[0]
+    tourPayloadRef.current = {
+      ...tourPayloadRef.current,
+      focusNodes: stepPart.focusNodes,
+    }
+    applyStoryVisuals(storyRef.current, frameRef.current, inspecting, pinned)
+  }, [tourIndex, type, inspecting, pinned, group, part, tourParts])
+
+  function changeType(id) {
+    if (type === id) return
+    setType(id)
+    setFocus({})
   }
+
+  function inspect(id, target = type) {
+    const found = findPart(catalogFor(target), id)
+    if (!found) return false
+    setType(target)
+    choose(found.group, found.id)
+    return true
+  }
+
+  useImperativeHandle(ref, () => ({
+    inspect(id, target = vehicleType) {
+      if (!inspect(id, target)) return false
+      section.current.scrollIntoView({ behavior: 'instant' })
+      return true
+    },
+  }))
+
+  function back() {
+    if (part) choose(group.id)
+    else choose()
+  }
+
+  const items = part ? all : groups
+  const current = part || group
+  const inspectIndex = items.indexOf(current)
+
+  function stepInspect(dir) {
+    const next = items[(inspectIndex + dir + items.length) % items.length]
+    if (part) choose(next.group, next.id)
+    else choose(next.id)
+  }
+
+  // Details drawer works both for individual 360° parts AND for the 6 main tour parts
+  const drawerPart = part || activeTourPart
+  const drawerTopicId = part ? part.topic : activeTourPart.topic
+  const drawerTopic = anatomyHotspots.find((h) => h.id === drawerTopicId)
+  const drawerGuide = part
+    ? drawerTopic?.byVehicleType?.[type] ?? drawerTopic
+    : activeTourPart.guide ?? drawerTopic?.byVehicleType?.[type] ?? drawerTopic
+  const briefTargetId = part
+    ? part.id
+    : activeTourPart.topic || groups.find((g) => g.id === activeTourPart.group)?.parts[0]?.id
+  const added = Boolean(briefTargetId && includePartInBrief && briefTargetId === selectedPartId)
+
+  function toggleBrief() {
+    if (!briefTargetId) return
+    onSelectPart(briefTargetId)
+    if (added || !includePartInBrief) onTogglePartInBrief()
+  }
+
+  const displayTitle = current?.label || activeTourPart.label
+  const displayDescription = current?.overview || activeTourPart.overview
+  const descriptionWords = useMemo(() => displayDescription.split(/\s+/), [displayDescription])
 
   return (
     <section
       id="anatomi"
+      ref={section}
+      aria-label="Anatomi motor"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && activeHotspot) {
-          e.preventDefault()
-          onSelectPart(null)
+        if (e.key === 'Escape' && current && !directory.current.open && !details.current.open) {
+          back()
         }
       }}
     >
       <div className="ride-track">
-        <div className="anatomy-sheet">
-        <Scooter />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Heading */}
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
-              01 / Anatomi motor
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-              Bagian mana yang bermasalah?
-            </h2>
-            <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-              Pilih jenis motor, lalu ketuk titik bernomor untuk melihat gejala dan cara merawatnya.
-            </p>
-          </div>
-
-          {/* Vehicle Type Switcher */}
-          <div
-            className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[var(--color-workshop-line)] bg-white p-1.5"
-            role="tablist"
-            aria-label="Pilih tipe motor"
-          >
-            {motorcycleTypes.map((t) => {
-              const active = t.id === vehicleType
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onChangeVehicleType(t.id)}
-                  className={`rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
-                    active
-                      ? 'bg-[var(--color-workshop-steel)] text-white shadow-sm'
-                      : 'text-[var(--color-workshop-muted)] hover:bg-[var(--color-workshop-bg)] hover:text-[var(--color-workshop-ink)]'
-                  }`}
-                >
-                  {t.shortLabel}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Interactive Stage + Side Education Panel */}
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-12">
-          {/* SVG Viewport */}
-          <div className="min-w-0 lg:col-span-7">
-            <div className="relative overflow-hidden rounded-3xl border border-[var(--color-workshop-line)] bg-[#faf8f4] shadow-sm">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--color-workshop-line)] bg-white px-3.5 py-2.5 sm:px-4">
-                <span className="min-w-0 truncate text-xs font-semibold text-[var(--color-workshop-steel)]">
-                  Tampak Samping ·{' '}
-                  {motorcycleTypes.find((t) => t.id === vehicleType)?.label}
-                </span>
-                {activeHotspot ? (
+        <div className="anatomy-sheet" ref={sheet}>
+          <Scooter />
+          <div className="inspection">
+            <div className="inspection-layout">
+              <div className="motor-plate">
+                <div className="motor-top">
+                  <div role="group" aria-label="Jenis motor contoh">
+                    {motorcycleTypes.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={t.id === type}
+                        onClick={() => changeType(t.id)}
+                      >
+                        {t.shortLabel}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => onSelectPart(null)}
-                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-workshop-ink)] transition hover:border-[var(--color-workshop-accent)] hover:text-[var(--color-workshop-accent)]"
+                    className="motor-list"
+                    onClick={() => directory.current.showModal()}
                   >
-                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                    Lihat Utuh
+                    <List aria-hidden="true" /> Daftar<span> bagian</span>
                   </button>
-                ) : (
-                  <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-[var(--color-workshop-muted)]">
-                    <span className="hidden sm:inline">Klik angka 1–6 untuk zoom</span>
-                    <span className="sm:hidden">Ketuk 1–6</span>
+                </div>
+
+                <ModelView
+                  key={type}
+                  type={type}
+                  groups={groups}
+                  group={group}
+                  part={part}
+                  tourRef={tourPayloadRef}
+                  studioRef={studioRef}
+                  shadowRef={shadowRef}
+                  choose={choose}
+                  inspect={inspect}
+                  onClickShell={onClickShell}
+                />
+              </div>
+
+              <div className="inspection-copy">
+                <div className="motor-path">
+                  {current ? (
+                    <button type="button" onClick={back}>
+                      <ArrowLeft aria-hidden="true" /> {part ? group.label : 'Kembali ke tur'}
+                    </button>
+                  ) : (
+                    <span>
+                      {fmt(tourIndex + 1)} / {fmt(tourParts.length)} · {activeTourPart.subtitle}
+                    </span>
+                  )}
+                  <span>
+                    {current
+                      ? fmt(inspectIndex + 1) + ' / ' + fmt(items.length)
+                      : referenceModels[type]}
                   </span>
-                )}
-              </div>
+                </div>
 
-              <div className="relative aspect-[16/10] w-full overflow-hidden">
                 <div
-                  className="anatomy-stage h-full w-full"
-                  style={{
-                    transformOrigin: '0% 0%',
-                    transform: stageTransform,
-                  }}
+                  aria-live="polite"
+                  className="inspection-story"
+                  ref={storyRef}
+                  key={current ? current.id : `tour-${type}-${tourIndex}`}
                 >
-                  <MotorcycleSVG
-                    vehicleType={vehicleType}
-                    hotspots={anatomyHotspots}
-                    activeId={selectedPartId}
-                    onSelect={(id) => onSelectPart(id === selectedPartId ? null : id)}
-                    visibleBounds={visibleBounds}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile-friendly quick part selector pills */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {anatomyHotspots.map((h, idx) => {
-                const isActive = h.id === selectedPartId
-                const label = h.byVehicleType?.[vehicleType]?.label || h.shortLabel
-                return (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => onSelectPart(isActive ? null : h.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      isActive
-                        ? 'border-[var(--color-workshop-accent)] bg-[var(--color-workshop-accent)] text-white'
-                        : 'border-[var(--color-workshop-line)] bg-white text-[var(--color-workshop-ink)] hover:border-[var(--color-workshop-steel)]/40'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                        isActive ? 'bg-white/25 text-white' : 'bg-[var(--color-workshop-bg)] text-[var(--color-workshop-steel)]'
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Education Panel (outside zoom so text stays crisp) */}
-          <div className="min-w-0 rounded-3xl border border-[var(--color-workshop-line)] bg-white p-6 shadow-sm lg:col-span-5">
-            {!activeHotspot ? (
-              <div className="py-4">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-workshop-bg)] text-[var(--color-workshop-steel)]">
-                  <Wrench className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-2xl font-bold text-[var(--color-workshop-ink)]">
-                  Pilih komponen untuk mulai mengecek
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--color-workshop-muted)]">
-                  Klik titik <strong>Rem, Ban, Lampu, Oli Mesin, Penggerak,</strong> atau <strong>Aki</strong> pada gambar motor. Penjelasan kerusakan umum, tanda waktunya diganti, dan cara perawatannya akan langsung muncul di sini.
-                </p>
-
-                <div className="mt-5 space-y-2 rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 p-4 text-xs text-[var(--color-workshop-muted)]">
-                  <p className="font-bold text-[var(--color-workshop-ink)]">
-                    Tip untuk Pengguna Awam:
-                  </p>
-                  <p>
-                    Bagian <strong>5. Penggerak</strong> otomatis menyesuaikan pilihan motor Anda:
-                    <strong> CVT</strong> untuk Matic, <strong>Rantai & Gir</strong> untuk Bebek, serta{' '}
-                    <strong>Rantai, Gir & Kopling</strong> untuk Sport.
+                  <h2 data-long={displayTitle.length > 12}>{displayTitle}</h2>
+                  <p className="story-copy">
+                    {descriptionWords.map((word, idx) => (
+                      <span key={idx}>
+                        <span className="story-word">{word}</span>
+                        {idx < descriptionWords.length - 1 ? ' ' : ''}
+                      </span>
+                    ))}
                   </p>
                 </div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${urgency.cls}`}>
-                      {urgency.label}
-                    </span>
-                    <h3 className="mt-2 font-display text-2xl font-bold text-[var(--color-workshop-ink)]">
-                      {displayLabel}
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectPart(null)}
-                    className="rounded-lg p-1.5 text-xs font-medium text-[var(--color-workshop-muted)] hover:bg-[var(--color-workshop-bg)] hover:text-[var(--color-workshop-ink)]"
-                  >
-                    Tutup
-                  </button>
-                </div>
 
-                <div className="mt-5 space-y-4 text-sm">
-                  <div>
-                    <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase">
-                      <Wrench className="h-3.5 w-3.5" />
-                      Kerusakan yang Sering Terjadi
-                    </h4>
-                    <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                      {commonIssues.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-workshop-accent)]" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-800 uppercase">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      Tanda Saatnya Dicek / Diganti
-                    </h4>
-                    <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                      {replacementSigns.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold tracking-wider text-emerald-800 uppercase">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Cara Perawatan Harian
-                    </h4>
-                    <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                      {careTips.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="mt-5 flex flex-col gap-2.5 border-t border-[var(--color-workshop-line)] pt-4 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={onTogglePartInBrief}
-                    className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
-                      includePartInBrief
-                        ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                        : 'bg-[var(--color-workshop-accent)] text-white hover:bg-[var(--color-workshop-accent-hover)]'
-                    }`}
-                  >
-                    {includePartInBrief ? (
+                <div className="inspection-controls">
+                  <div className="motor-actions">
+                    {!current ? (
                       <>
-                        <Check className="h-4 w-4 shrink-0" />
-                        Tercatat di Brief WA
+                        <button
+                          type="button"
+                          className="motor-main"
+                          onClick={() => choose(activeTourPart.group)}
+                        >
+                          {activeTourPart.ctaLabel}
+                          <ArrowUpRight aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="motor-ghost"
+                          onClick={() => details.current.showModal()}
+                          aria-label={`Info dan gejala ${activeTourPart.label}`}
+                        >
+                          <Info aria-hidden="true" />
+                          <span>Gejala</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Komponen utama sebelumnya"
+                          onClick={() => jumpToTourStep(tourIndex - 1)}
+                        >
+                          <ArrowLeft aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Komponen utama berikutnya"
+                          onClick={() => jumpToTourStep(tourIndex + 1)}
+                        >
+                          <ArrowRight aria-hidden="true" />
+                        </button>
                       </>
                     ) : (
                       <>
-                        <Plus className="h-4 w-4 shrink-0" />
-                        Masukkan ke Brief WA
+                        <button
+                          type="button"
+                          className="motor-main"
+                          onClick={() =>
+                            part
+                              ? details.current.showModal()
+                              : choose(group.id, group.parts[0].id)
+                          }
+                        >
+                          {part ? 'Info & konsultasi' : 'Lihat bagian'}{' '}
+                          <ArrowUpRight aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Komponen sebelumnya"
+                          onClick={() => stepInspect(-1)}
+                        >
+                          <ArrowLeft aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Komponen berikutnya"
+                          onClick={() => stepInspect(1)}
+                        >
+                          <ArrowRight aria-hidden="true" />
+                        </button>
                       </>
                     )}
-                  </button>
-                  {activeHotspot.id === 'oli_mesin' && (
-                    <a
-                      href="#cek-oli"
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--color-workshop-steel)]/25 bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--color-workshop-steel)] hover:bg-stone-200/70"
-                    >
-                      <Gauge className="h-4 w-4 shrink-0" />
-                      Cek Jadwal Oli
-                    </a>
+                  </div>
+
+                  {!current && (
+                    <div className="tour-steps" role="tablist" aria-label="Urutan komponen utama">
+                      {tourParts.map((stepItem, i) => (
+                        <button
+                          key={stepItem.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={i === tourIndex}
+                          onClick={() => jumpToTourStep(i)}
+                        >
+                          <span className="tour-step-num">{fmt(i + 1)}</span>
+                          <span className="tour-step-label">{stepItem.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
-            )}
-
-            <div className="mt-5 flex items-start gap-2 rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/80 p-3 text-[11px] leading-relaxed text-[var(--color-workshop-muted)]">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-workshop-steel)]" />
-              <span>{ANATOMY_SAFETY_DISCLAIMER}</span>
             </div>
+
+            <div className="inspection-foot">
+              <span>{ANATOMY_SAFETY_DISCLAIMER}</span>
+              <a href="#cek-oli">Perawatan ↓</a>
+            </div>
+            <div className="tour-rail" ref={railRef} aria-hidden="true" />
           </div>
-        </div>
-      </div>
+
+          <dialog className="inspection-details" ref={directory} aria-labelledby="part-list">
+            <button
+              type="button"
+              className="inspection-close"
+              aria-label="Tutup daftar"
+              onClick={() => directory.current.close()}
+            >
+              <X aria-hidden="true" />
+            </button>
+            <small>
+              {referenceModels[type]} · {all.length} bagian
+            </small>
+            <h3 id="part-list">Daftar komponen</h3>
+            {groups.map((g) => (
+              <div className="motor-group" key={g.id}>
+                <button type="button" onClick={() => choose(g.id)}>
+                  {g.label} <ChevronRight aria-hidden="true" />
+                </button>
+                <div>
+                  {g.parts.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      aria-pressed={item.id === part?.id}
+                      onClick={() => choose(g.id, item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </dialog>
+
+          <dialog className="inspection-details" ref={details} aria-labelledby="part-name">
+            <button
+              type="button"
+              className="inspection-close"
+              aria-label="Tutup penjelasan"
+              onClick={() => details.current.close()}
+            >
+              <X aria-hidden="true" />
+            </button>
+            {drawerPart && (
+              <>
+                <small>
+                  {referenceModels[type]} / {part ? group.label : activeTourPart.subtitle}
+                </small>
+                <h3 id="part-name">{drawerPart.label}</h3>
+                <p>{drawerPart.overview}</p>
+                {drawerGuide && (
+                  <>
+                    <small>Gejala & perawatan · {drawerGuide.label}</small>
+                    {[
+                      ['Masalah umum', drawerGuide.commonIssues],
+                      ['Tanda perlu diperiksa', drawerGuide.replacementSigns],
+                      ['Cara merawat', drawerGuide.careTips],
+                    ].map(([label, lines]) => (
+                      <div key={label}>
+                        <h4>{label}</h4>
+                        <ul>
+                          {lines.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </>
+                )}
+                <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
+                <button
+                  type="button"
+                  className="motor-main"
+                  aria-pressed={!!added}
+                  onClick={toggleBrief}
+                >
+                  {added ? (
+                    <>
+                      <Check aria-hidden="true" /> Hapus dari brief WA
+                    </>
+                  ) : includePartInBrief ? (
+                    'Ganti komponen di brief WA'
+                  ) : (
+                    'Masukkan ke brief WA'
+                  )}
+                </button>
+                {drawerTopicId === 'oli_mesin' && (
+                  <a href="#cek-oli" onClick={() => details.current.close()}>
+                    Cek jadwal oli ↓
+                  </a>
+                )}
+              </>
+            )}
+          </dialog>
         </div>
       </div>
     </section>

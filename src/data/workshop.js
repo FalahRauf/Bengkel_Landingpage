@@ -46,22 +46,22 @@ export const workshop = {
     {
       icon: 'shield-check',
       title: 'Konfirmasi Sebelum Ganti Part',
-      description: 'Mekanik selalu menjelaskan kondisi komponen dan meminta persetujuan sebelum mengganti part tambahan.',
+      description: 'Part tambahan hanya diganti setelah disetujui.',
     },
     {
       icon: 'receipt-text',
       title: 'Rincian Jasa & Komponen Jelas',
-      description: 'Estimasi dipisahkan antara biaya jasa pengerjaan dan harga komponen agar mudah dibandingkan sesuai budget.',
+      description: 'Biaya jasa dan part dipisah sejak awal.',
     },
     {
       icon: 'package-check',
       title: 'Transparansi Komponen Bekas',
-      description: 'Part lama yang diganti dapat diperlihatkan atau dibawa pulang kembali sesuai permintaan pelanggan.',
+      description: 'Part lama bisa dilihat atau dibawa pulang.',
     },
     {
       icon: 'messages-square',
       title: 'Ramah untuk Pengguna Awam',
-      description: 'Bebas bertanya dengan bahasa sehari-hari tanpa rasa sungkan meski belum mengenal istilah otomotif.',
+      description: 'Bebas tanya pakai bahasa sehari-hari.',
     },
   ],
   paymentMethods: ['Tunai', 'Transfer Bank', 'QRIS Resmi di Kasir'],
@@ -88,7 +88,7 @@ export const workshop = {
     },
     {
       category: 'Pengerjaan',
-      question: 'Apakah hasil cek anatomi 2D dan kalkulator oli bisa dijadikan patokan pasti?',
+      question: 'Apakah hasil cek anatomi dan kalkulator oli bisa dijadikan patokan pasti?',
       answer: 'Kedua fitur tersebut adalah panduan edukasi dan perkiraan awal agar Anda lebih siap sebelum datang. Kondisi nyata komponen tetap dipastikan oleh mekanik di bengkel.',
     },
     {

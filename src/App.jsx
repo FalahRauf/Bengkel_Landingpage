@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
-import { anatomyHotspots } from './data/anatomy.js'
+import { anatomyHotspots, catalogFor } from './data/anatomy.js'
 import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
@@ -15,7 +15,10 @@ import Footer from './components/Footer.jsx'
 import BriefBar from './components/BriefBar.jsx'
 import AssistantShell from './components/AssistantShell.jsx'
 
+const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
+
 export default function App() {
+  const inspection = useRef(null)
   const [vehicleType, setVehicleType] = useState('matic')
   const [modelId, setModelId] = useState('beat')
   const [customModelName, setCustomModelName] = useState('')
@@ -57,7 +60,7 @@ export default function App() {
   const selectedPartObj = useMemo(() => {
     if (!selectedPartId) return null
     const base = anatomyHotspots.find((h) => h.id === selectedPartId)
-    if (!base) return null
+    if (!base) return inspectionParts.find(p => p.id === selectedPartId) ?? null
     const dynamicLabel = base.byVehicleType?.[vehicleType]?.label || base.label
     return { ...base, label: dynamicLabel }
   }, [selectedPartId, vehicleType])
@@ -152,7 +155,10 @@ export default function App() {
 
   const handleApplySuggestion = (suggestion) => {
     if (suggestion?.vehicleType) handleChangeVehicleType(suggestion.vehicleType)
-    if (suggestion?.partId) setSelectedPartId(suggestion.partId)
+    if (suggestion?.partId) {
+      if (!includePartInBrief) setSelectedPartId(suggestion.partId)
+      if (inspection.current?.inspect(suggestion.partId, suggestion.vehicleType ?? vehicleType)) return
+    }
     if (suggestion?.sectionId) {
       const target = document.getElementById(suggestion.sectionId)
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -167,8 +173,8 @@ export default function App() {
         <Hero workshop={workshop} liveStatus={liveStatus} />
 
         <MotorcycleAnatomy
+          ref={inspection}
           vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
           selectedPartId={selectedPartId}
           onSelectPart={handleSelectPart}
           includePartInBrief={includePartInBrief}
@@ -224,7 +230,7 @@ export default function App() {
         activeContext={{
           vehicleType,
           modelId,
-          selectedPart: selectedPartObj,
+          selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
           oilStatus: oilResult,
         }}
         onApplySuggestion={handleApplySuggestion}

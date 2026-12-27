@@ -5,6 +5,7 @@ import {
   computeBevelGradient,
   LIQUID_GLASS_PRESET,
   rrSDF,
+  selectGlassTier,
 } from '../src/utils/liquidGlass.js'
 
 test('LIQUID_GLASS_PRESET matches the requested crystal-clear configuration', () => {
@@ -25,6 +26,23 @@ test('LIQUID_GLASS_PRESET matches the requested crystal-clear configuration', ()
     shadowSpread: 10,
     bevelMode: 0,
   })
+})
+
+test('selectGlassTier picks lite on mobile/low-spec devices and full on capable desktops', () => {
+  assert.equal(selectGlassTier({ viewportWidth: 390, coarsePointer: true }), 'lite')
+  assert.equal(selectGlassTier({ viewportWidth: 1440, hardwareConcurrency: 4 }), 'lite')
+  assert.equal(selectGlassTier({ viewportWidth: 1440, deviceMemory: 4 }), 'lite')
+  assert.equal(selectGlassTier({ viewportWidth: 1440, reducedMotion: true }), 'lite')
+  assert.equal(selectGlassTier({ viewportWidth: 1440, saveData: true }), 'lite')
+  assert.equal(
+    selectGlassTier({
+      viewportWidth: 1440,
+      coarsePointer: false,
+      hardwareConcurrency: 8,
+      deviceMemory: 8,
+    }),
+    'full'
+  )
 })
 
 test('rrSDF is negative inside the pill and positive outside', () => {

@@ -111,7 +111,7 @@ body {
 }
 
 #beranda {scroll-margin:0}
-main > section:not(.tour):not(#galeri-bengkel) {
+main > section:not(.tour):not(.ign-hero):not(#galeri-bengkel) {
   --section-pad-y: clamp(54px, 7vw, 112px);
   padding-block: var(--section-pad-y);
   padding-top: max(var(--section-pad-y), 96px);
@@ -131,7 +131,7 @@ main input, main select {min-height:44px}
 main [role=tab],main button {min-height:44px;cursor:pointer}
 @media(max-width:1023px){
   html {scroll-padding-top:68px}
-  main > section:not(.tour):not(#galeri-bengkel):not(#anatomi) {
+  main > section:not(.tour):not(.ign-hero):not(#galeri-bengkel):not(#anatomi) {
     padding-top: max(var(--section-pad-y), 88px);
     scroll-margin-top: -68px;
   }

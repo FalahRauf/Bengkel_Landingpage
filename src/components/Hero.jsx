@@ -1,909 +1,422 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import filmUrl from '../assets/tur/masuk.mp4'
-import monitorUrl from '../assets/tur/monitor.webp'
-import mobileUrl from '../assets/tur/motor.webp'
-const SHUTTER_MOBILE_URL = '/tur/pintu-mobile.webp'
-const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
-import roomUrl from '../assets/tur/ruang.webp'
-import { createScallopClipper } from '../utils/paaspopTransition'
-import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
+import { ArrowUpRight, RotateCcw } from 'lucide-react'
 import './tour.css'
-import HangingSign from './HangingSign'
-import BrandMark from './BrandMark'
 
-const motionQuery = '(prefers-reduced-motion: no-preference)'
-const fullScrollQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
-const desktopQuery =
-  '(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)'
+const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
+const TACH_CX = 300
+const TACH_CY = 290
+const TACH_R = 236
+const START_DEG = 198
+const END_DEG = 342
+const SPAN_DEG = END_DEG - START_DEG // 144deg sweeping overhead arc
 
-// Cache the preloaded film Blob URL across React StrictMode remounts to avoid aborted double-fetches.
-let cachedFilmPromise = null
-function loadFilmBlobUrl() {
-  if (!cachedFilmPromise) {
-    cachedFilmPromise = fetch(filmUrl)
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
-      .then((blob) => URL.createObjectURL(blob))
-      .catch((err) => {
-        cachedFilmPromise = null
-        throw err
-      })
+function polar(cx, cy, r, deg) {
+  const rad = (deg * Math.PI) / 180
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
   }
-  return cachedFilmPromise
 }
 
-// Skip the scroll-driven tour entirely when jumping to a service.
-function jumpToService(event) {
+function arcPath(cx, cy, r, fromDeg, toDeg) {
+  const start = polar(cx, cy, r, fromDeg)
+  const end = polar(cx, cy, r, toDeg)
+  const large = Math.abs(toDeg - fromDeg) > 180 ? 1 : 0
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
+}
+
+const ARC_LEN = (SPAN_DEG / 360) * 2 * Math.PI * TACH_R
+const FULL_TRACK_PATH = arcPath(TACH_CX, TACH_CY, TACH_R, START_DEG, END_DEG)
+const REDLINE_PATH = arcPath(TACH_CX, TACH_CY, TACH_R, START_DEG + SPAN_DEG * 0.78, END_DEG)
+
+const TACH_TICKS = Array.from({ length: 21 }, (_, idx) => {
+  const frac = idx / 20
+  const deg = START_DEG + frac * SPAN_DEG
+  const major = idx % 2 === 0
+  const inner = polar(TACH_CX, TACH_CY, TACH_R - (major ? 14 : 7), deg)
+  const outer = polar(TACH_CX, TACH_CY, TACH_R + 2, deg)
+  const labelPt = major ? polar(TACH_CX, TACH_CY, TACH_R - 29, deg) : null
+  return {
+    idx,
+    major,
+    redline: frac >= 0.78,
+    x1: inner.x.toFixed(1),
+    y1: inner.y.toFixed(1),
+    x2: outer.x.toFixed(1),
+    y2: outer.y.toFixed(1),
+    lx: labelPt?.x.toFixed(1),
+    ly: labelPt?.y.toFixed(1),
+    num: major ? idx / 2 : null,
+  }
+})
+
+const HERO_HOTSPOTS = [
+  { id: 'rem-depan', label: 'REM CAKRAM', x: '22%', y: '75%', delay: '0.06s' },
+  { id: 'injeksi', label: 'FI · INJEKSI', x: '56%', y: '56%', delay: '0.16s' },
+  { id: 'cvt', label: 'CVT · eSP', x: '68%', y: '72%', delay: '0.26s' },
+]
+
+const HERO_ACTIONS = [
+  { num: '01', label: 'Bedah Motor 3D', href: '#anatomi', primary: true },
+  { num: '02', label: 'Jadwal Oli', href: '#cek-oli', primary: false },
+  { num: '03', label: 'Estimasi Servis', href: '#estimasi', primary: false },
+]
+
+function jumpToSection(event) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const { hash } = event.currentTarget
+  if (!hash || !hash.startsWith('#')) return
   const target = document.getElementById(hash.slice(1))
   if (!target) return
   event.preventDefault()
   if (location.hash !== hash) history.pushState(null, '', hash)
-  target.scrollIntoView({ behavior: 'instant' })
-  if (!target.hasAttribute('tabindex')) target.tabIndex = -1
-  target.focus({ preventScroll: true })
-}
-
-const SLOGAN_LINES = ['Motor terawat.', 'Perjalanan tenang.']
-const BOOT_TEXT = String.raw`C:\BJM> boot.exe
-[OK] Anatomi motor
-[OK] Jadwal ganti oli
-[OK] Estimasi servis
-Sistem siap.
-
-C:\BJM>`
-
-const OPEN_SCROLL_Y = 36
-const CLOSE_SCROLL_Y = 12
-const DOLLY_START = 0.08
-const DOLLY_END = 0.32
-const POWER_START = 0.32
-const POWER_END = 0.355
-const BOOT_START = 0.42
-const BOOT_TYPE_END = 0.54
-const DIVE_START = 0.56
-const DIVE_END = 0.7
-const SLOGAN_START = 0.71
-const SLOGAN_END = 0.96
-
-// Exact inner glass seam measurements on src/assets/tur/monitor.webp (1920x1080)
-const GLASS_W_RATIO = 807 / 1920
-const GLASS_H_RATIO = 466.5 / 1080
-const GLASS_CY_RATIO = -158.25 / 1080
-const GLASS_SKEW_DEG = 1.3
-const GLASS_SKEW_TAN = Math.tan((GLASS_SKEW_DEG * Math.PI) / 180)
-
-// Auto-dive finishes entering the monitor screen FIRST (never skipping boot), landing as dots fade in
-const AUTO_DIVE_MIN_P = 0.59
-const AUTO_DIVE_MAX_P = 0.698
-const AUTO_DIVE_TARGET_P = 0.735
-const AUTO_DIVE_IDLE_MS = 170
-
-const TRAIL_PHOTOS = Array.from(
-  { length: 16 },
-  (_, index) => `/tur/trail/${String(index + 1).padStart(2, '0')}.webp`
-)
-const TRAIL_MAX_CARDS = 14
-
-const mix = (a, b, t) => a + (b - a) * t
-const clamp = (v) => Math.min(1, Math.max(0, v))
-const smoothstep = (v) => {
-  const x = clamp(v)
-  return x * x * (3 - 2 * x)
-}
-
-// Position each word's origin at the centre of the entire heading, even across lines.
-function alignOrigins(heading) {
-  const x = heading.clientWidth / 2
-  const y = heading.clientHeight / 2
-  for (const word of heading.querySelectorAll('.garage-word')) {
-    word.style.transformOrigin = `${x - word.offsetLeft}px ${y - word.offsetTop}px`
-  }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 export default function Hero({ workshop, liveStatus }) {
-  const rootRef = useRef(null)
-  const stageRef = useRef(null)
-  const videoRef = useRef(null)
-  const safeRef = useRef(null)
-  const trailRef = useRef(null)
-  const sloganCanvasRef = useRef(null)
-  const sloganHeadingRef = useRef(null)
+  const sectionRef = useRef(null)
+  const arcRef = useRef(null)
+  const needleRef = useRef(null)
+  const rpmTextRef = useRef(null)
+  const rafRef = useRef(0)
 
-  const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
-  const [fullScroll, setFullScroll] = useState(() => matchMedia(fullScrollQuery).matches)
-  const [desktopZoom, setDesktopZoom] = useState(() => matchMedia(desktopQuery).matches)
-
-  const [isClosed, setClosed] = useState(true)
-  const [hasOpened, setHasOpened] = useState(false)
-  const [activeSlide, setActiveSlide] = useState(0)
-  const [typedChars, setTypedChars] = useState(0)
-  const [showSkip, setShowSkip] = useState(false)
-  const [trailHintVisible, setTrailHintVisible] = useState(true)
-
-  const activeSlideRef = useRef(0)
-  const typedCharsRef = useRef(0)
-  const showSkipRef = useRef(false)
-  const videoReadyRef = useRef(false)
-  const trailActiveRef = useRef(false)
-  const trailPreloadedRef = useRef(false)
-
-  const scrollToProgress = useCallback((targetP) => {
-    const section = rootRef.current
-    const stage = stageRef.current
-    if (!section || !stage) return
-    const h = stage.clientHeight
-    const shutterDist = h
-    const sectionTop = section.getBoundingClientRect().top + window.scrollY
-    const maxScroll = Math.max(1, section.offsetHeight - h - shutterDist)
-    window.scrollTo({
-      top: Math.round(sectionTop + clamp(targetP) * maxScroll),
-      behavior: 'smooth',
-    })
-  }, [])
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== 'undefined' ? matchMedia(REDUCED_QUERY).matches : false
+  )
+  const [phase, setPhase] = useState(() => (reduced ? 'idle' : 'sweep'))
+  const [sweepRun, setSweepRun] = useState(0)
 
   useEffect(() => {
-    const mMotion = matchMedia(motionQuery)
-    const mFull = matchMedia(fullScrollQuery)
-    const mDesktop = matchMedia(desktopQuery)
+    const mq = matchMedia(REDUCED_QUERY)
     const onChange = () => {
-      setMotion(mMotion.matches)
-      setFullScroll(mFull.matches)
-      setDesktopZoom(mDesktop.matches)
-      activeSlideRef.current = 0
-      setActiveSlide(0)
-      typedCharsRef.current = 0
-      setTypedChars(0)
-      showSkipRef.current = false
-      setShowSkip(false)
-      videoReadyRef.current = false
+      setReduced(mq.matches)
+      if (mq.matches) setPhase('idle')
     }
-    mMotion.addEventListener('change', onChange)
-    mFull.addEventListener('change', onChange)
-    mDesktop.addEventListener('change', onChange)
-    return () => {
-      mMotion.removeEventListener('change', onChange)
-      mFull.removeEventListener('change', onChange)
-      mDesktop.removeEventListener('change', onChange)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const applyRpm = useCallback((rpm) => {
+    const clamped = Math.max(0, Math.min(10000, rpm))
+    const frac = clamped / 10000
+    if (arcRef.current) {
+      arcRef.current.style.strokeDashoffset = (ARC_LEN * (1 - frac)).toFixed(2)
+    }
+    if (needleRef.current) {
+      const tip = polar(TACH_CX, TACH_CY, TACH_R, START_DEG + frac * SPAN_DEG)
+      needleRef.current.setAttribute('cx', tip.x.toFixed(2))
+      needleRef.current.setAttribute('cy', tip.y.toFixed(2))
+    }
+    if (rpmTextRef.current) {
+      const rounded = Math.round(clamped / 10) * 10
+      rpmTextRef.current.textContent = rounded.toLocaleString('id-ID')
     }
   }, [])
 
-  // Attach masuk.mp4 directly via byte-range URL on desktop once the garage opens
-  // (avoids Blob URL net::ERR_ABORTED noise while preserving instant byte-range scrubbing)
+  // Ignition self-check sweep (0 -> 10,000 -> 1,400 RPM IDLE in 1.35s) + gentle living idle pulse
   useEffect(() => {
-    if (!motion || !desktopZoom || !hasOpened) return
-    const video = videoRef.current
-    if (!video) return
+    cancelAnimationFrame(rafRef.current)
 
-    let cancelled = false
-
-    const markReady = () => {
-      if (cancelled) return
-      try {
-        video.pause()
-      } catch {}
-      videoReadyRef.current = true
+    if (reduced) {
+      applyRpm(1400)
+      setPhase('idle')
+      return undefined
     }
 
-    const markFailed = () => {
-      videoReadyRef.current = false
-    }
-    video.addEventListener('error', markFailed)
-    video.addEventListener('loadeddata', markReady)
-    video.addEventListener('canplay', markReady)
+    let inView = true
+    const section = sectionRef.current
+    const observer =
+      typeof IntersectionObserver !== 'undefined' && section
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = entry.isIntersecting
+            },
+            { threshold: 0.05 }
+          )
+        : null
+    if (observer && section) observer.observe(section)
 
-    if (video.getAttribute('src') !== filmUrl) {
-      video.src = filmUrl
-    }
+    setPhase('sweep')
+    const startTime = performance.now()
+    const UP_MS = 640
+    const HOLD_MS = 90
+    const DOWN_MS = 620
+    const TOTAL_MS = UP_MS + HOLD_MS + DOWN_MS
+    let settled = false
 
-    return () => {
-      cancelled = true
-      video.removeEventListener('error', markFailed)
-      video.removeEventListener('loadeddata', markReady)
-      video.removeEventListener('canplay', markReady)
-      try {
-        video.pause()
-      } catch {}
-    }
-  }, [motion, desktopZoom, hasOpened])
+    const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -9 * t))
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-  // Lightweight mobile shutter open/close listener (< 768px) — zero rAF or clip-path overhead for 60fps mobile scroll
-  useEffect(() => {
-    if (!motion || fullScroll) return
-    const section = rootRef.current
-    if (!section) return
-
-    const syncMobile = () => {
-      const sceneEl = section.querySelector('.tour-scene')
-      const stage = stageRef.current
-      if (stage) {
-        const sceneH = sceneEl?.clientHeight || Math.max(stage.clientHeight, (stage.clientWidth * 9) / 16)
-        section.style.setProperty('--scene-h', sceneH + 'px')
-      }
-      const openNow = window.scrollY > OPEN_SCROLL_Y
-      setClosed((prev) => {
-        if (prev && openNow) return false
-        if (!prev && window.scrollY <= CLOSE_SCROLL_Y) return true
-        return prev
-      })
-    }
-
-    syncMobile()
-    window.addEventListener('scroll', syncMobile, { passive: true })
-    window.addEventListener('resize', syncMobile, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', syncMobile)
-      window.removeEventListener('resize', syncMobile)
-    }
-  }, [motion, fullScroll])
-
-  useEffect(() => {
-    if (!motion || !fullScroll) return
-    const section = rootRef.current
-    const stage = stageRef.current
-    const safe = safeRef.current
-    const heading = sloganHeadingRef.current
-    const canvas = sloganCanvasRef.current
-    if (!section || !stage || !safe || !heading || !canvas) return
-
-    let rafId = 0
-    let targetP = 0
-    let smoothP = 0
-    let initialized = false
-    let closed = window.scrollY <= OPEN_SCROLL_Y
-    setClosed(closed)
-    let lastFrame
-    let useFilm = false
-    let width, height, sceneWidth, sceneHeight, tourDistance, shutterDistance
-    let prevScrollY = window.scrollY
-    let scrollingDown = false
-    let snapTimer = 0
-    let autoSnapping = false
-    let autoSnapResetTimer = 0
-    let lastClip = ''
-    let scallopClipper = createScallopClipper({ width: window.innerWidth, height: window.innerHeight, folds: 8, drift: 0 })
-
-    const sceneEl = section.querySelector('.tour-scene')
-    const title = section.querySelector('h1')
-    const lineEls = Array.from(heading.querySelectorAll('[data-slogan-line]'))
-    const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
-      color: 'rgb(141, 144, 89)',
-    })
-
-    const observer = new ResizeObserver(() => {
-      alignOrigins(title)
-    })
-    observer.observe(title)
-    for (const word of title.querySelectorAll('.garage-word')) observer.observe(word)
-
-    const measure = () => {
-      width = stage.clientWidth
-      height = stage.clientHeight
-      shutterDistance = height
-      tourDistance = Math.max(1, section.offsetHeight - height - shutterDistance)
-      sceneWidth = sceneEl?.clientWidth || Math.max(width, (height * 16) / 9)
-      sceneHeight = sceneEl?.clientHeight || Math.max(height, (width * 9) / 16)
-      section.style.setProperty('--stage-w', width + 'px')
-      section.style.setProperty('--stage-h', height + 'px')
-      section.style.setProperty('--scene-h', sceneHeight + 'px')
-      scallopClipper = createScallopClipper({
-        width,
-        height,
-        folds: width >= 992 ? 8 : 4,
-        drift: width >= 992 ? 0 : 2,
-      })
-      dotRenderer.resample()
-    }
-    measure()
-
-    let fontsCancelled = false
-    document.fonts?.ready?.then(() => {
-      if (fontsCancelled) return
-      dotRenderer.resample()
-      applyVisuals(smoothP)
-    })
-
-    const cancelAutoDive = () => {
-      if (snapTimer) {
-        clearTimeout(snapTimer)
-        snapTimer = 0
-      }
-      if (autoSnapResetTimer) {
-        clearTimeout(autoSnapResetTimer)
-        autoSnapResetTimer = 0
-      }
-      autoSnapping = false
-    }
-
-    const readProgress = () => {
-      const rect = section.getBoundingClientRect()
-      const scrolled = -rect.top
-      if (scrolled <= tourDistance) return clamp(scrolled / tourDistance)
-      return 1 + clamp((scrolled - tourDistance) / Math.max(1, shutterDistance))
-    }
-
-    const applyVisuals = (progress) => {
-      const p = clamp(progress)
-      const shutterP = clamp(progress - 1)
-      section.style.setProperty('--progress', p.toFixed(4))
-
-      const dolly = smoothstep((p - DOLLY_START) / (DOLLY_END - DOLLY_START))
-      const power = smoothstep((p - POWER_START) / (POWER_END - POWER_START))
-      if (dolly < 0.055 || dolly === 1 || !videoReadyRef.current) useFilm = videoReadyRef.current
-      const videoAlpha = useFilm ? smoothstep(dolly / 0.055) : 0
-      const parkedStillAlpha = useFilm
-        ? smoothstep((dolly - 0.94) / 0.06)
-        : smoothstep((dolly - 0.48) / 0.16)
-
-      const logoExit = smoothstep((p - 0.39) / (BOOT_START - 0.39))
-      const bootExit = smoothstep((p - 0.57) / 0.03)
-
-      // Smoothly transition monitor glass into deep carbon canvas (#0B0D11) as camera dives into screen
-      const screenBright = smoothstep((p - 0.59) / 0.11)
-
-      // JJettas dot-matrix fades in strictly AFTER entering full screen (p >= SLOGAN_START > DIVE_END)
-      const sloganP = clamp((p - SLOGAN_START) / (SLOGAN_END - SLOGAN_START))
-      const sloganState = computeDotSloganState(sloganP, lineEls.length)
-
-      const dive = smoothstep((p - DIVE_START) / (DIVE_END - DIVE_START))
-      // Lock the screen glass to the exact inner monitor bezel at every frame of dive
-      const glassWidth = sceneWidth * GLASS_W_RATIO
-      const glassHeight = sceneHeight * GLASS_H_RATIO
-      const naturalY = sceneHeight * GLASS_CY_RATIO
-      const navSafeTop = width < 1024 ? 72 : 84
-      const offset = Math.max(naturalY, navSafeTop + glassHeight / 2 - height / 2)
-      const lift = offset - naturalY
-      const maxScale =
-        Math.max(
-          width / Math.max(1, glassWidth - glassHeight * GLASS_SKEW_TAN * 2),
-          height / glassHeight
-        ) * 1.04
-      const scale = mix(1, maxScale, dive)
-      const panelWidth = glassWidth * scale
-      const panelHeight = glassHeight * scale
-      const panelY = offset * (1 - dive)
-      const safeScale = Math.min(1, panelWidth / Math.max(1, width), panelHeight / Math.max(1, height))
-      const ty = ((lift * dolly + offset * ((1 - dive) / scale - 1)) / sceneHeight) * 100
-      const glassSkew = GLASS_SKEW_DEG * (1 - smoothstep((dive - 0.94) / 0.06))
-
-      section.style.setProperty('--panel-w', panelWidth.toFixed(2) + 'px')
-      section.style.setProperty('--panel-h', panelHeight.toFixed(2) + 'px')
-      section.style.setProperty('--panel-y', panelY.toFixed(2) + 'px')
-      section.style.setProperty('--safe-scale', safeScale.toFixed(4))
-      section.style.setProperty('--approach', useFilm ? 0 : dolly)
-      section.style.setProperty('--shutter-alpha', 1 - smoothstep(dolly / 0.12))
-
-      section.style.setProperty('--dolly', dolly.toFixed(4))
-      section.style.setProperty('--video-alpha', videoAlpha.toFixed(4))
-      section.style.setProperty('--parked-alpha', parkedStillAlpha.toFixed(4))
-      section.style.setProperty('--power', power.toFixed(4))
-      section.style.setProperty('--logo-exit', logoExit)
-      section.style.setProperty('--boot-exit', bootExit)
-      section.style.setProperty('--screen-bright', screenBright.toFixed(4))
-      section.style.setProperty('--dive', dive.toFixed(4))
-      section.style.setProperty('--scene-scale', scale.toFixed(4))
-      section.style.setProperty('--scene-ty', `${ty.toFixed(4)}%`)
-      section.style.setProperty('--glass-skew', `${glassSkew.toFixed(3)}deg`)
-      section.style.setProperty('--slogan-quote-alpha', sloganState.quoteMarkOpacity.toFixed(4))
-      section.style.setProperty('--slogan-sub-alpha', sloganState.subtitleOpacity.toFixed(4))
-      section.style.setProperty('--shutter-pass', shutterP.toFixed(4))
-
-      // Apply JJettas scale + per-line slanted diagonal clip-path to solid DOM slogan
-      heading.style.visibility = sloganState.showDomText ? 'visible' : 'hidden'
-      heading.style.transform = `scale(${sloganState.scale.toFixed(4)})`
-      lineEls.forEach((lineEl, idx) => {
-        const cp = sloganState.lineClipPaths[idx] || 'none'
-        lineEl.style.clipPath = cp
-        lineEl.style.webkitClipPath = cp
-      })
-
-      // Render batched Canvas 2D crimson dots on deep dark carbon canvas once inside screen
-      if (power > 0 && sloganP > 0.002 && shutterP < 0.995) {
-        dotRenderer.render(sloganState, 'rgb(220, 38, 38)')
+    const step = (now) => {
+      const elapsed = now - startTime
+      if (elapsed < TOTAL_MS) {
+        let rpm = 0
+        if (elapsed < UP_MS) {
+          rpm = easeOutExpo(elapsed / UP_MS) * 10000
+        } else if (elapsed < UP_MS + HOLD_MS) {
+          rpm = 10000
+        } else {
+          const t = (elapsed - UP_MS - HOLD_MS) / DOWN_MS
+          rpm = 10000 - easeInOutCubic(t) * (10000 - 1400)
+        }
+        applyRpm(rpm)
       } else {
-        dotRenderer.clear()
-      }
-
-      // Apply Paaspop rising 8-dome (4-dome mobile) scalloped curtain to `.tour-stage`
-      const clip = shutterP > 0.001 ? scallopClipper(shutterP) : 'none'
-      if (clip !== lastClip) {
-        lastClip = clip
-        stage.style.clipPath = clip
-        stage.style.webkitClipPath = clip
-      }
-      stage.style.pointerEvents = shutterP > 0.85 ? 'none' : ''
-
-      section.dataset.parked = dolly > 0.94 ? 'yes' : 'no'
-      const screen = power > 0 ? 'on' : 'off'
-      if (section.dataset.screen !== screen) section.dataset.screen = screen
-      section.dataset.bright = screenBright > 0.55 ? 'yes' : 'no'
-      section.dataset.shutter = shutterP > 0.002 ? 'on' : 'off'
-
-      const trailOn = dive >= 0.98 && sloganP >= 0.88 && shutterP < 0.04
-      if (trailActiveRef.current !== trailOn) {
-        trailActiveRef.current = trailOn
-        section.dataset.trail = trailOn ? 'on' : 'off'
-        if (!trailOn && trailRef.current) {
-          trailRef.current.replaceChildren()
+        if (!settled) {
+          settled = true
+          setPhase('idle')
+        }
+        if (inView) {
+          // Living, calm FI engine idle oscillation (~1,380 - 1,430 RPM)
+          const t = (elapsed - TOTAL_MS) / 1000
+          const idleRpm = 1400 + Math.sin(t * 2.6) * 24 + Math.sin(t * 6.1) * 8
+          applyRpm(idleRpm)
         }
       }
-
-      if (power > 0 && !trailPreloadedRef.current) {
-        trailPreloadedRef.current = true
-        for (const src of TRAIL_PHOTOS) {
-          const img = new Image()
-          img.decoding = 'async'
-          img.src = src
-        }
-      }
-
-      // Progressive boot typing driven directly by scroll
-      const bootProgress = clamp((p - BOOT_START) / (BOOT_TYPE_END - BOOT_START))
-      const nextChars = Math.round(bootProgress * BOOT_TEXT.length)
-      if (nextChars !== typedCharsRef.current) {
-        typedCharsRef.current = nextChars
-        setTypedChars(nextChars)
-      }
-
-      const nextSlide = power < 0.3 || shutterP > 0.2 ? 0 : bootExit < 0.9 ? 1 : 2
-      if (nextSlide !== activeSlideRef.current) {
-        activeSlideRef.current = nextSlide
-        setActiveSlide(nextSlide)
-      }
-
-      const nextSkip = !closed && power === 0
-      if (nextSkip !== showSkipRef.current) {
-        showSkipRef.current = nextSkip
-        setShowSkip(nextSkip)
-      }
-
-      // Scrub masuk.mp4 with seek coalescing
-      const video = videoRef.current
-      if (
-        video &&
-        useFilm &&
-        Number.isFinite(video.duration) &&
-        video.duration > 0 &&
-        dolly > 0 &&
-        dolly < 0.995
-      ) {
-        const targetTime = dolly * Math.max(0, video.duration - 0.04)
-        const deltaT = Math.abs(video.currentTime - targetTime)
-        if (deltaT > 0.008 && !video.seeking) {
-          try {
-            video.currentTime = targetTime
-          } catch {}
-        }
-      }
+      rafRef.current = requestAnimationFrame(step)
     }
 
-    const tick = (now) => {
-      const dt = lastFrame == null ? 16.67 : Math.min(50, now - lastFrame)
-      lastFrame = now
-      rafId = 0
-      const diff = targetP - smoothP
-      let keepRunning = false
-      if (Math.abs(diff) < 0.00035) {
-        smoothP = targetP
-      } else {
-        smoothP += diff * (1 - Math.exp(-dt / (desktopZoom ? 90 : 65)))
-        keepRunning = true
-      }
-      applyVisuals(smoothP)
-      if (keepRunning) {
-        rafId = requestAnimationFrame(tick)
-      }
-    }
-
-    const kick = () => {
-      if (!rafId) {
-        lastFrame = null
-        rafId = requestAnimationFrame(tick)
-      }
-    }
-
-    const syncScroll = () => {
-      const y = window.scrollY
-      const deltaY = y - prevScrollY
-      prevScrollY = y
-      if (Math.abs(deltaY) > 0.5) scrollingDown = deltaY > 0
-
-      if ((closed && y > OPEN_SCROLL_Y) || (!closed && y <= CLOSE_SCROLL_Y)) {
-        closed = y <= CLOSE_SCROLL_Y
-        setClosed(closed)
-        if (!closed) setHasOpened(true)
-      }
-      const progress = readProgress()
-
-      if (initialized && !autoSnapping) {
-        if (snapTimer) clearTimeout(snapTimer)
-        if (progress >= AUTO_DIVE_MIN_P && progress < AUTO_DIVE_MAX_P && (scrollingDown || progress >= 0.64)) {
-          snapTimer = setTimeout(() => {
-            snapTimer = 0
-            const currentP = readProgress()
-            if (currentP >= AUTO_DIVE_MIN_P && currentP < AUTO_DIVE_MAX_P) {
-              autoSnapping = true
-              scrollToProgress(AUTO_DIVE_TARGET_P)
-              autoSnapResetTimer = setTimeout(() => {
-                autoSnapping = false
-                autoSnapResetTimer = 0
-              }, 850)
-            }
-          }, AUTO_DIVE_IDLE_MS)
-        }
-      }
-
-      if (initialized && progress === targetP) return
-      targetP = progress
-
-      if (!initialized) {
-        initialized = true
-        smoothP = targetP
-      }
-
-      kick()
-    }
-
-    const resize = () => {
-      measure()
-      syncScroll()
-      kick()
-    }
-    const video = videoRef.current
-    video?.addEventListener('error', kick)
-    video?.addEventListener('seeked', kick)
-    video?.addEventListener('loadeddata', kick)
-    video?.addEventListener('canplay', kick)
-
-    syncScroll()
-    window.addEventListener('scroll', syncScroll, { passive: true })
-    window.addEventListener('resize', resize)
-    window.addEventListener('wheel', cancelAutoDive, { passive: true })
-    window.addEventListener('touchstart', cancelAutoDive, { passive: true })
-    window.addEventListener('keydown', cancelAutoDive, { passive: true })
-
+    rafRef.current = requestAnimationFrame(step)
     return () => {
-      fontsCancelled = true
-      cancelAutoDive()
-      observer.disconnect()
-      cancelAnimationFrame(rafId)
-      dotRenderer.clear()
-      video?.removeEventListener('error', kick)
-      video?.removeEventListener('seeked', kick)
-      video?.removeEventListener('loadeddata', kick)
-      video?.removeEventListener('canplay', kick)
-      window.removeEventListener('scroll', syncScroll)
-      window.removeEventListener('resize', resize)
-      window.removeEventListener('wheel', cancelAutoDive)
-      window.removeEventListener('touchstart', cancelAutoDive)
-      window.removeEventListener('keydown', cancelAutoDive)
-      stage.style.removeProperty('clip-path')
-      stage.style.removeProperty('-webkit-clip-path')
-      stage.style.removeProperty('pointer-events')
-      section.removeAttribute('style')
-      delete section.dataset.screen
-      delete section.dataset.parked
-      delete section.dataset.trail
-      delete section.dataset.bright
-      delete section.dataset.shutter
-      trailActiveRef.current = false
+      cancelAnimationFrame(rafRef.current)
+      observer?.disconnect()
     }
-  }, [motion, fullScroll, desktopZoom, scrollToProgress])
+  }, [reduced, sweepRun, applyRpm])
 
-  // Cursor-driven workshop photo trail on the full-screen slogan view
-  useEffect(() => {
-    if (!motion) return
-    let lastX = null
-    let lastY = null
-    let photoIndex = 0
-    let zCounter = 1
-    let spawnCount = 0
+  // Subtle diagnostic spotlight tracking the cursor on fine-pointer desktops
+  const handlePointerMove = useCallback(
+    (event) => {
+      if (reduced || event.pointerType !== 'mouse') return
+      const el = sectionRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const x = ((event.clientX - rect.left) / rect.width) * 100
+      const y = ((event.clientY - rect.top) / rect.height) * 100
+      el.style.setProperty('--spot-x', `${x.toFixed(1)}%`)
+      el.style.setProperty('--spot-y', `${y.toFixed(1)}%`)
+    },
+    [reduced]
+  )
 
-    const spawnCard = (x, y, dx, dy) => {
-      const container = trailRef.current
-      if (!container) return
+  const handlePointerLeave = useCallback(() => {
+    const el = sectionRef.current
+    if (!el) return
+    el.style.removeProperty('--spot-x')
+    el.style.removeProperty('--spot-y')
+  }, [])
 
-      const card = document.createElement('figure')
-      card.className = 'trail-card'
-      card.style.left = `${x}px`
-      card.style.top = `${y}px`
-      card.style.zIndex = String(zCounter++)
+  const handleReplay = () => {
+    if (reduced) return
+    setSweepRun((n) => n + 1)
+  }
 
-      const img = document.createElement('img')
-      img.src = TRAIL_PHOTOS[photoIndex % TRAIL_PHOTOS.length]
-      img.alt = ''
-      img.decoding = 'async'
-      img.draggable = false
-      card.appendChild(img)
-      photoIndex += 1
-
-      container.appendChild(card)
-      while (container.childElementCount > TRAIL_MAX_CARDS) {
-        container.firstElementChild?.remove()
-      }
-
-      const dist = Math.hypot(dx, dy) || 1
-      const driftX = Math.max(-28, Math.min(28, (dx / dist) * 20))
-      const driftY = Math.max(-22, Math.min(22, (dy / dist) * 14))
-
-      if (card.animate) {
-        const anim = card.animate(
-          [
-            {
-              opacity: 0,
-              transform: 'translate3d(-50%, -50%, 0) scale(0.84)',
-            },
-            {
-              opacity: 1,
-              transform: `translate3d(calc(-50% + ${(driftX * 0.45).toFixed(1)}px), calc(-50% + ${(driftY * 0.45).toFixed(1)}px), 0) scale(1)`,
-              offset: 0.16,
-            },
-            {
-              opacity: 0.98,
-              transform: `translate3d(calc(-50% + ${(driftX * 0.78).toFixed(1)}px), calc(-50% + ${(driftY * 0.78).toFixed(1)}px), 0) scale(0.97)`,
-              offset: 0.56,
-            },
-            {
-              opacity: 0,
-              transform: `translate3d(calc(-50% + ${driftX.toFixed(1)}px), calc(-50% + ${driftY.toFixed(1)}px), 0) scale(0.76)`,
-            },
-          ],
-          {
-            duration: 1450,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'forwards',
-          }
-        )
-        anim.onfinish = () => card.remove()
-      } else {
-        setTimeout(() => card.remove(), 1100)
-      }
-
-      spawnCount += 1
-      if (spawnCount === 3) {
-        setTrailHintVisible(false)
-      }
-    }
-
-    const handlePointer = (event, forceSpawn = false) => {
-      if (!trailActiveRef.current) return
-      if (document.querySelector('#bjm-menu[open]')) return
-      if (event.target?.closest?.('button, a, input, select, textarea, [role="dialog"]')) return
-
-      const safe = safeRef.current
-      if (!safe) return
-      const rect = safe.getBoundingClientRect()
-      const x = event.clientX - rect.left
-      const y = event.clientY - rect.top
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return
-
-      const threshold = event.pointerType === 'touch' ? 56 : 76
-      if (!forceSpawn && lastX !== null && lastY !== null) {
-        const dx = x - lastX
-        const dy = y - lastY
-        if (Math.hypot(dx, dy) < threshold) return
-        lastX = x
-        lastY = y
-        spawnCard(x, y, dx, dy)
-        return
-      }
-
-      const dx = lastX !== null ? x - lastX : 18
-      const dy = lastY !== null ? y - lastY : -6
-      lastX = x
-      lastY = y
-      spawnCard(x, y, dx, dy)
-    }
-
-    const onPointerMove = (e) => {
-      if (e.pointerType === 'touch') return
-      handlePointer(e, false)
-    }
-
-    const onPointerDown = (e) => {
-      if (e.pointerType !== 'touch') return
-      handlePointer(e, true)
-    }
-
-    const onPointerLeave = () => {
-      lastX = null
-      lastY = null
-    }
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('pointerdown', onPointerDown, { passive: true })
-    document.addEventListener('pointerleave', onPointerLeave)
-
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('pointerleave', onPointerLeave)
-    }
-  }, [motion])
+  const statusTone = liveStatus.isOpen
+    ? 'open'
+    : liveStatus.label === 'Sedang Istirahat'
+      ? 'break'
+      : 'closed'
 
   return (
     <section
       id="beranda"
-      className={`tour${motion ? (fullScroll ? ' tour-animated' : ' tour-compact') : ' tour-static'}${desktopZoom ? ' tour-zoom' : ''}${!isClosed ? ' is-open' : ''}`}
-      data-screen="off"
-      data-parked="no"
-      data-trail="off"
-      data-bright="no"
-      data-shutter="off"
-      data-slide={activeSlide}
-      ref={rootRef}
+      ref={sectionRef}
+      className="ign-hero"
+      data-phase={phase}
+      data-reduced={reduced ? 'yes' : 'no'}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      aria-label={`Beranda ${workshop.brandName}`}
     >
-      <div className="tour-stage" ref={stageRef}>
-        <div className="tour-film">
-          {motion ? (
-            <>
-              <div className="tour-scene">
-                <div className="tour-scene-zoom">
-                  {/* Base open workshop still */}
-                  <img
-                    className="scene-bg"
-                    src={roomUrl}
-                    alt=""
-                    aria-hidden="true"
-                    fetchPriority="low"
-                    decoding="async"
-                  />
+      {/* Subtle darkened real workshop room depth + pointer diagnostic beam */}
+      <div className="ign-backdrop" aria-hidden="true">
+        <img
+          src="/tur/ruang-bg.webp"
+          width={1280}
+          height={720}
+          alt=""
+          className="ign-room-echo"
+          decoding="async"
+          fetchPriority="low"
+        />
+        <div className="ign-vignette" />
+        <div className="ign-spotlight" />
+        <div className="ign-grid-floor" />
+      </div>
 
-                  {/* Smooth scroll-scrubbed camera glide from doorway straight to the desk monitor */}
-                  {desktopZoom && (
-                    <video
-                      ref={videoRef}
-                      className="scene-dolly-video"
-                      muted
-                      playsInline
-                      preload="metadata"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <img
-                    className="scene-monitor-still"
-                    src={monitorUrl}
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    fetchPriority="low"
-                    decoding="async"
-                  />
+      <div className="ign-shell">
+        {/* Top Four-Corner Instrument Telemetry Strip */}
+        <div className="ign-top-bar">
+          <div className="ign-status" data-tone={statusTone}>
+            <span className="ign-status-dot" aria-hidden="true" />
+            <span className="ign-status-label">{liveStatus.label}</span>
+            <span className="ign-status-sep" aria-hidden="true">·</span>
+            <span className="ign-status-detail">{liveStatus.detail}</span>
+          </div>
 
-                  {/* Subtle warm screen glow cast onto the desk & keyboard below the monitor */}
-                  <div className="monitor-desk-glow" aria-hidden="true" />
-                  {/* Tiny glowing power LED on the bottom-right black bezel */}
-                  <span className="monitor-led" aria-hidden="true" />
-
-                  {/* Zero-jitter GPU corrugated rolling shutter */}
-                  <div className="shutter-mask" aria-hidden="true">
-                    <div className="shutter-dim" />
-                    <div className="shutter-moving">
-                      <img
-                        className="shutter-panel"
-                        src={SHUTTER_DESKTOP_URL}
-                        srcSet={`${SHUTTER_MOBILE_URL} 780w, ${SHUTTER_DESKTOP_URL} 1600w`}
-                        sizes="100vw"
-                        width={1600}
-                        height={990}
-                        alt=""
-                        fetchPriority="high"
-                        decoding="sync"
-                      />
-                      <div className="shutter-cast-shadow" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Live display locked directly INSIDE the monitor's black bezel */}
-              <div
-                className="monitor-glass"
-                role="region"
-                aria-label={`Layar komputer layanan ${workshop.shortName}`}
-              >
-                <div className="monitor-bright-wash" aria-hidden="true" />
-                <div className="monitor-power-flash" aria-hidden="true" />
-
-                {/* Dedicated container-sized boot layer so BJM logo & C:\BJM> boot.exe fill the bezel cleanly on all screens */}
-                <div className="monitor-boot-layer" aria-hidden={activeSlide !== 1}>
-                  <div className="monitor-id" inert={activeSlide !== 1}>
-                    <BrandMark className="monitor-mark" />
-                  </div>
-                  <pre className="monitor-boot" aria-hidden="true">{BOOT_TEXT.slice(0, typedChars)}</pre>
-                </div>
-
-                {/* Full-screen 1:1 stage for post-dive JJettas dot-matrix slogan & cursor trail */}
-                <div className="monitor-safe" ref={safeRef}>
-                  <div className="slogan-trail" ref={trailRef} aria-hidden="true" />
-
-                  {/* JJettas-inspired Canvas 2D dot-matrix + diagonal solid text reveal */}
-                  <div className="slogan-stage" inert={activeSlide !== 2}>
-                    <canvas
-                      ref={sloganCanvasRef}
-                      className="slogan-dot-canvas"
-                      aria-hidden="true"
-                    />
-                    <h2 className="monitor-slogan" ref={sloganHeadingRef}>
-                      {SLOGAN_LINES.map((line) => (
-                        <span key={line} data-slogan-line="true" className="slogan-line">
-                          {line}
-                        </span>
-                      ))}
-                    </h2>
-                  </div>
-
-                  {trailHintVisible && (
-                    <p className="trail-hint" aria-hidden="true">
-                      <span className="trail-hint-desktop">Gerakkan kursor untuk melihat galeri bengkel</span>
-                      <span className="trail-hint-touch">Sentuh layar untuk melihat galeri bengkel</span>
-                    </p>
-                  )}
-                </div>
-
-                {/* Subtle Paaspop shutter-shade darkening as scalloped domes wipe upward */}
-                <div className="hero-shutter-shade" aria-hidden="true" />
-              </div>
-            </>
-          ) : (
-            <picture>
-              <source media="(max-width: 1023px)" srcSet={mobileUrl} />
-              <img
-                className="scene-static"
-                src={roomUrl}
-                alt=""
-                aria-hidden="true"
-                fetchPriority="high"
-              />
-            </picture>
-          )}
-        </div>
-
-        <div className={`tour-head${motion && !isClosed ? ' is-hidden' : ''}`}>
-          <p className="tour-eyebrow">
+          <p className="ign-location">
             {workshop.area}
-            {workshop.isSampleData && '  /  Demo'}
+            {workshop.isSampleData && ' · Demo'}
           </p>
-          <h1 aria-label={workshop.shortName}>
-            <HangingSign liveStatus={motion ? liveStatus : null}>{workshop.shortName}</HangingSign>
-          </h1>
-          <p className="tour-subline">
-            Spesialis injeksi &amp; matic · Anatomi motor 3D, jadwal oli &amp; estimasi servis
-          </p>
-          {motion ? (
-            <button
-              type="button"
-              className="tour-open-cue"
-              tabIndex={isClosed ? 0 : -1}
-              onClick={() =>
-                window.scrollTo({
-                  top: fullScroll ? Math.max(48, Math.round(window.innerHeight * 0.35)) : Math.round(window.innerHeight * 0.65),
-                  behavior: 'smooth',
-                })
-              }
-            >
-              Buka bengkel <span aria-hidden="true">↓</span>
-            </button>
-          ) : (
-            <a className="tour-open-cue" href="#anatomi">
-              Jelajahi bengkel <span aria-hidden="true">↓</span>
-            </a>
-          )}
-          <span className="sr-only">
-            {liveStatus.label}. {liveStatus.detail}
-          </span>
         </div>
 
-        {motion && fullScroll && (
-          <>
-            {showSkip && (
-              <a className="skip-tour lg-bubble" data-liquid-glass="" href="#anatomi" onClick={jumpToService}>
-                Lewati intro ↓
+        {/* Center Stage: Radial Tachometer + Editorial Title + Studio Scooter */}
+        <div className="ign-stage">
+          <svg
+            className="ign-tach"
+            viewBox="0 0 600 320"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <linearGradient id="ign-rpm-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stopColor="#e5b869" />
+                <stop offset="68%" stopColor="#ef4444" />
+                <stop offset="100%" stopColor="#dc2626" />
+              </linearGradient>
+            </defs>
+
+            {/* Base instrument track */}
+            <path d={FULL_TRACK_PATH} className="ign-tach-track" />
+            {/* Crimson redline sector 8-10k */}
+            <path d={REDLINE_PATH} className="ign-tach-redline" />
+
+            {/* Live sweeping RPM progress arc */}
+            <path
+              ref={arcRef}
+              d={FULL_TRACK_PATH}
+              className="ign-tach-progress"
+              stroke="url(#ign-rpm-grad)"
+              strokeDasharray={ARC_LEN.toFixed(2)}
+              strokeDashoffset={reduced ? (ARC_LEN * 0.86).toFixed(2) : ARC_LEN.toFixed(2)}
+            />
+
+            {/* Precision graduation ticks & numerals */}
+            {TACH_TICKS.map((t) => (
+              <g key={t.idx}>
+                <line
+                  x1={t.x1}
+                  y1={t.y1}
+                  x2={t.x2}
+                  y2={t.y2}
+                  className={
+                    t.redline
+                      ? 'ign-tick ign-tick--red'
+                      : t.major
+                        ? 'ign-tick ign-tick--major'
+                        : 'ign-tick'
+                  }
+                />
+                {t.major && (
+                  <text
+                    x={t.lx}
+                    y={t.ly}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className={t.redline ? 'ign-tick-num ign-tick-num--red' : 'ign-tick-num'}
+                  >
+                    {t.num}
+                  </text>
+                )}
+              </g>
+            ))}
+
+            {/* Glowing tip marker on the tachometer arc */}
+            <circle
+              ref={needleRef}
+              cx={polar(TACH_CX, TACH_CY, TACH_R, START_DEG + 0.14 * SPAN_DEG).x.toFixed(1)}
+              cy={polar(TACH_CX, TACH_CY, TACH_R, START_DEG + 0.14 * SPAN_DEG).y.toFixed(1)}
+              r="4.5"
+              className="ign-tach-tip"
+            />
+          </svg>
+
+          {/* Monumental Brand Display Title */}
+          <div className="ign-title-wrap">
+            <h1 className="ign-title">{workshop.shortName}</h1>
+          </div>
+
+          {/* Transparent Studio Cutout Scooter with Diagnostic Reticles */}
+          <div className="ign-bike-wrap">
+            <div className="ign-bike-shadow" aria-hidden="true" />
+            <img
+              src="/anatomy/collection/02-1040.webp"
+              srcSet="/anatomy/collection/02-480.webp 480w, /anatomy/collection/02-1040.webp 1040w"
+              sizes="(max-width: 768px) 92vw, 680px"
+              width={1040}
+              height={585}
+              alt="Honda Scoopy pada panggung diagnostik Berkah Jaya Motor Purwokerto"
+              className="ign-bike-img"
+              fetchPriority="high"
+              decoding="sync"
+            />
+
+            {/* Subtle interactive diagnostic callout tags */}
+            {HERO_HOTSPOTS.map((spot) => (
+              <a
+                key={spot.id}
+                href="#anatomi"
+                onClick={jumpToSection}
+                className="ign-reticle"
+                style={{ left: spot.x, top: spot.y, '--reticle-delay': spot.delay }}
+                aria-label={`Lihat komponen ${spot.label} pada anatomi 3D`}
+              >
+                <span className="ign-reticle-dot" aria-hidden="true" />
+                <span className="ign-reticle-tag">{spot.label}</span>
               </a>
+            ))}
+          </div>
+
+          {/* FI Instrument Cluster Strip (FI / OIL / ECU + Live RPM + Replay Key-On) */}
+          <div className="ign-cluster" aria-label="Panel indikator mesin injeksi">
+            <div className="ign-lamps" aria-hidden="true">
+              <span className="ign-lamp" data-lamp="fi">FI</span>
+              <span className="ign-lamp" data-lamp="oil">OIL</span>
+              <span className="ign-lamp" data-lamp="ecu">
+                {phase === 'idle' ? 'SIAP' : 'CEK'}
+              </span>
+            </div>
+
+            <div className="ign-rpm-readout" aria-hidden="true">
+              <span ref={rpmTextRef} className="ign-rpm-num">1.400</span>
+              <span className="ign-rpm-unit">RPM · {phase === 'idle' ? 'IDLE' : 'SWEEP'}</span>
+            </div>
+
+            {!reduced && (
+              <button
+                type="button"
+                className="ign-replay-btn"
+                onClick={handleReplay}
+                aria-label="Putar ulang simulasi kunci kontak"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Kontak</span>
+              </button>
             )}
-            <div className="track" />
-          </>
-        )}
+          </div>
+        </div>
+
+        {/* Bottom Four-Corner Value Prop + 3 Direct Instrument Action Switches */}
+        <div className="ign-bottom-bar">
+          <p className="ign-pitch">
+            Spesialis injeksi &amp; matic — bedah anatomi 12 motor 3D, hitung jadwal oli berkala,
+            dan cek estimasi biaya servis transparan sebelum datang.
+          </p>
+
+          <nav className="ign-actions" aria-label="Pintasan layanan utama">
+            {HERO_ACTIONS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={jumpToSection}
+                className={item.primary ? 'ign-switch ign-switch--primary' : 'ign-switch'}
+              >
+                <span className="ign-switch-num" aria-hidden="true">{item.num}</span>
+                <span className="ign-switch-label">{item.label}</span>
+                <ArrowUpRight className="ign-switch-arrow" aria-hidden="true" />
+              </a>
+            ))}
+          </nav>
+        </div>
       </div>
     </section>
   )

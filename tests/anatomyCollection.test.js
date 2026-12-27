@@ -56,7 +56,7 @@ import { pose, offset } from '../src/modules/anatomy/studio.js'
 
 for (const model of collection)
   test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {
-    const bike = makeBike(model, !['01', '02', '03', '06'].includes(model.id))
+    const bike = makeBike(model, !['01', '02', '03', '06', '09'].includes(model.id))
     assert.ok(
       bike.groups.get('headlight').children.some((c) => c.material.transparent && c.material.name === 'lens'),
     )
@@ -114,6 +114,21 @@ for (const model of collection)
       ])
         assert.ok(materials.has(mMat), 'Yamaha Mio M3 missing PBR material: ' + mMat)
       assert.ok(!bike.groups.has('radiator'), 'Yamaha Mio M3 is air-cooled and must not have radiator')
+    }
+    if (model.id === '09') {
+      for (const cMat of [
+        'shroudGrey',
+        'usdGold',
+        'bronzeWheel',
+        'bronzeEngine',
+        'matteTrim',
+        'redLens',
+        'lens',
+        'mirror',
+      ])
+        assert.ok(materials.has(cMat), 'Honda CB150R missing PBR material: ' + cMat)
+      assert.equal(bike.groups.get('radiator')?.userData.zone, 2, 'Honda CB150R must have radiator in Zone 2')
+      assert.ok(bike.groups.has('chain'), 'Honda CB150R must have tangential drive chain')
     }
     for (const [zoneIndex, zone] of model.zones.entries()) {
       const [x, y, z, width, height] = pose(model, zoneIndex)

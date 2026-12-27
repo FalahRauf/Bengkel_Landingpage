@@ -6,6 +6,7 @@ import { scoopyBody } from './scoopy.js'
 import { buildBeat, BEAT_MATERIALS } from './models/beat.js'
 import { buildVario125, VARIO125_MATERIALS } from './models/vario125.js'
 import { buildMioM3, MIOM3_MATERIALS } from './models/mioM3.js'
+import { buildCb150r, CB150R_MATERIALS } from './models/cb150r.js'
 import { runningGear } from './runningGear.js'
 import { powerUnit } from './powerUnit.js'
 import { makeKit } from '../../../tools/anatomy/collection.mjs'
@@ -54,7 +55,13 @@ export function makeBike(model, lite) {
   const root = new T.Group()
   const kit = makeKit(model, lite)
   const overrides =
-    model.id === '03' ? VARIO125_MATERIALS : model.id === '06' ? MIOM3_MATERIALS : finishes(+model.id)
+    model.id === '03'
+      ? VARIO125_MATERIALS
+      : model.id === '06'
+        ? MIOM3_MATERIALS
+        : model.id === '09'
+          ? CB150R_MATERIALS
+          : finishes(+model.id)
   const w = coachwork(lite, colors[+model.id - 1], overrides)
   const groups = new Map()
   function part(id, zone) {
@@ -71,6 +78,8 @@ export function makeBike(model, lite) {
     buildVario125(w, part, kit, model)
   } else if (model.id === '06') {
     buildMioM3(w, part, kit, model)
+  } else if (model.id === '09') {
+    buildCb150r(w, part, kit, model)
   } else {
     runningGear(w, part, model)
     if (model.id === '02') scoopyBody(w, part)

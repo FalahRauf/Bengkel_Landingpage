@@ -2,7 +2,7 @@
  * SINGLE SOURCE OF TRUTH — Identitas & Data Operasional Bengkel
  *
  * Identitas, alamat, jam buka, kontak, & tautan lokasi mengikuti listing Google Maps resmi:
- * Berkah Jaya Motor Purwokerto (https://maps.app.goo.gl/wQEaHJAi3Vb8DFCb6).
+ * Berkah Jaya Motor Purwokerto (https://maps.app.goo.gl/AE18BunEBpW2HaMK8).
  * Catatan: kisaran tarif pada src/data/services.js tetap diberi label Estimasi Gambaran Umum
  * sampai dikonfirmasi langsung oleh mekanik/pemilik.
  */
@@ -12,12 +12,12 @@ export const workshop = {
   brandName: 'Berkah Jaya Motor Purwokerto',
   shortName: 'Berkah Jaya Motor',
   tagline: 'Spesialis injeksi & matic — servis cepat, jujur, transparan, dan mudah dipahami sejak dari rumah.',
-  area: 'Bancarkembar, Purwokerto Utara',
+  area: 'Arcawinangun, Purwokerto Timur',
   whatsappNumber: '62812959777',
   phoneDisplay: '0812-959-777',
-  address: 'Jl. Prof. Dr. HR Boenyamin No. 117, Pakembaran, Bancarkembar, Kec. Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53125',
-  landmark: 'Sebelah selatan Honda Surya Agung Motor, seberang Jl. Gunung Muria (Grendeng), dekat Stadion Unsoed & Taman Mas Kemambang',
-  mapsUrl: 'https://maps.app.goo.gl/wQEaHJAi3Vb8DFCb6',
+  address: 'Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113',
+  landmark: 'Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)',
+  mapsUrl: 'https://maps.app.goo.gl/AE18BunEBpW2HaMK8',
   instagramUrl: '',
   timezone: 'Asia/Jakarta',
   // Jadwal 0 = Minggu ... 6 = Sabtu (mendukung sesi tunggal atau array sesi seperti istirahat Jumat)

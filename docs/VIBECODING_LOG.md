@@ -317,3 +317,13 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Membedakan profil skuter, bebek, motor sport dan trail, termasuk rumah lampu, jok, tangki, pelek, penggerak rantai dan penutup mesin. Menyesuaikan material PBR, kamera potret dan posisi pin. Mempertahankan indeks vertex saat menggabungkan mesh.
 - Memeriksa render 12 motor di Chrome 1440×900, 48 zona pada simulasi sentuh 390×844, dan tampilan BeAT, CB150R, KLX serta inspeksi komponen pada 360×740. Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio 620 kB (178 kB gzip), dimuat dinamis.
 - Bentuk tetap ilustratif dengan sebagian geometri bersama, khususnya bagian dalam. Dimensi dan kecocokan tahun varian membutuhkan validasi mekanik. Belum ada pengujian pada HP fisik.
+
+### [2026-12-27] Koreksi Tautan Google Maps & Alamat Asli Bengkel
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Memperbarui seluruh tautan Google Maps dan teks lokasi (termasuk teks area di Hero, menu Navbar, Info Bengkel, Workshop Story, dan meta description) agar sesuai pin lokasi asli yang dikirim pengguna (`https://maps.app.goo.gl/AE18BunEBpW2HaMK8`).
+- **Hasil Teknis:**
+  - `src/data/workshop.js`: memperbarui `mapsUrl`, `area` (`Arcawinangun, Purwokerto Timur` — otomatis dipakai oleh Hero & Navbar), `address` (`Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113`), dan `landmark` (`Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)`).
+  - `src/components/WorkshopStory.jsx`: menghapus teks hardcoded area lama dan membaca `workshop.shortName` serta `workshop.area` untuk bab `01`.
+  - `index.html`: memperbarui meta description lokasi.
+- **Validasi & Koreksi Manusia:**
+  - Koordinat diverifikasi dari redirect Google Maps (`-7.415301, 109.264709`, Plus Code `H7M7+VVH Arcawinangun, Kabupaten Banyumas, Jawa Tengah`) dan reverse geocode OpenStreetMap (`Jalan Senopati, Dukuhwaluh / Arcawinangun`). Tidak mencantumkan nomor bangunan yang belum terverifikasi.

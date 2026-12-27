@@ -15,7 +15,7 @@ const STORY_CHAPTERS = [
     short: 'Kenalan',
     tag: 'SCAN 01 · BENGKEL HARIAN',
     title: 'Bengkel dekat, mudah dipahami.',
-    body: 'Berkah Jaya Motor hadir di Bancarkembar, Purwokerto Utara (dekat Stadion Unsoed & Taman Mas Kemambang) untuk servis harian motor matic, bebek, maupun sport setiap hari pukul 08.00 – 20.00 WIB.',
+    body: 'Berkah Jaya Motor hadir di Jl. Senopati, Arcawinangun, Purwokerto Timur (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP) untuk servis harian motor matic, bebek, maupun sport setiap hari pukul 08.00 – 20.00 WIB.',
     points: ['Buka tiap hari 08.00–20.00 WIB', 'Matic, Bebek & Sport', 'Walk-in atau Brief WA'],
     src: '/tur/story/xray-01.webp',
     alt: 'Mekanik memeriksa mesin motor secara teliti di bengkel',
@@ -427,7 +427,11 @@ export default function WorkshopStory({ workshop }) {
                       {chapter.num} / 0{STORY_CHAPTERS.length} — {chapter.short}
                     </span>
                     <h2>{chapter.title}</h2>
-                    <p>{chapter.body}</p>
+                    <p>
+                      {chapter.num === '01'
+                        ? `${workshop.shortName} hadir di Jl. Senopati, ${workshop.area} (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP) untuk servis harian motor matic, bebek, maupun sport setiap hari pukul 08.00 – 20.00 WIB.`
+                        : chapter.body}
+                    </p>
                     <ul className="story-points">
                       {chapter.points.map((point) => (
                         <li key={point}>{point}</li>

@@ -3,8 +3,6 @@ import { partsForModel } from '../../../data/anatomyCollection.js'
 import { around, circle, pi, assembly } from '../../../../tools/anatomy/parts.mjs'
 
 const pair = (fn) => [-1, 1].forEach(fn)
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
-const lerp = (a, b, t) => a + (b - a) * t
 
 // Honda BeAT 110 eSP (Deluxe Matte Brown, 2020-2023) PBR material overrides.
 // Tuned to deep matte espresso brown matching 01_honda_beat.png.
@@ -145,70 +143,6 @@ function addBeatDecal(parent, mat, pos, rot, size, order = 'XYZ') {
   mesh.rotation.set(...rot)
   parent.add(mesh)
   return mesh
-}
-
-// Measured front apron stations from 01_honda_beat.png (y, xTip, xBack, halfW, cheekXBack)
-// Gives the signature forward-lunging hawk beak peaking at y=278, x=230!
-const APRON_STATIONS = [
-  [76, 342, 372, 66, 356],
-  [140, 332, 376, 78, 356],
-  [195, 302, 376, 88, 348],
-  [248, 252, 372, 95, 326],
-  [278, 230, 376, 96, 316],
-  [308, 254, 382, 85, 330],
-  [342, 286, 392, 68, 348],
-  [376, 322, 398, 44, 368],
-]
-
-function sampleApronStation(y) {
-  const yc = clamp(y, APRON_STATIONS[0][0], APRON_STATIONS[APRON_STATIONS.length - 1][0])
-  for (let i = 0; i < APRON_STATIONS.length - 1; i++) {
-    const a = APRON_STATIONS[i]
-    const b = APRON_STATIONS[i + 1]
-    if (yc >= a[0] && yc <= b[0]) {
-      const t = (yc - a[0]) / (b[0] - a[0])
-      return {
-        y: yc,
-        xTip: lerp(a[1], b[1], t),
-        xBack: lerp(a[2], b[2], t),
-        halfW: lerp(a[3], b[3], t),
-        xCheek: lerp(a[4], b[4], t),
-      }
-    }
-  }
-  const last = APRON_STATIONS[APRON_STATIONS.length - 1]
-  return { y: last[0], xTip: last[1], xBack: last[2], halfW: last[3], xCheek: last[4] }
-}
-
-// Parametric point on the sloped front apron face (s in -1..1 left-right).
-function apronFrontPoint(y, s, outOffset = 0) {
-  const st = sampleApronStation(y)
-  const a = Math.abs(s)
-  const x = st.xTip + a ** 1.35 * (st.xCheek - st.xTip) - outOffset
-  const z = s * st.halfW * 0.96
-  return [x, st.y, z]
-}
-
-function apronRingFromStation([y, xTip, xBack, halfW, xCheek]) {
-  const xm = lerp(xTip, xBack, 0.56)
-  const xRear = lerp(xTip, xBack, 0.84)
-  return [
-    [xTip, y, 0], // 0: sharp forward V-beak nose
-    [lerp(xTip, xCheek, 0.48), y + 1, halfW * 0.58], // 1: sculpted front-left face
-    [xCheek, y + 2, halfW * 0.98], // 2: widest sharp cheek crease
-    [xRear, y, halfW * 0.82], // 3: rear-left fairing edge
-    [xBack, y, 0], // 4: inner center spine
-    [xRear, y, -halfW * 0.82], // 5: rear-right fairing edge
-    [xm, y + 2, -halfW * 0.98], // 6: widest sharp cheek crease (right)
-    [lerp(xTip, xCheek, 0.48), y + 1, -halfW * 0.58], // 7: sculpted front-right face
-  ]
-}
-
-// Mirror symmetric right shoulder cleanly so left/right match exactly.
-function symApronRing(st) {
-  const r = apronRingFromStation(st)
-  r[6] = [r[2][0], r[2][1], -r[2][2]]
-  return r
 }
 
 function buildWheelsAndBrakes(w, part) {
@@ -354,10 +288,9 @@ function buildWheelsAndBrakes(w, part) {
 }
 
 function buildFrontEnd(w, part) {
-  const { box, oval, cyl, ring, tube, curve, bolt, sheetShell, loftRings, plate } = w
+  const { box, oval, cyl, ring, tube, curve, bolt, loftRings, plate } = w
   const fork = part('fork', 0)
   const fender = part('mudguard', 0)
-  const light = part('headlight', 0)
   const bars = part('bars', 0)
 
   // Telescopic forks: matte-black outer sliders, dust seals, chrome stanchions, brake hose.
@@ -392,133 +325,32 @@ function buildFrontEnd(w, part) {
     24,
   )
 
-  // Razor-sleek arrow-beak front fender matching 01_honda_beat.png exact low profile.
-  sheetShell(
+  w.panel(
     fender,
     'paint',
-    18,
-    14,
-    (u, v) => {
-      const s = v * 2 - 1
-      const x = 172 + u * 125 // 172 .. 297
-      // Low arrow profile peaking at u=0.64 (x=252, y=241), only ~6-10u above tire!
-      const crown =
-        u < 0.64
-          ? 205 + (u / 0.64) ** 0.72 * 36
-          : 241 - ((u - 0.64) / 0.36) ** 1.45 * 46
-      const halfW = (7 + Math.sin(u * pi) * 28) * (0.72 + 0.28 * u)
-      const z = s * halfW
-      // Crisp central V-ridge with flat sleek beveled skirts (no mushroom dome!).
-      const spine = (1 - Math.abs(s)) * 4.2 * (1 - u * 0.4)
-      const skirtDepth = 4 + u ** 1.2 * 24
-      const drop = Math.abs(s) ** 1.25 * skirtDepth
-      return [x, crown + spine - drop, z]
-    },
-    2.8,
-    [0, 1, 0],
+    [
+      [146, 200, 1, 1],
+      [165, 208, 7, 19],
+      [204, 217, 12, 30],
+      [239, 222, 15, 32],
+      [266, 216, 14, 31],
+      [299, 196, 12, 27],
+      [311, 175, 1, 2],
+    ],
+    0.72,
   )
-  pair((d) => {
-    box(fender, 'paint', [270, 184, d * 33], [22, 24, 4.5], -0.42, 0.14)
-    bolt(fender, [272, 180, d * 36.5], 1.8)
-  })
-
-  // --- FLUSH SCULPTED V-SHIELD LED HEADLIGHT & SWEPT CLEAR TURN SIGNALS ---
-  // Aggressive V-angled outer top corners matching Honda BeAT's iconic sharp face.
-  const hlY = (u, sNorm) => lerp(253, 290 + Math.abs(sNorm) * 14, u)
-  sheetShell(
-    light,
-    'black',
-    8,
-    12,
-    (u, v) => {
-      const sn = v * 2 - 1
-      const s = sn * lerp(0.42, 0.76, u)
-      return apronFrontPoint(hlY(u, sn), s, 1.0)
-    },
-    3.6,
-    [-1, 0.5, 0],
-  )
-  sheetShell(
-    light,
-    'chrome',
-    8,
-    12,
-    (u, v) => {
-      const sn = v * 2 - 1
-      const s = sn * lerp(0.36, 0.7, u)
-      return apronFrontPoint(hlY(u, sn) + (1 - u) * 2 - u * 2, s, 2.2)
-    },
-    1.8,
-    [-1, 0.5, 0],
-  )
-  for (const [uCenter, span] of [
-    [0.34, 0.42],
-    [0.74, 0.62],
-  ]) {
-    sheetShell(
-      light,
-      'white',
-      2,
-      10,
-      (u, v) => {
-        const sn = v * 2 - 1
-        const s = sn * span
-        return apronFrontPoint(hlY(uCenter, sn) + (u - 0.5) * 4.2, s, 3.2)
-      },
-      1.5,
-      [-1, 0.5, 0],
+  for (const d of [-1, 1])
+    curve(
+      fender,
+      'black',
+      [
+        [164, 204, 16 * d],
+        [211, 209, 28 * d],
+        [251, 208, 30 * d],
+        [289, 193, 28 * d],
+      ],
+      1.2,
     )
-  }
-  sheetShell(
-    light,
-    'matteTrim',
-    2,
-    10,
-    (u, v) => {
-      const sn = v * 2 - 1
-      const s = sn * 0.64
-      return apronFrontPoint(hlY(0.54, sn) + (u - 0.5) * 3.6, s, 3.8)
-    },
-    2.2,
-    [-1, 0.5, 0],
-  )
-  sheetShell(
-    light,
-    'lens',
-    10,
-    12,
-    (u, v) => {
-      const sn = v * 2 - 1
-      const s = sn * lerp(0.43, 0.78, u)
-      return apronFrontPoint(hlY(u, sn), s, 4.8)
-    },
-    1.4,
-    [-1, 0.5, 0],
-  )
-
-  // Swept crisp V-wing turn signals with dark surround bezel, stepped chrome reflector & amber bulb.
-  pair((d) => {
-    const wingPoint = (u, v, off) => {
-      const y = lerp(288, 342, u)
-      const sMin = lerp(0.36, 0.62, u)
-      const sMax = lerp(0.58 + u * 0.24, 0.9, u ** 0.7)
-      const s = d * lerp(sMin, sMax, v)
-      return apronFrontPoint(y, s, off)
-    }
-    sheetShell(light, 'black', 10, 6, (u, v) => wingPoint(u, v, 0.9), 2.4, [-0.75, 0.5, d * 0.45])
-    sheetShell(
-      light,
-      'chrome',
-      10,
-      6,
-      (u, v) => wingPoint(lerp(0.06, 0.94, u), lerp(0.1, 0.9, v), 2.1),
-      1.5,
-      [-0.75, 0.5, d * 0.45],
-    )
-    oval(light, 'amberLens', wingPoint(0.48, 0.52, 3.2), [8.0, 4.5, 4.2], [0, -0.58 * d, 0.72])
-    sheetShell(light, 'lens', 10, 6, (u, v) => wingPoint(u, v, 4.0), 1.3, [-0.75, 0.5, d * 0.45])
-  })
-
   // --- COMPACT ANGULAR HANDLEBAR COWL (NO bulbous black top dome!) ---
   loftRings(
     bars,
@@ -657,20 +489,11 @@ function buildFrontEnd(w, part) {
   // Handlebars, ribbed rubber grips, switch pods, brake levers, CBS tab & sleek mirrors.
   pair((d) => {
     const h = [408, 398, 122 * d]
-    curve(
-      bars,
-      'dark',
-      [
-        [380, 396, 0],
-        [388, 403, 56 * d],
-        [398, 400, 86 * d],
-        h,
-      ],
-      4.6,
-    )
+    curve(bars, 'dark', [[380, 396, 0], [388, 403, 56 * d], [398, 400, 86 * d], h], 4.6)
     cyl(bars, 'rubber', h, 7.4, 46)
     cyl(bars, 'glossBlack', [408, 398, 147 * d], 7.0, 5.5)
-    for (let i = 0; i < 10; i++) ring(bars, 'matteTrim', [408, 398, (105 + i * 4) * d], 7.5, 0.5)
+    for (let i = 0; i < 10; i++)
+      ring(bars, 'matteTrim', [408, 398, (105 + i * 4) * d], 7.5, 0.5, 'z', w.lite ? 12 : 22)
     box(bars, 'matteTrim', [397, 398, 95 * d], [21, 25, 21], 0.22, 0.24)
     box(bars, d > 0 ? 'amber' : 'red', [403, 402, 106 * d], [7, 5, 3], 0, 0.14)
     if (d < 0) {
@@ -731,278 +554,9 @@ function buildFrontEnd(w, part) {
   })
 }
 
-function buildBodyAndFrame(w, part) {
-  const { box, oval, cyl, tube, curve, bolt, sheetShell, loftRings, plate } = w
-  const apron = part('apron', 1)
-  const deck = part('deck', 1)
-  const tail = part('fairing', 2)
-  const seat = part('saddle', 1)
-  const rear = part('tail', 2)
+function buildFrame(w, part) {
+  const { tube, plate, cyl } = w
   const frame = part('chassis', 1)
-
-  // --- FORWARD-LUNGING ANGULAR FRONT APRON (exact 01_honda_beat.png X-bounds) ---
-  loftRings(apron, 'paint', APRON_STATIONS.map(symApronRing), {
-    closedCap: true,
-    stepsPerSpan: 4,
-  })
-  // Sleek matte-black inner legshield enclosing steering column cleanly.
-  loftRings(
-    apron,
-    'matteTrim',
-    [
-      symApronRing([78, 360, 404, 64, 382]),
-      symApronRing([148, 356, 400, 72, 378]),
-      symApronRing([236, 352, 392, 78, 372]),
-      symApronRing([312, 364, 404, 74, 384]),
-      symApronRing([372, 376, 412, 54, 394]),
-    ],
-    { closedCap: true, stepsPerSpan: 3 },
-  )
-  // Matte-black front license plate bracket angled flush along the 42° upper nose.
-  box(apron, 'matteTrim', [296, 349, 0], [4.5, 14, 44], 0.72, 0.14)
-  pair((d) => bolt(apron, [292, 352, 14 * d], 1.4))
-
-  // Left glovebox pocket, right shutter keyhole, center bag hook on inner legshield.
-  box(apron, 'recess', [394, 286, 36], [10, 40, 32], -0.18, 0.16)
-  cyl(apron, 'chrome', [398, 292, -32], 8, 4, 'x')
-  cyl(apron, 'recess', [400, 292, -32], 5, 3, 'x')
-  box(apron, 'black', [404, 274, 0], [8, 13, 9], -0.2, 0.2)
-
-  // --- CRISP FLAT-BOTTOMED FLOORBOARD & BELLY SKIRT (NO puffy sausage!) ---
-  const floorCross = (x, yBot, yTop, halfW) => [
-    [x, yBot, 0],
-    [x, yBot, halfW * 0.84],
-    [x, yBot + 14, halfW],
-    [x, yTop - 6, halfW * 0.96],
-    [x, yTop, halfW * 0.76],
-    [x, yTop, 0],
-    [x, yTop, -halfW * 0.76],
-    [x, yTop - 6, -halfW * 0.96],
-    [x, yBot + 14, -halfW],
-    [x, yBot, -halfW * 0.84],
-  ]
-  loftRings(
-    deck,
-    'matteTrim',
-    [
-      floorCross(356, 56, 120, 74),
-      floorCross(442, 55, 125, 86),
-      floorCross(524, 56, 130, 86),
-      floorCross(568, 76, 146, 80),
-      floorCross(594, 92, 166, 70),
-    ],
-    { closedCap: true, stepsPerSpan: 3 },
-  )
-  // Rubber anti-slip floorboard ribs.
-  for (let i = -6; i <= 6; i++) {
-    tube(deck, 'rubber', [384, 125.5, i * 10.5], [504, 130.5, i * 10.5], 1.25)
-  }
-  // Smooth 10-point rounded matte-black recessed under-seat front cover (no hexagonal faceting).
-  const heelRing = (y, xFront, xBack, halfW) => [
-    [xFront, y, 0],
-    [xFront + 6, y, halfW * 0.54],
-    [lerp(xFront, xBack, 0.35), y, halfW * 0.9],
-    [lerp(xFront, xBack, 0.65), y, halfW],
-    [lerp(xFront, xBack, 0.88), y, halfW * 0.82],
-    [xBack, y, 0],
-    [lerp(xFront, xBack, 0.88), y, -halfW * 0.82],
-    [lerp(xFront, xBack, 0.65), y, -halfW],
-    [lerp(xFront, xBack, 0.35), y, -halfW * 0.9],
-    [xFront + 6, y, -halfW * 0.54],
-  ]
-  loftRings(
-    deck,
-    'matteTrim',
-    [heelRing(126, 498, 566, 68), heelRing(186, 494, 570, 72), heelRing(244, 498, 570, 68)],
-    { closedCap: true, stepsPerSpan: 3 },
-  )
-
-  // --- ICONIC DIAGONAL-WEDGE MATTE-BROWN REAR SIDE FAIRING (exact 01_honda_beat.png) ---
-  const WEDGE = [
-    // [x, yBot, yTop, halfW]
-    [514, 132, 224, 56],
-    [535, 141, 232, 74],
-    [575, 150, 248, 86],
-    [615, 169, 265, 92],
-    [655, 190, 276, 94],
-    [695, 226, 288, 88],
-    [735, 254, 297, 78],
-    [775, 283, 305, 64],
-    [815, 310, 320, 44],
-    [836, 308, 324, 28],
-  ]
-  const sampleWedge = (u, v, widthOffset = 0) => {
-    const f = clamp(u, 0, 1) * (WEDGE.length - 1)
-    const i = Math.min(WEDGE.length - 2, Math.floor(f))
-    const t = f - i
-    const a = WEDGE[i]
-    const b = WEDGE[i + 1]
-    const xBase = lerp(a[0], b[0], t)
-    // Slope the front leading edge smoothly forward from lower tip up toward seat nose.
-    const x = xBase + v * (1 - u) ** 2.6 * 18
-    const yBot = lerp(a[1], b[1], t)
-    const yTop = lerp(a[2], b[2], t)
-    const y = lerp(yBot, yTop, v)
-    const wBase = lerp(a[3], b[3], t)
-    // Sculpt crisp longitudinal shoulder bevel along v=0.62 and sleek inward lower tuck.
-    const crease = Math.exp(-((v - 0.62) ** 2) / 0.045) * 7.5 * Math.sin(u * pi)
-    const tuck = v < 0.25 ? -((0.25 - v) / 0.25) * 9 * (1 - u * 0.5) : 0
-    return { x, y, halfW: wBase + crease + tuck + widthOffset }
-  }
-  pair((d) => {
-    sheetShell(
-      tail,
-      'paint',
-      24,
-      14,
-      (u, v) => {
-        const s = sampleWedge(u, v)
-        return [s.x, s.y, d * s.halfW]
-      },
-      3.8,
-      [0, 0, d],
-    )
-    // Subtle flush matte-black triangular shadow indent (Honda BeAT Deluxe flank accent).
-    sheetShell(
-      tail,
-      'matteTrim',
-      10,
-      6,
-      (u, v) => {
-        const bu = 0.1 + u * 0.32
-        const bv =
-          u < 0.32
-            ? 0.26 + (u / 0.32) * 0.44 + v * 0.11
-            : 0.7 - ((u - 0.32) / 0.68) * 0.14 + v * (0.11 * (1 - (u - 0.32) * 0.85))
-        const s = sampleWedge(bu, clamp(bv, 0.06, 0.94), 1.4)
-        return [s.x, s.y, d * s.halfW]
-      },
-      1.8,
-      [0, 0, d],
-    )
-  })
-  // Closed matte-black under-tail inner tray matching slimmed-down wedge height.
-  loftRings(
-    tail,
-    'matteTrim',
-    [
-      [
-        [522, 138, 0],
-        [522, 146, 52],
-        [522, 224, 48],
-        [522, 228, 0],
-        [522, 224, -48],
-        [522, 146, -52],
-      ],
-      [
-        [600, 168, 0],
-        [600, 174, 70],
-        [600, 256, 66],
-        [600, 260, 0],
-        [600, 256, -66],
-        [600, 174, -70],
-      ],
-      [
-        [695, 228, 0],
-        [695, 232, 66],
-        [695, 282, 62],
-        [695, 286, 0],
-        [695, 282, -62],
-        [695, 232, -66],
-      ],
-      [
-        [785, 286, 0],
-        [785, 290, 44],
-        [785, 308, 42],
-        [785, 310, 0],
-        [785, 308, -42],
-        [785, 290, -44],
-      ],
-      [
-        [832, 308, 0],
-        [832, 310, 22],
-        [832, 320, 22],
-        [832, 322, 0],
-        [832, 320, -22],
-        [832, 310, -22],
-      ],
-    ],
-    { closedCap: true, stepsPerSpan: 3 },
-  )
-
-  // Bright chrome 'BeAT' emblem angled cleanly along upper rear flank (+23°).
-  const beatBadgeMat = makeCanvasMaterial(
-    'beatEmblem',
-    512,
-    128,
-    (ctx, W, H) => {
-      const grad = ctx.createLinearGradient(0, 0, 0, H)
-      grad.addColorStop(0, '#ffffff')
-      grad.addColorStop(0.45, '#e2e8f0')
-      grad.addColorStop(0.6, '#94a3b8')
-      grad.addColorStop(1, '#f8fafc')
-      ctx.fillStyle = grad
-      ctx.font = 'italic 900 94px Arial'
-      ctx.fillText('BeAT', 20, 92)
-      ctx.fillStyle = '#f1f5f9'
-      ctx.fillRect(26, 102, 292, 5)
-    },
-    { roughness: 0.2, metalness: 0.85 },
-  )
-  pair((d) => {
-    const s = sampleWedge(0.56, 0.72, 4.4)
-    addBeatDecal(
-      tail,
-      beatBadgeMat,
-      [s.x, s.y, d * s.halfW],
-      [0, d > 0 ? 0.1 : pi - 0.1, d * 0.24],
-      [82, 20],
-      'YXZ',
-    )
-  })
-
-  // --- PLUMP-NOSE CONTOURED BLACK SEAT (10-point smooth cross-sections) ---
-  const seatRing = (x, yBot, yTop, halfW) => [
-    [x, yBot, 0],
-    [x, yBot + 2, halfW * 0.62],
-    [x, lerp(yBot, yTop, 0.38), halfW * 0.96],
-    [x, lerp(yBot, yTop, 0.72), halfW],
-    [x, yTop - 2, halfW * 0.72],
-    [x, yTop, 0],
-    [x, yTop - 2, -halfW * 0.72],
-    [x, lerp(yBot, yTop, 0.72), -halfW],
-    [x, lerp(yBot, yTop, 0.38), -halfW * 0.96],
-    [x, yBot + 2, -halfW * 0.62],
-  ]
-  loftRings(
-    seat,
-    'seat',
-    [
-      seatRing(482, 246, 278, 26),
-      seatRing(494, 240, 290, 46),
-      seatRing(520, 238, 298, 62),
-      seatRing(580, 250, 303, 73),
-      seatRing(670, 278, 320, 74),
-      seatRing(756, 300, 330, 58),
-      seatRing(798, 316, 328, 30),
-    ],
-    { closedCap: true, stepsPerSpan: 4 },
-  )
-  pair((d) => {
-    curve(
-      seat,
-      'thread',
-      [
-        [504, 282, 42 * d],
-        [568, 296, 62 * d],
-        [656, 312, 66 * d],
-        [742, 324, 54 * d],
-        [784, 327, 34 * d],
-      ],
-      0.62,
-      28,
-    )
-  })
 
   // --- eSAF PRESSED-STEEL FRAME ---
   tube(frame, 'dark', [338, 292, 0], [386, 390, 0], 13)
@@ -1045,88 +599,7 @@ function buildBodyAndFrame(w, part) {
     tube(frame, 'black', [566, 128, k], [642, 198, d * 52], 6.5)
   })
   for (const x of [404, 496]) cyl(frame, 'black', [x, 96, 0], 8.5, 98)
-
-  // --- SLEEK HUGGING GRAB RAIL & WIDE SWEPT CLEAR/RUBY TAILLIGHT ---
-  pair((d) => {
-    curve(
-      rear,
-      'glossBlack',
-      [
-        [716, 318, 56 * d],
-        [756, 330, 58 * d],
-        [798, 342, 42 * d],
-        [822, 347, 18 * d],
-        [826, 348, 0],
-      ],
-      5.8,
-      24,
-    )
-    bolt(rear, [724, 320, 62 * d], 2.0)
-  })
-  // Wraparound triangular taillight matching 01_honda_beat.png (wide clear side lenses + ruby tip).
-  loftRings(
-    rear,
-    'black',
-    [
-      [
-        [780, 320, 0],
-        [784, 316, 50],
-        [788, 298, 44],
-        [784, 294, 0],
-        [788, 298, -44],
-        [784, 316, -50],
-      ],
-      [
-        [832, 328, 0],
-        [834, 322, 30],
-        [836, 308, 22],
-        [832, 304, 0],
-        [836, 308, -22],
-        [834, 322, -30],
-      ],
-    ],
-    { closedCap: true, stepsPerSpan: 2 },
-  )
-  box(rear, 'red', [830, 316, 0], [10, 14, 34], -0.22, 0.2)
-  box(rear, 'redLens', [836, 317, 0], [10, 18, 44], -0.24, 0.22)
-  // Wide crystal-clear triangular side signal lenses sweeping forward along the tail.
-  pair((d) => {
-    sheetShell(
-      rear,
-      'chrome',
-      8,
-      6,
-      (u, v) => {
-        const x = lerp(778, 830, u)
-        const yBot = lerp(298, 309, u)
-        const yTop = lerp(310, 325, u)
-        const y = lerp(yBot, yTop, v)
-        const halfW = lerp(52, 26, u)
-        return [x, y, d * halfW]
-      },
-      1.6,
-      [0.3, 0.1, d],
-    )
-    oval(rear, 'amberLens', [804, 311, 41 * d], [8.5, 4.5, 3.6], [0, -0.35 * d, 0.25])
-    sheetShell(
-      rear,
-      'lens',
-      8,
-      6,
-      (u, v) => {
-        const x = lerp(776, 832, u)
-        const yBot = lerp(297, 308, u)
-        const yTop = lerp(311, 326, u)
-        const y = lerp(yBot, yTop, v)
-        const halfW = lerp(55, 29, u)
-        return [x, y, d * halfW]
-      },
-      1.4,
-      [0.3, 0.1, d],
-    )
-  })
 }
-
 function buildEngineAndCVT(w, part, kit, model) {
   const { box, bolt, tube, cyl, curve, ring, annulus, plate, panel, sheetShell } = w
   const allowed = new Set(partsForModel(model).map((p) => p.id))
@@ -1527,6 +1000,6 @@ function buildEngineAndCVT(w, part, kit, model) {
 export function buildBeat(w, part, kit, model) {
   buildWheelsAndBrakes(w, part)
   buildFrontEnd(w, part)
-  buildBodyAndFrame(w, part)
+  buildFrame(w, part)
   buildEngineAndCVT(w, part, kit, model)
 }

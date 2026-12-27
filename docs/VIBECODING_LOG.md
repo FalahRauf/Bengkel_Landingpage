@@ -310,3 +310,10 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Lima iterasi penyempurnaan & inspeksi visual browser (`1440×900`, `390×844`, `360×740`) meliputi seluruh sudut utama, 4 zona pembongkaran, katalog 40 bagian, komponen solo 360°, serta *sanity check* Honda Scoopy: 0 error konsol/WebGL, 0 luapan horizontal.
   - `node --test`: **91/91 lulus**. `npm.cmd run build`: berhasil (`dist/assets/studio-ChMwcXSF.js` 603,69 kB / 170,46 kB gzip, dimuat dinamis).
   - Dipush ke branch bersama **`feat/Anatomi-3d-models`** untuk seluruh pengembangan model anatomi 3D berikutnya.
+
+### [2026-12-27] Penyelarasan 11 model dengan Scoopy
+
+- Membandingkan tampilan hasil pull dengan koleksi 12_referensi_motor. Mempertahankan desain Scoopy serta roda, penggerak, instrumen, dan rangka BeAT. Mengganti panel rata dengan penampang melengkung berketebalan, garis sambungan, grafis dan emblem yang mengikuti permukaan.
+- Membedakan profil skuter, bebek, motor sport dan trail, termasuk rumah lampu, jok, tangki, pelek, penggerak rantai dan penutup mesin. Menyesuaikan material PBR, kamera potret dan posisi pin. Mempertahankan indeks vertex saat menggabungkan mesh.
+- Memeriksa render 12 motor di Chrome 1440×900, 48 zona pada simulasi sentuh 390×844, dan tampilan BeAT, CB150R, KLX serta inspeksi komponen pada 360×740. Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio 620 kB (178 kB gzip), dimuat dinamis.
+- Bentuk tetap ilustratif dengan sebagian geometri bersama, khususnya bagian dalam. Dimensi dan kecocokan tahun varian membutuhkan validasi mekanik. Belum ada pengujian pada HP fisik.

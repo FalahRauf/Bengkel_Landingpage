@@ -43,7 +43,7 @@ function transmission(w, part, mount, model) {
   }
   panel(
     lid,
-    'alloy',
+    model.id === '02' ? 'alloy' : 'cvtBlack',
     [
       [599, 96, 0.2, 1, 93],
       [607, 95, 19, 6, 93],
@@ -82,7 +82,8 @@ function transmission(w, part, mount, model) {
     tube(lid, 'black', [700, 53, 118], [679, 58, 117], 4.3)
     for (let i = 0; i < 7; i++) ring(lid, 'rubber', [681 + i * 2.6, 57.5 - i * 0.6, 117], 4.3, 0.68, 'x')
   }
-  for (let i = 0; i < 5; i++) tube(lid, 'alloy', [711, 89 + i * 2, 109], [742, 87 + i * 2, 109], 0.58)
+  for (let i = 0; i < 5; i++)
+    tube(lid, model.id === '02' ? 'alloy' : 'dark', [711, 89 + i * 2, 109], [742, 87 + i * 2, 109], 0.58)
   panel(
     duct,
     'black',
@@ -211,8 +212,32 @@ export function powerUnit(w, part, kit, model) {
     const rearRadius = 94 * rearScale,
       frontRadius = 18,
       depth = 63
-    mount('rearGear', 3, [757, rearY, depth], rearScale)
-    mount('frontGear', 3, [558, 119, depth], 0.44)
+    // Machined sprockets with an open carrier and teeth at the chain pitch.
+    for (const [name, x, y, r] of [
+      ['frontGear', 558, 119, frontRadius],
+      ['rearGear', 757, rearY, rearRadius],
+    ]) {
+      const gear = part(name, 3)
+      const rear = name === 'rearGear'
+      const hub = rear ? 15 : 8
+      const count = Math.round((Math.PI * 2 * r) / 6)
+      w.annulus(gear, 'steel', [x, y, depth], r - 1, r - (rear ? 9 : 6), 4)
+      w.annulus(gear, 'dark', [x, y, depth], hub, hub * 0.4, 8)
+      w.ring(gear, 'chrome', [x, y, depth + 2], r - 3, 0.45)
+      around(count, (a) => box(gear, 'steel', circle(x, y, r - 1, a, depth), [4, 2.75, 4], a))
+      around(6, (a) => {
+        tube(
+          gear,
+          'dark',
+          circle(x, y, hub - 2, a, depth),
+          circle(x, y, r - 6, a + 0.22, depth),
+          rear ? 4 : 2.4,
+        )
+        bolt(gear, circle(x, y, hub - 2, a, depth + 4), rear ? 2.7 : 1.6)
+      })
+      cyl(gear, 'alloy', [x, y, depth + 6], hub * 0.58, 6, 'z', 6)
+      cyl(gear, 'recess', [x, y, depth + 9], hub * 0.3, 1, 'z', 12)
+    }
     const chain = part('chain', 3)
     const angle = Math.atan2(rearY - 119, 199),
       delta = Math.acos((frontRadius - rearRadius) / Math.hypot(199, rearY - 119))
@@ -231,15 +256,8 @@ export function powerUnit(w, part, kit, model) {
       const p = loop.getPoint(i / links),
         q = loop.getPoint((i + 1) / links)
       const middle = p.clone().lerp(q, 0.5)
-      box(
-        chain,
-        'dark',
-        middle.toArray(),
-        [p.distanceTo(q) + 1, 4.2, 6],
-        Math.atan2(q.y - p.y, q.x - p.x),
-        0.18,
-      )
-      cyl(chain, 'steel', [p.x, p.y, depth + 3], 1.45, 1)
+      box(chain, 'dark', middle.toArray(), [p.distanceTo(q) + 1, 4.2, 6], Math.atan2(q.y - p.y, q.x - p.x), 0)
+      cyl(chain, 'steel', [p.x, p.y, depth + 3], 1.45, 1, 'z', 8)
     }
     mount('gearbox', 3, [553, 136, 0], 0.45)
     mount(model.type === 'sport' ? 'manual' : 'auto', 3, [548, 131, -39], 0.56)
@@ -267,6 +285,72 @@ export function powerUnit(w, part, kit, model) {
     around(10, (t) => box(crankcase, 'dark', circle(dx, dy, 22, t, z * 1.1), [14, 2, 4], t + 0.2))
   }
   for (let i = 0; i < 3; i++) box(crankcase, 'steel', along(12 + i * 6), [2, 56, 78], a)
+  if (!automatic) {
+    const finish = model.id === '12' ? 'alloy' : 'dark'
+    const cover = part('case', 2)
+    for (const d of [-1, 1]) {
+      const skin = w.assembly(cover, '', [498, 130, d * 39])
+      skin.rotation.y = d === 1 ? 0 : pi
+      cyl(skin, finish, [0, 0, 0], 43, 19)
+      cyl(skin, model.id === '09' ? 'bronze' : finish, [0, 0, 12], 37, 11, 'z', 48, 0.88)
+      w.ring(skin, 'black', [0, 0, 17], 28, 0.92)
+      cyl(skin, finish, [0, 0, 18], 25, 3)
+      w.ring(skin, 'steel', [0, 0, 20], 21, 0.86)
+      cyl(skin, 'black', [0, 0, 20], 14, 1)
+      cyl(skin, 'steel', [0, 0, 20], 8, 3, 'z', 6)
+      around(9, (t) => {
+        const a = circle(0, 0, 39, t, 10)
+        cyl(skin, finish, a, 4, 6)
+        bolt(skin, [a[0], a[1], 14], 2.3)
+      })
+      w.plate(
+        cover,
+        finish,
+        [
+          [473, 117],
+          [472, 151],
+          [518, 174],
+          [558, 160],
+          [570, 132],
+          [574, 105],
+          [538, 85],
+          [489, 88],
+        ],
+        d * 30,
+        17,
+        3,
+      )
+      const frame = part('chassis', 1)
+      tube(frame, 'black', [548, 117, 48 * d], [566, 120, 80 * d], 6)
+      tube(frame, 'black', [581, 149, 45 * d], [581, 149, 78 * d], 5)
+      curve(
+        frame,
+        'rubber',
+        [
+          [537, 163, 47 * d],
+          [547, 212, 41 * d],
+          [515, 237, 39 * d],
+          [463, 228, 45 * d],
+        ],
+        3,
+      )
+      if (model.id !== '07') {
+        for (let i = 0; i < 5; i++)
+          box(cover, finish, [478 - i * 1.5, 184 + i * 5, 37 * d], [53, 2, 8], 0.28, 0.16)
+        curve(
+          frame,
+          'dark',
+          [
+            [551, 231, 42 * d],
+            [517, 217, 51 * d],
+            [525, 180, 41 * d],
+            [539, 170, 46 * d],
+          ],
+          3.5,
+        )
+      }
+    }
+  }
   const battery = part('battery', 1)
   const bx = automatic ? 452 : 594,
     by = automatic ? 95 : 222
@@ -298,9 +382,51 @@ export function powerUnit(w, part, kit, model) {
   cyl(tank, 'chrome', [underSeat ? 691 : 472, underSeat ? 264 : 361, 0], 18, 8, 'y')
   if (automatic) {
     mount('radiator', 2, [620, 113, -67], 0.52)?.rotateY(pi)
-  } else mount('radiator', 2, [396, 222, 0], 0.59, -0.3)?.rotateY(-pi / 2)
+  } else if (model.id !== '12' && model.id !== '07') {
+    mount('radiator', 2, [396, 222, 0], 0.59, -0.3)?.rotateY(-pi / 2)
+    const rad = part('radiator', 2)
+    for (const d of [-1, 1]) {
+      curve(
+        rad,
+        'rubber',
+        [
+          [409, 207, d * 46],
+          [415, 189, d * 54],
+          [432, 185, d * 48],
+          [461, 204, d * 31],
+        ],
+        4,
+      )
+      box(rad, 'black', [396, 222, d * 51], [27, 72, 6], -0.3, 0.13)
+      for (const y of [-24, 24]) bolt(rad, [396 + y * 0.29, 222 + y, d * 55], 3)
+    }
+  }
   const rest = part('pegs', 1)
   for (const d of [-1, 1]) {
+    if (!automatic) {
+      w.plate(
+        rest,
+        'alloy',
+        [
+          [546, 86],
+          [558, 124],
+          [583, 152],
+          [599, 154],
+          [583, 134],
+          [562, 103],
+        ],
+        76 * d,
+        6,
+        2,
+      )
+      tube(rest, 'rubber', [554, 101, 74 * d], [554, 101, 117 * d], 5.6)
+      tube(rest, 'dark', [554, 101, 80 * d], [503, 106, 86 * d], 3)
+      tube(rest, 'black', [503, 106, 86 * d], [503, 106, 109 * d], 4)
+      tube(rest, 'alloy', [581, 149, 70 * d], [648, 178, 85 * d], 4)
+      tube(rest, 'alloy', [618, 205, 70 * d], [648, 178, 85 * d], 4)
+      tube(rest, 'rubber', [648, 179, 86 * d], [648, 179, 118 * d], 5)
+      continue
+    }
     tube(rest, 'black', [597, 108, 57 * d], [610, 130, 97 * d], 7)
     tube(rest, 'alloy', [609, 130, 99 * d], [631, 167, 99 * d], 6)
     tube(rest, 'rubber', [607, 135, 104 * d], [626, 165, 104 * d], 4)

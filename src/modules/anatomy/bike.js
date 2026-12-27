@@ -1,3 +1,4 @@
+import { scooterBody } from './models/scooters.js'
 import { variantBody } from './bodyVariants.js'
 import * as T from 'three'
 import { coachwork } from './surfaces.js'
@@ -9,14 +10,48 @@ import { makeKit } from '../../../tools/anatomy/collection.mjs'
 import { assembly } from '../../../tools/anatomy/parts.mjs'
 
 const colors = [
-  0x5d524c, 0xbec0c6, 0x009ede, 0xc4d626, 0x35454a, 0xe9340a, 0x343334, 0x2023b0, 0xe81e1e, 0x363536,
+  0x5d524c, 0xbec0c6, 0x007bb6, 0x8b8c92, 0x193033, 0xcc300b, 0x353333, 0x172ca4, 0xc30913, 0x242427,
   0x145fca, 0x949b98,
 ]
 
+function finishes(id) {
+  if (id === 2) return null
+  const { paint, ...trim } = BEAT_MATERIALS
+  const accent = [
+    0, 0xdad7d3, 0, 0x7be7ff, 0xd4ef00, 0xdaa168, 0x7bcaff, 0xed9e33, 0xd22235, 0xc5bfba, 0x84868c, 0xdbdfed,
+    0xdeae34,
+  ]
+  return {
+    ...trim,
+    paint:
+      id === 1
+        ? { ...paint, color: 0x544941, metalness: 0.46, roughness: 0.37, coat: 0.48, coatRough: 0.21 }
+        : {
+            color: colors[id - 1],
+            metalness: id === 4 ? 0.66 : 0.49,
+            roughness: id === 10 ? 0.39 : 0.285,
+            kind: 'flake',
+            depth: 0.04,
+            coat: id === 10 ? 0.5 : 0.8,
+          },
+    accent: { color: accent[id], metalness: 0.26, roughness: 0.3, coat: 0.67 },
+    bronze: { color: 0x865833, metalness: 0.7, roughness: 0.37, kind: 'turned', depth: 0.1 },
+    tint: {
+      physical: true,
+      color: 0x171d23,
+      metalness: 0.1,
+      roughness: 0.14,
+      clearcoat: 1,
+      transparent: true,
+      opacity: 0.84,
+      depthWrite: false,
+    },
+  }
+}
 export function makeBike(model, lite) {
   const root = new T.Group()
   const kit = makeKit(model, lite)
-  const w = coachwork(lite, colors[+model.id - 1], model.id === '01' ? BEAT_MATERIALS : null)
+  const w = coachwork(lite, colors[+model.id - 1], finishes(+model.id))
   const groups = new Map()
   function part(id, zone) {
     if (groups.has(id)) return groups.get(id)
@@ -27,9 +62,11 @@ export function makeBike(model, lite) {
   }
   if (model.id === '01') {
     buildBeat(w, part, kit, model)
+    scooterBody(w, part, 1)
   } else {
     runningGear(w, part, model)
     if (model.id === '02') scoopyBody(w, part)
+    else if (model.type === 'matic') scooterBody(w, part, +model.id)
     else variantBody(w, part, model)
     powerUnit(w, part, kit, model)
   }

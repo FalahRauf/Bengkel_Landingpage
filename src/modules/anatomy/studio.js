@@ -59,6 +59,7 @@ const moves = [
     primary: [0, 0, 12],
     secondary: [0, 0, 4],
     rearGear: [0, 0, 22],
+    pegs: [-12, 62, 35],
     gearbox: [-37, 53, 46],
     manual: [-24, -37, 61],
     auto: [-24, -37, 61],
@@ -88,6 +89,7 @@ const gearedEngine = {
   case: [54, -38, -62],
 }
 export function offset(index, key, model) {
+  if (model?.type === 'matic' && index === 3 && key === 'pegs') return [0, 0, 0]
   if (model?.type !== 'matic' && index === 2 && gearedEngine[key]) return gearedEngine[key]
   return moves[index]?.[key] ?? [0, 0, 0]
 }
@@ -227,12 +229,14 @@ export function createStudio(canvas, model, notify) {
     }
     const [x, y, z, w, h, az, el] = open
       ? pose(model, selected, detail)
-      : [520, 245, 0, 935, 695, -0.28, 0.085]
+      : [model.type === 'matic' ? 520 : 533, 245, 0, 935, 695, -0.28, 0.085]
     const span = focus ? inspection.userData.size : 0
     const availW = width * (narrow ? 0.96 : 0.6),
       availH = narrow ? Math.max(height * 0.38, height - 424) : height * 0.72
     const fit = focus ? (Math.min(availW, availH) * 0.79) / span : Math.min(availW / w, availH / h)
-    const full = Math.min(width / (narrow ? 822 : 964), height / 775)
+    // Long rear fenders and high trail mudguards need extra room in portrait.
+    const portraitSpan = model.type === 'matic' ? 822 : 898
+    const full = Math.min(width / (narrow ? portraitSpan : 964), height / 775)
     scale = ease(scale || full, open ? fit * zoom : full)
     panX = ease(panX, !open || narrow ? 0.5 : 0.671)
     panY = ease(panY, open ? (narrow ? 0.319 : 0.495) : narrow ? 0.52 : 0.52)
@@ -291,7 +295,7 @@ export function createStudio(canvas, model, notify) {
       [698, 99, 109],
     ]
     if (model.type !== 'matic') {
-      guidePoints[1] = [523, 290, 91]
+      guidePoints[1] = ['07', '08', '11'].includes(model.id) ? [547, 244, 91] : [523, 290, 91]
       guidePoints[2] = [490, 162, 75]
     }
     pins.forEach((pin, i) => {
@@ -369,8 +373,18 @@ export function createStudio(canvas, model, notify) {
         tilt = pitchOffset
         if (reduced.matches) wake()
         else {
-          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
-          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
+          yaw =
+            (inspection
+              ? -0.35
+              : state.selected != null
+                ? pose(model, state.selected, state.detail)[5]
+                : -0.28) + turn
+          pitch =
+            (inspection
+              ? 0.19
+              : state.selected != null
+                ? pose(model, state.selected, state.detail)[6]
+                : 0.085) + tilt
           wake()
         }
       },
@@ -380,7 +394,15 @@ export function createStudio(canvas, model, notify) {
         wake()
       },
       getState() {
-        return { modelId: model.id, modelName: model.name, selected: state.selected, detail: state.detail, solo: state.solo, yaw, pitch }
+        return {
+          modelId: model.id,
+          modelName: model.name,
+          selected: state.selected,
+          detail: state.detail,
+          solo: state.solo,
+          yaw,
+          pitch,
+        }
       },
     }
   }

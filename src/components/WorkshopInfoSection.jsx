@@ -192,7 +192,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
         {/* FAQ */}
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
+            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-gold)] uppercase">
               Tanya Jawab
             </p>
             <h3 className="mt-2 font-display text-2xl font-bold text-[var(--color-workshop-ink)]">

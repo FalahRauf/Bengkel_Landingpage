@@ -14,9 +14,9 @@
 }
 .bjm-bar :is(a, button) { pointer-events: auto }
 .bjm-bar :is(a, button):focus-visible {
-  outline: 2px solid var(--color-workshop-gold, #d6b27b);
+  outline: 2px solid #f8fafc;
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 999px;
 }
 .bjm-nav > .bjm-bar {
   position: fixed;
@@ -25,23 +25,30 @@
   background: transparent;
   transition: background .25s ease;
 }
-.bjm-nav[data-scrolled="true"] > .bjm-bar {
-  background: transparent;
-}
+.bjm-nav[data-scrolled="true"] > .bjm-bar,
 .bjm-nav[data-surface="dark"][data-scrolled="true"] > .bjm-bar {
-  background: transparent;
+  background: linear-gradient(180deg, rgba(11, 13, 17, 0.92) 0%, rgba(11, 13, 17, 0.68) 68%, transparent 100%);
 }
 #bjm-menu > .bjm-bar {
   background: transparent;
 }
-/* Adaptive center BrandMark: crisp white across dark automotive surfaces */
+/* Adaptive center BrandMark: crisp white pill on scroll so logo never collides with section headings */
 .bjm-nav[data-surface="light"] > .bjm-bar .bjm-home,
 .bjm-nav[data-surface="dark"] > .bjm-bar .bjm-home {
   color: #f8fafc;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.bjm-nav[data-scrolled="true"] > .bjm-bar .bjm-home {
+  background: rgba(17, 21, 31, 0.92);
+  border-color: rgba(248, 250, 252, 0.18);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  padding: 8px 18px;
 }
 .bjm-nav[data-surface="light"] > .bjm-bar .bjm-home svg,
 .bjm-nav[data-surface="dark"] > .bjm-bar .bjm-home svg {
-  filter: drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006);
+  filter: drop-shadow(0 1px 2px #000c);
 }
 .bjm-home {
   grid-column: 2;
@@ -54,7 +61,8 @@
 .bjm-home svg { width: clamp(54px, 5vw, 78px) }
 .bjm-contacts { display: flex; justify-self: start; margin-left: -12px }
 .bjm-contacts.lg-nav-capsule { margin-left: 0; padding-inline: 4px }
-.bjm-contacts a { display: grid; place-items: center; width: 44px; height: 44px; transition: opacity .3s }
+.bjm-contacts a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; transition: opacity .22s, background-color .22s, color .22s }
+.bjm-contacts a:hover { background: rgba(220, 38, 38, 0.24); color: #ffffff }
 .bjm-toggle {
   grid-column: 3;
   justify-self: end;
@@ -86,6 +94,7 @@
   top: 0;
   right: 0;
   transform: translateY(-100%) skewY(3deg);
+  visibility: hidden;
 }
 .bjm-toggle i {
   --gap: 4px;
@@ -102,8 +111,8 @@
 }
 .bjm-toggle b:first-child { transform: translateY(calc(-1 * var(--gap))) }
 .bjm-toggle b:last-child { transform: translateY(var(--gap)) }
-#bjm-menu[open] .bjm-toggle span span:first-child { transform: translateY(100%) skewY(-3deg) }
-#bjm-menu[open] .bjm-toggle span span:last-child { transform: none }
+#bjm-menu[open] .bjm-toggle span span:first-child { transform: translateY(100%) skewY(-3deg); visibility: hidden }
+#bjm-menu[open] .bjm-toggle span span:last-child { transform: none; visibility: visible }
 #bjm-menu[open] .bjm-toggle i { transform: rotate(180deg) }
 #bjm-menu[open] b:first-child { transform: rotate(-45deg) }
 #bjm-menu[open] b:nth-child(2) { transform: scaleX(0) }
@@ -199,15 +208,31 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   font-size: 13px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .bjm-contacts:has(a:hover) a:not(:hover), .bjm-toggle:hover > span { opacity: .4 }
-  .bjm-nav > .bjm-bar .bjm-toggle:hover b:nth-child(2) { transform: scaleX(.5) }
+  .bjm-contacts:has(a:hover) a:not(:hover) { opacity: .45 }
+  .bjm-nav > .bjm-bar .bjm-toggle:hover {
+    background: #dc2626;
+    border-color: #ef4444;
+    color: #ffffff;
+  }
+  .bjm-nav > .bjm-bar .bjm-toggle:hover b:nth-child(2) { transform: scaleX(.55) translateX(3px) }
   #bjm-menu ul:has(a:hover) a:not(:hover) { opacity: .2 }
   #bjm-menu li a:is(:hover, :focus-visible) { color: var(--color-workshop-gold) }
   #bjm-menu li a:hover span { transform: translateY(1.5em) }
 }
 @media (max-width: 1023px) {
-  .bjm-bar { height: 64px }
-  .bjm-home { padding: 14px 8px }
+  .bjm-bar { height: 60px }
+  .bjm-nav[data-scrolled="true"] > .bjm-bar,
+  .bjm-nav[data-surface="dark"][data-scrolled="true"] > .bjm-bar {
+    background: #0b0d11;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .bjm-nav[data-scrolled="true"] > .bjm-bar .bjm-home {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 8px;
+  }
+  .bjm-home { padding: 10px 8px }
   .bjm-toggle > span { display: none }
   .bjm-toggle.lg-nav-capsule { padding-inline: 0; justify-content: center; width: 44px; height: 44px }
   .bjm-toggle i { --gap: 6px; width: 24px }

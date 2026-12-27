@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import filmUrl from '../assets/tur/masuk.mp4'
 import monitorUrl from '../assets/tur/monitor.webp'
 import mobileUrl from '../assets/tur/motor.webp'
-import shutterUrl from '../assets/tur/pintu.webp'
+const SHUTTER_MOBILE_URL = '/tur/pintu-mobile.webp'
+const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
 import roomUrl from '../assets/tur/ruang.webp'
 import { createScallopClipper } from '../utils/paaspopTransition'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
@@ -11,6 +12,7 @@ import HangingSign from './HangingSign'
 import BrandMark from './BrandMark'
 
 const motionQuery = '(prefers-reduced-motion: no-preference)'
+const fullScrollQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
 const desktopQuery =
   '(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)'
 
@@ -51,8 +53,8 @@ Sistem siap.
 
 C:\BJM>`
 
-const OPEN_SCROLL_Y = 16
-const CLOSE_SCROLL_Y = 8
+const OPEN_SCROLL_Y = 36
+const CLOSE_SCROLL_Y = 12
 const DOLLY_START = 0.08
 const DOLLY_END = 0.32
 const POWER_START = 0.32
@@ -109,9 +111,11 @@ export default function Hero({ workshop, liveStatus }) {
   const sloganHeadingRef = useRef(null)
 
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
+  const [fullScroll, setFullScroll] = useState(() => matchMedia(fullScrollQuery).matches)
   const [desktopZoom, setDesktopZoom] = useState(() => matchMedia(desktopQuery).matches)
 
   const [isClosed, setClosed] = useState(true)
+  const [hasOpened, setHasOpened] = useState(false)
   const [activeSlide, setActiveSlide] = useState(0)
   const [typedChars, setTypedChars] = useState(0)
   const [showSkip, setShowSkip] = useState(false)
@@ -140,9 +144,11 @@ export default function Hero({ workshop, liveStatus }) {
 
   useEffect(() => {
     const mMotion = matchMedia(motionQuery)
+    const mFull = matchMedia(fullScrollQuery)
     const mDesktop = matchMedia(desktopQuery)
     const onChange = () => {
       setMotion(mMotion.matches)
+      setFullScroll(mFull.matches)
       setDesktopZoom(mDesktop.matches)
       activeSlideRef.current = 0
       setActiveSlide(0)
@@ -153,16 +159,19 @@ export default function Hero({ workshop, liveStatus }) {
       videoReadyRef.current = false
     }
     mMotion.addEventListener('change', onChange)
+    mFull.addEventListener('change', onChange)
     mDesktop.addEventListener('change', onChange)
     return () => {
       mMotion.removeEventListener('change', onChange)
+      mFull.removeEventListener('change', onChange)
       mDesktop.removeEventListener('change', onChange)
     }
   }, [])
 
-  // Preload masuk.mp4 as an in-memory Blob on desktop so currentTime scrubbing is instant and never stalls
+  // Attach masuk.mp4 directly via byte-range URL on desktop once the garage opens
+  // (avoids Blob URL net::ERR_ABORTED noise while preserving instant byte-range scrubbing)
   useEffect(() => {
-    if (!motion || !desktopZoom) return
+    if (!motion || !desktopZoom || !hasOpened) return
     const video = videoRef.current
     if (!video) return
 
@@ -183,30 +192,53 @@ export default function Hero({ workshop, liveStatus }) {
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('canplay', markReady)
 
-    loadFilmBlobUrl()
-      .then((blobUrl) => {
-        if (cancelled) return
-        video.src = blobUrl
-        video.load()
-      })
-      .catch(() => {
-        if (cancelled) return
-        video.src = filmUrl
-        video.load()
-      })
+    if (video.getAttribute('src') !== filmUrl) {
+      video.src = filmUrl
+    }
 
     return () => {
       cancelled = true
       video.removeEventListener('error', markFailed)
       video.removeEventListener('loadeddata', markReady)
       video.removeEventListener('canplay', markReady)
-      video.removeAttribute('src')
-      video.load()
+      try {
+        video.pause()
+      } catch {}
     }
-  }, [motion, desktopZoom])
+  }, [motion, desktopZoom, hasOpened])
+
+  // Lightweight mobile shutter open/close listener (< 768px) — zero rAF or clip-path overhead for 60fps mobile scroll
+  useEffect(() => {
+    if (!motion || fullScroll) return
+    const section = rootRef.current
+    if (!section) return
+
+    const syncMobile = () => {
+      const sceneEl = section.querySelector('.tour-scene')
+      const stage = stageRef.current
+      if (stage) {
+        const sceneH = sceneEl?.clientHeight || Math.max(stage.clientHeight, (stage.clientWidth * 9) / 16)
+        section.style.setProperty('--scene-h', sceneH + 'px')
+      }
+      const openNow = window.scrollY > OPEN_SCROLL_Y
+      setClosed((prev) => {
+        if (prev && openNow) return false
+        if (!prev && window.scrollY <= CLOSE_SCROLL_Y) return true
+        return prev
+      })
+    }
+
+    syncMobile()
+    window.addEventListener('scroll', syncMobile, { passive: true })
+    window.addEventListener('resize', syncMobile, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', syncMobile)
+      window.removeEventListener('resize', syncMobile)
+    }
+  }, [motion, fullScroll])
 
   useEffect(() => {
-    if (!motion) return
+    if (!motion || !fullScroll) return
     const section = rootRef.current
     const stage = stageRef.current
     const safe = safeRef.current
@@ -228,6 +260,7 @@ export default function Hero({ workshop, liveStatus }) {
     let snapTimer = 0
     let autoSnapping = false
     let autoSnapResetTimer = 0
+    let lastClip = ''
     let scallopClipper = createScallopClipper({ width: window.innerWidth, height: window.innerHeight, folds: 8, drift: 0 })
 
     const sceneEl = section.querySelector('.tour-scene')
@@ -372,9 +405,12 @@ export default function Hero({ workshop, liveStatus }) {
       }
 
       // Apply Paaspop rising 8-dome (4-dome mobile) scalloped curtain to `.tour-stage`
-      const clip = scallopClipper(shutterP)
-      stage.style.clipPath = clip
-      stage.style.webkitClipPath = clip
+      const clip = shutterP > 0.001 ? scallopClipper(shutterP) : 'none'
+      if (clip !== lastClip) {
+        lastClip = clip
+        stage.style.clipPath = clip
+        stage.style.webkitClipPath = clip
+      }
       stage.style.pointerEvents = shutterP > 0.85 ? 'none' : ''
 
       section.dataset.parked = dolly > 0.94 ? 'yes' : 'no'
@@ -475,6 +511,7 @@ export default function Hero({ workshop, liveStatus }) {
       if ((closed && y > OPEN_SCROLL_Y) || (!closed && y <= CLOSE_SCROLL_Y)) {
         closed = y <= CLOSE_SCROLL_Y
         setClosed(closed)
+        if (!closed) setHasOpened(true)
       }
       const progress = readProgress()
 
@@ -551,7 +588,7 @@ export default function Hero({ workshop, liveStatus }) {
       delete section.dataset.shutter
       trailActiveRef.current = false
     }
-  }, [motion, desktopZoom, scrollToProgress])
+  }, [motion, fullScroll, desktopZoom, scrollToProgress])
 
   // Cursor-driven workshop photo trail on the full-screen slogan view
   useEffect(() => {
@@ -687,7 +724,7 @@ export default function Hero({ workshop, liveStatus }) {
   return (
     <section
       id="beranda"
-      className={`tour${motion ? ' tour-animated' : ' tour-static'}${desktopZoom ? ' tour-zoom' : ''}${!isClosed ? ' is-open' : ''}`}
+      className={`tour${motion ? (fullScroll ? ' tour-animated' : ' tour-compact') : ' tour-static'}${desktopZoom ? ' tour-zoom' : ''}${!isClosed ? ' is-open' : ''}`}
       data-screen="off"
       data-parked="no"
       data-trail="off"
@@ -708,7 +745,7 @@ export default function Hero({ workshop, liveStatus }) {
                     src={roomUrl}
                     alt=""
                     aria-hidden="true"
-                    fetchPriority="high"
+                    fetchPriority="low"
                     decoding="async"
                   />
 
@@ -719,7 +756,7 @@ export default function Hero({ workshop, liveStatus }) {
                       className="scene-dolly-video"
                       muted
                       playsInline
-                      preload="auto"
+                      preload="metadata"
                       aria-hidden="true"
                     />
                   )}
@@ -728,6 +765,8 @@ export default function Hero({ workshop, liveStatus }) {
                     src={monitorUrl}
                     alt=""
                     aria-hidden="true"
+                    loading="lazy"
+                    fetchPriority="low"
                     decoding="async"
                   />
 
@@ -742,10 +781,14 @@ export default function Hero({ workshop, liveStatus }) {
                     <div className="shutter-moving">
                       <img
                         className="shutter-panel"
-                        src={shutterUrl}
+                        src={SHUTTER_DESKTOP_URL}
+                        srcSet={`${SHUTTER_MOBILE_URL} 780w, ${SHUTTER_DESKTOP_URL} 1600w`}
+                        sizes="100vw"
+                        width={1600}
+                        height={990}
                         alt=""
                         fetchPriority="high"
-                        decoding="async"
+                        decoding="sync"
                       />
                       <div className="shutter-cast-shadow" />
                     </div>
@@ -817,19 +860,41 @@ export default function Hero({ workshop, liveStatus }) {
         </div>
 
         <div className={`tour-head${motion && !isClosed ? ' is-hidden' : ''}`}>
-          <p>
+          <p className="tour-eyebrow">
             {workshop.area}
             {workshop.isSampleData && '  /  Demo'}
           </p>
           <h1 aria-label={workshop.shortName}>
-            <HangingSign liveStatus={liveStatus}>{workshop.shortName}</HangingSign>
+            <HangingSign liveStatus={motion ? liveStatus : null}>{workshop.shortName}</HangingSign>
           </h1>
+          <p className="tour-subline">
+            Spesialis injeksi &amp; matic · Anatomi motor 3D, jadwal oli &amp; estimasi servis
+          </p>
+          {motion ? (
+            <button
+              type="button"
+              className="tour-open-cue"
+              tabIndex={isClosed ? 0 : -1}
+              onClick={() =>
+                window.scrollTo({
+                  top: fullScroll ? Math.max(48, Math.round(window.innerHeight * 0.35)) : Math.round(window.innerHeight * 0.65),
+                  behavior: 'smooth',
+                })
+              }
+            >
+              Buka bengkel <span aria-hidden="true">↓</span>
+            </button>
+          ) : (
+            <a className="tour-open-cue" href="#anatomi">
+              Jelajahi bengkel <span aria-hidden="true">↓</span>
+            </a>
+          )}
           <span className="sr-only">
             {liveStatus.label}. {liveStatus.detail}
           </span>
         </div>
 
-        {motion && (
+        {motion && fullScroll && (
           <>
             {showSkip && (
               <a className="skip-tour lg-bubble" data-liquid-glass="" href="#anatomi" onClick={jumpToService}>

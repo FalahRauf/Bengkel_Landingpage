@@ -347,6 +347,8 @@ export default function ObsidianDatePicker({
       document.body,
     )
 
+  const displayValue = formatDisplay(value, placeholder)
+
   return (
     <div className={className}>
       <button
@@ -355,13 +357,13 @@ export default function ObsidianDatePicker({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ? `${displayValue} — ${ariaLabel}` : undefined}
         data-empty={!value || undefined}
         className={variant === 'light' ? 'odp-trigger odp-trigger-light' : 'odp-trigger odp-trigger-dark'}
         onClick={handleToggle}
       >
         <Calendar className="odp-trigger-icon" strokeWidth={1.6} aria-hidden="true" />
-        <span className="odp-trigger-text">{formatDisplay(value, placeholder)}</span>
+        <span className="odp-trigger-text">{displayValue}</span>
       </button>
       {popover}
     </div>

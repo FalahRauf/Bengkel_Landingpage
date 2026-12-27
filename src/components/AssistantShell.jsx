@@ -255,15 +255,15 @@ export default function AssistantShell({
           type="button"
           ref={launcher}
           aria-expanded={open}
-          aria-label="Asisten Konsultasi Motor"
+          aria-label="Tanya AI — Asisten Konsultasi Motor"
           data-liquid-glass=""
           onClick={() => setOpen((v) => !v)}
           className={`${
             open ? 'hidden sm:inline-flex' : 'inline-flex'
-          } lg-bubble min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-[#f8fafc] sm:px-5`}
+          } group lg-bubble h-12 w-12 min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-full px-0 text-sm font-semibold text-[#f8fafc] sm:w-auto sm:px-5`}
         >
-          <MessageSquare className="h-4 w-4 shrink-0 text-[#ef4444]" />
-          <span className="text-xs sm:text-sm">Tanya AI</span>
+          <MessageSquare className="h-4 w-4 shrink-0 text-[#ef4444] transition-colors group-hover:text-white" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only sm:text-sm">Tanya AI</span>
         </button>
       </div>
     </>

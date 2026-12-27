@@ -204,22 +204,25 @@ export default function ServiceEstimator({
 
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-12">
           {/* Service List */}
-          <div className="grid items-start gap-3 sm:grid-cols-2 lg:col-span-8">
+          <div className="grid items-stretch gap-3 sm:grid-cols-2 lg:col-span-8">
             {filteredServices.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 text-center text-sm text-[var(--color-workshop-muted)] sm:col-span-2">
                 Tidak ada layanan pada kategori ini untuk jenis motor yang dipilih.
               </div>
-            ) : filteredServices.map((svc) => {
+            ) : filteredServices.map((svc, idx) => {
               const selectedOptId = selectedServices[svc.id]
               const isSelected = Boolean(selectedOptId)
               const activeOpt = svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
               const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
               const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
+              const isOddLast = filteredServices.length % 2 === 1 && idx === filteredServices.length - 1
 
               return (
                 <article
                   key={svc.id}
-                  className={`flex flex-col rounded-2xl border p-5 transition ${
+                  className={`flex h-full flex-col justify-between rounded-2xl border p-5 transition ${
+                    isOddLast ? 'sm:col-span-2' : ''
+                  } ${
                     isSelected
                       ? 'border-[var(--color-workshop-accent)] bg-[var(--color-workshop-surface)] shadow-sm ring-1 ring-[var(--color-workshop-accent)]/20'
                       : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] hover:border-[var(--color-workshop-steel)]/40'
@@ -254,8 +257,8 @@ export default function ServiceEstimator({
                     </button>
                   </div>
 
-                  {/* Part options: equal 2-column full-width tiles */}
-                  <div className="mt-3 mb-2 grid grid-cols-1 gap-2 min-[350px]:grid-cols-2">
+                  {/* Part options: 1-column on phones, equal 2-column full-width tiles on sm+ aligned horizontally */}
+                  <div className="mt-auto mb-2 grid grid-cols-1 gap-2 pt-3 sm:grid-cols-2">
                     {svc.partOptions.map((opt) => {
                       const optActive = isSelected && activeOpt?.id === opt.id
                       const hasExtraPrice = (opt.priceMin || 0) > 0 || (opt.priceMax || 0) > 0
@@ -337,7 +340,7 @@ export default function ServiceEstimator({
 
             {selectedEntries.length === 0 ? (
               <div className="mt-5 rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 p-5 text-center text-xs text-[var(--color-workshop-muted)]">
-                Centang layanan di kiri untuk hitung estimasi.
+                Centang layanan untuk hitung estimasi.
               </div>
             ) : (
               <div className="mt-5 space-y-3">

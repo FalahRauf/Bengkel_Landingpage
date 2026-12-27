@@ -28,7 +28,7 @@ const GALLERY_ITEMS = [
   { id: 'g-16', src: '/tur/trail/16.webp', label: 'Inspeksi Akhir', tone: 'coral', alt: 'Pengecekan akhir mekanik sebelum motor diserahkan' },
 ]
 
-const motionQuery = '(prefers-reduced-motion: no-preference)'
+const motionQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
 const desktopQuery = '(min-width: 992px)'
 
 function handleCardPointerMove(event) {
@@ -77,12 +77,12 @@ export default function WorkshopGalleryWall({ workshop }) {
 
   const columns = useMemo(() => {
     const specs = isDesktop ? WALL_COLUMNS_DESKTOP : WALL_COLUMNS_COMPACT
-    const perCol = isDesktop ? 4 : 5
+    const perCol = isDesktop ? 4 : (motion ? 5 : 3)
     return specs.map((spec, colIdx) => ({
       ...spec,
       items: GALLERY_ITEMS.slice(colIdx * perCol, colIdx * perCol + perCol),
     }))
-  }, [isDesktop])
+  }, [isDesktop, motion])
 
   useEffect(() => {
     if (!motion) return
@@ -110,6 +110,7 @@ export default function WorkshopGalleryWall({ workshop }) {
     let initialized = false
     let rafId = 0
     let lastFrame = null
+    let lastClip = ''
 
     const measure = () => {
       const stage = section.firstElementChild
@@ -156,9 +157,12 @@ export default function WorkshopGalleryWall({ workshop }) {
         lane.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`
       })
 
-      const clip = exitClipper(f.exitShutter)
-      curtain.style.clipPath = clip
-      curtain.style.webkitClipPath = clip
+      const clip = f.exitShutter > 0.001 ? exitClipper(f.exitShutter) : 'none'
+      if (clip !== lastClip) {
+        lastClip = clip
+        curtain.style.clipPath = clip
+        curtain.style.webkitClipPath = clip
+      }
       curtain.style.pointerEvents = f.exitShutter > 0.85 ? 'none' : ''
       section.dataset.exitActive = f.exitShutter > 0.002 ? 'yes' : 'no'
     }

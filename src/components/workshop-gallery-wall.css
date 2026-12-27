@@ -46,7 +46,6 @@ main > #galeri-bengkel {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  will-change: clip-path;
 }
 
 /* Deep midnight carbon (#10141e) backdrop rising over the dark slogan */
@@ -186,7 +185,7 @@ main > #galeri-bengkel {
 /* Mobile tuning */
 @media (max-width: 991px) {
   .gallery-wall-animated {
-    height: 500svh;
+    height: 380svh;
   }
 
   .gallery-card {

@@ -196,13 +196,14 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
   }
   return (
     <>
-      {status === 'error' && (
+      {!ready && (
         <div className="orb-image" style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}>
           <img
             className="orb-photo"
             src={asset(model, 1040)}
+            srcSet={`${asset(model, 480)} 480w, ${asset(model, 1040)} 1040w`}
+            sizes="(max-width: 768px) 92vw, 1040px"
             decoding="async"
-            loading="lazy"
             alt={model.name}
           />
         </div>
@@ -221,7 +222,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
         <circle className="orb-anchor-ring" cx="66%" cy="50%" r="7" />
         <circle className="orb-anchor-dot" cx="66%" cy="50%" r="3" />
       </svg>
-      <div className="orb-zones" hidden={open || (!ready && status !== 'error')} aria-label="Zona motor">
+      <div className="orb-zones" hidden={open} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
           <button
             key={i}

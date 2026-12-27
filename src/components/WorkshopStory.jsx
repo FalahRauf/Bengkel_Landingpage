@@ -26,7 +26,7 @@ const ROW_PAIRS = [
   },
 ]
 
-const motionQuery = '(prefers-reduced-motion: no-preference)'
+const motionQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
 
 function splitAboutIntoTwo(aboutText) {
   const sentences = aboutText
@@ -88,6 +88,7 @@ export default function WorkshopStory({ workshop }) {
     let initialized = false
     let rafId = 0
     let lastFrame = null
+    let lastClip = ''
     let prevScrollY = window.scrollY
 
     const measure = () => {
@@ -106,6 +107,9 @@ export default function WorkshopStory({ workshop }) {
     measure()
 
     const applyVisuals = () => {
+      // Read geometry BEFORE writing styles to avoid synchronous layout thrashing
+      const offsetY = smoothExit > 0.001 ? Math.max(0, -section.getBoundingClientRect().top) : 0
+
       rowRefs.current.forEach((rowEl, idx) => {
         if (!rowEl) return
         const p = smoothRowP[idx]
@@ -122,11 +126,12 @@ export default function WorkshopStory({ workshop }) {
         frameEl.style.setProperty('--jiggle-abs', Math.abs(jigglePos).toFixed(4))
       })
 
-      const sRect = section.getBoundingClientRect()
-      const offsetY = Math.max(0, -sRect.top)
-      const clip = exitClipper(smoothExit, offsetY)
-      section.style.clipPath = clip
-      section.style.webkitClipPath = clip
+      const clip = smoothExit > 0.001 ? exitClipper(smoothExit, offsetY) : 'none'
+      if (clip !== lastClip) {
+        lastClip = clip
+        section.style.clipPath = clip
+        section.style.webkitClipPath = clip
+      }
       section.style.pointerEvents = smoothExit > 0.85 ? 'none' : ''
 
       if (sheet) {

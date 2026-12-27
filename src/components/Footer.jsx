@@ -38,14 +38,13 @@ export default function Footer({ workshop }) {
               {workshop.phoneDisplay}
               <span>WhatsApp <ArrowUpRight aria-hidden="true" /></span>
             </a>
-            <small>
-              VIBEIT 2026 · Informatics Expo UII<br />
-              Tim Zhangg bebas katanya · SMK Telkom Purwokerto (XI PPLG 2)
-            </small>
           </div>
         </div>
 
         <div className="footer-signature" aria-hidden="true">{workshop.shortName}</div>
+        <p className="footer-colophon">
+          VIBEIT 2026 · Informatics Expo UII · Tim Zhangg bebas katanya · SMK Telkom Purwokerto (XI PPLG 2)
+        </p>
       </div>
     </footer>
   )

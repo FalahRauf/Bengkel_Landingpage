@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0d11" />
+    <link rel="icon" href="/wheel.svg" />
+    <title>404 — Halaman Tidak Ditemukan | Berkah Jaya Motor</title>
+    <meta
+      name="description"
+      content="Halaman yang kamu cari tidak tersedia di Berkah Jaya Motor Purwokerto. Kembali ke beranda untuk melihat anatomi motor, jadwal oli, dan estimasi servis."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: radial-gradient(ellipse 80% 70% at 50% 35%, #161c28 0%, #0b0d11 100%);
+        color: #f8fafc;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+      }
+      .skip-link {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 100;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transform: translateY(-200%);
+        transition: transform 0.16s ease;
+      }
+      .skip-link:focus,
+      .skip-link:focus-visible {
+        transform: translateY(0);
+        outline: 2px solid #f8fafc;
+        outline-offset: 2px;
+      }
+      main {
+        width: 100%;
+        max-width: min(540px, calc(100vw - 32px));
+        min-width: 0;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 20px;
+        background: #131720;
+        padding: clamp(20px, 5vw, 40px);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .terminal {
+        margin: 0 0 18px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #0b0d11;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        font: 500 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+        color: #e5b869;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(30px, 7vw, 46px);
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1.06;
+        color: #f8fafc;
+      }
+      p {
+        margin: 14px 0 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #a3b1c6;
+      }
+      .actions {
+        margin-top: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      }
+      .actions a:focus-visible {
+        outline: 2px solid #f8fafc;
+        outline-offset: 3px;
+      }
+      .btn-primary {
+        background: #dc2626;
+        color: #ffffff;
+      }
+      .btn-primary:hover {
+        background: #ef4444;
+        transform: translateY(-1px);
+      }
+      .btn-secondary {
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        color: #f8fafc;
+        background: transparent;
+      }
+      .btn-secondary:hover {
+        border-color: rgba(248, 250, 252, 0.65);
+        background: rgba(255, 255, 255, 0.08);
+        transform: translateY(-1px);
+      }
+    </style>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Lewati ke konten utama</a>
+    <main id="main" tabindex="-1">
+      <pre class="terminal" aria-hidden="true">C:\BJM&gt; cari halaman
+[ERR 404] Jalur tidak ditemukan di bengkel.</pre>
+      <h1>Halaman tidak ditemukan</h1>
+      <p>
+        Alamat yang kamu buka tidak tersedia. Kembali ke beranda Berkah Jaya Motor Purwokerto
+        untuk melihat anatomi motor 3D, kalkulator jadwal oli, atau estimasi biaya servis.
+      </p>
+      <div class="actions">
+        <a class="btn-primary" href="/">Kembali ke beranda</a>
+        <a class="btn-secondary" href="/#estimasi">Lihat estimasi servis</a>
+      </div>
+    </main>
+  </body>
+</html>

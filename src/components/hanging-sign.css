@@ -1,15 +1,16 @@
-.garage-word { display: inline-block; }
-
-/* The empty inline box sits on the baseline just before the y. In EB Garamond
-   the round end of its descender is 0.06em right and 0.24em below that point. */
-.shop-pin {
+.garage-word {
   display: inline-block;
   position: relative;
-  vertical-align: baseline;
+}
+
+/* Positioned right below the descender of the 'y' in "Jaya" without splitting the word or covering the glyph. */
+.shop-pin {
+  position: absolute;
+  left: 55%;
+  bottom: -0.08em;
   width: 0;
   height: 0;
-  left: .06em;
-  top: .24em;
+  pointer-events: none;
 }
 .tour .shop-pin svg {
   position: absolute;
@@ -37,4 +38,3 @@
 @media (prefers-reduced-motion: reduce) {
   .shop-pendulum { animation: none; }
 }
-

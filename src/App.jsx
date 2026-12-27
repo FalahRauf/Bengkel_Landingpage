@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
 import { extraParts } from './data/anatomyCollection.js'
@@ -11,13 +11,14 @@ import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
 import WorkshopStory from './components/WorkshopStory.jsx'
-import MotorcycleAnatomy from './modules/anatomy/MotorcycleAnatomy.jsx'
-import OilCalculatorSection from './modules/oil/OilCalculatorSection.jsx'
-import ServiceEstimator from './modules/estimator/ServiceEstimator.jsx'
-import WorkshopInfoSection from './components/WorkshopInfoSection.jsx'
 import Footer from './components/Footer.jsx'
 import BriefBar from './components/BriefBar.jsx'
-import AssistantShell from './components/AssistantShell.jsx'
+
+const MotorcycleAnatomy = lazy(() => import('./modules/anatomy/MotorcycleAnatomy.jsx'))
+const OilCalculatorSection = lazy(() => import('./modules/oil/OilCalculatorSection.jsx'))
+const ServiceEstimator = lazy(() => import('./modules/estimator/ServiceEstimator.jsx'))
+const WorkshopInfoSection = lazy(() => import('./components/WorkshopInfoSection.jsx'))
+const AssistantShell = lazy(() => import('./components/AssistantShell.jsx'))
 
 const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
 
@@ -192,57 +193,68 @@ export default function App() {
 
   return (
     <div className="workshop-page min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+      <a href="#main" className="skip-link">
+        Lewati ke konten utama
+      </a>
       <WorkshopCursor />
       <Navbar workshop={workshop} liveStatus={liveStatus} />
 
-      <main ref={mainRef} className="workshop-main">
+      <main id="main" tabIndex={-1} ref={mainRef} className="workshop-main outline-none">
         <Hero workshop={workshop} liveStatus={liveStatus} />
 
         <WorkshopGalleryWall workshop={workshop} />
 
         <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
 
-        <MotorcycleAnatomy
-          ref={inspection}
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          hasBriefBar={hasBriefBar}
-          selectedPartId={selectedPartId}
-          selectedMotor={selectedMotor}
-          onSelectPart={handleSelectPart}
-          includePartInBrief={includePartInBrief}
-          onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
-        />
+        <Suspense fallback={<div id="anatomi" className="min-h-screen bg-[#0b0d11]" />}>
+          <MotorcycleAnatomy
+            ref={inspection}
+            vehicleType={vehicleType}
+            onChangeVehicleType={handleChangeVehicleType}
+            hasBriefBar={hasBriefBar}
+            selectedPartId={selectedPartId}
+            selectedMotor={selectedMotor}
+            onSelectPart={handleSelectPart}
+            includePartInBrief={includePartInBrief}
+            onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
+          />
+        </Suspense>
 
-        <OilCalculatorSection
-          workshop={workshop}
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          modelId={modelId}
-          onChangeModelId={handleChangeModelId}
-          customModelName={customModelName}
-          onChangeCustomModelName={setCustomModelName}
-          includeOilInBrief={includeOilInBrief}
-          onToggleOilInBrief={() => setIncludeOilInBrief((v) => !v)}
-          onResultChange={handleOilResultChange}
-          selectedMaintenanceIds={selectedMaintenanceIds}
-          onToggleMaintenance={handleToggleMaintenance}
-        />
+        <Suspense fallback={<div id="cek-oli" className="min-h-[600px] bg-[#0b0d11]" />}>
+          <OilCalculatorSection
+            workshop={workshop}
+            vehicleType={vehicleType}
+            onChangeVehicleType={handleChangeVehicleType}
+            modelId={modelId}
+            onChangeModelId={handleChangeModelId}
+            customModelName={customModelName}
+            onChangeCustomModelName={setCustomModelName}
+            includeOilInBrief={includeOilInBrief}
+            onToggleOilInBrief={() => setIncludeOilInBrief((v) => !v)}
+            onResultChange={handleOilResultChange}
+            selectedMaintenanceIds={selectedMaintenanceIds}
+            onToggleMaintenance={handleToggleMaintenance}
+          />
+        </Suspense>
 
-        <ServiceEstimator
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          modelId={modelId}
-          onChangeModelId={handleChangeModelId}
-          customModelName={customModelName}
-          onChangeCustomModelName={setCustomModelName}
-          selectedServices={selectedServices}
-          onToggleService={handleToggleService}
-          onChangePartOption={handleChangePartOption}
-          onOpenBrief={() => setBriefOpen(true)}
-        />
+        <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[#0f131b]" />}>
+          <ServiceEstimator
+            vehicleType={vehicleType}
+            onChangeVehicleType={handleChangeVehicleType}
+            modelId={modelId}
+            onChangeModelId={handleChangeModelId}
+            customModelName={customModelName}
+            onChangeCustomModelName={setCustomModelName}
+            selectedServices={selectedServices}
+            onToggleService={handleToggleService}
+            onChangePartOption={handleChangePartOption}
+            onOpenBrief={() => setBriefOpen(true)}
+          />
+        </Suspense>
 
-        <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
+        <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[#0b0d11]" />}>
+          <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
+        </Suspense>
       </main>
 
       <Footer workshop={workshop} />
@@ -261,16 +273,18 @@ export default function App() {
         onSetOpen={setBriefOpen}
       />
 
-      <AssistantShell
-        workshop={workshop}
-        activeContext={{
-          vehicleType,
-          modelId,
-          selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
-          oilStatus: oilResult,
-        }}
-        onApplySuggestion={handleApplySuggestion}
-      />
+      <Suspense fallback={null}>
+        <AssistantShell
+          workshop={workshop}
+          activeContext={{
+            vehicleType,
+            modelId,
+            selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
+            oilStatus: oilResult,
+          }}
+          onApplySuggestion={handleApplySuggestion}
+        />
+      </Suspense>
     </div>
   )
 }

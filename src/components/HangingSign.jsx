@@ -3,29 +3,24 @@ import './hanging-sign.css'
 
 export default function HangingSign({ children, liveStatus }) {
   return children.split(' ').map((word, i) => {
-    const index = word.toLowerCase().indexOf('y')
+    const hasY = word.toLowerCase().includes('y')
     return (
       <Fragment key={i}>
         {i > 0 && ' '}
-        <span className="garage-word">
-          {index < 0 || !liveStatus ? word : (
-            <>
-              {word.slice(0, index)}
-              <SignPlate {...liveStatus} />
-              {word.slice(index)}
-            </>
-          )}
+        <span className={hasY && liveStatus ? 'garage-word garage-word--sign' : 'garage-word'}>
+          {word}
+          {hasY && liveStatus ? <SignPlate {...liveStatus} /> : null}
         </span>
       </Fragment>
     )
   })
 }
 
-function SignPlate({ isOpen, label, detail }) {
+function SignPlate({ isOpen }) {
   const id = useId()
   return (
-    <span className="shop-pin">
-      <svg viewBox="0 0 200 265" role="img" aria-label={`${label}. ${detail}`}>
+    <span className="shop-pin" aria-hidden="true">
+      <svg viewBox="0 0 200 265" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id={id} x2="0.35" y2="1">
             <stop stopColor="#dedbd4" />
@@ -45,7 +40,7 @@ function SignPlate({ isOpen, label, detail }) {
           <use href={`#${id}-chain`} stroke="#e5e2da" strokeWidth="3" strokeDasharray="5 2" />
           <rect x="23" y="207" width="154" height="3" fill={isOpen ? '#154731' : '#1e1c18'} />
           <foreignObject x="4" y="148" width="192" height="110">
-            <div className="shop-plate-copy" data-open={isOpen} />
+            <span className="shop-plate-copy" data-open={isOpen} />
           </foreignObject>
         </g>
         <circle cx="100" cy="14" r="8" fill={`url(#${id})`} stroke="#807c74" />

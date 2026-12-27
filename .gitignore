@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 dist/
 dist-ssr/
+.jury/
 
 # Environment variables & secrets (NEVER commit API keys!)
 .env

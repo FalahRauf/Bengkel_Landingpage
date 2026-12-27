@@ -7,73 +7,67 @@
    - Smoked dark crystal glass tuned for UI/UX Pro Max dark automotive surfaces.
    ============================================================================ */
 
-/* Smoked dark crystal Liquid Glass bubble (Tanya AI, Brief WA, Lewati intro) */
+/* Smoked dark surface pill (Tanya AI, Brief WA, Lewati intro) — zero backdrop-filter blur for 60fps mobile scroll */
 .lg-bubble {
   position: relative;
   border-radius: 40px;
   color: #f8fafc;
-  background: rgba(19, 23, 32, 0.78);
+  background: rgba(17, 21, 31, 0.92);
   border: 1px solid rgba(248, 250, 252, 0.22);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.4),
-    0 8px 24px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 24px rgba(0, 0, 0, 0.48);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .lg-bubble:hover {
-  border-color: rgba(239, 68, 68, 0.65);
-  background: rgba(26, 32, 44, 0.9);
-  transform: translateY(-1px);
+  border-color: #ef4444;
+  background: #dc2626;
+  color: #ffffff;
+  transform: translateY(-2px);
 }
 
 .lg-bubble:active {
   transform: scale(0.968);
 }
 
-/* Over the dark doorway before entering the monitor, keep Skip Tour crystal-white */
+/* Over the dark doorway before entering the monitor, keep Skip Tour crisp */
 .tour .skip-tour.lg-bubble {
   color: #f8fafc;
-  background: rgba(11, 13, 17, 0.56);
-  border-color: rgba(248, 250, 252, 0.32);
+  background: rgba(11, 13, 17, 0.84);
+  border-color: rgba(248, 250, 252, 0.28);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
 }
 
-/* Smoked dark crystal Liquid Glass capsule for top navbar icons & NAVIGASI toggle */
+/* Smoked dark capsule for top navbar icons & NAVIGASI toggle — zero backdrop-filter blur for smooth scroll FPS */
 .lg-nav-capsule {
   position: relative;
   isolation: isolate;
   border-radius: 40px;
   color: #f8fafc;
-  background: rgba(19, 23, 32, 0.64);
-  border: 1px solid rgba(248, 250, 252, 0.22);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  background: rgba(17, 21, 31, 0.88);
+  border: 1px solid rgba(248, 250, 252, 0.2);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.36),
-    0 4px 16px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 16px rgba(0, 0, 0, 0.38);
   transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
 }
 
 .lg-nav-capsule:hover {
-  border-color: rgba(248, 250, 252, 0.45);
-  background: rgba(26, 32, 44, 0.82);
+  border-color: rgba(248, 250, 252, 0.42);
+  background: rgba(26, 32, 44, 0.96);
 }
 
 .bjm-nav[data-surface="dark"] > .bjm-bar .lg-nav-capsule {
   color: #f8fafc;
-  background: rgba(19, 23, 32, 0.64);
-  border-color: rgba(248, 250, 252, 0.24);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  background: rgba(17, 21, 31, 0.88);
+  border-color: rgba(248, 250, 252, 0.22);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.36),
-    0 4px 16px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 16px rgba(0, 0, 0, 0.38);
 }
 
 #bjm-menu .lg-nav-capsule {
@@ -139,26 +133,25 @@
 #anatomi .orb-stage .orb-pin span,
 #anatomi .orb-stage .orb-switch {
   color: #f8fafc;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.44);
+  background: rgba(11, 13, 17, 0.76);
+  border: 1.5px solid rgba(248, 250, 252, 0.68);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
-    0 2px 10px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.55);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 #anatomi .orb-stage .glass {
   color: #f8fafc;
-  background: rgba(19, 23, 32, 0.62);
+  background: rgba(17, 21, 31, 0.86);
   border: 1px solid rgba(248, 250, 252, 0.22);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 4px 16px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 16px rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 #anatomi .orb-stage .fleet-types button[aria-pressed='true'],
@@ -172,14 +165,14 @@
 #anatomi .orb-stage .drop-surface,
 #anatomi .orb-stage .orb-notes .drop-surface {
   color: #f8fafc;
-  background: rgba(19, 23, 32, 0.76);
+  background: rgba(17, 21, 31, 0.9);
   border: 1px solid rgba(248, 250, 252, 0.2);
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.76);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.76);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 8px 24px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 #anatomi .orb-stage .drop-surface small {

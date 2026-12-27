@@ -13,16 +13,22 @@
   .workshop-footer {
     background: transparent;
     view-timeline-name: --footer-entry;
-    box-shadow: 0 -12px 36px #0003;
-    border-radius: clamp(18px, 2vw, 36px) clamp(18px, 2vw, 36px) 0 0;
+    box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.72);
+    border-radius: clamp(10px, 1.1vw, 18px) clamp(10px, 1.1vw, 18px) 0 0;
   }
 
   @supports (timeline-scope: --footer-entry) and (animation-timeline: view()) {
     .workshop-page { timeline-scope: --footer-entry }
     #info-bengkel > div {
-      animation: footer-defocus linear both;
+      transform-origin: 50% 80%;
+      animation: footer-gate-recede linear both;
       animation-timeline: --footer-entry;
       animation-range: entry 0% entry 100%;
+    }
+    .footer-signature {
+      animation: footer-stamp-rise linear both;
+      animation-timeline: --footer-entry;
+      animation-range: entry 20% entry 88%;
     }
   }
 }
@@ -32,12 +38,25 @@
   display: flex;
   flex-direction: column;
   padding: clamp(32px, 3.5vw, 64px) 3.5vw max(74px, 5vw);
-  border-radius: clamp(18px, 2vw, 36px) clamp(18px, 2vw, 36px) 0 0;
+  border-radius: clamp(10px, 1.1vw, 18px) clamp(10px, 1.1vw, 18px) 0 0;
   background: #11151f;
   border-top: 1px solid rgba(148, 163, 184, 0.16);
   color: #f8fafc;
   font: 430 clamp(15px, 1.2vw, 21px)/1.4 var(--font-sans);
   letter-spacing: -.022em;
+}
+
+.footer-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.25) 0%, #dc2626 26%, #e5b869 50%, #dc2626 74%, rgba(220, 38, 38, 0.25) 100%);
+  transform-origin: 50% 50%;
+  transform: scaleX(calc(0.18 + 0.82 * var(--footer-p, 1)));
 }
 
 .footer-columns {
@@ -141,7 +160,37 @@
   .footer-visit h2 { margin-bottom: 4px }
 }
 
-@keyframes footer-defocus {
-  from { filter: none }
-  to { filter: blur(10px) brightness(.65) }
+@keyframes footer-gate-recede {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.955) translate3d(0, -18px, 0);
+    opacity: 0.36;
+  }
+}
+
+@keyframes footer-stamp-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translate3d(0, 26px, 0);
+    opacity: 0.2;
+  }
+  to {
+    clip-path: inset(0% 0 0 0);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-panel::before {
+    transform: scaleX(1) !important;
+  }
+  .footer-signature {
+    clip-path: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }

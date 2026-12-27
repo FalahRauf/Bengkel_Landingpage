@@ -5,8 +5,8 @@ import {
   clamp,
   computePhotoWallColumnY,
   computePhotoWallFrame,
-  createScallopClipper,
 } from '../utils/paaspopTransition'
+import { createDiagonalShearClipper } from '../utils/garageTransitions'
 import './workshop-gallery-wall.css'
 
 const GALLERY_ITEMS = [
@@ -55,6 +55,7 @@ function handleCardPointerLeave(event) {
 export default function WorkshopGalleryWall({ workshop }) {
   const sectionRef = useRef(null)
   const curtainRef = useRef(null)
+  const shearEdgeRef = useRef(null)
   const laneRefs = useRef([])
 
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
@@ -95,12 +96,10 @@ export default function WorkshopGalleryWall({ workshop }) {
     let scrollRange = 1
     let laneHeights = columns.map(() => height * 1.8)
     let cardHeight = 360
-    let exitClipper = createScallopClipper({
+    let exitClipper = createDiagonalShearClipper({
       width,
       height,
-      folds: isDesktop ? 8 : 4,
-      drift: isDesktop ? 0 : 2,
-      invert: true,
+      angleDeg: 14,
     })
 
     let targetP = 0
@@ -123,12 +122,10 @@ export default function WorkshopGalleryWall({ workshop }) {
       })
       const firstCard = laneRefs.current[0]?.firstElementChild
       cardHeight = firstCard?.offsetHeight || 360
-      exitClipper = createScallopClipper({
+      exitClipper = createDiagonalShearClipper({
         width,
         height,
-        folds: width >= 992 ? 8 : 4,
-        drift: width >= 992 ? 0 : 2,
-        invert: true,
+        angleDeg: 14,
       })
     }
 
@@ -157,11 +154,22 @@ export default function WorkshopGalleryWall({ workshop }) {
         lane.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`
       })
 
-      const clip = f.exitShutter > 0.001 ? exitClipper(f.exitShutter) : 'none'
+      const clip = f.exitShutter > 0.001 ? exitClipper.getClipPath(f.exitShutter) : 'none'
       if (clip !== lastClip) {
         lastClip = clip
         curtain.style.clipPath = clip
         curtain.style.webkitClipPath = clip
+      }
+      const edgeEl = shearEdgeRef.current
+      if (edgeEl) {
+        const edge = exitClipper.getEdgeState(f.exitShutter)
+        if (edge.active) {
+          edgeEl.style.width = `${edge.lengthPx.toFixed(1)}px`
+          edgeEl.style.opacity = edge.opacity.toFixed(3)
+          edgeEl.style.transform = `translate3d(${(edge.centerX - edge.lengthPx * 0.5).toFixed(1)}px, ${(edge.centerY - 1).toFixed(1)}px, 0) rotate(${edge.angleDeg.toFixed(3)}deg)`
+        } else if (edgeEl.style.opacity !== '0') {
+          edgeEl.style.opacity = '0'
+        }
       }
       curtain.style.pointerEvents = f.exitShutter > 0.85 ? 'none' : ''
       section.dataset.exitActive = f.exitShutter > 0.002 ? 'yes' : 'no'
@@ -297,6 +305,7 @@ export default function WorkshopGalleryWall({ workshop }) {
 
           <div className="gallery-wall-exit-shade" aria-hidden="true" />
         </div>
+        {motion && <div className="gallery-shear-edge" ref={shearEdgeRef} aria-hidden="true" />}
       </div>
     </section>
   )

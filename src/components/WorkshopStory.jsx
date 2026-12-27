@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createScallopClipper } from '../utils/paaspopTransition'
+import { createHydraulicBayDoors } from '../utils/garageTransitions'
 import {
   clamp,
   revealedWords,
@@ -43,6 +43,9 @@ function splitAboutIntoTwo(aboutText) {
 
 export default function WorkshopStory({ workshop }) {
   const sectionRef = useRef(null)
+  const baySeamsRef = useRef(null)
+  const leftRailRef = useRef(null)
+  const rightRailRef = useRef(null)
   const rowRefs = useRef([])
   const frameRefs = useRef([])
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
@@ -71,13 +74,7 @@ export default function WorkshopStory({ workshop }) {
     let width = window.innerWidth
     let height = window.innerHeight
     let exitDistance = height
-    let exitClipper = createScallopClipper({
-      width,
-      height,
-      folds: width >= 992 ? 8 : 4,
-      drift: width >= 992 ? 0 : 2,
-      invert: true,
-    })
+    const bayDoors = createHydraulicBayDoors()
 
     let targetRowP = [0, 0]
     let smoothRowP = [0, 0]
@@ -92,24 +89,13 @@ export default function WorkshopStory({ workshop }) {
     let prevScrollY = window.scrollY
 
     const measure = () => {
-      const stage = section.firstElementChild
-      width = stage?.clientWidth || window.innerWidth
+      width = section.clientWidth || window.innerWidth
       height = window.innerHeight
       exitDistance = height
-      exitClipper = createScallopClipper({
-        width,
-        height,
-        folds: width >= 992 ? 8 : 4,
-        drift: width >= 992 ? 0 : 2,
-        invert: true,
-      })
     }
     measure()
 
     const applyVisuals = () => {
-      // Read geometry BEFORE writing styles to avoid synchronous layout thrashing
-      const offsetY = smoothExit > 0.001 ? Math.max(0, -section.getBoundingClientRect().top) : 0
-
       rowRefs.current.forEach((rowEl, idx) => {
         if (!rowEl) return
         const p = smoothRowP[idx]
@@ -126,12 +112,31 @@ export default function WorkshopStory({ workshop }) {
         frameEl.style.setProperty('--jiggle-abs', Math.abs(jigglePos).toFixed(4))
       })
 
-      const clip = smoothExit > 0.001 ? exitClipper(smoothExit, offsetY) : 'none'
+      const clip = smoothExit > 0.001 ? bayDoors.getClipPath(smoothExit) : 'none'
       if (clip !== lastClip) {
         lastClip = clip
         section.style.clipPath = clip
         section.style.webkitClipPath = clip
       }
+
+      const seamsEl = baySeamsRef.current
+      if (seamsEl) {
+        const door = bayDoors.getDoorState(smoothExit)
+        if (door.active) {
+          seamsEl.style.opacity = door.seamOpacity.toFixed(3)
+          const leftX = (door.leftPct / 100) * width - 2
+          const rightX = (door.rightPct / 100) * width
+          if (leftRailRef.current) {
+            leftRailRef.current.style.transform = `translate3d(${Math.max(0, leftX).toFixed(1)}px, 0, 0)`
+          }
+          if (rightRailRef.current) {
+            rightRailRef.current.style.transform = `translate3d(${Math.min(width - 2, rightX).toFixed(1)}px, 0, 0)`
+          }
+        } else if (seamsEl.style.opacity !== '0') {
+          seamsEl.style.opacity = '0'
+        }
+      }
+
       section.style.pointerEvents = smoothExit > 0.85 ? 'none' : ''
 
       const sheet = getSheet()
@@ -300,6 +305,12 @@ export default function WorkshopStory({ workshop }) {
           </div>
         ))}
       </div>
+      {motion && (
+        <div className="story-bay-seams" ref={baySeamsRef} aria-hidden="true">
+          <span className="story-bay-rail story-bay-rail--left" ref={leftRailRef} />
+          <span className="story-bay-rail story-bay-rail--right" ref={rightRailRef} />
+        </div>
+      )}
     </section>
   )
 }

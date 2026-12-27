@@ -6,6 +6,8 @@ import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
 import { getLiveWorkshopStatus } from './utils/liveStatus.js'
+import useChapterTransitions from './utils/useChapterTransitions.js'
+import './styles/garage-transitions.css'
 import WorkshopCursor from './components/WorkshopCursor.jsx'
 import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
@@ -25,6 +27,7 @@ const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(t
 export default function App() {
   const mainRef = useRef(null)
   const inspection = useRef(null)
+  useChapterTransitions()
 
   // Pin the last viewport of the page while the footer scrolls over it.
   // Expanding an FAQ or changing a service can change the page height.

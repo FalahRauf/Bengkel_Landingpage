@@ -5,7 +5,7 @@ import mobileUrl from '../assets/tur/motor.webp'
 const SHUTTER_MOBILE_URL = '/tur/pintu-mobile.webp'
 const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
 import roomUrl from '../assets/tur/ruang.webp'
-import { createScallopClipper } from '../utils/paaspopTransition'
+import { createSteelLouversClipper } from '../utils/garageTransitions'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
 import './tour.css'
 import HangingSign from './HangingSign'
@@ -109,6 +109,8 @@ export default function Hero({ workshop, liveStatus }) {
   const trailRef = useRef(null)
   const sloganCanvasRef = useRef(null)
   const sloganHeadingRef = useRef(null)
+  const louverRimsWrapRef = useRef(null)
+  const louverRimRefs = useRef([])
 
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
   const [fullScroll, setFullScroll] = useState(() => matchMedia(fullScrollQuery).matches)
@@ -261,7 +263,12 @@ export default function Hero({ workshop, liveStatus }) {
     let autoSnapping = false
     let autoSnapResetTimer = 0
     let lastClip = ''
-    let scallopClipper = createScallopClipper({ width: window.innerWidth, height: window.innerHeight, folds: 8, drift: 0 })
+    let louverClipper = createSteelLouversClipper({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      blades: window.innerWidth >= 992 ? 6 : 4,
+      stagger: 0.36,
+    })
 
     const sceneEl = section.querySelector('.tour-scene')
     const title = section.querySelector('h1')
@@ -286,11 +293,18 @@ export default function Hero({ workshop, liveStatus }) {
       section.style.setProperty('--stage-w', width + 'px')
       section.style.setProperty('--stage-h', height + 'px')
       section.style.setProperty('--scene-h', sceneHeight + 'px')
-      scallopClipper = createScallopClipper({
+      const bladeCount = width >= 992 ? 6 : 4
+      louverClipper = createSteelLouversClipper({
         width,
         height,
-        folds: width >= 992 ? 8 : 4,
-        drift: width >= 992 ? 0 : 2,
+        blades: bladeCount,
+        stagger: 0.36,
+      })
+      if (louverRimsWrapRef.current) {
+        louverRimsWrapRef.current.style.setProperty('--louver-count', String(bladeCount))
+      }
+      louverRimRefs.current.forEach((rim, idx) => {
+        if (rim) rim.style.display = idx < bladeCount ? '' : 'none'
       })
       dotRenderer.resample()
     }
@@ -404,12 +418,29 @@ export default function Hero({ workshop, liveStatus }) {
         dotRenderer.clear()
       }
 
-      // Apply Paaspop rising 8-dome (4-dome mobile) scalloped curtain to `.tour-stage`
-      const clip = shutterP > 0.001 ? scallopClipper(shutterP) : 'none'
+      // Apply 6-blade (4-blade tablet) staggered steel shutter louvers to `.tour-stage`
+      const clip = shutterP > 0.001 ? louverClipper.getClipPath(shutterP) : 'none'
       if (clip !== lastClip) {
         lastClip = clip
         stage.style.clipPath = clip
         stage.style.webkitClipPath = clip
+      }
+      if (shutterP > 0.001 && shutterP < 0.999) {
+        const bladeStates = louverClipper.getBladeStates(shutterP)
+        for (let i = 0; i < bladeStates.length; i++) {
+          const rim = louverRimRefs.current[i]
+          if (!rim) continue
+          const st = bladeStates[i]
+          rim.style.opacity = st.seamOpacity.toFixed(3)
+          rim.style.transform = `translate3d(0, ${(-st.lift * 100).toFixed(3)}%, 0)`
+        }
+      } else {
+        for (let i = 0; i < louverRimRefs.current.length; i++) {
+          const rim = louverRimRefs.current[i]
+          if (rim && rim.style.opacity !== '0') {
+            rim.style.opacity = '0'
+          }
+        }
       }
       stage.style.pointerEvents = shutterP > 0.85 ? 'none' : ''
 
@@ -896,6 +927,19 @@ export default function Hero({ workshop, liveStatus }) {
 
         {motion && fullScroll && (
           <>
+            <div className="hero-louver-rims" ref={louverRimsWrapRef} aria-hidden="true">
+              {Array.from({ length: 6 }, (_, idx) => (
+                <span
+                  key={idx}
+                  className="hero-louver-rim"
+                  ref={(el) => {
+                    louverRimRefs.current[idx] = el
+                  }}
+                >
+                  <span className="hero-louver-lip" />
+                </span>
+              ))}
+            </div>
             {showSkip && (
               <a className="skip-tour lg-bubble" data-liquid-glass="" href="#anatomi" onClick={jumpToService}>
                 Lewati intro ↓

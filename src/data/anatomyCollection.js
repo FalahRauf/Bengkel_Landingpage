@@ -459,3 +459,44 @@ export function partsForModel(model) {
     ...extraParts.filter((p) => ids.has(p.id)),
   ]
 }
+
+// Secondary parts remain available in the catalogue of their own zone.
+// The model's four main parts always take precedence over these defaults.
+export function zoneOf(model, id) {
+  const zone = model.zones.findIndex((z) => z.parts.includes(id))
+  if (zone >= 0) return zone
+  if (['tire', 'rim', 'bearing', 'disc', 'caliper', 'pads', 'fork', 'bars', 'headlight', 'seal'].includes(id))
+    return 0
+  if (['battery', 'ecu', 'coil', 'tank', 'chassis'].includes(id)) return 1
+  if (
+    [
+      'tail',
+      'shock',
+      'swing',
+      'muffler',
+      'drum',
+      'primary',
+      'secondary',
+      'belt',
+      'roller',
+      'clutch',
+      'chain',
+      'frontGear',
+      'rearGear',
+      'gearbox',
+      'manual',
+      'auto',
+    ].includes(id)
+  )
+    return 3
+  return 2
+}
+
+export function partsForZone(model, zone) {
+  const parts = partsForModel(model)
+  const primary = model.zones[zone].parts
+  return [
+    ...primary.map((id) => parts.find((p) => p.id === id)),
+    ...parts.filter((p) => !primary.includes(p.id) && zoneOf(model, p.id) === zone),
+  ]
+}

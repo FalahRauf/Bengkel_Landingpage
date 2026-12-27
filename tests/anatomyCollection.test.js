@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { collection, partsForModel } from '../src/data/anatomyCollection.js'
+import { collection, partsForModel, partsForZone, zoneOf } from '../src/data/anatomyCollection.js'
 import { makeKit } from '../tools/anatomy/collection.mjs'
 
 test('Six automatic and six geared motorcycles have full and compact artwork', () => {
@@ -50,8 +50,9 @@ for (const bike of collection)
       assert.ok(!bike.zones.some((z) => z.parts.includes('radiator') || z.parts.includes('injector')))
   })
 
-import { Box3, Vector3 } from 'three'
+import { Box3, Vector3, OrthographicCamera, Raycaster, Matrix4 } from 'three'
 import { makeBike } from '../src/modules/anatomy/bike.js'
+import { workArea } from '../src/modules/anatomy/exploded.js'
 import { pose, offset } from '../src/modules/anatomy/studio.js'
 
 for (const model of collection)
@@ -96,7 +97,25 @@ for (const model of collection)
         assert.ok(materials.has(beatMat), 'Honda BeAT missing PBR material: ' + beatMat)
       assert.ok(!bike.groups.has('radiator'), 'Honda BeAT is air-cooled and must not have radiator')
     }
+    const catalogue = model.zones.flatMap((_, i) => partsForZone(model, i).map((p) => p.id))
+    assert.deepEqual(
+      catalogue.sort(),
+      partsForModel(model)
+        .map((p) => p.id)
+        .sort(),
+    )
     for (const [zoneIndex, zone] of model.zones.entries()) {
+      const local = partsForZone(model, zoneIndex)
+      assert.deepEqual(
+        local.slice(0, 4).map((p) => p.id),
+        zone.parts,
+      )
+      for (const p of local) {
+        assert.equal(zoneOf(model, p.id), zoneIndex, p.id)
+        const g = bike.groups.get(p.id)
+        if (g) assert.equal(g.userData.zone, zoneIndex, p.id)
+      }
+      checkSpread(model, bike, zoneIndex)
       const [x, y, z, width, height] = pose(model, zoneIndex)
       const focus = new Vector3(x, y, z)
       for (const id of zone.parts) {
@@ -125,3 +144,67 @@ for (const model of collection)
       }
     }
   })
+
+// Check actual triangles rather than the centres of hollow tyres, sprockets
+// and belts. The renderer and the pointer both prioritise the active assembly.
+function checkSpread(model, bike, index) {
+  const [cx, cy, cz, w, h, az, el] = pose(model, index)
+  const camera = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 6000)
+  const center = new Vector3(cx, cy, cz)
+  camera.position
+    .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
+    .multiplyScalar(2600)
+    .add(center)
+  camera.lookAt(center)
+  camera.updateMatrixWorld()
+  const groups = model.zones[index].parts.map((id) => bike.groups.get(id))
+  const ray = new Raycaster()
+  const travel = (key) => new Vector3(...offset(index, key, model)).length()
+  for (const group of groups) {
+    assert.ok(travel(group.name) < 135, group.name + ' stays near its mount')
+    group.position.set(...offset(index, group.name, model))
+    group.updateMatrixWorld(true)
+    assert.deepEqual(group.scale.toArray(), [1, 1, 1])
+  }
+  if (index === 2) {
+    for (const key of ['deck', 'fairing', 'saddle']) {
+      assert.ok(
+        groups.every((g) => travel(key) > travel(g.name)),
+        key + ' clears the engine',
+      )
+    }
+  }
+  const view = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  for (const group of groups) {
+    const bounds = new Box3().setFromObject(group, true).applyMatrix4(view)
+    let visible = 0
+    for (let i = 0; i < 12 && visible < 3; i++) {
+      for (let j = 0; j < 12 && visible < 3; j++) {
+        const point = new Vector3()
+        point.x = bounds.min.x + ((i + 0.5) * (bounds.max.x - bounds.min.x)) / 12
+        point.y = bounds.min.y + ((j + 0.5) * (bounds.max.y - bounds.min.y)) / 12
+        if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) continue
+        ray.setFromCamera(point, camera)
+        if (ray.intersectObjects(groups)[0]?.object.parent === group) visible++
+      }
+    }
+    assert.ok(visible > 1, group.name + ' can be selected from opening view')
+    for (const [width, height, notes] of [
+      [360, 740, 295],
+      [390, 844, 271],
+      [1440, 900, 330],
+    ]) {
+      const area = workArea(width, height, notes, width < 760)
+      const scale = Math.min(area.width / w, area.height / h)
+      const p = group.userData.center.clone().add(group.position).project(camera)
+      assert.ok(
+        Math.abs(p.x * w * scale) < area.width && Math.abs(p.y * h * scale) < area.height,
+        group.name + ' is framed',
+      )
+    }
+  }
+  for (const group of groups) {
+    group.position.set(0, 0, 0)
+    group.updateMatrixWorld(true)
+  }
+}

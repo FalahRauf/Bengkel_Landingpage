@@ -317,7 +317,6 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Membedakan profil skuter, bebek, motor sport dan trail, termasuk rumah lampu, jok, tangki, pelek, penggerak rantai dan penutup mesin. Menyesuaikan material PBR, kamera potret dan posisi pin. Mempertahankan indeks vertex saat menggabungkan mesh.
 - Memeriksa render 12 motor di Chrome 1440×900, 48 zona pada simulasi sentuh 390×844, dan tampilan BeAT, CB150R, KLX serta inspeksi komponen pada 360×740. Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio 620 kB (178 kB gzip), dimuat dinamis.
 - Bentuk tetap ilustratif dengan sebagian geometri bersama, khususnya bagian dalam. Dimensi dan kecocokan tahun varian membutuhkan validasi mekanik. Belum ada pengujian pada HP fisik.
-
 ### [2026-12-27] Koreksi Tautan Google Maps & Alamat Asli Bengkel
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
 - **Masalah / Target:** Memperbarui seluruh tautan Google Maps dan teks lokasi (termasuk teks area di Hero, menu Navbar, Info Bengkel, Workshop Story, dan meta description) agar sesuai pin lokasi asli yang dikirim pengguna (`https://maps.app.goo.gl/AE18BunEBpW2HaMK8`).
@@ -327,3 +326,16 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - `index.html`: memperbarui meta description lokasi.
 - **Validasi & Koreksi Manusia:**
   - Koordinat diverifikasi dari redirect Google Maps (`-7.415301, 109.264709`, Plus Code `H7M7+VVH Arcawinangun, Kabupaten Banyumas, Jawa Tengah`) dan reverse geocode OpenStreetMap (`Jalan Senopati, Dukuhwaluh / Arcawinangun`). Tidak mencantumkan nomor bangunan yang belum terverifikasi.
+
+### [2026-12-27] Visibilitas komponen dan pembatasan pilihan per zona
+
+- Menanggapi laporan komponen saling menutupi dan klik yang memindahkan zona. Empat komponen bergerak dari posisi terpasang ke depan bodi yang diredupkan. Susunan 2×2 menyesuaikan orientasi kamera dan ruang di luar penjelasan. Skala tiap komponen disesuaikan agar mudah dilihat.
+- Membatasi klik objek, label, navigasi dan daftar komponen ke zona aktif. Klik pada bodi redup diabaikan. Klik ruang kosong atau tombol Pasang kembali mengembalikan tampilan utuh.
+- Menguji batas proyeksi 192 komponen di beberapa sudut kamera. Memeriksa 48 zona dalam simulasi sentuh Chrome 390×844, Scoopy pada 360×740 dan 1440×900 tanpa luapan horizontal, serta klik objek, bodi redup, katalog dan perakitan ulang pada 1280×800. Belum diuji di HP fisik.
+- Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio yang dimuat dinamis (630 kB, 180 kB gzip).
+
+### [2026-12-27] Pembongkaran di sekitar dudukan asli
+
+- Pengguna menginginkan bodi yang menjauh agar lokasi komponen tetap terbaca. Menghapus susunan 2×2 pada tampilan 3D. Panel membuka lebih dahulu, lalu komponen bergerak sedikit di sekitar dudukannya dengan skala model tetap. Menyesuaikan perpindahan untuk skuter dan motor bergigi.
+- Mempertahankan kunci zona, menambahkan sorotan tepi dan memprioritaskan komponen aktif saat menggambar dan membaca klik. Nama muncul saat kursor diarahkan atau tombol mendapat fokus. Pada sudut pandang segaris, sesama komponen aktif masih bisa bertumpuk secara alami.
+- Menguji keterpilihan 192 komponen lewat raycasting dari sudut awal tiap zona. Seluruh 86 tes Node lulus. Memeriksa klik, rotasi dan zoom di Chrome desktop dan simulasi sentuh, termasuk 360×740, 390×844, 1280×800 dan 1440×900. Belum diuji di HP fisik. Build Vite berhasil dengan peringatan ukuran modul studio (622 kB, 179 kB gzip).

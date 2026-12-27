@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import Scooter from '../../components/Scooter'
 import { findPart, anatomyHotspots, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
-import { collection, partsForModel } from '../../data/anatomyCollection'
+import { collection, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
 
 const asset = (model, width) => '/anatomy/collection/' + model.id + '-' + width + '.webp'
@@ -116,38 +116,7 @@ function Drop({ delay, children }) {
   )
 }
 
-// Some small parts are shown separately, as they live inside a closed assembly.
-const internal = new Set(['cam', 'valve', 'seal', 'filter', 'pump', 'cap', 'fan', 'impeller'])
-function zoneOf(model, id) {
-  const zone = model.zones.findIndex((z) => z.parts.includes(id))
-  if (zone >= 0) return zone
-  if (['tire', 'rim', 'bearing', 'disc', 'caliper', 'pads', 'fork', 'bars', 'headlight', 'seal'].includes(id))
-    return 0
-  if (['battery', 'ecu', 'coil', 'tank', 'chassis'].includes(id)) return 1
-  if (
-    [
-      'shock',
-      'swing',
-      'muffler',
-      'drum',
-      'primary',
-      'secondary',
-      'belt',
-      'roller',
-      'clutch',
-      'chain',
-      'frontGear',
-      'rearGear',
-      'gearbox',
-      'manual',
-      'auto',
-    ].includes(id)
-  )
-    return 3
-  return 2
-}
-
-function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
+function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
@@ -199,7 +168,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
 
   const ready = status === 'ready'
   const open = active != null
-  const catalog = useMemo(() => new Set(partsForModel(model).map((item) => item.id)), [model])
+
   const controls = {
     onPointerDown(e) {
       if (!e.isPrimary || e.button !== 0) return
@@ -213,8 +182,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
       if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) {
         if (e.pointerType !== 'mouse') return
         const target = view.hit(e.clientX, e.clientY)
-        view.hover(target?.key)
-        e.currentTarget.style.cursor = target ? 'pointer' : 'grab'
+        const selectable = target && !target.blocked && !target.isolated
+        view.hover(selectable ? target.key : null)
+        e.currentTarget.style.cursor = selectable ? 'pointer' : 'grab'
         return
       }
       const dx = e.clientX - d.x,
@@ -237,10 +207,10 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
         reset()
         return
       }
-      if (hit.isolated) return
+      if (hit.isolated || hit.blocked) return
       renderer.current.hover(null)
-      if (open && hit.zone === active && catalog.has(hit.key)) choose(active, hit.key)
-      else choose(hit.zone)
+      if (!open) choose(hit.zone)
+      else if (hit.zone === active && model.zones[active].parts.includes(hit.key)) choose(active, hit.key)
     },
     onKeyDown(e) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -274,23 +244,52 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
       <svg className="orb-leader" aria-hidden="true">
         <line className="orb-line" x1="27%" y1="49%" x2="67%" y2="49%" />
       </svg>
-      <div className="orb-zones" hidden={!ready && status !== 'error'} aria-label="Zona motor">
+      <div className="orb-zones" hidden={open || (!ready && status !== 'error')} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
           <button
             key={i}
             title={zone.name}
             aria-label={zone.name}
-            aria-pressed={active === i}
-            className={'orb-pin ' + (open ? 'zone-tab' : '')}
+            className="orb-pin"
             style={{ '--i': i, left: zone.x + '%', top: zone.y + '%' }}
             onClick={(e) => {
               stop(e)
               choose(i)
             }}
           >
-            <span>{open ? i + 1 : <Plus />}</span>
+            <span>
+              <Plus />
+            </span>
           </button>
         ))}
+      </div>
+      <div
+        className={status === 'error' ? 'orb-parts' : 'orb-parts anchored'}
+        hidden={!open || solo || (!ready && status !== 'error')}
+        aria-label="Komponen zona aktif"
+      >
+        {Array.from({ length: 4 }, (_, i) => {
+          const p = parts[i]
+          return (
+            <button
+              type="button"
+              key={i}
+              className="orb-part"
+              disabled={!open || !p}
+              aria-pressed={!!p && detail === p.id}
+              onClick={(e) => {
+                stop(e)
+                choose(active, p.id)
+              }}
+              onPointerEnter={() => renderer.current?.hover(p?.id)}
+              onPointerLeave={() => renderer.current?.hover(null)}
+              onFocus={() => renderer.current?.hover(p?.id)}
+              onBlur={() => renderer.current?.hover(null)}
+            >
+              <span>{p?.label}</span>
+            </button>
+          )
+        })}
       </div>
       {status === 'error' && (
         <button
@@ -321,12 +320,13 @@ export default function MotorcycleAnatomy({
   const [active, setActive] = useState(null)
   const [detail, setDetail] = useState(null)
   const [zoom, setZoom] = useState(1)
+  const maxZoom = 1.65
   const [menu, setMenu] = useState(false)
   const [leaving, exit] = useState(false)
   const [picker, setPicker] = useState(false)
   const section = useRef(null),
     trigger = useRef(null)
-  const parts = useMemo(() => partsForModel(model), [model])
+  const parts = useMemo(() => (active == null ? [] : partsForZone(model, active)), [model, active])
   const zone = model.zones[active]
   const part = parts.find((p) => p.id === detail)
   const included = includePartInBrief && detail === selectedPartId && model.name === selectedMotor
@@ -353,14 +353,14 @@ export default function MotorcycleAnatomy({
     exit(false)
     setActive(i)
     setDetail(id)
-    setSolo(isolate || internal.has(id))
+    setSolo(isolate || (id != null && !model.zones[i].parts.includes(id)))
     setZoom(1)
     setPicker(false)
     setGuide(false)
     if (!includePartInBrief) onSelectPart(id, model.name)
   }
   function leaveSolo() {
-    choose(active, internal.has(detail) ? null : detail)
+    choose(active, zone.parts.includes(detail) ? detail : null)
   }
   function reset() {
     if (menu) setMenu(false)
@@ -425,7 +425,7 @@ export default function MotorcycleAnatomy({
     const ids = zone.parts
     const order = ids.includes(detail) ? ids : parts.map((p) => p.id)
     const id = order[(order.indexOf(detail) + dir + order.length) % order.length]
-    choose(zoneOf(model, id), id, solo)
+    choose(active, id, solo)
   }
   function brief() {
     onSelectPart(detail, model.name)
@@ -449,6 +449,7 @@ export default function MotorcycleAnatomy({
               key={model.id}
               {...{
                 model,
+                parts,
                 active: leaving ? null : active,
                 detail: leaving ? null : detail,
                 zoom,
@@ -503,10 +504,18 @@ export default function MotorcycleAnatomy({
                   <button onClick={() => (solo ? leaveSolo() : choose(active))} aria-label="Kembali">
                     <ArrowLeft />
                   </button>
-                  <button onClick={() => setZoom(Math.max(0.55, zoom - 0.2))} aria-label="Perkecil">
+                  <button
+                    disabled={zoom <= 0.55}
+                    onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
+                    aria-label="Perkecil"
+                  >
                     <Minus />
                   </button>
-                  <button onClick={() => setZoom(Math.min(1.65, zoom + 0.2))} aria-label="Perbesar">
+                  <button
+                    disabled={zoom >= maxZoom}
+                    onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
+                    aria-label="Perbesar"
+                  >
                     <Plus />
                   </button>
                   <button
@@ -522,7 +531,7 @@ export default function MotorcycleAnatomy({
                   >
                     360°
                   </button>
-                  <button onClick={() => setPicker(true)} aria-label="Daftar semua bagian">
+                  <button onClick={() => setPicker(true)} aria-label="Daftar bagian zona ini">
                     <List />
                   </button>
                 </div>
@@ -565,13 +574,13 @@ export default function MotorcycleAnatomy({
                   >
                     <X />
                   </button>
-                  <h2>{guide ? info?.label : model.name}</h2>
+                  <h2>{guide ? info?.label : zone.name}</h2>
                   {picker ? (
                     parts.map((p) => (
                       <button
                         key={p.id}
                         onClick={() => {
-                          choose(zoneOf(model, p.id), p.id, true)
+                          choose(active, p.id, true)
                         }}
                       >
                         {p.label}

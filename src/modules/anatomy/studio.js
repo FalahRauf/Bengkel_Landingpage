@@ -1,97 +1,28 @@
 import * as T from 'three'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
+import { workArea, offset } from './exploded.js'
 import { makeBike } from './bike.js'
+export { offset }
 const V = T.Vector3
 const poses = [
   // visual centre X,Y,Z, horizontal extent, vertical extent, yaw, pitch
-  [260, 138, 20, 390, 321, -0.37, 0.13],
-  [478, 157, 20, 426, 358, -0.32, 0.36],
-  [560, 131, 10, 358, 253, -0.3, 0.23],
-  [692, 101, 67, 343, 253, 0.19, 0.16],
-]
-const moves = [
-  {
-    mudguard: [0, 45, 0],
-    fork: [16, 15, 55],
-    disc: [-31, 5, 79],
-    caliper: [35, 29, 70],
-    pads: [24, 0, 54],
-    bearing: [-8, -12, 41],
-  },
-  {
-    deck: [-14, -44, 21],
-    battery: [0, 61, 53],
-    ecu: [29, 13, 84],
-    apron: [-57, 26, 0],
-    saddle: [0, 67, 0],
-    fairing: [84, 50, 0],
-  },
-  {
-    deck: [-65, -34, 0],
-    pegs: [24, -48, 48],
-    fairing: [60, 114, 0],
-    saddle: [55, 111, 0],
-    tail: [60, 105, 0],
-    tank: [59, 69, 0],
-    head: [-29, 28, 43],
-    piston: [-11, 10, 106],
-    rod: [-3, 4, 99],
-    plug: [-32, 66, 45],
-    throttle: [-34, 62, 56],
-    injector: [-48, 78, 72],
-    barrel: [5, 74, 37],
-    case: [53, -66, -62],
-    crank: [11, -2, 94],
-    lid: [82, -43, 20],
-    housing: [80, -42, 0],
-    duct: [52, 33, 0],
-    primary: [81, -42, 0],
-    secondary: [81, -42, 0],
-    belt: [81, -42, 0],
-    roller: [81, -42, 0],
-    clutch: [81, -42, 0],
-  },
-  {
-    lid: [0, -69, 69],
-    duct: [-3, 58, 8],
-    clutch: [52, 8, 63],
-    roller: [14, 53, 90],
-    primary: [0, 0, 12],
-    secondary: [0, 0, 4],
-    rearGear: [0, 0, 22],
-    pegs: [-12, 62, 35],
-    gearbox: [-37, 53, 46],
-    manual: [-24, -37, 61],
-    auto: [-24, -37, 61],
-  },
+  [289, 204, 20, 416, 458, -0.37, 0.13],
+  [548, 221, 20, 571, 430, -0.32, 0.36],
+  [569, 148, 35, 352, 266, -0.3, 0.23],
+  [699, 112, 67, 350, 246, 0.19, 0.16],
 ]
 export function pose(model, index, detail) {
   if (index === 0) {
     if (detail === 'bars' || detail === 'headlight') return [352, 379, 25, 442, 367, -0.76, 0.15]
-    if (!detail && model.zones[0].parts.includes('bars')) return [303, 249, 15, 434, 560, -0.46, 0.12]
+    if (!detail && model.zones[0].parts.includes('bars')) return [323, 282, 15, 470, 608, -0.46, 0.12]
   }
   const p = [...poses[index]]
   if (model.type !== 'matic') {
-    if (index === 1) return [560, 232, 30, 447, 365, -0.36, 0.22]
-    if (index === 2) return [489, 182, 20, 369, 336, -0.39, 0.18]
+    if (index === 1) return [550, 268, 30, 579, 438, -0.36, 0.22]
+    if (index === 2) return [477, 200, 33, 408, 318, -0.39, 0.18]
     if (index === 3) return [653, 122, 30, 445, 287, 0.25, 0.18]
   }
   return p
-}
-const gearedEngine = {
-  deck: [-69, 91, -24],
-  tank: [-45, 84, 0],
-  apron: [-61, 35, 0],
-  head: [-41, 21, 113],
-  barrel: [32, 37, 123],
-  plug: [-73, 58, 109],
-  radiator: [-56, -29, 36],
-  case: [54, -38, -62],
-}
-export function offset(index, key, model) {
-  if (model?.type === 'matic' && index === 3 && key === 'pegs') return [0, 0, 0]
-  if (model?.type !== 'matic' && index === 2 && gearedEngine[key]) return gearedEngine[key]
-  return moves[index]?.[key] ?? [0, 0, 0]
 }
 function contact(scene, x, z, sx, sz, strength) {
   const c = document.createElement('canvas')
@@ -163,21 +94,51 @@ export function createStudio(canvas, model, notify) {
   for (const group of groups.values()) {
     const gain = { value: 1 }
     group.userData.light = gain
+    const reveal = { value: 0 }
+    group.userData.reveal = reveal
     for (const mesh of group.children) {
       const m = (mesh.material = mesh.material.clone())
       m.onBeforeCompile = (shader) => {
         shader.uniforms.emphasis = gain
+        // Orthographic depth priority keeps the opened parts visible through
+        // the far side of the bike on orbit, without changing their XYZ mounts.
+        shader.uniforms.reveal = reveal
+        shader.vertexShader =
+          'uniform float reveal;\n' +
+          shader.vertexShader.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\n gl_Position.z -= 0.36 * reveal * gl_Position.w;',
+          )
         shader.fragmentShader =
-          'uniform float emphasis;\n' +
+          'uniform float emphasis, reveal;\n' +
           shader.fragmentShader.replace(
             '#include <colorspace_fragment>',
-            '#include <colorspace_fragment>\n gl_FragColor.rgb *= emphasis;',
+            `#include <colorspace_fragment>
+             gl_FragColor.rgb *= emphasis;
+             // A faint rim separates dark rubber and wiring from the frame.
+             float edgeLight = pow(1.0 - min(abs(normal.z), 1.0), 2.0);
+             gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * reveal * (0.048 + 0.28 * edgeLight);`,
           )
       }
     }
   }
   const plate = canvas.parentElement
   const pins = [...plate.querySelectorAll('.orb-pin')]
+  const labels = [...plate.querySelectorAll('.orb-part')]
+  let notes = null,
+    notesHeight = 0
+  function measureNotes() {
+    notesHeight = notes?.offsetHeight ?? 0
+    const last = notes?.lastElementChild
+    // Offset sizes ignore the transient translations of the entrance animation.
+    if (last) notes.classList.toggle('orb-scroll', last.offsetTop + last.offsetHeight > notesHeight + 1)
+  }
+  const notesResize = new ResizeObserver(() => {
+    measureNotes()
+    wake()
+  })
+  const compact = matchMedia('(max-width: 759px), (max-aspect-ratio: 25/28)')
+  let spread = 0
   const line = plate.querySelector('.orb-line')
   let width,
     height,
@@ -197,7 +158,6 @@ export function createStudio(canvas, model, notify) {
     scale = 0,
     change = 0
   const center = new V(520, 247, 0)
-  const target = new V()
   const ray = new T.Raycaster()
   const wake = () => {
     if (!frame && !disposed && inView) frame = requestAnimationFrame(draw)
@@ -218,7 +178,9 @@ export function createStudio(canvas, model, notify) {
     const { selected, detail, zoom } = state
     const open = selected != null,
       focus = !!inspection
-    const narrow = width < 760 || height > width * 1.12
+    const narrow = compact.matches
+    const area = workArea(width, height, notesHeight, narrow)
+    const zone = model.zones[selected]
     const dt = Math.min(60, now - last)
     last = now
     let moving = false
@@ -228,25 +190,27 @@ export function createStudio(canvas, model, notify) {
       return T.MathUtils.lerp(a, b, 1 - Math.exp(-dt * speed))
     }
     const [x, y, z, w, h, az, el] = open
-      ? pose(model, selected, detail)
+      ? pose(model, selected)
       : [model.type === 'matic' ? 520 : 533, 245, 0, 935, 695, -0.28, 0.085]
     const span = focus ? inspection.userData.size : 0
-    const availW = width * (narrow ? 0.96 : 0.6),
-      availH = narrow ? Math.max(height * 0.38, height - 424) : height * 0.72
+    const availW = area.width,
+      availH = area.height
     const fit = focus ? (Math.min(availW, availH) * 0.79) / span : Math.min(availW / w, availH / h)
     // Long rear fenders and high trail mudguards need extra room in portrait.
     const portraitSpan = model.type === 'matic' ? 822 : 898
     const full = Math.min(width / (narrow ? portraitSpan : 964), height / 775)
     scale = ease(scale || full, open ? fit * zoom : full)
-    panX = ease(panX, !open || narrow ? 0.5 : 0.671)
-    panY = ease(panY, open ? (narrow ? 0.319 : 0.495) : narrow ? 0.52 : 0.52)
+    panX = ease(panX, open ? (area.left + area.width / 2) / width : 0.5)
+    panY = ease(panY, open ? (area.top + area.height / 2) / height : 0.52)
     yaw = ease(yaw, (focus ? -0.35 : az) + turn, 0.015)
     pitch = ease(pitch, (focus ? 0.19 : el) + tilt, 0.015)
-    const activeGroup = groups.get(detail)
-    target.set(x, y, z)
-    if (activeGroup && !focus) {
-      const dest = activeGroup.userData.center.clone().add(new V(...offset(selected, detail, model)))
-      target.lerp(dest, 0.39)
+    const target = new V(x, y, z)
+    if (detail && !focus && groups.has(detail)) {
+      const point = groups
+        .get(detail)
+        .userData.center.clone()
+        .add(new V(...offset(selected, detail, model)))
+      target.lerp(point, 0.13 + Math.max(0, zoom - 1) * 0.86)
     }
     center.set(ease(center.x, target.x), ease(center.y, target.y), ease(center.z, target.z))
     if (focus) inspection.position.copy(center)
@@ -267,25 +231,37 @@ export function createStudio(canvas, model, notify) {
     camera.updateMatrixWorld()
     root.visible = !focus
     shadows.forEach((s) => (s.visible = !focus))
-    const deploy = open && (reduced.matches || now - change > 310)
+    // Open the surrounding bodywork before moving the internal assembly.
+    const uncover = open && (reduced.matches || now - change > 230)
+    const deploy = open && (reduced.matches || now - change > 415)
     if (open && !deploy) moving = true
+    spread = ease(spread, deploy ? 1 : 0, 0.013)
     for (const [key, group] of groups) {
-      const [a, b, c] = offset(deploy ? selected : null, key, model)
+      const index = zone?.parts.indexOf(key) ?? -1
+      const lit = index >= 0
       const pos = group.position
+      const move = lit ? deploy : uncover
+      const [a, b, c] = offset(move ? selected : null, key, model)
       pos.set(ease(pos.x, a), ease(pos.y, b), ease(pos.z, c))
+      const reveal = group.userData.reveal
+      reveal.value = lit && !focus ? spread : ease(reveal.value, 0, 0.02)
+      if (lit && !focus) {
+        const [px, py] = project(group.userData.center.clone().add(pos))
+        const label = labels[index]
+        label.style.left = px + 'px'
+        label.style.top = py - 34 + 'px'
+        label.classList.toggle('is-hover', hover === key)
+        if (key === (detail || zone.parts[0])) {
+          line.setAttribute('x2', px)
+          line.setAttribute('y2', py)
+        }
+      }
       const level = group.userData.light
-      const lit =
-        group.userData.zone === selected &&
-        !(selected === 2 && ['fairing', 'tail', 'pipe'].includes(key)) &&
-        !(
-          selected === 3 &&
-          ['rearRim', 'rearTire', 'shock', 'swing', 'flap', 'drum', 'pipe', 'muffler'].includes(key)
-        )
       const bright =
         hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
       level.value = ease(
         level.value,
-        focus ? 1 : bright ? 1.15 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.79 : 1) : 0.55,
+        focus ? 1 : bright ? 1.3 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.9 : 1.05) : 0.55,
       )
     }
     const guidePoints = [
@@ -305,15 +281,6 @@ export function createStudio(canvas, model, notify) {
       pin.style.left = px + 'px'
       pin.style.top = py + 'px'
     })
-    if (line) {
-      const key = detail || model.zones[selected]?.parts[0]
-      const dest = groups.get(key)
-      const anchor = dest && !focus ? dest.userData.center.clone().add(dest.position) : target.copy(center)
-      if (key === 'belt' && !focus) anchor.y += 28
-      const [px, py] = project(anchor)
-      line.setAttribute('x2', px)
-      line.setAttribute('y2', py)
-    }
     renderer.render(scene, camera)
     if (moving) wake()
   }
@@ -324,13 +291,22 @@ export function createStudio(canvas, model, notify) {
     inspection = null
   }
   function set(next) {
+    const panel = plate.querySelector('.orb-notes,.orb-details')
+    if (panel !== notes) {
+      notesResize.disconnect()
+      notes = panel
+      if (notes) notesResize.observe(notes)
+    }
+    measureNotes()
+    if (next.detail !== state.detail || next.solo !== state.solo) hover = null
     if (next.selected !== state.selected) {
+      spread = 0
       change = performance.now()
       hover = null
     }
-    if (state.selected != null && next.selected == null) turn = tilt = 0
     if (next.selected !== state.selected || next.detail !== state.detail || next.solo !== state.solo) {
-      turn = tilt = 0
+      if (next.selected !== state.selected || state.solo || next.solo) turn = tilt = 0
+      const wasIsolated = !!inspection
       discard()
       if (next.detail && (next.solo || !groups.has(next.detail))) {
         inspection = isolate(next.detail)
@@ -339,7 +315,7 @@ export function createStudio(canvas, model, notify) {
           scale = (Math.min(width, height) / inspection.userData.size) * 0.52
         }
       }
-      if (!inspection && state.detail) scale = Math.min(scale, width / 490)
+      if (!inspection && wasIsolated) scale = Math.min(scale, width / 490)
     }
     state = next
     wake()
@@ -347,10 +323,13 @@ export function createStudio(canvas, model, notify) {
   function hit(x, y) {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / width - 1, 1 - ((y - r.top) * 2) / height), camera)
-    const [first] = ray.intersectObject(inspection || root)
-    if (!first) return null
+    const hits = ray.intersectObject(inspection || root)
+    if (!hits.length) return null
     if (inspection) return { key: state.detail, zone: state.selected, isolated: true }
-    const group = first.object.parent
+    const zone = model.zones[state.selected]
+    const hit = zone ? hits.find((h) => zone.parts.includes(h.object.parent.name)) : hits[0]
+    if (!hit || (zone && spread < 0.8)) return { blocked: true }
+    const group = hit.object.parent
     return { key: group.name, zone: group.userData.zone }
   }
   const resize = new ResizeObserver(layout)
@@ -373,18 +352,8 @@ export function createStudio(canvas, model, notify) {
         tilt = pitchOffset
         if (reduced.matches) wake()
         else {
-          yaw =
-            (inspection
-              ? -0.35
-              : state.selected != null
-                ? pose(model, state.selected, state.detail)[5]
-                : -0.28) + turn
-          pitch =
-            (inspection
-              ? 0.19
-              : state.selected != null
-                ? pose(model, state.selected, state.detail)[6]
-                : 0.085) + tilt
+          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected)[5] : -0.28) + turn
+          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected)[6] : 0.085) + tilt
           wake()
         }
       },
@@ -437,6 +406,7 @@ export function createStudio(canvas, model, notify) {
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', lost)
       if (import.meta.env?.DEV) delete canvas.__anatomyDebug
+      notesResize.disconnect()
       resize.disconnect()
       watch.disconnect()
       const resources = new Set()

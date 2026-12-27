@@ -56,7 +56,7 @@ export function makeBike(model, lite) {
   function part(id, zone) {
     if (groups.has(id)) return groups.get(id)
     const g = assembly(root, id)
-    g.userData.zone = zone
+    g.userData.zone = id === 'tail' ? 3 : zone
     groups.set(id, g)
     return g
   }

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { collection, partsForModel, partsForZone, zoneOf } from '../src/data/anatomyCollection.js'
+import { guideForPart } from '../src/data/anatomy.js'
 import { makeKit } from '../tools/anatomy/collection.mjs'
 
 test('Six automatic and six geared motorcycles have full and compact artwork', () => {
@@ -208,3 +209,16 @@ function checkSpread(model, bike, index) {
     group.updateMatrixWorld(true)
   }
 }
+
+test('every inspectable part across all 12 models has a complete Perawatan guide', () => {
+  for (const model of collection) {
+    for (const part of partsForModel(model)) {
+      const guide = guideForPart(part, model.type)
+      assert.ok(guide, `${model.name}: missing guide for ${part.id} (group=${part.group})`)
+      assert.ok(guide.label?.length > 0, `${model.name}: empty guide label for ${part.id}`)
+      assert.ok(Array.isArray(guide.commonIssues) && guide.commonIssues.length >= 2, `${part.id} commonIssues`)
+      assert.ok(Array.isArray(guide.replacementSigns) && guide.replacementSigns.length >= 2, `${part.id} replacementSigns`)
+      assert.ok(Array.isArray(guide.careTips) && guide.careTips.length >= 2, `${part.id} careTips`)
+    }
+  }
+})

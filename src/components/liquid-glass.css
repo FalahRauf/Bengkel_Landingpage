@@ -224,13 +224,14 @@ html[data-glass-tier='full'] .lg-bubble,
 html[data-glass-tier='full'] .lg-nav-capsule,
 html[data-glass-tier='full'] #anatomi .orb-stage .orb-switch,
 html[data-glass-tier='full'] #anatomi .orb-stage .orb-adjust {
-  backdrop-filter: url(#lg-refract-pill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 html[data-glass-tier='full'] .lg-panel,
 html[data-glass-tier='full'] #anatomi .orb-stage .orb-overlay > div {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

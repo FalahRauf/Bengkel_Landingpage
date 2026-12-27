@@ -349,6 +349,153 @@ const suspensionGuide = {
   ],
 }
 
+const frameGuide = {
+  label: 'Rangka & Kemudi',
+  commonIssues: [
+    'Peluru atau mangkok komstir aus sehingga setang terasa oblak, nyangkut di tengah, atau bunyi "tek-tek".',
+    'Korosi/karat pada sambungan las rangka (termasuk area bawah dek pada rangka eSAF) akibat air dan lumpur menggenang.',
+    'Bushing lengan ayun (swing arm) atau mounting mesin aus sehingga motor terasa goyang saat menikung.',
+  ],
+  replacementSigns: [
+    'Terdengar bunyi ketukan di leher kemudi saat mengerem depan atau melintasi lubang.',
+    'Setang terasa berat dibelokkan atau seperti tertarik kembali ke posisi lurus.',
+    'Tampak gelembung cat, karat tebal, atau retak rambut di area sambungan rangka bawah dek.',
+  ],
+  careTips: [
+    'Keringkan area dek dan kolong rangka setelah dicuci atau kehujanan agar air tidak mengendap di rongga las.',
+    'Hindari menyemprot air bertekanan tinggi langsung ke celah segitiga komstir dan bushing lengan ayun.',
+    'Periksa kekencangan dan pelumasan komstir berkala (umumnya tiap 12.000 km) serta inspeksi rangka tiap 6 bulan.',
+  ],
+}
+
+const engineGuide = {
+  label: 'Mesin & Ruang Bakar',
+  commonIssues: [
+    'Kerak karbon menumpuk di kepala silinder, klep, dan ujung busi sehingga pembakaran kurang sempurna.',
+    'Tensioner rantai keteng melemah sehingga muncul bunyi klotok/krik di area kepala silinder.',
+    'Ring piston atau sil klep aus yang memicu asap putih tipis di knalpot dan oli mesin cepat berkurang.',
+  ],
+  replacementSigns: [
+    'Mesin sulit hidup, tenaga terasa turun saat menanjak, atau langsam tidak stabil.',
+    'Terdengar bunyi logam halus/nglotok dari bagian atas mesin saat panas maupun dingin.',
+    'Elektroda busi aus/menghitam pekat atau oli menyusut drastis sebelum jadwal ganti.',
+  ],
+  careTips: [
+    'Ganti oli mesin tepat waktu dengan spesifikasi kekentalan yang sesuai agar dinding silinder dan klep terlindungi.',
+    'Gunakan bahan bakar sesuai rekomendasi kompresi dan hindari menggeber mesin saat baru dinyalakan.',
+    'Cek celah klep, kondisi busi, dan suara keteng saat servis berkala.',
+  ],
+}
+
+const fuelGuide = {
+  label: 'Bahan Bakar & Injeksi',
+  commonIssues: [
+    'Kerak kotoran menempel di katup throttle body dan nosel injektor sehingga tarikan brebet atau tersendat.',
+    'Saringan fuel pump tersumbat endapan tangki sehingga pasokan bensin tersendat saat kecepatan tinggi.',
+    'Air atau kotoran masuk ke tangki akibat pengisian BBM kurang bersih atau sering membiarkan tangki hampir kosong.',
+  ],
+  replacementSigns: [
+    'Mesin terasa brebet saat gas dibuka, RPM naik turun saat langsam, atau konsumsi BBM makin boros.',
+    'Motor mati mendadak saat menanjak atau tersendat ketika bensin tinggal sedikit.',
+    'Indikator cek mesin (MIL) berkedip memberi kode gangguan pada sensor injeksi.',
+  ],
+  careTips: [
+    'Hindari sering membiarkan bensin hampir habis agar kotoran dasar tangki tidak terisap pompa.',
+    'Gunakan BBM bersih minimal sesuai oktan yang dianjurkan pabrikan.',
+    'Jadwalkan pembersihan throttle body dan injektor berkala (sekitar tiap 10.000 km).',
+  ],
+}
+
+const carbGuide = {
+  label: 'Karburator & Bahan Bakar',
+  commonIssues: [
+    'Spuyer (pilot/main jet) tersumbat kotoran atau endapan bensin sehingga tarikan tersendat.',
+    'Jarum pelampung aus atau kotor yang memicu karburator banjir dan bensin menetes dari selang pembuangan.',
+    'Setelan campuran udara dan bensin berubah sehingga mesin sulit langsam atau knalpot nembak.',
+  ],
+  replacementSigns: [
+    'Tercium bau bensin menyengat atau terlihat tetesan bensin di bawah karburator saat parkir.',
+    'Motor susah hidup di pagi hari atau brebet ketika gas dibuka spontan.',
+    'Konsumsi bensin jauh lebih boros dan ujung busi tampak basah kehitaman.',
+  ],
+  careTips: [
+    'Bersihkan filter udara dan mangkuk karburator secara rutin, terutama setelah dipakai di jalur berdebu atau hujan.',
+    'Tutup keran bensin saat motor disimpan lama agar ruang pelampung tidak mudah kotor/banjir.',
+    'Setel langsam dan campuran udara bersama mekanik bila tarikan mulai tidak rata.',
+  ],
+}
+
+const coolingGuide = {
+  label: 'Sistem Pendingin & Radiator',
+  commonIssues: [
+    'Seal mechanical water pump bocor sehingga cairan radiator merembes atau bercampur ke ruang oli.',
+    'Kisi-kisi radiator tersumbat lumpur, daun, atau penyok terkena kerikil sehingga pelepasan panas terganggu.',
+    'Cairan coolant berkurang, kotor, atau kipas radiator telat menyala saat macet.',
+  ],
+  replacementSigns: [
+    'Indikator suhu mesin menyala atau mesin terasa jauh lebih panas dari biasanya saat macet.',
+    'Tinggi cairan di tabung reservoir cepat turun tanpa terlihat tetesan di lantai.',
+    'Warna oli mesin berubah keruh seperti kopi susu (indikasi kuat seal water pump bermasalah).',
+  ],
+  careTips: [
+    'Gunakan coolant khusus radiator — jangan diganti air keran biasa karena memicu karat dan kerak.',
+    'Periksa level tabung reservoir secara rutin dan bersihkan kisi radiator dengan semprotan lembut.',
+    'Cek kondisi kipas dan seal water pump segera bila suhu naik tidak wajar.',
+  ],
+}
+
+const exhaustGuide = {
+  label: 'Knalpot & Gas Buang',
+  commonIssues: [
+    'Paking leher knalpot kendor atau rusak sehingga suara mesin jadi lebih keras dan "nembak" saat lepas gas.',
+    'Karat pada leher knalpot atau tabung peredam akibat sering terkena air hujan dan genangan.',
+    'Cover pelindung panas retak atau bautnya kendor sehingga menimbulkan bunyi getar.',
+  ],
+  replacementSigns: [
+    'Suara knalpot berubah kasar/bocor terutama di area sambungan kepala silinder.',
+    'Terdengar bunyi letupan (nembak) saat deselerasi atau terlihat bercak karat tembus.',
+    'Pelindung panas terasa bergetar berisik di putaran mesin tertentu.',
+  ],
+  careTips: [
+    'Bilas dan keringkan leher knalpot setelah menerjang hujan atau jalan berlumpur agar tidak cepat keropos.',
+    'Periksa kekencangan baut flens leher knalpot dan cover panas saat servis rutin.',
+    'Hindari memodifikasi saluran gas buang secara ekstrem tanpa penyesuaian setelan mesin.',
+  ],
+}
+
+const PART_GUIDE_BY_ID = {
+  carb: carbGuide,
+  radiator: coolingGuide,
+  impeller: coolingGuide,
+  fan: coolingGuide,
+  head: engineGuide,
+  seal: suspensionGuide,
+}
+
+const PART_GUIDE_BY_GROUP = {
+  engine: engineGuide,
+  suspension: suspensionGuide,
+  fuel: fuelGuide,
+  exhaust: exhaustGuide,
+  frame: frameGuide,
+}
+
+/**
+ * Mengembalikan panduan perawatan (Gejala, Tanda perlu diperiksa, Perawatan)
+ * untuk seluruh komponen di 12 model motor — baik 6 topik utama maupun grup tambahan.
+ */
+export function guideForPart(part, vehicleType = 'matic') {
+  if (!part) return null
+  if (part.topic) {
+    const base = anatomyHotspots.find((h) => h.id === part.topic)
+    if (base) return base.byVehicleType?.[vehicleType] ?? base
+  }
+  if (part.id === 'stator') {
+    return anatomyHotspots.find((h) => h.id === 'aki_kelistrikan') ?? null
+  }
+  return PART_GUIDE_BY_ID[part.id] ?? PART_GUIDE_BY_GROUP[part.group] ?? null
+}
+
 /**
  * Enam komponen utama untuk tur anatomi 3D berbasis gulir (scroll-driven tour).
  * Setiap entri menunjuk langsung ke rakitan 3D nyata di GLB serta grup detailnya,

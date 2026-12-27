@@ -1,20 +1,26 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Info,
   Layers,
   List,
   MessageCircle,
   Minus,
   Plus,
+  Wrench,
   X,
 } from 'lucide-react'
 import Scooter from '../../components/Scooter'
-import { findPart, anatomyHotspots, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
+import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
 import { collection, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
 
@@ -81,37 +87,6 @@ function ModelPicker({ model, onPick, onDismiss }) {
           ))}
         </div>
       </div>
-    </div>
-  )
-}
-
-function Letters({ text }) {
-  return (
-    <span aria-label={text}>
-      {Array.from(text, (c, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          style={{ animationDelay: 'calc(var(--delay) + ' + (690 + i * 11) + 'ms)' }}
-        >
-          {c}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-// The chosen edge and offset are sampled once per explanation, never per frame.
-function Drop({ delay, children }) {
-  const [origin] = useState(() => ({
-    '--dx': (Math.random() < 0.5 ? -1 : 1) * (56 + Math.random() * 16) + 'vw',
-    '--dy': (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 14) + 'svh',
-    '--shift': (Math.random() - 0.5) * 6 + '%',
-    '--delay': delay + 'ms',
-  }))
-  return (
-    <div className="drop" style={origin}>
-      <div className="glass drop-surface">{children}</div>
     </div>
   )
 }
@@ -242,7 +217,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
         {...controls}
       />
       <svg className="orb-leader" aria-hidden="true">
-        <line className="orb-line" x1="27%" y1="49%" x2="67%" y2="49%" />
+        <line className="orb-line" x1="33%" y1="50%" x2="66%" y2="50%" />
+        <circle className="orb-anchor-ring" cx="66%" cy="50%" r="7" />
+        <circle className="orb-anchor-dot" cx="66%" cy="50%" r="3" />
       </svg>
       <div className="orb-zones" hidden={open || (!ready && status !== 'error')} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
@@ -331,6 +308,7 @@ export default function MotorcycleAnatomy({
   const part = parts.find((p) => p.id === detail)
   const included = includePartInBrief && detail === selectedPartId && model.name === selectedMotor
   const [guide, setGuide] = useState(false)
+  const [openGuideKey, setOpenGuideKey] = useState('gejala')
   useEffect(() => {
     if (location.hash !== '#anatomi') return
     let alive = true
@@ -341,8 +319,14 @@ export default function MotorcycleAnatomy({
       alive = false
     }
   }, [])
-  const base = anatomyHotspots.find((h) => h.id === part?.topic)
-  const info = base?.byVehicleType?.[model.type] ?? base
+  const info = guideForPart(part, model.type)
+  const zoneParts = useMemo(
+    () => (zone ? zone.parts.map((id) => parts.find((p) => p.id === id)).filter(Boolean) : []),
+    [zone, parts],
+  )
+  const navIds = zone && zone.parts.includes(detail) ? zone.parts : parts.map((p) => p.id)
+  const activePartIndex = part ? Math.max(0, navIds.indexOf(part.id)) : 0
+  const activePartTotal = navIds.length
 
   function alignStage() {
     const el = section.current
@@ -382,8 +366,18 @@ export default function MotorcycleAnatomy({
     return () => clearTimeout(timer)
   }, [leaving])
   useEffect(() => {
+    if (!guide) return
+    setOpenGuideKey('gejala')
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [guide])
+  useEffect(() => {
     if (!zone || menu) return
     function outside(e) {
+      if (guide || e.target?.closest?.('.orb-guide-portal')) return
       if (!section.current.contains(e.target)) exit(true)
     }
     function escape(e) {
@@ -473,38 +467,76 @@ export default function MotorcycleAnatomy({
             </button>
             {menu && <ModelPicker model={model} onPick={pick} onDismiss={() => setMenu(false)} />}
             {zone && !part && (
-              <div className="orb-notes" key={model.id + active} onClick={stop} aria-live="polite">
-                <Drop delay={230}>
-                  <small>
-                    {model.name} · {model.engine}
-                  </small>
-                  <h2>{zone.name}</h2>
-                  <p>
-                    <Letters text={zone.role} />
-                  </p>
-                </Drop>
-                <Drop delay={1380}>
-                  <p>
-                    <Letters text={zone.symptom} />
-                  </p>
-                  <div className="orb-actions">
-                    <button onClick={() => choose(active, zone.parts[0])}>
-                      Lihat detail <ArrowUpRight />
-                    </button>
-                    <button aria-label="Pasang kembali" onClick={reset}>
+              <div className="orb-notes" key={model.id + '-' + active} onClick={stop} aria-live="polite">
+                <article className="orb-card">
+                  <div className="orb-card-head">
+                    <div className="orb-card-title">
+                      <span className="orb-card-eyebrow">
+                        {model.name} · {model.engine}
+                      </span>
+                      <h2>{zone.name}</h2>
+                    </div>
+                    <button
+                      type="button"
+                      className="orb-card-close"
+                      aria-label="Pasang kembali"
+                      onClick={reset}
+                    >
                       <X />
                     </button>
                   </div>
-                </Drop>
+
+                  <div className="orb-note-blocks">
+                    <div className="orb-note-block">
+                      <span className="orb-note-label">Cara kerja</span>
+                      <p>{zone.role}</p>
+                    </div>
+                    <div className="orb-note-block" data-tone="gejala">
+                      <span className="orb-note-label">
+                        <Activity aria-hidden="true" />
+                        Gejala umum
+                      </span>
+                      <p>{zone.symptom}</p>
+                    </div>
+                  </div>
+
+                  {zoneParts.length > 0 && (
+                    <div className="orb-part-chips" aria-label="Komponen di zona ini">
+                      {zoneParts.map((zp) => (
+                        <button
+                          key={zp.id}
+                          type="button"
+                          className="orb-part-chip"
+                          onClick={() => choose(active, zp.id)}
+                        >
+                          {zp.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="orb-cta-primary"
+                    onClick={() => choose(active, zone.parts[0])}
+                  >
+                    Lihat detail <ArrowUpRight aria-hidden="true" />
+                  </button>
+                </article>
               </div>
             )}
             {part && (
               <div className="orb-details" onClick={stop}>
-                <div className="orb-adjust glass">
-                  <button onClick={() => (solo ? leaveSolo() : choose(active))} aria-label="Kembali">
+                <div className="orb-adjust" role="toolbar" aria-label="Kontrol tampilan 3D">
+                  <button
+                    type="button"
+                    onClick={() => (solo ? leaveSolo() : choose(active))}
+                    aria-label="Kembali"
+                  >
                     <ArrowLeft />
                   </button>
                   <button
+                    type="button"
                     disabled={zoom <= 0.55}
                     onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
                     aria-label="Perkecil"
@@ -512,6 +544,7 @@ export default function MotorcycleAnatomy({
                     <Minus />
                   </button>
                   <button
+                    type="button"
                     disabled={zoom >= maxZoom}
                     onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
                     aria-label="Perbesar"
@@ -519,6 +552,7 @@ export default function MotorcycleAnatomy({
                     <Plus />
                   </button>
                   <button
+                    type="button"
                     aria-pressed={solo}
                     aria-label="Putar komponen 360 derajat"
                     onClick={() => {
@@ -531,83 +565,187 @@ export default function MotorcycleAnatomy({
                   >
                     360°
                   </button>
-                  <button onClick={() => setPicker(true)} aria-label="Daftar bagian zona ini">
+                  <button
+                    type="button"
+                    onClick={() => setPicker(true)}
+                    aria-label="Daftar bagian zona ini"
+                  >
                     <List />
                   </button>
+                  <span className="orb-adjust-sep" aria-hidden="true" />
+                  <button type="button" onClick={reset} aria-label="Pasang kembali">
+                    <X />
+                  </button>
                 </div>
-                <Drop delay={0}>
-                  <div className="orb-arrows">
-                    <button aria-label="Bagian sebelumnya" onClick={() => step(-1)}>
+
+                <article className="orb-card" key={detail}>
+                  <div className="orb-detail-head">
+                    <button
+                      type="button"
+                      className="orb-step-btn"
+                      aria-label="Bagian sebelumnya"
+                      onClick={() => step(-1)}
+                    >
                       <ChevronLeft />
                     </button>
-                    <h2 aria-live="polite">{part.label}</h2>
-                    <button aria-label="Bagian berikutnya" onClick={() => step(1)}>
+                    <div className="orb-detail-title">
+                      <h2 aria-live="polite">{part.label}</h2>
+                      <span className="orb-detail-count">
+                        {activePartIndex + 1}/{activePartTotal}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="orb-step-btn"
+                      aria-label="Bagian berikutnya"
+                      onClick={() => step(1)}
+                    >
                       <ChevronRight />
                     </button>
                   </div>
-                  <p key={detail}>
-                    <Letters text={part.overview} />
-                  </p>
-                  <div className="orb-actions">
-                    {info && <button onClick={() => setGuide(true)}>Perawatan</button>}
-                    <button onClick={brief} aria-pressed={included}>
-                      {included ? <Check /> : <MessageCircle />}
-                      {included ? 'Hapus dari WA' : 'Simpan ke WA'}
-                    </button>
-                    <button aria-label="Pasang kembali" onClick={reset}>
-                      <X />
+
+                  <p className="orb-detail-copy">{part.overview}</p>
+
+                  <div
+                    className="orb-detail-actions"
+                    data-single={!info}
+                  >
+                    {info && (
+                      <button
+                        type="button"
+                        className="orb-cta-secondary"
+                        onClick={() => setGuide(true)}
+                      >
+                        <Wrench aria-hidden="true" />
+                        Perawatan
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="orb-cta-primary"
+                      data-active={included}
+                      aria-pressed={included}
+                      onClick={brief}
+                    >
+                      {included ? (
+                        <>
+                          <Check aria-hidden="true" />
+                          Di Brief WA
+                        </>
+                      ) : (
+                        <>
+                          <MessageCircle aria-hidden="true" />
+                          Simpan ke WA
+                        </>
+                      )}
                     </button>
                   </div>
-                  <small>Ilustrasi edukasi. Diagnosis memerlukan pemeriksaan mekanik.</small>
-                </Drop>
+
+                  <p className="orb-detail-note">
+                    Ilustrasi edukasi. Diagnosis memerlukan pemeriksaan mekanik.
+                  </p>
+                </article>
               </div>
             )}
-            {(picker || guide) && (
-              <aside className="orb-overlay" onClick={reset}>
+            {picker && (
+              <aside className="orb-overlay" onClick={() => setPicker(false)}>
                 <div className="glass" onClick={stop}>
                   <button
                     aria-label="Tutup"
-                    onClick={() => {
-                      setGuide(false)
-                      setPicker(false)
-                    }}
+                    onClick={() => setPicker(false)}
                   >
                     <X />
                   </button>
-                  <h2>{guide ? info?.label : zone.name}</h2>
-                  {picker ? (
-                    parts.map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => {
-                          choose(active, p.id, true)
-                        }}
-                      >
-                        {p.label}
-                      </button>
-                    ))
-                  ) : (
-                    <>
-                      {[
-                        ['Gejala', info?.commonIssues],
-                        ['Tanda perlu diperiksa', info?.replacementSigns],
-                        ['Perawatan', info?.careTips],
-                      ].map(([name, lines]) => (
-                        <div key={name}>
-                          <h3>{name}</h3>
-                          <ul>
-                            {lines?.map((line) => (
-                              <li key={line}>{line}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                      <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
-                    </>
-                  )}
+                  <h2>{zone?.name ?? model.name}</h2>
+                  {parts.map((p) => (
+                    <button
+                      type="button"
+                      key={p.id}
+                      onClick={() => {
+                        choose(active, p.id, true)
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
                 </div>
               </aside>
             )}
+            {guide &&
+              typeof document !== 'undefined' &&
+              createPortal(
+                <aside className="orb-guide-portal" onClick={() => setGuide(false)}>
+                  <div
+                    className="orb-guide-card"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={'Panduan ' + (info?.label || '')}
+                    onClick={stop}
+                  >
+                    <span className="orb-guide-handle" aria-hidden="true" />
+                    <div className="orb-guide-head">
+                      <div className="orb-guide-title">
+                        <span className="orb-guide-eyebrow">
+                          {model.name} · Panduan Komponen
+                        </span>
+                        <h2>{info?.label}</h2>
+                      </div>
+                      <button
+                        type="button"
+                        className="orb-guide-close"
+                        aria-label="Tutup panduan perawatan"
+                        onClick={() => setGuide(false)}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                    <div className="orb-guide-body">
+                      {[
+                        ['01', 'gejala', 'Gejala', Activity, info?.commonIssues],
+                        ['02', 'tanda', 'Tanda perlu diperiksa', AlertTriangle, info?.replacementSigns],
+                        ['03', 'rawat', 'Perawatan', Wrench, info?.careTips],
+                      ]
+                        .filter(([, , , , lines]) => Array.isArray(lines) && lines.length > 0)
+                        .map(([num, tone, name, Icon, lines]) => (
+                          <section
+                            key={name}
+                            className="orb-guide-section"
+                            data-tone={tone}
+                            data-open={openGuideKey === tone}
+                          >
+                            <button
+                              type="button"
+                              className="orb-guide-sec-head"
+                              aria-expanded={openGuideKey === tone}
+                              onClick={() =>
+                                setOpenGuideKey((prev) => (prev === tone ? null : tone))
+                              }
+                            >
+                              <Icon className="orb-guide-sec-icon" aria-hidden="true" />
+                              <span className="orb-guide-sec-num">{num}</span>
+                              <h3>{name}</h3>
+                              <ChevronDown className="orb-guide-sec-chev" aria-hidden="true" />
+                            </button>
+                            <div className="orb-guide-panel" aria-hidden={openGuideKey !== tone}>
+                              <div className="orb-guide-panel-inner">
+                                <ul className="orb-guide-list">
+                                  {lines.map((line) => (
+                                    <li key={line}>{line}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
+                          </section>
+                        ))}
+                    </div>
+                    <div className="orb-guide-foot">
+                      <Info className="orb-guide-foot-icon" aria-hidden="true" />
+                      <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
+                    </div>
+                  </div>
+                </aside>,
+                document.body,
+              )}
           </div>
         </div>
       </div>

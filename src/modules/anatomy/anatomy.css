@@ -24,7 +24,7 @@ html:has(#anatomi:target) {
   transition: filter 0.55s;
 }
 .orb-stage[data-open='true'] .orb-room {
-  filter: blur(4px) brightness(0.58);
+  filter: brightness(0.46);
 }
 .orb-stage button {
   touch-action: manipulation;
@@ -481,6 +481,343 @@ html:has(#anatomi:target) {
   font-size: 14px;
   margin-top: 7px;
 }
+/* Structured maintenance guide modal (Portaled to body: Desktop centered / Mobile bottom sheet) */
+.orb-guide-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5vh 20px;
+  background: rgba(0, 0, 0, 0.74);
+  animation: soft-in 0.22s both;
+}
+.orb-guide-portal > .orb-guide-card {
+  width: min(100%, 580px);
+  max-height: min(84svh, 84dvh);
+  border-radius: 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f2f1ed;
+  font-family: var(--font-sans);
+  text-shadow: none;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.orb-guide-handle {
+  display: none;
+  flex-shrink: 0;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.orb-guide-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.orb-guide-title {
+  min-width: 0;
+}
+.orb-guide-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #8f8d88;
+}
+.orb-guide-portal .orb-guide-card h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(22px, 2.2vw, 30px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 4px 0 0;
+  color: #f2f1ed;
+  text-shadow: none;
+}
+.orb-guide-portal .orb-guide-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d0d0d;
+  color: #d4d2cd;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.orb-guide-portal .orb-guide-close svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.orb-guide-portal .orb-guide-close:hover {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+.orb-guide-portal .orb-guide-close:focus-visible {
+  outline: 3px solid #fbc66f;
+  outline-offset: 2px;
+}
+.orb-guide-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.orb-guide-body::-webkit-scrollbar {
+  width: 6px;
+}
+.orb-guide-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.orb-guide-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+.orb-guide-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+.orb-guide-section {
+  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.orb-guide-section[data-open='false']:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #111111;
+}
+.orb-guide-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 13px 16px;
+  margin: 0;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-bottom-color 0.2s ease;
+}
+.orb-guide-section[data-open='false'] .orb-guide-sec-head {
+  border-bottom-color: transparent;
+}
+.orb-guide-sec-head:focus-visible {
+  outline: 2px solid #fbc66f;
+  outline-offset: -2px;
+  border-radius: 15px;
+}
+.orb-guide-sec-chev {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #8f8d88;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+.orb-guide-section[data-open='true'] .orb-guide-sec-chev {
+  transform: rotate(180deg);
+  color: #f2f1ed;
+}
+.orb-guide-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease,
+    visibility 0s linear 0.24s;
+}
+.orb-guide-section[data-open='true'] .orb-guide-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.04s,
+    visibility 0s linear 0s;
+}
+.orb-guide-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.orb-guide-sec-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  stroke-width: 2;
+}
+.orb-guide-section[data-tone='gejala'] .orb-guide-sec-icon {
+  color: #e5b869;
+}
+.orb-guide-section[data-tone='tanda'] .orb-guide-sec-icon {
+  color: #e05c55;
+}
+.orb-guide-section[data-tone='rawat'] .orb-guide-sec-icon {
+  color: #3ecf8e;
+}
+.orb-guide-sec-num {
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #7c7a75;
+}
+.orb-guide-portal .orb-guide-sec-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f2f1ed;
+}
+.orb-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 16px 14px;
+  list-style: none;
+  transform: translateY(-4px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.orb-guide-section[data-open='true'] .orb-guide-list {
+  transform: translateY(0);
+}
+.orb-guide-portal .orb-guide-list li {
+  position: relative;
+  padding-left: 16px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #c9c6bf;
+}
+.orb-guide-list li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+}
+.orb-guide-section[data-tone='gejala'] .orb-guide-list li::before {
+  background: rgba(229, 184, 105, 0.72);
+}
+.orb-guide-section[data-tone='tanda'] .orb-guide-list li::before {
+  background: rgba(224, 92, 85, 0.72);
+}
+.orb-guide-section[data-tone='rawat'] .orb-guide-list li::before {
+  background: rgba(62, 207, 142, 0.72);
+}
+.orb-guide-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #101010;
+}
+.orb-guide-foot-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #7c7a75;
+}
+.orb-guide-portal .orb-guide-foot p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #8f8d88;
+}
+@media (max-width: 639px) {
+  .orb-guide-portal {
+    align-items: flex-end;
+    padding: 12px 0 0;
+  }
+  .orb-guide-portal > .orb-guide-card {
+    width: 100%;
+    max-height: 68dvh;
+    border-radius: 22px 22px 0 0;
+  }
+  .orb-guide-handle {
+    display: block;
+    margin-top: 8px;
+  }
+  .orb-guide-head {
+    padding: 10px 18px 10px;
+  }
+  .orb-guide-portal .orb-guide-card h2 {
+    font-size: 22px;
+  }
+  .orb-guide-body {
+    padding: 12px 16px 12px;
+    gap: 8px;
+  }
+  .orb-guide-section {
+    border-radius: 14px;
+  }
+  .orb-guide-sec-head {
+    min-height: 44px;
+    padding: 11px 14px;
+  }
+  .orb-guide-list {
+    padding: 10px 14px 12px;
+  }
+  .orb-guide-portal .orb-guide-list li {
+    font-size: 13px;
+    line-height: 1.48;
+  }
+  .orb-guide-foot {
+    padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-guide-panel,
+  .orb-guide-list,
+  .orb-guide-sec-chev,
+  .orb-guide-sec-head {
+    transition: none !important;
+  }
+}
 .orb-retry {
   position: absolute;
   top: 10%;
@@ -905,6 +1242,387 @@ html:has(#anatomi:target) {
   backdrop-filter: blur(12px);
 }
 #anatomi .orb-stage .orb-adjust button[aria-pressed='true'] {
-  color: #222;
-  background: white;
+  color: #111111;
+  background: #ededeb;
+}
+
+/* ============================================================================
+   Unified Dark Obsidian Anatomy Callout & Detail Cards (overrides legacy bubbles)
+   ============================================================================ */
+@keyframes orb-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+#anatomi .orb-stage .orb-leader {
+  opacity: 0;
+  pointer-events: none;
+}
+#anatomi .orb-stage[data-open='true']:not([data-solo='true']) .orb-leader {
+  opacity: 1;
+  transition: opacity 0.3s ease 0.2s;
+}
+#anatomi .orb-stage .orb-line {
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+#anatomi .orb-stage .orb-anchor-ring {
+  fill: rgba(20, 20, 20, 0.45);
+  stroke: rgba(255, 255, 255, 0.65);
+  stroke-width: 1.25;
+}
+#anatomi .orb-stage .orb-anchor-dot {
+  fill: #ededeb;
+}
+#anatomi .orb-stage .orb-notes,
+#anatomi .orb-stage .orb-details {
+  position: absolute;
+  left: clamp(20px, 3.8vw, 56px);
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+  width: min(370px, 34vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+#anatomi .orb-stage .orb-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(20, 20, 20, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f2f1ed;
+  font-family: var(--font-sans);
+  text-shadow: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 22px 52px rgba(0, 0, 0, 0.56);
+  animation: orb-card-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#anatomi .orb-stage .orb-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+#anatomi .orb-stage .orb-card-title {
+  min-width: 0;
+}
+#anatomi .orb-stage .orb-card-eyebrow {
+  display: block;
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8f8d88;
+  letter-spacing: 0.01em;
+}
+#anatomi .orb-stage .orb-card-head h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #f2f1ed;
+}
+#anatomi .orb-stage .orb-card-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d0d0d;
+  color: #d4d2cd;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+#anatomi .orb-stage .orb-card-close svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+#anatomi .orb-stage .orb-card-close:hover {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+#anatomi .orb-stage .orb-note-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#anatomi .orb-stage .orb-note-block {
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#anatomi .orb-stage .orb-note-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #a8a6a1;
+  margin-bottom: 4px;
+}
+#anatomi .orb-stage .orb-note-block[data-tone='gejala'] .orb-note-label {
+  color: #e5b869;
+}
+#anatomi .orb-stage .orb-note-label svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+#anatomi .orb-stage .orb-note-block p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d8d5cf;
+}
+#anatomi .orb-stage .orb-part-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#anatomi .orb-stage .orb-part-chip {
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0d0d0d;
+  color: #c9c6bf;
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+#anatomi .orb-stage .orb-part-chip:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: #1c1c1c;
+  color: #f2f1ed;
+}
+#anatomi .orb-stage .orb-cta-primary,
+#anatomi .orb-stage .orb-cta-secondary {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+#anatomi .orb-stage .orb-cta-primary {
+  width: 100%;
+  border: 1px solid #ededeb;
+  background: #ededeb;
+  color: #111111;
+}
+#anatomi .orb-stage .orb-cta-primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+#anatomi .orb-stage .orb-cta-primary[data-active='true'] {
+  background: #172b21;
+  border-color: rgba(62, 207, 142, 0.45);
+  color: #9be8c2;
+}
+#anatomi .orb-stage .orb-cta-secondary {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d0d0d;
+  color: #f2f1ed;
+}
+#anatomi .orb-stage .orb-cta-secondary:hover {
+  background: #1c1c1c;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+#anatomi .orb-stage .orb-cta-primary svg,
+#anatomi .orb-stage .orb-cta-secondary svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.9;
+}
+#anatomi .orb-stage .orb-adjust {
+  pointer-events: auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 28px rgba(0, 0, 0, 0.45);
+}
+#anatomi .orb-stage .orb-adjust button {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #d4d2cd;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+#anatomi .orb-stage .orb-adjust button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+#anatomi .orb-stage .orb-adjust button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+#anatomi .orb-stage .orb-adjust-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+#anatomi .orb-stage .orb-detail-head {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+#anatomi .orb-stage .orb-step-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0d0d0d;
+  color: #d4d2cd;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+#anatomi .orb-stage .orb-step-btn svg {
+  width: 17px;
+  height: 17px;
+}
+#anatomi .orb-stage .orb-step-btn:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: #1d1d1d;
+  color: #ffffff;
+}
+#anatomi .orb-stage .orb-detail-title {
+  text-align: center;
+  min-width: 0;
+}
+#anatomi .orb-stage .orb-detail-title h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #f2f1ed;
+}
+#anatomi .orb-stage .orb-detail-count {
+  display: block;
+  margin-top: 2px;
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #8f8d88;
+}
+#anatomi .orb-stage .orb-detail-copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #d4d2cd;
+}
+#anatomi .orb-stage .orb-detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#anatomi .orb-stage .orb-detail-actions[data-single='true'] {
+  grid-template-columns: 1fr;
+}
+#anatomi .orb-stage .orb-detail-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #7c7a75;
+  text-align: center;
+}
+@media (max-width: 1010px) and (min-width: 760px) {
+  #anatomi .orb-stage .orb-notes,
+  #anatomi .orb-stage .orb-details {
+    width: min(330px, 38vw);
+  }
+  #anatomi .orb-stage .orb-card {
+    padding: 15px;
+  }
+}
+@media (max-width: 759px), (max-aspect-ratio: 25/28) {
+  #anatomi .orb-stage .orb-notes,
+  #anatomi .orb-stage .orb-details {
+    left: 50%;
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    translate: -50% 0;
+    width: min(calc(100% - 24px), 420px);
+    gap: 8px;
+  }
+  #anatomi .orb-stage .orb-card {
+    padding: 14px 15px;
+    gap: 11px;
+    border-radius: 18px;
+  }
+  #anatomi .orb-stage .orb-card-head {
+    padding-bottom: 10px;
+  }
+  #anatomi .orb-stage .orb-card-head h2 {
+    font-size: 22px;
+  }
+  #anatomi .orb-stage .orb-note-block {
+    padding: 9px 11px;
+  }
+  #anatomi .orb-stage .orb-note-block p,
+  #anatomi .orb-stage .orb-detail-copy {
+    font-size: 12.5px;
+    line-height: 1.46;
+  }
+  #anatomi .orb-stage .orb-leader {
+    display: none;
+  }
+  #anatomi .orb-stage .orb-cta-primary,
+  #anatomi .orb-stage .orb-cta-secondary {
+    min-height: 42px;
+    font-size: 12.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #anatomi .orb-stage .orb-card {
+    animation: none;
+  }
 }

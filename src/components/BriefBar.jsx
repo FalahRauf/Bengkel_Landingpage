@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, Copy, Check, X, ChevronUp } from 'lucide-react'
+import ObsidianDatePicker from './ObsidianDatePicker.jsx'
 import {
   buildWhatsAppMessage,
   buildWhatsAppUrl,
@@ -211,13 +212,14 @@ export default function BriefBar({
                       >
                         Tanggal
                       </label>
-                      <input
+                      <ObsidianDatePicker
                         id="brief-visit-date"
-                        type="date"
-                        min={todayWib}
+                        variant="light"
                         value={visitDate}
-                        onChange={(e) => setVisitDate(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--color-workshop-steel)] sm:text-xs"
+                        min={todayWib}
+                        placeholder="Pilih tanggal"
+                        ariaLabel="Tanggal rencana datang"
+                        onChange={setVisitDate}
                       />
                     </div>
                     <div className="min-w-0">

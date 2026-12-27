@@ -115,66 +115,21 @@ main > #tentang-bengkel {
   padding-inline: clamp(20px, 6vw, 80px);
 }
 
-.collage-title-primary,
-.collage-title-secondary {
+.collage-title-primary {
   grid-area: 1 / 1;
   text-align: center;
   max-width: min(74vw, 760px);
   will-change: transform, opacity;
-}
-
-.collage-title-primary {
-  opacity: calc(var(--enter, 0) * (1 - var(--title-out, 0)));
-  transform: translateY(calc(-20px * var(--title-out, 0))) scale(calc(0.92 + 0.08 * var(--enter, 0) + 0.18 * var(--zoom, 0)));
+  opacity: var(--enter, 0);
+  transform: scale(calc(0.92 + 0.08 * var(--enter, 0) + 0.14 * var(--zoom, 0)));
 }
 
 .collage-title-primary h2 {
   margin: 0;
-  font: 400 clamp(26px, 4.1vw, 66px) / 0.98 var(--font-display);
+  font: 400 clamp(28px, 4.4vw, 70px) / 0.98 var(--font-display);
   letter-spacing: -0.045em;
   color: #f7f5f0;
   text-shadow: 0 6px 32px #000000cc;
-}
-
-.collage-title-secondary {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(12px, 1.8vh, 20px);
-  opacity: var(--subtitle-in, 0);
-  transform: translateY(calc(24px * (1 - var(--subtitle-in, 0))));
-}
-
-.collage-title-secondary h2 {
-  margin: 0;
-  font: 400 clamp(32px, 5.2vw, 76px) / 0.98 var(--font-display);
-  letter-spacing: -0.045em;
-  color: #f7f5f0;
-  text-shadow: 0 8px 36px #000000d8;
-  text-wrap: balance;
-}
-
-.collage-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1px solid #ffffff30;
-  background: #141211b8;
-  backdrop-filter: blur(10px);
-  font: 550 clamp(10px, 0.9vw, 12px) / 1.3 var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #f2f1ed;
-}
-
-.collage-pill-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #c5a064;
-  box-shadow: 0 0 10px #c5a064cc;
 }
 
 /* Mosaic tile placement (desktop editorial bento matching reference images 1–3) */
@@ -674,10 +629,6 @@ main > #tentang-bengkel {
   }
 
   .collage-title-primary {
-    display: none;
-  }
-
-  .collage-title-secondary {
     opacity: 1;
     transform: none;
   }

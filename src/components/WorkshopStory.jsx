@@ -111,6 +111,55 @@ export default function WorkshopStory({ workshop }) {
     let initialized = false
     let rafId = 0
     let lastFrame = null
+    let prevScrollY = window.scrollY
+    let scrollingDown = true
+    let autoRideTimer = 0
+    let autoRideRaf = 0
+    let autoRideDir = 0 // 1 = forward to #anatomi, -1 = back to chapter 4, 0 = idle
+
+    const cancelAutoRide = () => {
+      if (autoRideTimer) {
+        clearTimeout(autoRideTimer)
+        autoRideTimer = 0
+      }
+      if (autoRideRaf) {
+        cancelAnimationFrame(autoRideRaf)
+        autoRideRaf = 0
+      }
+      autoRideDir = 0
+    }
+
+    const startAutoRide = (dir) => {
+      if (!anatomy || autoRideDir === dir) return
+      cancelAutoRide()
+      const currentTop = anatomy.getBoundingClientRect().top
+      const deltaToTarget = dir > 0 ? currentTop : currentTop - rideDistance
+      if (Math.abs(deltaToTarget) < 3) return
+
+      const startY = window.scrollY
+      const targetY = Math.max(0, Math.round(startY + deltaToTarget))
+      const dist = targetY - startY
+      const ratio = clamp(Math.abs(dist) / Math.max(1, rideDistance))
+      const duration = Math.max(420, Math.min(1050, ratio * 1050))
+      const startTime = performance.now()
+      autoRideDir = dir
+
+      const stepScroll = (now) => {
+        if (autoRideDir !== dir) return
+        const t = clamp((now - startTime) / duration)
+        const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+        const nextY = Math.round(startY + dist * eased)
+        prevScrollY = nextY
+        window.scrollTo({ top: nextY, behavior: 'instant' })
+        if (t < 1) {
+          autoRideRaf = requestAnimationFrame(stepScroll)
+        } else {
+          autoRideRaf = 0
+          autoRideDir = 0
+        }
+      }
+      autoRideRaf = requestAnimationFrame(stepScroll)
+    }
 
     const measure = () => {
       const stage = xrayTrack.firstElementChild
@@ -204,6 +253,13 @@ export default function WorkshopStory({ workshop }) {
     }
 
     const syncScroll = () => {
+      const y = window.scrollY
+      const deltaY = y - prevScrollY
+      prevScrollY = y
+      if (Math.abs(deltaY) > 0.5 && autoRideDir === 0) {
+        scrollingDown = deltaY > 0
+      }
+
       const xRect = xrayTrack.getBoundingClientRect()
       const sRect = section.getBoundingClientRect()
 
@@ -211,6 +267,28 @@ export default function WorkshopStory({ workshop }) {
       // Use the actual anchor, including fractional CSS pixels after the story transition.
       const remaining = anatomy?.getBoundingClientRect().top ?? sRect.bottom - height
       const nextRide = remaining <= 4 ? 1 : clamp(1 - remaining / rideDistance)
+
+      // Auto-drive the scooter seamlessly through the ride zone instead of forcing manual scrolling.
+      const isUserScroll = initialized && autoRideDir === 0 && Math.abs(deltaY) < height * 0.85
+      if (isUserScroll && nextRide > 0.02 && nextRide < 0.96) {
+        if (autoRideTimer) clearTimeout(autoRideTimer)
+        if (scrollingDown) {
+          autoRideTimer = setTimeout(() => {
+            autoRideTimer = 0
+            startAutoRide(1)
+          }, 45)
+        } else {
+          autoRideTimer = setTimeout(() => {
+            autoRideTimer = 0
+            startAutoRide(-1)
+          }, 120)
+        }
+      } else if (nextRide <= 0.02 || nextRide >= 0.96) {
+        if (autoRideTimer) {
+          clearTimeout(autoRideTimer)
+          autoRideTimer = 0
+        }
+      }
 
       if (initialized && nextXray === targetXray && nextRide === targetRide) {
         return
@@ -228,7 +306,16 @@ export default function WorkshopStory({ workshop }) {
       kick()
     }
 
+    const onWheel = (e) => {
+      if (autoRideDir === 0) return
+      // Allow reversing direction immediately while letting forward momentum finish smoothly.
+      if ((autoRideDir > 0 && e.deltaY < -4) || (autoRideDir < 0 && e.deltaY > 4)) {
+        cancelAutoRide()
+      }
+    }
+
     const resize = () => {
+      cancelAutoRide()
       measure()
       syncScroll()
       kick()
@@ -237,11 +324,18 @@ export default function WorkshopStory({ workshop }) {
     syncScroll()
     window.addEventListener('scroll', syncScroll, { passive: true })
     window.addEventListener('resize', resize)
+    window.addEventListener('wheel', onWheel, { passive: true })
+    window.addEventListener('touchstart', cancelAutoRide, { passive: true })
+    window.addEventListener('keydown', cancelAutoRide, { passive: true })
 
     return () => {
+      cancelAutoRide()
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', cancelAutoRide)
+      window.removeEventListener('keydown', cancelAutoRide)
       if (sheet) {
         sheet.inert = false
         delete sheet.dataset.riding

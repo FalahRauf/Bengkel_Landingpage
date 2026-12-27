@@ -1,0 +1,228 @@
+/* ============================================================================
+   PAASPOP-INSPIRED OPPOSING UP/DOWN WORKSHOP PHOTO WALL (#galeri-bengkel)
+   - Bright sunlit coral-rose -> golden apricot daylight palette
+   - Overlaps Hero's final 200svh so Hero's 8-dome scalloped curtain reveals
+     this sticky stage live underneath with zero seam or jump.
+   ============================================================================ */
+
+main > #galeri-bengkel {
+  padding-block: 0;
+  scroll-margin-top: 0;
+}
+
+.gallery-wall-section {
+  position: relative;
+  z-index: 3;
+  color: #f5eecd;
+  background: transparent;
+}
+
+.gallery-wall-animated {
+  margin-top: -200svh;
+  margin-bottom: -100svh;
+  height: 500svh;
+}
+
+.gallery-wall-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.gallery-wall-exit-floor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #f5eecd;
+  pointer-events: none;
+}
+
+.gallery-wall-curtain {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+/* Solid Olive (#8D9059) backdrop rising over the Cream (#F5EECD) slogan */
+.gallery-wall-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #8d9059;
+  pointer-events: none;
+}
+
+/* Smooth solid shift into Sage Sand (#C5C598) as columns cross mid-screen */
+.gallery-wall-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #c5c598;
+  opacity: var(--wall-warm, 0);
+  pointer-events: none;
+}
+
+.gallery-wall-glow {
+  display: none;
+}
+
+/* Centered editorial title */
+.gallery-wall-header {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-inline: clamp(20px, 6vw, 80px);
+  pointer-events: none;
+  opacity: var(--wall-title-opacity, 1);
+  transform: scale(var(--wall-title-scale, 1));
+  will-change: opacity, transform;
+}
+
+.gallery-wall-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: #f5eecd;
+  border: 1px solid rgba(101, 77, 62, 0.16);
+  box-shadow: 0 4px 14px rgba(53, 39, 30, 0.12);
+  font: 700 11px / 1 var(--font-sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #654d3e;
+}
+
+.gallery-wall-heading {
+  margin: 16px 0 0;
+  pointer-events: auto;
+  font: 400 clamp(44px, 7.6vw, 112px) / 0.95 var(--font-display);
+  letter-spacing: -0.05em;
+  color: #f5eecd;
+  text-shadow: none;
+}
+
+.gallery-wall-subtitle {
+  margin: 18px auto 0;
+  max-width: 44ch;
+  font: 500 clamp(14px, 1.35vw, 18px) / 1.5 var(--font-sans);
+  color: #f5eecd;
+}
+
+/* Opposing 4-column (2-col mobile) photo wall */
+.gallery-wall-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  gap: clamp(12px, 1.4vw, 20px);
+  padding-inline: clamp(14px, 3.2vw, 48px);
+  pointer-events: none;
+}
+
+.gallery-wall-col {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  height: 100%;
+}
+
+.gallery-wall-lane {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.5vw, 22px);
+  will-change: transform;
+}
+
+/* Pure frameless workshop photograph (no outer frame, no caption text) */
+.gallery-card {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #c5c598;
+  box-shadow: 0 16px 36px rgba(53, 39, 30, 0.18);
+  pointer-events: auto;
+  transform: perspective(960px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.gallery-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.06) translate3d(var(--img-tx, 0%), var(--img-ty, 0%), 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-card:hover img {
+  transform: scale(1.1) translate3d(var(--img-tx, 0%), var(--img-ty, 0%), 0);
+}
+
+.gallery-wall-exit-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: #654d3e;
+  opacity: calc(0.14 * var(--wall-exit, 0));
+}
+
+/* Mobile tuning */
+@media (max-width: 991px) {
+  .gallery-wall-animated {
+    height: 500svh;
+  }
+
+  .gallery-card {
+    border-radius: 10px;
+  }
+}
+
+/* Reduced-motion clean static responsive showcase */
+.gallery-wall-static .gallery-wall-stage {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+
+.gallery-wall-static .gallery-wall-curtain {
+  padding: clamp(56px, 8vw, 96px) clamp(16px, 4vw, 48px);
+}
+
+.gallery-wall-static .gallery-wall-header {
+  position: relative;
+  inset: auto;
+  margin-bottom: clamp(28px, 4vw, 48px);
+  opacity: 1;
+  transform: none;
+}
+
+.gallery-wall-static .gallery-wall-grid {
+  position: relative;
+  inset: auto;
+  padding-inline: 0;
+}
+
+.gallery-wall-static .gallery-wall-col {
+  height: auto;
+}
+
+.gallery-wall-static .gallery-wall-exit-floor,
+.gallery-wall-static .gallery-wall-exit-shade {
+  display: none;
+}

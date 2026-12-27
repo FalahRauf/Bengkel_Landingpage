@@ -260,9 +260,9 @@ export default function AssistantShell({
           onClick={() => setOpen((v) => !v)}
           className={`${
             open ? 'hidden sm:inline-flex' : 'inline-flex'
-          } lg-bubble min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141312]/70 px-4 py-3 text-sm font-semibold text-white sm:bg-transparent sm:px-5`}
+          } lg-bubble min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-[#2f241c] sm:px-5`}
         >
-          <MessageSquare className="h-4 w-4 shrink-0" />
+          <MessageSquare className="h-4 w-4 shrink-0 text-[#654d3e]" />
           <span className="text-xs sm:text-sm">Tanya AI</span>
         </button>
       </div>

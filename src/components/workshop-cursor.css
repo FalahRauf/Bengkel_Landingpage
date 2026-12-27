@@ -1,0 +1,117 @@
+html.wrench-active,
+html.wrench-active *,
+html.wrench-active *::before,
+html.wrench-active *::after,
+html.wrench-active dialog::backdrop {
+  cursor: none !important;
+}
+
+.workshop-cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  z-index: 99999;
+}
+
+.workshop-cursor:not(:popover-open):not(.is-fallback-open) {
+  display: none;
+}
+
+.workshop-cursor::backdrop {
+  pointer-events: none;
+}
+
+.workshop-cursor svg {
+  fill: var(--color-workshop-bg);
+  stroke: #160f0d;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transform-origin: 5px 5px;
+  filter: drop-shadow(0 2px 4px #0008);
+}
+
+.workshop-cursor.interactive svg {
+  fill: #edc689;
+  transform: scale(1.08) rotate(-8deg);
+}
+
+.workshop-cursor.squish-hover svg {
+  fill: #f6e7c8;
+  transform: scale(1.04) rotate(8deg);
+}
+
+.workshop-cursor.text-field svg {
+  fill: #ffffff;
+  transform: scale(0.84) rotate(28deg);
+}
+
+.workshop-cursor.pressed svg {
+  transform: rotate(-22deg) scale(0.88);
+}
+
+/* ============================================================================
+   ELASTIC LETTER-SQUISH HEADINGS (cursor pushes letters downward elastically)
+   ============================================================================ */
+.tour[data-collage="on"] .collage-title-primary h2 {
+  pointer-events: auto;
+}
+
+.squish-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.squish-char {
+  display: inline-block;
+  transform-origin: center 86%;
+  transform:
+    translate3d(0, calc(var(--squish, 0) * 0.085em), 0)
+    scaleX(calc(1 + var(--squish, 0) * 0.075))
+    scaleY(calc(1 - var(--squish, 0) * 0.28));
+  will-change: transform;
+}
+
+/* ============================================================================
+   MAGNETIC CURSOR-PULL BUTTONS (smooth spring return on release)
+   ============================================================================ */
+.is-magnetic {
+  transition:
+    translate 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.is-magnetic.is-magnetic-pull {
+  transition:
+    translate 0.1s ease-out,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workshop-cursor svg {
+    transition: transform 0.14s ease-out, fill 0.14s ease;
+  }
+  .squish-char {
+    transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squish-char {
+    transform: none !important;
+    transition: none !important;
+  }
+  .is-magnetic {
+    translate: none !important;
+    transition: none !important;
+  }
+}

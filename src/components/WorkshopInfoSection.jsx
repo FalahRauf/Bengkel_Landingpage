@@ -136,13 +136,13 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           </div>
 
           {/* Location & Payment */}
-          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[var(--color-workshop-line)] bg-[#410306] p-6 text-white lg:col-span-6">
+          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[#654d3e]/20 bg-[#8d9059] p-6 text-[#fcf9ea] shadow-[0_18px_42px_rgba(61,46,36,0.16)] lg:col-span-6">
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-gold)] uppercase">
+              <p className="text-xs font-bold tracking-[0.14em] text-[#f5eecd] uppercase">
                 Lokasi & Pembayaran
               </p>
               <h3 className="mt-2 flex items-start gap-2.5 font-display text-2xl font-semibold">
-                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[var(--color-workshop-gold)]" aria-hidden="true" />
+                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[#f5eecd]" aria-hidden="true" />
                 {workshop.brandName}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-white/85">{workshop.address}</p>
@@ -214,7 +214,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-panel-${idx}`}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-white/[0.04]"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#f5eecd]"
                   >
                     <span className="text-sm font-bold text-[var(--color-workshop-ink)]">
                       {faq.question}

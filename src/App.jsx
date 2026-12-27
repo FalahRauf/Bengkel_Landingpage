@@ -6,8 +6,10 @@ import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
 import { getLiveWorkshopStatus } from './utils/liveStatus.js'
+import WorkshopCursor from './components/WorkshopCursor.jsx'
 import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
+import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
 import WorkshopStory from './components/WorkshopStory.jsx'
 import MotorcycleAnatomy from './modules/anatomy/MotorcycleAnatomy.jsx'
 import OilCalculatorSection from './modules/oil/OilCalculatorSection.jsx'
@@ -20,7 +22,20 @@ import AssistantShell from './components/AssistantShell.jsx'
 const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
 
 export default function App() {
+  const mainRef = useRef(null)
   const inspection = useRef(null)
+
+  // Pin the last viewport of the page while the footer scrolls over it.
+  // Expanding an FAQ or changing a service can change the page height.
+  useEffect(() => {
+    const main = mainRef.current
+    const observer = new ResizeObserver(([entry]) => {
+      main.style.setProperty('--main-height', entry.contentRect.height + 'px')
+    })
+    observer.observe(main)
+    return () => observer.disconnect()
+  }, [])
+
   const [vehicleType, setVehicleType] = useState('matic')
   const [modelId, setModelId] = useState('beat')
   const [customModelName, setCustomModelName] = useState('')
@@ -176,11 +191,14 @@ export default function App() {
     briefServices.length > 0
 
   return (
-    <div className="min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+    <div className="workshop-page min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+      <WorkshopCursor />
       <Navbar workshop={workshop} liveStatus={liveStatus} />
 
-      <main>
+      <main ref={mainRef} className="workshop-main">
         <Hero workshop={workshop} liveStatus={liveStatus} />
+
+        <WorkshopGalleryWall workshop={workshop} />
 
         <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
 

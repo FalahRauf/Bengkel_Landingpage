@@ -324,18 +324,18 @@ export default function BriefBar({
             type="button"
             data-liquid-glass=""
             onClick={() => onSetOpen(true)}
-            className="lg-bubble flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b27b]"
+            className="lg-bubble flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-[#2f241c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#654d3e]"
           >
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-workshop-accent)] px-1.5 text-xs font-bold">
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#654d3e] px-1.5 text-xs font-bold text-[#f5eecd]">
               {itemCount}
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <span className="block text-xs font-bold">Brief WA Siap</span>
-              <span className="block truncate text-[11px] text-white/75">
+              <span className="block truncate text-[11px] text-[#654d3e]">
                 {summaryParts.join(' · ')}
               </span>
             </div>
-            <ChevronUp aria-hidden="true" className="h-4 w-4 shrink-0 text-white/80" />
+            <ChevronUp aria-hidden="true" className="h-4 w-4 shrink-0 text-[#654d3e]" />
           </button>
         </div>
       )}

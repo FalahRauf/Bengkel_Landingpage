@@ -11,6 +11,9 @@ export const workshop = {
   verificationStatus: 'TERVERIFIKASI', // 'GAMBARAN_UMUM' | 'TERVERIFIKASI'
   brandName: 'Berkah Jaya Motor Purwokerto',
   shortName: 'Berkah Jaya Motor',
+  get about() {
+    return `${this.shortName} adalah bengkel motor di ${this.area}. Kami merawat motor matic, bebek, dan sport, mulai dari ganti oli hingga servis CVT dan pemeriksaan injeksi. Kami jelaskan kondisi motormu, rincian biaya jasa, dan harga suku cadang. Kalau ada komponen yang perlu diganti, kami minta persetujuanmu dulu. Sebelum datang, kamu bisa cek jadwal ganti oli dan kirim keluhan lewat WhatsApp.`
+  },
   tagline: 'Spesialis injeksi & matic — servis cepat, jujur, transparan, dan mudah dipahami sejak dari rumah.',
   area: 'Arcawinangun, Purwokerto Timur',
   whatsappNumber: '62812959777',

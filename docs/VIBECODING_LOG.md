@@ -339,3 +339,42 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Pengguna menginginkan bodi yang menjauh agar lokasi komponen tetap terbaca. Menghapus susunan 2×2 pada tampilan 3D. Panel membuka lebih dahulu, lalu komponen bergerak sedikit di sekitar dudukannya dengan skala model tetap. Menyesuaikan perpindahan untuk skuter dan motor bergigi.
 - Mempertahankan kunci zona, menambahkan sorotan tepi dan memprioritaskan komponen aktif saat menggambar dan membaca klik. Nama muncul saat kursor diarahkan atau tombol mendapat fokus. Pada sudut pandang segaris, sesama komponen aktif masih bisa bertumpuk secara alami.
 - Menguji keterpilihan 192 komponen lewat raycasting dari sudut awal tiap zona. Seluruh 86 tes Node lulus. Memeriksa klik, rotasi dan zoom di Chrome desktop dan simulasi sentuh, termasuk 360×740, 390×844, 1280×800 dan 1440×900. Belum diuji di HP fisik. Build Vite berhasil dengan peringatan ukuran modul studio (622 kB, 179 kB gzip).
+
+### [2026-12-27] Pintasan layanan di beranda
+
+- Memakai Freight Scroll Hero dari MotionSites sebagai referensi tata letak. Mempertahankan pintu gulung dan papan status, memperjelas tombol masuk, serta menampilkan pintasan Anatomi, Cek oli dan Estimasi.
+- Mengatasi pintasan Cek oli yang sempat berhenti satu layar terlalu awal dengan melewati animasi gulir saat memilih layanan.
+- Memeriksa Chrome pada 360×740, 390×844 dan 1440×900 termasuk mode pengurangan gerak. Ketiga pintasan mencapai tujuan. Seluruh 86 tes Node lulus dan build berhasil dengan peringatan ukuran modul studio. Belum diuji di HP fisik.
+
+### [2026-12-27] Beranda minimal
+
+- Menghapus tombol masuk dan tiga pintasan di bawah papan sesuai permintaan pengguna. Garis progres baru muncul setelah pintu terbuka. Build berhasil dan lebar halaman sesuai viewport pada 360×740, 390×844 serta 1440×900.
+
+### [2026-12-27] Boot monitor bergaya Command Prompt
+
+- Logo BJM muncul di tengah sebelum teks terminal diketik mengikuti guliran. Menghapus status buka dari monitor dan mempertahankannya pada papan gantung.
+- Memeriksa logo, terminal dan transisi slogan di Chrome pada 360×740, 390×844 dan 1440×900. Build berhasil dengan peringatan ukuran modul studio. Semua 86 tes Node lulus.
+
+### [2026-12-27] Latar polos
+
+- Mengganti tekstur karbon pada monitor, galeri, cerita dan bagian layanan dengan warna #0c0c0c. Menaikkan petunjuk galeri agar tidak tertutup tombol Tanya AI di layar kecil.
+- Memeriksa tampilan slogan dan galeri pada 360×740, 390×844 dan 1440×900. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Tentang bengkel dalam satu paragraf
+
+- Mengganti empat bab dan navigasinya dengan paragraf berukuran seragam yang makin terang mengikuti guliran. Foto memenuhi sisi kiri dan teks mengalir ke bawah foto. Di HP, paragraf berada di bawah foto. Garis tipis menggantikan efek pemindai.
+- Menguji perubahan urutan kata dan memeriksa tampilan di Chrome pada 360×740, 390×844, 844×390 dan 1440×900 serta mode pengurangan gerak di 375×667. Seluruh 86 tes lulus. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Tipografi Tentang
+
+- Menggunakan EB Garamond pada satu paragraf, menyesuaikan tinggi foto dan jarak baris agar teks mengisi bagian bawah. Memeriksa efek gulir di Chrome desktop dan simulasi HP. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Footer di ujung halaman
+
+- Panel marun naik mengikuti guliran setelah FAQ, dengan tinggi mengikuti isi. Menampilkan tautan lokasi, jadwal, WhatsApp dan nama bengkel besar tanpa menu tambahan. Mode pengurangan gerak menampilkan footer statis.
+- Memeriksa posisi saat masuk dan di akhir halaman pada Chrome 360×740, 390×844, 768×1024, 1024×768 dan 1440×900.
+
+### [2026-12-27] Footer naik menutupi FAQ
+
+- Menahan posisi konten terakhir selama footer naik. Isi Info Bengkel menjadi makin gelap dan buram (0–10 px) mengikuti posisi footer. Saat guliran dibalik, tampilan kembali jelas. Mode pengurangan gerak mempertahankan alur statis.
+- Mengukur posisi FAQ dan footer saat bergulir dua arah di Chrome. Build berhasil dengan peringatan ukuran modul studio dan 86 tes lulus.

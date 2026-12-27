@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   computeCollageFrame,
-  computeXrayFrame,
-  scrollProgressForChapter,
+  revealedWords,
+  stepJiggleSpring,
 } from '../src/utils/storyTimeline.js'
 
 test('computeCollageFrame slides tiles in first, then zooms and swaps headline smoothly', () => {
@@ -25,33 +25,30 @@ test('computeCollageFrame slides tiles in first, then zooms and swaps headline s
   assert.equal(end.subtitleIn, 1)
 })
 
-test('computeXrayFrame rises scan line from bottom (100%) to top (0%) and reveals next photo below it', () => {
-  const start = computeXrayFrame(0, 4)
-  assert.equal(start.activeChapter, 0)
-  assert.equal(start.scanTopPct, 100)
-  assert.equal(start.beamIntensity, 0)
-  assert.deepEqual(start.wipes, [1, 0, 0, 0])
-
-  // Halfway through transition 0 -> 1
-  const midFirst = computeXrayFrame(0.05 + 0.9 * (0.5 / 3), 4)
-  assert.ok(midFirst.scanTopPct > 45 && midFirst.scanTopPct < 55)
-  assert.ok(midFirst.beamIntensity > 0.95)
-  assert.equal(midFirst.wipes[0], 1)
-  assert.ok(midFirst.wipes[1] > 0.45 && midFirst.wipes[1] < 0.55)
-  assert.equal(midFirst.wipes[2], 0)
-
-  // Settled on final chapter
-  const end = computeXrayFrame(1, 4)
-  assert.equal(end.activeChapter, 3)
-  assert.equal(end.scanTopPct, 0)
-  assert.equal(end.beamIntensity < 1e-12, true)
-  assert.deepEqual(end.wipes, [1, 1, 1, 1])
+test('the paragraph reveals progressively in either scroll direction', () => {
+  assert.equal(revealedWords(-1, 45), 5)
+  assert.equal(revealedWords(0.44, 45), 26)
+  assert.equal(revealedWords(0.22, 45), 15.5)
 })
 
-test('scrollProgressForChapter maps each chapter to an increasing progress position', () => {
-  const positions = [0, 1, 2, 3].map((i) => scrollProgressForChapter(i, 4))
-  for (let i = 1; i < positions.length; i++) {
-    assert.ok(positions[i] > positions[i - 1])
+test('the last word finishes fading in before the scooter arrives', () => {
+  assert.equal(revealedWords(0.88, 45), 47)
+  assert.equal(revealedWords(1, 45), 47)
+})
+
+test('stepJiggleSpring oscillates elastically after a scroll impulse and settles back to rest', () => {
+  let state = { pos: 0, vel: 8, settled: false }
+  let peakPos = 0
+  let crossedNegative = false
+
+  for (let i = 0; i < 180; i++) {
+    state = stepJiggleSpring(state.pos, state.vel, 1 / 60)
+    if (state.pos > peakPos) peakPos = state.pos
+    if (state.pos < -0.02) crossedNegative = true
   }
-  assert.equal(computeXrayFrame(positions[2], 4).activeChapter, 2)
+
+  assert.ok(peakPos > 0.25, `Expected lively elastic excursion, got ${peakPos}`)
+  assert.equal(crossedNegative, true, 'Expected underdamped jelly rebound past zero')
+  assert.equal(state.settled, true, 'Expected spring to settle cleanly at rest')
+  assert.equal(state.pos, 0)
 })

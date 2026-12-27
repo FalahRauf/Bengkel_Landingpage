@@ -29,16 +29,15 @@ function ContactLinks({ workshop, glass = false }) {
 }
 
 function MenuBar({ workshop, onToggle, inside = false, expanded }) {
-  const glass = !inside
   return (
     <div className="bjm-bar">
-      <ContactLinks workshop={workshop} glass={glass} />
+      <ContactLinks workshop={workshop} glass />
       <a className="bjm-home" href="#beranda" aria-label={workshop.brandName} onClick={inside ? onToggle : undefined}>
         <BrandMark />
       </a>
       <button
-        className={glass ? 'bjm-toggle lg-nav-capsule' : 'bjm-toggle'}
-        data-liquid-glass={glass ? '' : undefined}
+        className="bjm-toggle lg-nav-capsule"
+        data-liquid-glass=""
         aria-label={inside ? 'Tutup navigasi' : 'Navigasi'}
         aria-controls="bjm-menu"
         aria-haspopup={inside ? undefined : 'dialog'}
@@ -63,13 +62,40 @@ export default function Navbar({ workshop, liveStatus }) {
   const menu = useRef(null)
   const [expanded, setExpanded] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [surfaceTone, setSurfaceTone] = useState('dark')
   const transition = useRef(null)
 
   useEffect(() => {
-    const sync = () => setScrolled(window.scrollY > 40)
+    const sync = () => {
+      setScrolled(window.scrollY > 40)
+      const hero = document.getElementById('beranda')
+      const anatomy = document.getElementById('anatomi')
+      const probeY = 38
+
+      let nextTone = 'light'
+      if (hero) {
+        const r = hero.getBoundingClientRect()
+        const pastDoorway = -r.top > Math.max(1, hero.offsetHeight - window.innerHeight * 2) * 0.62
+        if (r.top <= probeY && r.bottom >= probeY && !pastDoorway && hero.dataset.bright !== 'yes') {
+          nextTone = 'dark'
+        }
+      }
+      if (anatomy) {
+        const r = anatomy.getBoundingClientRect()
+        const sheet = anatomy.querySelector('.anatomy-sheet')
+        if (r.top <= probeY && r.bottom >= probeY && sheet?.dataset.riding !== 'yes') {
+          nextTone = 'dark'
+        }
+      }
+      setSurfaceTone((prev) => (prev === nextTone ? prev : nextTone))
+    }
     sync()
     window.addEventListener('scroll', sync, { passive: true })
-    return () => window.removeEventListener('scroll', sync)
+    window.addEventListener('resize', sync, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', sync)
+      window.removeEventListener('resize', sync)
+    }
   }, [])
 
   function toggleMenu(show, destination) {
@@ -118,7 +144,7 @@ export default function Navbar({ workshop, liveStatus }) {
   }
 
   return (
-    <header className="bjm-nav" data-scrolled={scrolled ? 'true' : undefined}>
+    <header className="bjm-nav" data-scrolled={scrolled ? 'true' : undefined} data-surface={surfaceTone}>
       <MenuBar workshop={workshop} onToggle={() => toggleMenu(true)} expanded={expanded} />
       <dialog id="bjm-menu" ref={menu} aria-label="Navigasi bengkel" onCancel={close} onPointerMove={followPointer}>
         <div className="bjm-art"><BrandMark className="bjm-watermark" /></div>

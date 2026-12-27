@@ -1,26 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import filmUrl from '../assets/tur/masuk.mp4'
 import monitorUrl from '../assets/tur/monitor.webp'
 import mobileUrl from '../assets/tur/motor.webp'
 import shutterUrl from '../assets/tur/pintu.webp'
 import roomUrl from '../assets/tur/ruang.webp'
-import { computeCollageFrame } from '../utils/storyTimeline'
+import { createScallopClipper } from '../utils/paaspopTransition'
+import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
 import './tour.css'
-import './workshop-story.css'
 import HangingSign from './HangingSign'
 import BrandMark from './BrandMark'
-
-const COLLAGE_TILES = [
-  { id: 'top', cls: 'tile-top', src: '/tur/story/collage-top.webp', alt: 'Suasana garasi bengkel motor' },
-  { id: 'left-tall', cls: 'tile-left-tall', src: '/tur/story/collage-left-tall.webp', alt: 'Mekanik menyetel komponen mesin' },
-  { id: 'right-wide', cls: 'tile-right-wide', src: '/tur/story/collage-right-wide.webp', alt: 'Motor terawat di ruang kerja bengkel' },
-  { id: 'bottom-left', cls: 'tile-bottom-left', src: '/tur/story/collage-bottom-left.webp', alt: 'Detail rangka dan mesin motor' },
-  { id: 'bottom-mid', cls: 'tile-bottom-mid', src: '/tur/story/collage-bottom-mid.webp', alt: 'Pemeriksaan rem cakram dan suspensi depan' },
-  { id: 'bottom-right', cls: 'tile-bottom-right', src: '/tur/story/collage-bottom-right.webp', alt: 'Detail blok mesin dan transmisi' },
-  { id: 'far-left', cls: 'tile-far-left', src: '/tur/story/collage-far-left.webp', alt: 'Antrean motor di area servis' },
-  { id: 'far-right', cls: 'tile-far-right', src: '/tur/story/collage-far-right.webp', alt: 'Peralatan kunci dan perkakas bengkel' },
-]
 
 const motionQuery = '(prefers-reduced-motion: no-preference)'
 const desktopQuery =
@@ -41,35 +29,40 @@ function loadFilmBlobUrl() {
   return cachedFilmPromise
 }
 
-const quickLinks = [
-  ['anatomi', 'Anatomi'],
-  ['cek-oli', 'Cek oli'],
-  ['estimasi', 'Estimasi'],
-]
+// Skip the scroll-driven tour entirely when jumping to a service.
+function jumpToService(event) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const { hash } = event.currentTarget
+  const target = document.getElementById(hash.slice(1))
+  if (!target) return
+  event.preventDefault()
+  if (location.hash !== hash) history.pushState(null, '', hash)
+  target.scrollIntoView({ behavior: 'instant' })
+  if (!target.hasAttribute('tabindex')) target.tabIndex = -1
+  target.focus({ preventScroll: true })
+}
 
-const slogan = ['Motor', 'terawat.', 'Perjalanan', 'tenang.']
-const BOOT_LINES = [
-  ['Menghubungkan bengkel', 'OK'],
-  ['Memuat anatomi motor', 'OK'],
-  ['Membaca jadwal oli', 'OK'],
-  ['Memuat estimasi servis', 'OK'],
-  ['Sistem bengkel', 'SIAP'],
-]
-const TOTAL_BOOT_CHARS = BOOT_LINES.reduce(
-  (sum, [text, tag]) => sum + text.length + tag.length + 1,
-  0
-)
+const SLOGAN_LINES = ['Motor terawat.', 'Perjalanan tenang.']
+const BOOT_TEXT = String.raw`C:\BJM> boot.exe
+[OK] Anatomi motor
+[OK] Jadwal ganti oli
+[OK] Estimasi servis
+Sistem siap.
+
+C:\BJM>`
 
 const OPEN_SCROLL_Y = 16
 const CLOSE_SCROLL_Y = 8
-const DOLLY_START = 0.12
-const DOLLY_END = 0.42
-const POWER_START = 0.42
-const POWER_END = 0.455
-const BOOT_START = 0.455
-const BOOT_TYPE_END = 0.55
-const DIVE_START = 0.76
-const DIVE_END = 0.95
+const DOLLY_START = 0.08
+const DOLLY_END = 0.32
+const POWER_START = 0.32
+const POWER_END = 0.355
+const BOOT_START = 0.42
+const BOOT_TYPE_END = 0.54
+const DIVE_START = 0.56
+const DIVE_END = 0.7
+const SLOGAN_START = 0.71
+const SLOGAN_END = 0.96
 
 // Exact inner glass seam measurements on src/assets/tur/monitor.webp (1920x1080)
 const GLASS_W_RATIO = 807 / 1920
@@ -78,10 +71,10 @@ const GLASS_CY_RATIO = -158.25 / 1080
 const GLASS_SKEW_DEG = 1.3
 const GLASS_SKEW_TAN = Math.tan((GLASS_SKEW_DEG * Math.PI) / 180)
 
-// Auto-dive into full-screen slogan when scrolling down and stopping near/inside the dive transition
-const AUTO_DIVE_MIN_P = 0.72
-const AUTO_DIVE_MAX_P = 0.965
-const AUTO_DIVE_TARGET_P = 0.975
+// Auto-dive finishes entering the monitor screen FIRST (never skipping boot), landing as dots fade in
+const AUTO_DIVE_MIN_P = 0.59
+const AUTO_DIVE_MAX_P = 0.698
+const AUTO_DIVE_TARGET_P = 0.735
 const AUTO_DIVE_IDLE_MS = 170
 
 const TRAIL_PHOTOS = Array.from(
@@ -97,49 +90,23 @@ const smoothstep = (v) => {
   return x * x * (3 - 2 * x)
 }
 
-function renderBootLines(charCount) {
-  let remaining = charCount
-  return BOOT_LINES.map(([text, tag]) => {
-    const count = Math.max(0, remaining)
-    remaining -= text.length + 1 + tag.length
-    return (
-      <div className="boot-line" key={text}>
-        <span>{text.slice(0, count)}</span>
-        {count > text.length && <strong>{tag.slice(0, count - text.length - 1)}</strong>}
-      </div>
-    )
-  })
-}
-
 // Position each word's origin at the centre of the entire heading, even across lines.
 function alignOrigins(heading) {
   const x = heading.clientWidth / 2
   const y = heading.clientHeight / 2
-  for (const word of heading.querySelectorAll('.garage-word, .slogan-word, .boot-line')) {
+  for (const word of heading.querySelectorAll('.garage-word')) {
     word.style.transformOrigin = `${x - word.offsetLeft}px ${y - word.offsetTop}px`
   }
 }
 
-function animateWords(words, progress, exiting) {
-  const duration = exiting ? 0.667 : 0.8
-  const gap = exiting ? 0.083 : 0.15
-  const elapsed = progress * (duration + (words.length - 1) * gap)
-  words.forEach((word, index) => {
-    const order = exiting ? words.length - index - 1 : index
-    const phase = clamp((elapsed - order * gap) / duration)
-    const amount = exiting ? phase ** 3 : phase
-    const opacity = exiting ? 1 - amount : amount
-    word.style.opacity = opacity
-    word.style.transform = `scale(${exiting ? 1 + amount : amount})`
-    word.style.filter = opacity === 1 ? 'none' : `blur(${8 * (1 - opacity)}px)`
-  })
-}
-
 export default function Hero({ workshop, liveStatus }) {
   const rootRef = useRef(null)
+  const stageRef = useRef(null)
   const videoRef = useRef(null)
   const safeRef = useRef(null)
   const trailRef = useRef(null)
+  const sloganCanvasRef = useRef(null)
+  const sloganHeadingRef = useRef(null)
 
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
   const [desktopZoom, setDesktopZoom] = useState(() => matchMedia(desktopQuery).matches)
@@ -159,16 +126,17 @@ export default function Hero({ workshop, liveStatus }) {
 
   const scrollToProgress = useCallback((targetP) => {
     const section = rootRef.current
-    if (!section || !section.firstElementChild) return
-    const h = section.firstElementChild.clientHeight
-    const collageDist = desktopZoom ? h * 2.4 : h * 2.0
+    const stage = stageRef.current
+    if (!section || !stage) return
+    const h = stage.clientHeight
+    const shutterDist = h
     const sectionTop = section.getBoundingClientRect().top + window.scrollY
-    const maxScroll = Math.max(1, section.offsetHeight - h - collageDist)
+    const maxScroll = Math.max(1, section.offsetHeight - h - shutterDist)
     window.scrollTo({
       top: Math.round(sectionTop + clamp(targetP) * maxScroll),
       behavior: 'smooth',
     })
-  }, [desktopZoom])
+  }, [])
 
   useEffect(() => {
     const mMotion = matchMedia(motionQuery)
@@ -240,7 +208,11 @@ export default function Hero({ workshop, liveStatus }) {
   useEffect(() => {
     if (!motion) return
     const section = rootRef.current
-    if (!section) return
+    const stage = stageRef.current
+    const safe = safeRef.current
+    const heading = sloganHeadingRef.current
+    const canvas = sloganCanvasRef.current
+    if (!section || !stage || !safe || !heading || !canvas) return
 
     let rafId = 0
     let targetP = 0
@@ -250,40 +222,52 @@ export default function Hero({ workshop, liveStatus }) {
     setClosed(closed)
     let lastFrame
     let useFilm = false
-    const stage = section.firstElementChild
-    let width, height, sceneWidth, sceneHeight, tourDistance, collageDistance
+    let width, height, sceneWidth, sceneHeight, tourDistance, shutterDistance
     let prevScrollY = window.scrollY
     let scrollingDown = false
     let snapTimer = 0
     let autoSnapping = false
     let autoSnapResetTimer = 0
+    let scallopClipper = createScallopClipper({ width: window.innerWidth, height: window.innerHeight, folds: 8, drift: 0 })
+
     const sceneEl = section.querySelector('.tour-scene')
     const title = section.querySelector('h1')
-    const heading = section.querySelector('.monitor-slogan')
-    const words = heading.querySelectorAll('.slogan-word')
-    const boot = section.querySelector('.monitor-boot')
-    const rows = boot.querySelectorAll('.boot-line')
-    const observer = new ResizeObserver(() => {
-      alignOrigins(boot)
-      alignOrigins(title)
-      alignOrigins(heading)
+    const lineEls = Array.from(heading.querySelectorAll('[data-slogan-line]'))
+    const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
+      color: 'rgb(141, 144, 89)',
     })
-    observer.observe(boot)
+
+    const observer = new ResizeObserver(() => {
+      alignOrigins(title)
+    })
     observer.observe(title)
-    observer.observe(heading)
-    for (const word of words) observer.observe(word)
     for (const word of title.querySelectorAll('.garage-word')) observer.observe(word)
+
     const measure = () => {
       width = stage.clientWidth
       height = stage.clientHeight
-      collageDistance = desktopZoom ? height * 2.4 : height * 2.0
-      tourDistance = Math.max(1, section.offsetHeight - height - collageDistance)
+      shutterDistance = height
+      tourDistance = Math.max(1, section.offsetHeight - height - shutterDistance)
       sceneWidth = sceneEl?.clientWidth || Math.max(width, (height * 16) / 9)
       sceneHeight = sceneEl?.clientHeight || Math.max(height, (width * 9) / 16)
       section.style.setProperty('--stage-w', width + 'px')
       section.style.setProperty('--stage-h', height + 'px')
+      scallopClipper = createScallopClipper({
+        width,
+        height,
+        folds: width >= 992 ? 8 : 4,
+        drift: width >= 992 ? 0 : 2,
+      })
+      dotRenderer.resample()
     }
     measure()
+
+    let fontsCancelled = false
+    document.fonts?.ready?.then(() => {
+      if (fontsCancelled) return
+      dotRenderer.resample()
+      applyVisuals(smoothP)
+    })
 
     const cancelAutoDive = () => {
       if (snapTimer) {
@@ -301,33 +285,34 @@ export default function Hero({ workshop, liveStatus }) {
       const rect = section.getBoundingClientRect()
       const scrolled = -rect.top
       if (scrolled <= tourDistance) return clamp(scrolled / tourDistance)
-      return 1 + clamp((scrolled - tourDistance) / collageDistance)
+      return 1 + clamp((scrolled - tourDistance) / Math.max(1, shutterDistance))
     }
 
     const applyVisuals = (progress) => {
       const p = clamp(progress)
-      const collageP = clamp(progress - 1)
+      const shutterP = clamp(progress - 1)
       section.style.setProperty('--progress', p.toFixed(4))
 
       const dolly = smoothstep((p - DOLLY_START) / (DOLLY_END - DOLLY_START))
       const power = smoothstep((p - POWER_START) / (POWER_END - POWER_START))
-      // Keep the still-image path for this pass if loading finishes mid-approach.
       if (dolly < 0.055 || dolly === 1 || !videoReadyRef.current) useFilm = videoReadyRef.current
       const videoAlpha = useFilm ? smoothstep(dolly / 0.055) : 0
       const parkedStillAlpha = useFilm
         ? smoothstep((dolly - 0.94) / 0.06)
         : smoothstep((dolly - 0.48) / 0.16)
 
-      const bootExit = clamp((p - 0.565) / 0.065)
-      const sloganIn = clamp((p - 0.62) / 0.12)
-      if (power > 0) {
-        animateWords(rows, bootExit, true)
-        animateWords(words, sloganIn, false)
-      }
+      const logoExit = smoothstep((p - 0.39) / (BOOT_START - 0.39))
+      const bootExit = smoothstep((p - 0.57) / 0.03)
+
+      // Smoothly brighten monitor glass into warm cream (#F5EECD) as camera dives into screen
+      const screenBright = smoothstep((p - 0.59) / 0.11)
+
+      // JJettas dot-matrix fades in strictly AFTER entering full screen (p >= SLOGAN_START > DIVE_END)
+      const sloganP = clamp((p - SLOGAN_START) / (SLOGAN_END - SLOGAN_START))
+      const sloganState = computeDotSloganState(sloganP, lineEls.length)
 
       const dive = smoothstep((p - DIVE_START) / (DIVE_END - DIVE_START))
-      // Lock the carbon screen glass to the exact inner monitor bezel at every frame of dive
-      // across desktop, ultrawide, tablet, and mobile viewports.
+      // Lock the screen glass to the exact inner monitor bezel at every frame of dive
       const glassWidth = sceneWidth * GLASS_W_RATIO
       const glassHeight = sceneHeight * GLASS_H_RATIO
       const naturalY = sceneHeight * GLASS_CY_RATIO
@@ -343,14 +328,14 @@ export default function Hero({ workshop, liveStatus }) {
       const panelWidth = glassWidth * scale
       const panelHeight = glassHeight * scale
       const panelY = offset * (1 - dive)
-      // The background is translated before scaling. Compensate so the
-      // bezel stays pixel-locked behind the glass throughout the zoom.
+      const safeScale = Math.min(1, panelWidth / Math.max(1, width), panelHeight / Math.max(1, height))
       const ty = ((lift * dolly + offset * ((1 - dive) / scale - 1)) / sceneHeight) * 100
-      // Keep exact bezel skew until all four bezel edges have left the viewport, then straighten smoothly.
       const glassSkew = GLASS_SKEW_DEG * (1 - smoothstep((dive - 0.94) / 0.06))
+
       section.style.setProperty('--panel-w', panelWidth.toFixed(2) + 'px')
       section.style.setProperty('--panel-h', panelHeight.toFixed(2) + 'px')
       section.style.setProperty('--panel-y', panelY.toFixed(2) + 'px')
+      section.style.setProperty('--safe-scale', safeScale.toFixed(4))
       section.style.setProperty('--approach', useFilm ? 0 : dolly)
       section.style.setProperty('--shutter-alpha', 1 - smoothstep(dolly / 0.12))
 
@@ -358,30 +343,46 @@ export default function Hero({ workshop, liveStatus }) {
       section.style.setProperty('--video-alpha', videoAlpha.toFixed(4))
       section.style.setProperty('--parked-alpha', parkedStillAlpha.toFixed(4))
       section.style.setProperty('--power', power.toFixed(4))
+      section.style.setProperty('--logo-exit', logoExit)
       section.style.setProperty('--boot-exit', bootExit)
+      section.style.setProperty('--screen-bright', screenBright.toFixed(4))
       section.style.setProperty('--dive', dive.toFixed(4))
       section.style.setProperty('--scene-scale', scale.toFixed(4))
       section.style.setProperty('--scene-ty', `${ty.toFixed(4)}%`)
       section.style.setProperty('--glass-skew', `${glassSkew.toFixed(3)}deg`)
+      section.style.setProperty('--slogan-quote-alpha', sloganState.quoteMarkOpacity.toFixed(4))
+      section.style.setProperty('--slogan-sub-alpha', sloganState.subtitleOpacity.toFixed(4))
+      section.style.setProperty('--shutter-pass', shutterP.toFixed(4))
+
+      // Apply JJettas scale + per-line slanted diagonal clip-path to solid DOM slogan
+      heading.style.visibility = sloganState.showDomText ? 'visible' : 'hidden'
+      heading.style.transform = `scale(${sloganState.scale.toFixed(4)})`
+      lineEls.forEach((lineEl, idx) => {
+        const cp = sloganState.lineClipPaths[idx] || 'none'
+        lineEl.style.clipPath = cp
+        lineEl.style.webkitClipPath = cp
+      })
+
+      // Render batched Canvas 2D olive dots on warm cream (#F5EECD) once inside screen
+      if (power > 0 && sloganP > 0.002 && shutterP < 0.995) {
+        dotRenderer.render(sloganState, 'rgb(141, 144, 89)')
+      } else {
+        dotRenderer.clear()
+      }
+
+      // Apply Paaspop rising 8-dome (4-dome mobile) scalloped curtain to `.tour-stage`
+      const clip = scallopClipper(shutterP)
+      stage.style.clipPath = clip
+      stage.style.webkitClipPath = clip
+      stage.style.pointerEvents = shutterP > 0.85 ? 'none' : ''
 
       section.dataset.parked = dolly > 0.94 ? 'yes' : 'no'
       const screen = power > 0 ? 'on' : 'off'
       if (section.dataset.screen !== screen) section.dataset.screen = screen
+      section.dataset.bright = screenBright > 0.55 ? 'yes' : 'no'
+      section.dataset.shutter = shutterP > 0.002 ? 'on' : 'off'
 
-      const sloganOut = smoothstep(collageP / 0.16)
-      const cf = computeCollageFrame(collageP)
-      const isCompact = width <= 900
-      const collageScale = 1 + ((isCompact ? 1.48 : 2.32) - 1) * cf.zoom
-
-      section.style.setProperty('--slogan-out', sloganOut.toFixed(4))
-      section.style.setProperty('--enter', cf.enter.toFixed(4))
-      section.style.setProperty('--zoom', cf.zoom.toFixed(4))
-      section.style.setProperty('--collage-scale', collageScale.toFixed(4))
-      section.style.setProperty('--title-out', cf.titleOut.toFixed(4))
-      section.style.setProperty('--subtitle-in', cf.subtitleIn.toFixed(4))
-      section.dataset.collage = collageP > 0.002 ? 'on' : 'off'
-
-      const trailOn = dive >= 0.92 && collageP < 0.035
+      const trailOn = dive >= 0.98 && sloganP >= 0.88 && shutterP < 0.04
       if (trailActiveRef.current !== trailOn) {
         trailActiveRef.current = trailOn
         section.dataset.trail = trailOn ? 'on' : 'off'
@@ -392,11 +393,7 @@ export default function Hero({ workshop, liveStatus }) {
 
       if (power > 0 && !trailPreloadedRef.current) {
         trailPreloadedRef.current = true
-        for (const src of [
-          ...TRAIL_PHOTOS,
-          '/tur/story/collage-center.webp',
-          ...COLLAGE_TILES.map((t) => t.src),
-        ]) {
+        for (const src of TRAIL_PHOTOS) {
           const img = new Image()
           img.decoding = 'async'
           img.src = src
@@ -405,13 +402,13 @@ export default function Hero({ workshop, liveStatus }) {
 
       // Progressive boot typing driven directly by scroll
       const bootProgress = clamp((p - BOOT_START) / (BOOT_TYPE_END - BOOT_START))
-      const nextChars = Math.round(bootProgress * TOTAL_BOOT_CHARS)
+      const nextChars = Math.round(bootProgress * BOOT_TEXT.length)
       if (nextChars !== typedCharsRef.current) {
         typedCharsRef.current = nextChars
         setTypedChars(nextChars)
       }
 
-      const nextSlide = power < 0.3 || collageP > 0.15 ? 0 : bootExit < 0.9 ? 1 : 2
+      const nextSlide = power < 0.3 || shutterP > 0.2 ? 0 : bootExit < 0.9 ? 1 : 2
       if (nextSlide !== activeSlideRef.current) {
         activeSlideRef.current = nextSlide
         setActiveSlide(nextSlide)
@@ -423,7 +420,7 @@ export default function Hero({ workshop, liveStatus }) {
         setShowSkip(nextSkip)
       }
 
-      // Scrub masuk.mp4 with seek coalescing (scroll-world pattern)
+      // Scrub masuk.mp4 with seek coalescing
       const video = videoRef.current
       if (
         video &&
@@ -435,12 +432,10 @@ export default function Hero({ workshop, liveStatus }) {
       ) {
         const targetTime = dolly * Math.max(0, video.duration - 0.04)
         const deltaT = Math.abs(video.currentTime - targetTime)
-        if (deltaT > 0.008) {
-          if (!video.seeking) {
-            try {
-              video.currentTime = targetTime
-            } catch {}
-          }
+        if (deltaT > 0.008 && !video.seeking) {
+          try {
+            video.currentTime = targetTime
+          } catch {}
         }
       }
     }
@@ -471,8 +466,6 @@ export default function Hero({ workshop, liveStatus }) {
     }
 
     const syncScroll = () => {
-      // A small nudge starts the entire shutter travel, even after scrolling stops.
-      // Separate thresholds prevent flicker when reversing near the top.
       const y = window.scrollY
       const deltaY = y - prevScrollY
       prevScrollY = y
@@ -484,11 +477,9 @@ export default function Hero({ workshop, liveStatus }) {
       }
       const progress = readProgress()
 
-      // If scrolling pauses right near or partway through diving into the monitor,
-      // automatically complete the dive into the full-screen slogan view.
-      if (!autoSnapping && initialized) {
+      if (initialized && !autoSnapping) {
         if (snapTimer) clearTimeout(snapTimer)
-        if (progress >= AUTO_DIVE_MIN_P && progress < AUTO_DIVE_MAX_P && (scrollingDown || progress >= 0.85)) {
+        if (progress >= AUTO_DIVE_MIN_P && progress < AUTO_DIVE_MAX_P && (scrollingDown || progress >= 0.64)) {
           snapTimer = setTimeout(() => {
             snapTimer = 0
             const currentP = readProgress()
@@ -534,9 +525,11 @@ export default function Hero({ workshop, liveStatus }) {
     window.addEventListener('keydown', cancelAutoDive, { passive: true })
 
     return () => {
+      fontsCancelled = true
       cancelAutoDive()
       observer.disconnect()
       cancelAnimationFrame(rafId)
+      dotRenderer.clear()
       video?.removeEventListener('error', kick)
       video?.removeEventListener('seeked', kick)
       video?.removeEventListener('loadeddata', kick)
@@ -546,11 +539,15 @@ export default function Hero({ workshop, liveStatus }) {
       window.removeEventListener('wheel', cancelAutoDive)
       window.removeEventListener('touchstart', cancelAutoDive)
       window.removeEventListener('keydown', cancelAutoDive)
+      stage.style.removeProperty('clip-path')
+      stage.style.removeProperty('-webkit-clip-path')
+      stage.style.removeProperty('pointer-events')
       section.removeAttribute('style')
       delete section.dataset.screen
       delete section.dataset.parked
       delete section.dataset.trail
-      delete section.dataset.collage
+      delete section.dataset.bright
+      delete section.dataset.shutter
       trailActiveRef.current = false
     }
   }, [motion, desktopZoom, scrollToProgress])
@@ -686,8 +683,6 @@ export default function Hero({ workshop, liveStatus }) {
     }
   }, [motion])
 
-  const handleOpenDoorClick = () => scrollToProgress(DOLLY_START)
-
   return (
     <section
       id="beranda"
@@ -695,11 +690,12 @@ export default function Hero({ workshop, liveStatus }) {
       data-screen="off"
       data-parked="no"
       data-trail="off"
-      data-collage="off"
+      data-bright="no"
+      data-shutter="off"
       data-slide={activeSlide}
       ref={rootRef}
     >
-      <div className="tour-stage">
+      <div className="tour-stage" ref={stageRef}>
         <div className="tour-film">
           {motion ? (
             <>
@@ -755,33 +751,44 @@ export default function Hero({ workshop, liveStatus }) {
                   </div>
                 </div>
               </div>
+
               {/* Live display locked directly INSIDE the monitor's black bezel */}
               <div
                 className="monitor-glass"
                 role="region"
                 aria-label={`Layar komputer layanan ${workshop.shortName}`}
               >
+                <div className="monitor-bright-wash" aria-hidden="true" />
                 <div className="monitor-power-flash" aria-hidden="true" />
+
+                {/* Dedicated container-sized boot layer so BJM logo & C:\BJM> boot.exe fill the bezel cleanly on all screens */}
+                <div className="monitor-boot-layer" aria-hidden={activeSlide !== 1}>
+                  <div className="monitor-id" inert={activeSlide !== 1}>
+                    <BrandMark className="monitor-mark" />
+                  </div>
+                  <pre className="monitor-boot" aria-hidden="true">{BOOT_TEXT.slice(0, typedChars)}</pre>
+                </div>
+
+                {/* Full-screen 1:1 stage for post-dive JJettas dot-matrix slogan & cursor trail */}
                 <div className="monitor-safe" ref={safeRef}>
                   <div className="slogan-trail" ref={trailRef} aria-hidden="true" />
 
-                  <div className="monitor-id" inert={activeSlide !== 1}>
-                    <BrandMark className="monitor-mark" />
-                    <span className="monitor-status" data-open={liveStatus.isOpen} title={liveStatus.detail}>
-                      {liveStatus.label}
-                    </span>
+                  {/* JJettas-inspired Canvas 2D dot-matrix + diagonal solid text reveal */}
+                  <div className="slogan-stage" inert={activeSlide !== 2}>
+                    <canvas
+                      ref={sloganCanvasRef}
+                      className="slogan-dot-canvas"
+                      aria-hidden="true"
+                    />
+                    <h2 className="monitor-slogan" ref={sloganHeadingRef}>
+                      {SLOGAN_LINES.map((line) => (
+                        <span key={line} data-slogan-line="true" className="slogan-line">
+                          {line}
+                        </span>
+                      ))}
+                    </h2>
                   </div>
-                  <div className="monitor-boot" inert={activeSlide !== 1}>
-                    {renderBootLines(typedChars)}
-                  </div>
-                  <h2 className="monitor-slogan" inert={activeSlide !== 2}>
-                    {slogan.map((word, index) => (
-                      <span key={word}>
-                        <span className="slogan-word">{word}</span>
-                        {index === 1 ? <br /> : ' '}
-                      </span>
-                    ))}
-                  </h2>
+
                   {trailHintVisible && (
                     <p className="trail-hint" aria-hidden="true">
                       <span className="trail-hint-desktop">Gerakkan kursor untuk melihat galeri bengkel</span>
@@ -789,32 +796,9 @@ export default function Hero({ workshop, liveStatus }) {
                     </p>
                   )}
                 </div>
-              </div>
 
-              {/* In-place collage mosaic emerging from left & right right over the fading slogan */}
-              <div className="hero-collage" aria-hidden={activeSlide !== 0}>
-                <div className="collage-canvas" aria-hidden="true">
-                  {COLLAGE_TILES.map((tile) => (
-                    <figure className={`collage-tile collage-surround ${tile.cls}`} key={tile.id}>
-                      <img src={tile.src} alt={tile.alt} loading="lazy" decoding="async" />
-                    </figure>
-                  ))}
-
-                  <figure className="collage-tile collage-center">
-                    <img
-                      src="/tur/story/collage-center.webp"
-                      alt={`Ruang kerja ${workshop.brandName}`}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </figure>
-                </div>
-
-                <div className="collage-overlay">
-                  <div className="collage-title-primary">
-                    <h2>{workshop.shortName}.</h2>
-                  </div>
-                </div>
+                {/* Subtle Paaspop shutter-shade darkening as scalloped domes wipe upward */}
+                <div className="hero-shutter-shade" aria-hidden="true" />
               </div>
             </>
           ) : (
@@ -844,31 +828,15 @@ export default function Hero({ workshop, liveStatus }) {
           </span>
         </div>
 
-        {motion ? (
+        {motion && (
           <>
-            <div className={`tour-foot${!isClosed ? ' is-hidden' : ''}`} inert={!isClosed}>
-              <button type="button" onClick={handleOpenDoorClick}>
-                <ArrowDown /> Gulir untuk buka bengkel
-              </button>
-              <a href="#anatomi">Lewati intro</a>
-            </div>
-
             {showSkip && (
-              <a className="skip-tour lg-bubble" data-liquid-glass="" href="#anatomi">
+              <a className="skip-tour lg-bubble" data-liquid-glass="" href="#anatomi" onClick={jumpToService}>
                 Lewati intro ↓
               </a>
             )}
             <div className="track" />
           </>
-        ) : (
-          <div className="quick-tools">
-            {quickLinks.map(([id, label]) => (
-              <a className="lg-bubble" data-liquid-glass="" href={'#' + id} key={id}>
-                {label}
-                <ArrowUpRight />
-              </a>
-            ))}
-          </div>
         )}
       </div>
     </section>

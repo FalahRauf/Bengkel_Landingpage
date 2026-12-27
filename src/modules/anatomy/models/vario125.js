@@ -141,17 +141,17 @@ function addDecal(parent, mat, pos, rot, size, order = 'XYZ') {
   return mesh
 }
 
-// Measured fighter-jet front apron stations from 03_honda_vario_125.png.
+// Measured fighter-jet front apron stations from 03_honda_vario_125.png (real-world slim width).
 // [y, xTip, xBack, halfW, xCheek]
 const APRON_STATIONS = [
-  [184, 306, 376, 86, 344],
-  [218, 268, 376, 98, 336],
-  [248, 232, 374, 108, 326],
-  [272, 204, 374, 112, 314], // sharpest fighter-jet nose beak
-  [304, 222, 380, 104, 324],
-  [338, 256, 390, 86, 342],
-  [368, 294, 400, 62, 360],
-  [388, 318, 406, 44, 376],
+  [184, 306, 376, 60, 344],
+  [218, 268, 376, 68, 336],
+  [248, 232, 374, 74, 326],
+  [272, 204, 374, 76, 314], // sharpest fighter-jet nose beak
+  [304, 222, 380, 72, 324],
+  [338, 256, 390, 60, 342],
+  [368, 294, 400, 46, 360],
+  [388, 318, 406, 34, 376],
 ]
 
 function sampleApron(y) {
@@ -539,11 +539,11 @@ function buildFrontEnd(w, part) {
       ],
       [
         [394, 426, 0],
-        [398, 418, 66],
-        [398, 394, 58],
+        [398, 418, 52],
+        [398, 394, 46],
         [392, 390, 0],
-        [398, 394, -58],
-        [398, 418, -66],
+        [398, 394, -46],
+        [398, 418, -52],
       ],
     ],
     { closedCap: true, stepsPerSpan: 3 },
@@ -554,27 +554,27 @@ function buildFrontEnd(w, part) {
     [
       [
         [378, 436, 0],
-        [382, 428, 62],
-        [384, 386, 54],
+        [382, 428, 48],
+        [384, 386, 42],
         [380, 382, 0],
-        [384, 386, -54],
-        [382, 428, -62],
+        [384, 386, -42],
+        [382, 428, -48],
       ],
       [
         [404, 432, 0],
-        [408, 424, 54],
-        [410, 386, 46],
+        [408, 424, 42],
+        [410, 386, 36],
         [406, 382, 0],
-        [410, 386, -46],
-        [408, 424, -54],
+        [410, 386, -36],
+        [408, 424, -42],
       ],
       [
         [420, 420, 0],
-        [422, 414, 38],
-        [422, 388, 32],
+        [422, 414, 30],
+        [422, 388, 26],
         [420, 384, 0],
-        [422, 388, -32],
-        [422, 414, -38],
+        [422, 388, -26],
+        [422, 414, -30],
       ],
     ],
     { closedCap: true, stepsPerSpan: 3 },
@@ -582,7 +582,7 @@ function buildFrontEnd(w, part) {
   // Full-digital negative blue LCD speedometer pod facing rider (+X).
   const pod = assembly(bars, '', [412, 422, 0])
   pod.rotation.z = -0.38
-  box(pod, 'black', [0, 0, 0], [8, 24, 68], 0, 0.16)
+  box(pod, 'black', [0, 0, 0], [8, 22, 54], 0, 0.16)
   const varioGaugeMat = makeCanvasMaterial(
     'varioGauge',
     512,
@@ -619,58 +619,58 @@ function buildFrontEnd(w, part) {
     },
     { roughness: 0.22, metalness: 0.1, emissive: 0x0b2540, emissiveIntensity: 0.55 },
   )
-  addDecal(pod, varioGaugeMat, [4.6, 0, 0], [0, pi / 2, 0], [62, 21], 'YXZ')
+  addDecal(pod, varioGaugeMat, [4.6, 0, 0], [0, pi / 2, 0], [48, 19], 'YXZ')
 
   // Handlebars, grips, switches, silver brake levers & sharp angular Vario mirrors.
   pair((d) => {
-    const h = [408, 404, 126 * d]
+    const h = [408, 404, 114 * d]
     curve(
       bars,
       'dark',
       [
         [378, 402, 0],
-        [386, 410, 56 * d],
-        [398, 406, 86 * d],
+        [386, 410, 46 * d],
+        [398, 406, 74 * d],
         h,
       ],
-      4.6,
+      4.4,
     )
-    cyl(bars, 'rubber', h, 7.6, 48)
-    cyl(bars, 'glossBlack', [408, 404, 152 * d], 7.2, 6)
-    for (let i = 0; i < 10; i++) ring(bars, 'matteTrim', [408, 404, (108 + i * 4) * d], 7.7, 0.5)
-    box(bars, 'matteTrim', [397, 404, 96 * d], [21, 25, 21], 0.22, 0.24)
-    box(bars, d > 0 ? 'amber' : 'red', [403, 408, 108 * d], [7, 5, 3], 0, 0.14)
+    cyl(bars, 'rubber', h, 7.4, 44)
+    cyl(bars, 'glossBlack', [408, 404, 138 * d], 7.0, 6)
+    for (let i = 0; i < 10; i++) ring(bars, 'matteTrim', [408, 404, (96 + i * 4) * d], 7.5, 0.5)
+    box(bars, 'matteTrim', [397, 404, 84 * d], [20, 23, 19], 0.22, 0.24)
+    box(bars, d > 0 ? 'amber' : 'red', [403, 408, 95 * d], [7, 5, 3], 0, 0.14)
     if (d < 0) {
-      box(bars, 'matteTrim', [384, 416, -88], [18, 13, 18], 0.18, 0.18)
-      cyl(bars, 'chrome', [375, 417, -88], 3.0, 1.5, 'x')
+      box(bars, 'matteTrim', [384, 416, -76], [17, 12, 16], 0.18, 0.18)
+      cyl(bars, 'chrome', [375, 417, -76], 3.0, 1.5, 'x')
     }
     curve(
       bars,
       'alloy',
       [
-        [382, 398, 86 * d],
-        [381, 399, 110 * d],
-        [392, 397, 144 * d],
-        [398, 395, 156 * d],
+        [382, 398, 74 * d],
+        [381, 399, 96 * d],
+        [392, 397, 128 * d],
+        [398, 395, 140 * d],
       ],
       2.2,
       18,
     )
-    oval(bars, 'alloy', [398, 395, 156 * d], [2.9, 2.9, 2.9])
-    if (d > 0) box(bars, 'steel', [382, 401, 98], [10, 4, 8], 0.1, 0.1)
+    oval(bars, 'alloy', [398, 395, 140 * d], [2.8, 2.8, 2.8])
+    if (d > 0) box(bars, 'steel', [382, 401, 86], [10, 4, 8], 0.1, 0.1)
     curve(
       bars,
       'black',
       [
-        [376, 424, 72 * d],
-        [378, 456, 78 * d],
-        [386, 486, 114 * d],
-        [390, 496, 126 * d],
+        [376, 424, 62 * d],
+        [378, 456, 70 * d],
+        [386, 486, 102 * d],
+        [390, 496, 114 * d],
       ],
-      2.3,
+      2.2,
       18,
     )
-    tube(bars, 'matteTrim', [376, 422, 72 * d], [378, 444, 75 * d], 3.8)
+    tube(bars, 'matteTrim', [376, 422, 62 * d], [378, 444, 66 * d], 3.6)
     const mirrorPts = [
       [-23, -10],
       [16, -15],
@@ -680,7 +680,7 @@ function buildFrontEnd(w, part) {
       [-26, 4],
     ]
     const mBack = plate(bars, 'matteTrim', mirrorPts, 0, 7.5, 1.6)
-    mBack.position.set(390, 498, 128 * d)
+    mBack.position.set(390, 498, 116 * d)
     mBack.rotation.order = 'YXZ'
     mBack.rotation.set(0.05, pi / 2 - 0.2 * d, 0)
     const mGlass = plate(
@@ -691,7 +691,7 @@ function buildFrontEnd(w, part) {
       1.5,
       0.4,
     )
-    mGlass.position.set(394.2, 498, 127.3 * d)
+    mGlass.position.set(394.2, 498, 115.3 * d)
     mGlass.rotation.order = 'YXZ'
     mGlass.rotation.set(0.05, pi / 2 - 0.2 * d, 0)
   })
@@ -713,9 +713,9 @@ function buildBodyAndFrame(w, part) {
     apron,
     'matteTrim',
     [
-      apronRing([62, 344, 396, 68, 376]),
-      apronRing([126, 336, 394, 78, 374]),
-      apronRing([194, 324, 388, 86, 366]),
+      apronRing([62, 344, 396, 48, 376]),
+      apronRing([126, 336, 394, 54, 374]),
+      apronRing([194, 324, 388, 60, 366]),
     ],
     { closedCap: true, stepsPerSpan: 3 },
   )
@@ -724,10 +724,10 @@ function buildBodyAndFrame(w, part) {
     apron,
     'matteTrim',
     [
-      apronRing([186, 346, 392, 82, 372]),
-      apronRing([262, 344, 392, 84, 374]),
-      apronRing([330, 362, 404, 74, 384]),
-      apronRing([382, 378, 414, 52, 398]),
+      apronRing([186, 346, 392, 58, 372]),
+      apronRing([262, 344, 392, 60, 374]),
+      apronRing([330, 362, 404, 52, 384]),
+      apronRing([382, 378, 414, 38, 398]),
     ],
     { closedCap: true, stepsPerSpan: 3 },
   )
@@ -744,25 +744,25 @@ function buildBodyAndFrame(w, part) {
     { roughness: 0.28, metalness: 0.2 },
   )
   pair((d) => {
-    box(apron, 'matteTrim', [314, 268, d * 104], [15, 64, 12], -0.32, 0.22)
-    box(apron, 'recess', [312, 268, d * 109], [8, 52, 3.2], -0.32, 0.14)
+    box(apron, 'matteTrim', [314, 268, d * 71], [15, 62, 10], -0.32, 0.22)
+    box(apron, 'recess', [312, 268, d * 75], [8, 50, 3.0], -0.32, 0.14)
     addDecal(
       apron,
       hondaCheekMat,
-      [284, 272, d * 109],
+      [284, 272, d * 70.5],
       [0, d > 0 ? 0.18 : pi - 0.18, d * 0.22],
-      [44, 11],
+      [42, 10.5],
       'YXZ',
     )
   })
   // Matte-black upper nose brow cap & angled front license plate bracket.
-  box(apron, 'matteTrim', [276, 362, 0], [5, 16, 46], 0.72, 0.14)
-  pair((d) => bolt(apron, [272, 365, 14 * d], 1.4))
+  box(apron, 'matteTrim', [276, 362, 0], [5, 16, 36], 0.72, 0.14)
+  pair((d) => bolt(apron, [272, 365, 11 * d], 1.4))
   // Inner pocket, smart-key knob bezel & bag hook.
-  box(apron, 'recess', [394, 286, 38], [10, 42, 34], -0.18, 0.16)
-  cyl(apron, 'chrome', [398, 294, -34], 9.5, 4, 'x')
-  cyl(apron, 'recess', [400, 294, -34], 6, 3, 'x')
-  box(apron, 'black', [404, 274, 0], [8, 13, 10], -0.2, 0.2)
+  box(apron, 'recess', [394, 286, 26], [10, 42, 26], -0.18, 0.16)
+  cyl(apron, 'chrome', [398, 294, -24], 9.0, 4, 'x')
+  cyl(apron, 'recess', [400, 294, -24], 5.6, 3, 'x')
+  box(apron, 'black', [404, 274, 0], [8, 13, 9], -0.2, 0.2)
 
   // --- FLAT MATTE-BLACK FLOORBOARD & 10-POINT ROUNDED HEEL COVER ---
   const floorCross = (x, yBot, yTop, halfW) => [
@@ -781,15 +781,15 @@ function buildBodyAndFrame(w, part) {
     deck,
     'matteTrim',
     [
-      floorCross(344, 56, 122, 76),
-      floorCross(442, 55, 127, 89),
-      floorCross(524, 56, 132, 89),
-      floorCross(568, 76, 150, 82),
-      floorCross(596, 94, 174, 72),
+      floorCross(344, 56, 122, 56),
+      floorCross(442, 55, 127, 68),
+      floorCross(524, 56, 132, 68),
+      floorCross(568, 76, 150, 62),
+      floorCross(596, 94, 174, 54),
     ],
     { closedCap: true, stepsPerSpan: 3 },
   )
-  for (let i = -6; i <= 6; i++) {
+  for (let i = -4; i <= 4; i++) {
     tube(deck, 'rubber', [382, 127.5, i * 11], [504, 132.5, i * 11], 1.25)
   }
   const heelRing = (y, xFront, xBack, halfW) => [
@@ -808,30 +808,30 @@ function buildBodyAndFrame(w, part) {
     deck,
     'matteTrim',
     [
-      heelRing(126, 476, 578, 74),
-      heelRing(196, 470, 582, 78),
-      heelRing(264, 478, 580, 74),
+      heelRing(126, 476, 578, 54),
+      heelRing(196, 470, 582, 58),
+      heelRing(264, 478, 580, 54),
     ],
     { closedCap: true, stepsPerSpan: 3 },
   )
 
   // --- UNDERBONE TUBULAR STEEL FRAME (NOT eSAF!) ---
-  tube(frame, 'dark', [338, 294, 0], [386, 396, 0], 13.5)
+  tube(frame, 'dark', [338, 294, 0], [386, 396, 0], 13.0)
   pair((d) => {
-    const k = d * 48
+    const k = d * 36
     curve(
       frame,
       'dark',
       [
         [356, 322, 0],
-        [346, 226, d * 20],
+        [346, 226, d * 16],
         [386, 90, k],
         [516, 88, k],
         [572, 138, k],
-        [636, 226, d * 58],
-        [802, 296, d * 46],
+        [636, 226, d * 42],
+        [802, 296, d * 32],
       ],
-      10.5,
+      9.6,
       42,
     )
     curve(
@@ -842,25 +842,23 @@ function buildBodyAndFrame(w, part) {
         [642, 202, k],
         [726, 232, k],
       ],
-      7.2,
+      6.8,
     )
   })
-  for (const x of [404, 498]) cyl(frame, 'black', [x, 94, 0], 8.8, 108)
+  for (const x of [404, 498]) cyl(frame, 'black', [x, 94, 0], 8.2, 82)
 
-  // --- ICONIC MULTI-FACETED METALLIC-BLUE REAR SIDE FAIRING (03_honda_vario_125.png) ---
-  // Starts as a sharp forward-pointing blue spearhead at x=510, y=188..206!
+  // --- ICONIC MULTI-FACETED METALLIC-BLUE REAR SIDE FAIRING (slim real-world proportions) ---
   const VARIO_WEDGE = [
-    // [x, yBot, yTop, halfW] — tighter front spearhead hugs matte-black heel cover cleanly.
-    [508, 188, 206, 70],
-    [540, 186, 222, 86],
-    [580, 184, 253, 98],
-    [618, 188, 290, 102],
-    [654, 206, 306, 102],
-    [690, 245, 321, 96],
-    [728, 274, 326, 86],
-    [762, 292, 329, 72],
-    [798, 314, 340, 54],
-    [832, 332, 350, 32],
+    [508, 188, 206, 48],
+    [540, 186, 222, 58],
+    [580, 184, 253, 66],
+    [618, 188, 290, 68],
+    [654, 206, 306, 68],
+    [690, 245, 321, 64],
+    [728, 274, 326, 56],
+    [762, 292, 329, 48],
+    [798, 314, 340, 36],
+    [832, 332, 350, 24],
   ]
   const sampleWedge = (u, v, widthOffset = 0) => {
     const f = clamp(u, 0, 1) * (VARIO_WEDGE.length - 1)
@@ -911,10 +909,10 @@ function buildBodyAndFrame(w, part) {
     tail,
     'matteTrim',
     [
-      heelRing(188, 520, 620, 72),
-      heelRing(248, 560, 700, 74),
-      heelRing(294, 660, 790, 56),
-      heelRing(326, 760, 832, 32),
+      heelRing(188, 520, 620, 52),
+      heelRing(248, 560, 700, 54),
+      heelRing(294, 660, 790, 40),
+      heelRing(326, 760, 832, 24),
     ],
     { closedCap: true, stepsPerSpan: 3 },
   )
@@ -964,13 +962,13 @@ function buildBodyAndFrame(w, part) {
     seat,
     'seat',
     [
-      seatRing(468, 268, 294, 28),
-      seatRing(484, 262, 306, 54),
-      seatRing(518, 258, 315, 72),
-      seatRing(584, 270, 320, 82),
-      seatRing(668, 294, 342, 82),
-      seatRing(756, 316, 356, 62),
-      seatRing(804, 338, 354, 32),
+      seatRing(468, 268, 294, 22),
+      seatRing(484, 262, 306, 40),
+      seatRing(518, 258, 315, 52),
+      seatRing(584, 270, 320, 60),
+      seatRing(668, 294, 342, 60),
+      seatRing(756, 316, 356, 46),
+      seatRing(804, 338, 354, 24),
     ],
     { closedCap: true, stepsPerSpan: 4 },
   )
@@ -979,11 +977,11 @@ function buildBodyAndFrame(w, part) {
       seat,
       'thread',
       [
-        [496, 302, 46 * d],
-        [572, 316, 70 * d],
-        [664, 336, 72 * d],
-        [748, 350, 56 * d],
-        [788, 353, 34 * d],
+        [496, 302, 34 * d],
+        [572, 316, 52 * d],
+        [664, 336, 52 * d],
+        [748, 350, 42 * d],
+        [788, 353, 25 * d],
       ],
       0.62,
       28,
@@ -996,16 +994,16 @@ function buildBodyAndFrame(w, part) {
       rear,
       'matteTrim',
       [
-        [714, 332, 62 * d],
-        [760, 346, 64 * d],
-        [808, 362, 44 * d],
-        [834, 369, 20 * d],
+        [714, 332, 42 * d],
+        [760, 346, 44 * d],
+        [808, 362, 30 * d],
+        [834, 369, 14 * d],
         [842, 370, 0],
       ],
-      6.6,
+      6.0,
       24,
     )
-    bolt(rear, [722, 334, 68 * d], 2.2)
+    bolt(rear, [722, 334, 48 * d], 2.2)
   })
   loftRings(
     rear,
@@ -1013,25 +1011,25 @@ function buildBodyAndFrame(w, part) {
     [
       [
         [802, 350, 0],
-        [806, 344, 42],
-        [810, 328, 36],
+        [806, 344, 30],
+        [810, 328, 26],
         [806, 324, 0],
-        [810, 328, -36],
-        [806, 344, -42],
+        [810, 328, -26],
+        [806, 344, -30],
       ],
       [
         [838, 352, 0],
-        [840, 346, 30],
-        [842, 334, 24],
+        [840, 346, 22],
+        [842, 334, 18],
         [838, 330, 0],
-        [842, 334, -24],
-        [840, 346, -30],
+        [842, 334, -18],
+        [840, 346, -22],
       ],
     ],
     { closedCap: true, stepsPerSpan: 2 },
   )
-  box(rear, 'red', [836, 340, 0], [10, 13, 42], -0.28, 0.2)
-  box(rear, 'redLens', [842, 341, 0], [10, 17, 52], -0.3, 0.22)
+  box(rear, 'red', [836, 340, 0], [10, 13, 30], -0.28, 0.2)
+  box(rear, 'redLens', [842, 341, 0], [10, 17, 38], -0.3, 0.22)
 }
 
 function buildEngineAndCVT(w, part, kit, model) {
@@ -1421,35 +1419,35 @@ function buildEngineAndCVT(w, part, kit, model) {
 
   // --- BATTERY (12V-5Ah), ECU, COIL, 5.5L UNDER-SEAT TANK & FOLDING PEGS ---
   const battery = part('battery', 1)
-  box(battery, 'black', [448, 96, 0], [64, 38, 64], 0, 0.08)
-  box(battery, 'dark', [448, 115, 0], [66, 6, 66], 0, 0.08)
-  box(battery, 'stripe', [448, 96, 33], [44, 18, 0.5])
+  box(battery, 'black', [448, 96, 0], [64, 38, 54], 0, 0.08)
+  box(battery, 'dark', [448, 115, 0], [66, 6, 56], 0, 0.08)
+  box(battery, 'stripe', [448, 96, 28], [44, 18, 0.5])
   for (const sign of [-1, 1]) {
     const x = 448 + sign * 23
-    box(battery, sign > 0 ? 'red' : 'steel', [x, 119, 21], [12, 6, 12], 0, 0.2)
-    bolt(battery, [x, 119, 28], 2)
+    box(battery, sign > 0 ? 'red' : 'steel', [x, 119, 18], [12, 6, 12], 0, 0.2)
+    bolt(battery, [x, 119, 25], 2)
     curve(
       battery,
       sign > 0 ? 'red' : 'black',
       [
-        [x, 120, 25],
-        [x + sign * 8, 124, 30],
-        [x + sign * 24, 116, 31],
+        [x, 120, 22],
+        [x + sign * 8, 124, 26],
+        [x + sign * 24, 116, 27],
         [x + sign * 30, 110, 12],
       ],
       1.6,
     )
   }
-  mount('ecu', 1, [554, 206, 34], 0.47)
-  mount('coil', 1, [569, 180, 18], 0.47)
+  mount('ecu', 1, [554, 206, 26], 0.44)
+  mount('coil', 1, [569, 180, 14], 0.44)
   const tank = part('tank', 1)
-  box(tank, 'dark', [666, 254, 0], [126, 44, 98], 0.14, 0.34)
-  cyl(tank, 'chrome', [690, 278, 0], 17, 7, 'y')
+  box(tank, 'dark', [666, 254, 0], [126, 42, 78], 0.14, 0.34)
+  cyl(tank, 'chrome', [690, 277, 0], 16, 7, 'y')
   const rest = part('pegs', 1)
   pair((d) => {
-    tube(rest, 'black', [586, 118, 58 * d], [596, 138, 94 * d], 6.5)
-    tube(rest, 'alloy', [595, 138, 96 * d], [618, 174, 96 * d], 5.5)
-    tube(rest, 'rubber', [594, 143, 100.5 * d], [614, 172, 100.5 * d], 3.8)
+    tube(rest, 'black', [586, 118, 44 * d], [596, 138, 74 * d], 6.0)
+    tube(rest, 'alloy', [595, 138, 76 * d], [618, 174, 76 * d], 5.2)
+    tube(rest, 'rubber', [594, 143, 80.5 * d], [614, 172, 80.5 * d], 3.5)
   })
 }
 

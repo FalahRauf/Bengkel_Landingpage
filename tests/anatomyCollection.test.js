@@ -56,7 +56,7 @@ import { pose, offset } from '../src/modules/anatomy/studio.js'
 
 for (const model of collection)
   test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {
-    const bike = makeBike(model, !['01', '02', '03'].includes(model.id))
+    const bike = makeBike(model, !['01', '02', '03', '06'].includes(model.id))
     assert.ok(
       bike.groups.get('headlight').children.some((c) => c.material.transparent && c.material.name === 'lens'),
     )
@@ -100,6 +100,20 @@ for (const model of collection)
       for (const vMat of ['bronzeWheel', 'cvtBlack', 'glossBlack', 'matteTrim', 'redLens', 'amberLens', 'mirror'])
         assert.ok(materials.has(vMat), 'Honda Vario 125 missing PBR material: ' + vMat)
       assert.equal(bike.groups.get('radiator')?.userData.zone, 2, 'Honda Vario 125 must have radiator in Zone 2')
+    }
+    if (model.id === '06') {
+      for (const mMat of [
+        'mioOrange',
+        'mioIceBlue',
+        'wheelBlack',
+        'cvtBlack',
+        'matteTrim',
+        'redLens',
+        'amberLens',
+        'mirror',
+      ])
+        assert.ok(materials.has(mMat), 'Yamaha Mio M3 missing PBR material: ' + mMat)
+      assert.ok(!bike.groups.has('radiator'), 'Yamaha Mio M3 is air-cooled and must not have radiator')
     }
     for (const [zoneIndex, zone] of model.zones.entries()) {
       const [x, y, z, width, height] = pose(model, zoneIndex)

@@ -145,12 +145,12 @@ export default function AssistantShell({
               role="log"
               className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm text-[var(--color-workshop-ink)]"
             >
-              <div className="rounded-2xl rounded-tl-sm bg-white/85 p-3.5 shadow-xs ring-1 ring-black/5">
+              <div className="rounded-2xl rounded-tl-sm bg-[#1a202c] p-3.5 text-[#f8fafc] shadow-xs ring-1 ring-white/10">
                 <p className="leading-relaxed">
                   Halo! Ada keluhan apa dengan motormu? Ceritakan gejalanya dan kapan muncul.
                 </p>
                 {contextSummary && (
-                  <p className="mt-2 inline-flex items-center rounded-full bg-[var(--color-workshop-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-workshop-muted)]">
+                  <p className="mt-2 inline-flex items-center rounded-full bg-[#0b0d11] px-2.5 py-0.5 text-[11px] font-medium text-slate-300 ring-1 ring-white/10">
                     {contextSummary}
                   </p>
                 )}
@@ -167,7 +167,7 @@ export default function AssistantShell({
                         key={item}
                         type="button"
                         onClick={() => send(item)}
-                        className="lg-chip min-h-[38px] cursor-pointer rounded-full px-3.5 py-2 text-left text-xs font-medium text-[var(--color-workshop-ink)] hover:text-[var(--color-workshop-accent)]"
+                        className="lg-chip min-h-[38px] cursor-pointer rounded-full px-3.5 py-2 text-left text-xs font-medium text-[#f8fafc] hover:text-white"
                       >
                         {item}
                       </button>
@@ -180,16 +180,16 @@ export default function AssistantShell({
                 message.role === 'user' ? (
                   <p
                     key={index}
-                    className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-tr-sm bg-[#1a1918] px-3.5 py-2.5 text-sm leading-relaxed text-white wrap-anywhere"
+                    className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-tr-sm bg-[#dc2626] px-3.5 py-2.5 text-sm leading-relaxed text-white wrap-anywhere"
                   >
                     {message.content}
                   </p>
                 ) : (
                   <div
                     key={index}
-                    className="rounded-2xl rounded-tl-sm bg-white/90 p-3.5 shadow-xs ring-1 ring-black/5"
+                    className="rounded-2xl rounded-tl-sm bg-[#1a202c] p-3.5 text-[#f8fafc] shadow-xs ring-1 ring-white/10"
                   >
-                    <p className="mb-1 text-[11px] font-semibold tracking-wide text-[var(--color-workshop-accent)] uppercase">
+                    <p className="mb-1 text-[11px] font-semibold tracking-wide text-[#e5b869] uppercase">
                       {message.ai ? 'Asisten AI' : 'Panduan lokal'}
                     </p>
                     <p className="whitespace-pre-line leading-relaxed wrap-anywhere">
@@ -198,7 +198,7 @@ export default function AssistantShell({
                     {message.label && (
                       <button
                         type="button"
-                        className="mt-2.5 inline-flex min-h-[36px] cursor-pointer items-center text-left text-xs font-semibold text-[var(--color-workshop-accent)] underline underline-offset-4"
+                        className="mt-2.5 inline-flex min-h-[36px] cursor-pointer items-center text-left text-xs font-semibold text-[#f87171] underline underline-offset-4 hover:text-[#fca5a5]"
                         onClick={() => {
                           close()
                           onApplySuggestion?.(message.suggestion)
@@ -233,13 +233,13 @@ export default function AssistantShell({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Tulis keluhan motor…"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-black/15 bg-white px-3.5 py-2 text-[16px] text-[#161616] placeholder:text-[#78746d] outline-none focus:border-[var(--color-workshop-accent)]"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-white/15 bg-[#0b0d11] px-3.5 py-2 text-[16px] text-[#f8fafc] placeholder:text-slate-500 outline-none focus:border-[var(--color-workshop-accent)]"
                 />
                 <button
                   type="submit"
                   disabled={pending || !draft.trim()}
                   aria-label="Kirim pesan"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-[#1a1918] text-white transition hover:bg-[var(--color-workshop-accent)] active:scale-95 disabled:opacity-45"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-[#dc2626] text-white transition hover:bg-[#ef4444] active:scale-95 disabled:opacity-45"
                 >
                   <Send className="h-4 w-4" />
                 </button>
@@ -260,9 +260,9 @@ export default function AssistantShell({
           onClick={() => setOpen((v) => !v)}
           className={`${
             open ? 'hidden sm:inline-flex' : 'inline-flex'
-          } lg-bubble min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-[#2f241c] sm:px-5`}
+          } lg-bubble min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-[#f8fafc] sm:px-5`}
         >
-          <MessageSquare className="h-4 w-4 shrink-0 text-[#654d3e]" />
+          <MessageSquare className="h-4 w-4 shrink-0 text-[#ef4444]" />
           <span className="text-xs sm:text-sm">Tanya AI</span>
         </button>
       </div>

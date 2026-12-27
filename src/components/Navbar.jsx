@@ -68,26 +68,7 @@ export default function Navbar({ workshop, liveStatus }) {
   useEffect(() => {
     const sync = () => {
       setScrolled(window.scrollY > 40)
-      const hero = document.getElementById('beranda')
-      const anatomy = document.getElementById('anatomi')
-      const probeY = 38
-
-      let nextTone = 'light'
-      if (hero) {
-        const r = hero.getBoundingClientRect()
-        const pastDoorway = -r.top > Math.max(1, hero.offsetHeight - window.innerHeight * 2) * 0.62
-        if (r.top <= probeY && r.bottom >= probeY && !pastDoorway && hero.dataset.bright !== 'yes') {
-          nextTone = 'dark'
-        }
-      }
-      if (anatomy) {
-        const r = anatomy.getBoundingClientRect()
-        const sheet = anatomy.querySelector('.anatomy-sheet')
-        if (r.top <= probeY && r.bottom >= probeY && sheet?.dataset.riding !== 'yes') {
-          nextTone = 'dark'
-        }
-      }
-      setSurfaceTone((prev) => (prev === nextTone ? prev : nextTone))
+      setSurfaceTone('dark')
     }
     sync()
     window.addEventListener('scroll', sync, { passive: true })

@@ -13,7 +13,7 @@ main > #galeri-bengkel {
 .gallery-wall-section {
   position: relative;
   z-index: 3;
-  color: #f5eecd;
+  color: #f8fafc;
   background: transparent;
 }
 
@@ -36,7 +36,7 @@ main > #galeri-bengkel {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: #f5eecd;
+  background: #0b0d11;
   pointer-events: none;
 }
 
@@ -49,21 +49,21 @@ main > #galeri-bengkel {
   will-change: clip-path;
 }
 
-/* Solid Olive (#8D9059) backdrop rising over the Cream (#F5EECD) slogan */
+/* Deep midnight carbon (#10141e) backdrop rising over the dark slogan */
 .gallery-wall-backdrop {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: #8d9059;
+  background: #10141e;
   pointer-events: none;
 }
 
-/* Smooth solid shift into Sage Sand (#C5C598) as columns cross mid-screen */
+/* Smooth solid shift into elevated dark slate (#161c2a) as columns cross mid-screen */
 .gallery-wall-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: #c5c598;
+  background: #161c2a;
   opacity: var(--wall-warm, 0);
   pointer-events: none;
 }
@@ -94,13 +94,13 @@ main > #galeri-bengkel {
   align-items: center;
   padding: 7px 16px;
   border-radius: 999px;
-  background: #f5eecd;
-  border: 1px solid rgba(101, 77, 62, 0.16);
-  box-shadow: 0 4px 14px rgba(53, 39, 30, 0.12);
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(220, 38, 38, 0.42);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   font: 700 11px / 1 var(--font-sans);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #654d3e;
+  color: #fca5a5;
 }
 
 .gallery-wall-heading {
@@ -108,7 +108,7 @@ main > #galeri-bengkel {
   pointer-events: auto;
   font: 400 clamp(44px, 7.6vw, 112px) / 0.95 var(--font-display);
   letter-spacing: -0.05em;
-  color: #f5eecd;
+  color: #f8fafc;
   text-shadow: none;
 }
 
@@ -116,7 +116,7 @@ main > #galeri-bengkel {
   margin: 18px auto 0;
   max-width: 44ch;
   font: 500 clamp(14px, 1.35vw, 18px) / 1.5 var(--font-sans);
-  color: #f5eecd;
+  color: #cbd5e1;
 }
 
 /* Opposing 4-column (2-col mobile) photo wall */
@@ -152,8 +152,9 @@ main > #galeri-bengkel {
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 14px;
-  background: #c5c598;
-  box-shadow: 0 16px 36px rgba(53, 39, 30, 0.18);
+  background: #131720;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
   transform: perspective(960px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -178,8 +179,8 @@ main > #galeri-bengkel {
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  background: #654d3e;
-  opacity: calc(0.14 * var(--wall-exit, 0));
+  background: #050608;
+  opacity: calc(0.28 * var(--wall-exit, 0));
 }
 
 /* Mobile tuning */

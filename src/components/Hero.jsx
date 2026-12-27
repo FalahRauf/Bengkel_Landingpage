@@ -252,6 +252,7 @@ export default function Hero({ workshop, liveStatus }) {
       sceneHeight = sceneEl?.clientHeight || Math.max(height, (width * 9) / 16)
       section.style.setProperty('--stage-w', width + 'px')
       section.style.setProperty('--stage-h', height + 'px')
+      section.style.setProperty('--scene-h', sceneHeight + 'px')
       scallopClipper = createScallopClipper({
         width,
         height,
@@ -304,7 +305,7 @@ export default function Hero({ workshop, liveStatus }) {
       const logoExit = smoothstep((p - 0.39) / (BOOT_START - 0.39))
       const bootExit = smoothstep((p - 0.57) / 0.03)
 
-      // Smoothly brighten monitor glass into warm cream (#F5EECD) as camera dives into screen
+      // Smoothly transition monitor glass into deep carbon canvas (#0B0D11) as camera dives into screen
       const screenBright = smoothstep((p - 0.59) / 0.11)
 
       // JJettas dot-matrix fades in strictly AFTER entering full screen (p >= SLOGAN_START > DIVE_END)
@@ -363,9 +364,9 @@ export default function Hero({ workshop, liveStatus }) {
         lineEl.style.webkitClipPath = cp
       })
 
-      // Render batched Canvas 2D olive dots on warm cream (#F5EECD) once inside screen
+      // Render batched Canvas 2D crimson dots on deep dark carbon canvas once inside screen
       if (power > 0 && sloganP > 0.002 && shutterP < 0.995) {
-        dotRenderer.render(sloganState, 'rgb(141, 144, 89)')
+        dotRenderer.render(sloganState, 'rgb(220, 38, 38)')
       } else {
         dotRenderer.clear()
       }

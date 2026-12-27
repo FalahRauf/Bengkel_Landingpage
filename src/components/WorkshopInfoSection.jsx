@@ -20,9 +20,9 @@ const COMMITMENT_ICONS = {
 }
 
 const LEVEL_STYLES = {
-  lengang: { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', bar: 'bg-emerald-600' },
-  sedang: { badge: 'bg-amber-50 text-amber-800 border-amber-200', bar: 'bg-amber-500' },
-  ramai: { badge: 'bg-red-50 text-red-800 border-red-200', bar: 'bg-[var(--color-status-danger)]' },
+  lengang: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', bar: 'bg-emerald-500' },
+  sedang: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', bar: 'bg-amber-400' },
+  ramai: { badge: 'bg-red-500/15 text-red-300 border-red-500/30', bar: 'bg-[var(--color-status-danger)]' },
 }
 
 export default function WorkshopInfoSection({ workshop, liveStatus }) {
@@ -73,26 +73,26 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
         {/* Hours, Crowd Pattern & Location */}
         <div className="mt-10 grid gap-6 lg:grid-cols-12">
           {/* Hours & Crowd */}
-          <div className="rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] p-6 lg:col-span-6">
+          <div className="rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--color-workshop-ink)]">
-                <Clock className="h-5 w-5 text-[var(--color-workshop-steel)]" aria-hidden="true" />
+                <Clock className="h-5 w-5 text-[var(--color-workshop-gold)]" aria-hidden="true" />
                 Jam Buka & Pola Keramaian
               </h3>
               <span
                 className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${
                   liveStatus.isOpen
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
                     : liveStatus.label === 'Sedang Istirahat'
-                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                      : 'border-stone-300 bg-[var(--color-workshop-surface)] text-[var(--color-workshop-muted)]'
+                      ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+                      : 'border-white/15 bg-[var(--color-workshop-tint)] text-[var(--color-workshop-muted)]'
                 }`}
               >
                 {liveStatus.label} · {liveStatus.dayName}
               </span>
             </div>
 
-            <div className="mt-4 divide-y divide-[var(--color-workshop-line)] rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] px-4">
+            <div className="mt-4 divide-y divide-[var(--color-workshop-line)] rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-4">
               {workshop.hoursSummary.map((row) => (
                 <div
                   key={row.days}
@@ -115,14 +115,14 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 {workshop.crowdPattern.map((slot) => {
                   const st = LEVEL_STYLES[slot.level] || LEVEL_STYLES.sedang
                   return (
-                    <div key={slot.window} className="rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-3">
+                    <div key={slot.window} className="rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] p-3">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-[var(--color-workshop-ink)]">{slot.window} WIB</span>
                         <span className={`rounded-full border px-2 py-0.5 font-semibold capitalize ${st.badge}`}>
                           {slot.level}
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-100">
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
                         <div
                           className={`h-full rounded-full ${st.bar}`}
                           style={{ width: `${slot.percent}%` }}
@@ -136,39 +136,39 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           </div>
 
           {/* Location & Payment */}
-          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[#654d3e]/20 bg-[#8d9059] p-6 text-[#fcf9ea] shadow-[0_18px_42px_rgba(61,46,36,0.16)] lg:col-span-6">
+          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-white/12 bg-[#161c28] p-6 text-[#f8fafc] shadow-[0_24px_54px_rgba(0,0,0,0.48)] lg:col-span-6">
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-[#f5eecd] uppercase">
+              <p className="text-xs font-bold tracking-[0.14em] text-[#e5b869] uppercase">
                 Lokasi & Pembayaran
               </p>
-              <h3 className="mt-2 flex items-start gap-2.5 font-display text-2xl font-semibold">
-                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[#f5eecd]" aria-hidden="true" />
+              <h3 className="mt-2 flex items-start gap-2.5 font-display text-2xl font-semibold text-[#f8fafc]">
+                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[#ef4444]" aria-hidden="true" />
                 {workshop.brandName}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-white/85">{workshop.address}</p>
-              <p className="mt-1.5 text-xs text-white/65">{workshop.landmark}</p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">{workshop.address}</p>
+              <p className="mt-1.5 text-xs text-slate-400">{workshop.landmark}</p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
                   href={workshop.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--color-workshop-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-workshop-steel)] transition hover:bg-[var(--color-workshop-tint)]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#dc2626] px-4 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-[#ef4444]"
                 >
                   Buka Google Maps
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a
                   href="#estimasi"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-[var(--color-workshop-surface)]/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-workshop-surface)]/20"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition duration-200 hover:border-white/35 hover:bg-white/10"
                 >
                   Lihat Estimasi Servis
                 </a>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/15 bg-[var(--color-workshop-surface)]/10 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-white/80 uppercase">
+            <div className="rounded-2xl border border-white/12 bg-[#0f131b] p-4">
+              <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-300 uppercase">
                 <CreditCard className="h-4 w-4 text-[var(--color-workshop-gold)]" aria-hidden="true" />
                 Metode Pembayaran di Tempat
               </p>
@@ -176,13 +176,13 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 {workshop.paymentMethods.map((method) => (
                   <span
                     key={method}
-                    className="rounded-full bg-[var(--color-workshop-surface)]/15 px-3 py-1 text-xs font-semibold text-white"
+                    className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-xs font-semibold text-slate-100"
                   >
                     {method}
                   </span>
                 ))}
               </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-white/70">
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-400">
                 Bayar di bengkel setelah pengerjaan selesai dan disetujui.
               </p>
             </div>
@@ -214,7 +214,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-panel-${idx}`}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#f5eecd]"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition duration-200 hover:bg-white/5"
                   >
                     <span className="text-sm font-bold text-[var(--color-workshop-ink)]">
                       {faq.question}

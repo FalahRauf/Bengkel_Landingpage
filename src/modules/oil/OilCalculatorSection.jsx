@@ -498,7 +498,7 @@ export default function OilCalculatorSection({
           className="mt-8 grid items-stretch gap-6 lg:grid-cols-12"
         >
           {/* Left Card — Sculpted Motor & Usage Card */}
-          <div className="oil-shell oil-form-card lg:col-span-6">
+          <div className="oil-shell oil-form-card min-w-0 lg:col-span-6">
             <div className="oil-top-row">
               <div className="oil-ear">
                 <div className="oil-moto-thumb">
@@ -818,15 +818,15 @@ export default function OilCalculatorSection({
           </div>
 
           {/* Right Card — Sculpted Status & Stepped Schedule Card */}
-          <div ref={resultCardRef} className="flex lg:col-span-6">
+          <div ref={resultCardRef} className="flex min-w-0 lg:col-span-6">
             {activeResult.valid && isUsageReady ? (
               <div className="oil-shell oil-result-card w-full" data-status={statusKey}>
                 <div className="oil-top-row">
                   <div className="oil-ear oil-ear-col">
-                    <span className="block truncate font-mono text-[11px] text-[#8f8d88]">
+                    <span className="block max-w-full truncate font-mono text-[11px] text-[#8f8d88]">
                       {(activeModelMeta.isOther ? activeResult.modelName : activeModelMeta.label)} · {activeSlide.shortLabel}
                     </span>
-                    <h3 className="mt-1 truncate font-display text-[26px] font-normal leading-[1.06] tracking-[-0.03em] text-[#f2f1ed] sm:text-[29px]">
+                    <h3 className="mt-1 max-w-full font-display text-[22px] font-normal leading-[1.12] tracking-[-0.03em] text-[#f2f1ed] sm:truncate sm:text-[29px] sm:leading-[1.06]">
                       {activeResult.headline}
                     </h3>
                   </div>

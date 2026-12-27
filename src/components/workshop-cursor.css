@@ -28,12 +28,12 @@ html.wrench-active dialog::backdrop {
 }
 
 .workshop-cursor svg {
-  fill: var(--color-workshop-bg);
-  stroke: #160f0d;
+  fill: #f8fafc;
+  stroke: #0b0d11;
   stroke-width: 1.6;
   stroke-linejoin: round;
   transform-origin: 5px 5px;
-  filter: drop-shadow(0 2px 4px #0008);
+  filter: drop-shadow(0 2px 4px #000a);
 }
 
 .workshop-cursor.interactive svg {

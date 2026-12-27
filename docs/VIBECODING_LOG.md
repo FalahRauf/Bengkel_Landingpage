@@ -378,3 +378,15 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 
 - Menahan posisi konten terakhir selama footer naik. Isi Info Bengkel menjadi makin gelap dan buram (0–10 px) mengikuti posisi footer. Saat guliran dibalik, tampilan kembali jelas. Mode pengurangan gerak mempertahankan alur statis.
 - Mengukur posisi FAQ dan footer saat bergulir dua arah di Chrome. Build berhasil dengan peringatan ukuran modul studio dan 86 tes lulus.
+
+### [2026-12-27] Penerapan UI/UX Pro Max (Dark Automotive System) & Sinkronisasi Teks Pembuka dengan Pintu Garasi
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Menerapkan sistem desain dari `nextlevelbuilder/ui-ux-pro-max-skill` dalam tema gelap (*Dark Automotive OLED*) ke seluruh halaman, memperbaiki konsistensi kontras & aksesibilitas WCAG AA, serta menyinkronkan gerakan teks pembuka hero agar ikut naik bersama pintu garasi pada kecepatan yang persis sama.
+- **Hasil Teknis:**
+  - `design-system/berkah-jaya-motor/` (`MASTER.md`, `tokens.json`, `tokens.css`): menghasilkan dan menyimpan sumber kebenaran sistem desain gelap melalui `search.py --design-system --persist --tokens css`.
+  - `index.html`, `src/index.css`, `src/components/tour.css`, `src/components/Hero.jsx`, `src/components/workshop-gallery-wall.css`, `src/components/workshop-story.css`, `src/components/navbar.css`, `src/components/Navbar.jsx`, `src/components/liquid-glass.css`, `src/components/footer.css`, `src/components/workshop-cursor.css`, `src/components/WorkshopInfoSection.jsx`, `src/modules/estimator/ServiceEstimator.jsx`, `src/components/BriefBar.jsx`, & `src/components/AssistantShell.jsx`: menerapkan palet gelap terpadu (`#0B0D11` latar, `#131720`/`#161C28` permukaan kartu, `#F8FAFC` teks utama, `#A3B1C6` teks sekunder, `#DC2626`/`#EF4444` aksen aksi, `#E5B869` penanda hangat), kontras `>= 4.5:1`, indikator fokus `:focus-visible`, permukaan kaca gelap, serta tombol & badge semantik gelap (tetap mempertahankan kontrak props `AssistantShell.jsx`).
+  - `src/components/tour.css` & `src/components/Hero.jsx`: menyinkronkan `.tour-head` dengan `.shutter-moving` melalui variabel bersama `--shutter-duration: 1.7s`, `--shutter-ease: cubic-bezier(.32,.04,.22,1)`, dan `--shutter-travel-y: calc(-0.840004 * var(--scene-h, max(100svh, 56.25vw)))` (`-87.02% × 96.53%` tinggi panggung) sehingga teks pembuka dan papan `BUKA/TUTUP` naik dan turun 1:1 tepat bersama pintu garasi tanpa efek zoom/blur keluar.
+  - `src/index.css` & `src/modules/oil/OilCalculatorSection.jsx`: memperbaiki luapan horizontal mobile pada kartu `#cek-oli` dengan `min-w-0` dan pembungkusan judul responsif pada layar `360px` & `390px`.
+- **Validasi & Koreksi Manusia:**
+  - `npm run build` lulus, `node --test tests/*.test.js` lulus **98/98**.
+  - Verifikasi langsung di Chrome pada `1440×900`, `390×844`, dan `360×740`: **0 error konsol**, **0 px luapan horizontal**, dan pengukuran `getBoundingClientRect().top` antara `.shutter-moving` dan `.tour-head` saat pintu terbuka menunjukkan selisih **`0.00 px`** di desktop (`-150.40 px` vs `-150.40 px`) maupun mobile (`-159.35 px` vs `-159.35 px`).

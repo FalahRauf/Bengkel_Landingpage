@@ -109,7 +109,7 @@ export default function ServiceEstimator({
               Paket tune-up, injeksi/ECU, mesin, hingga kaki-kaki.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
             Estimasi Gambaran Umum
           </span>
@@ -129,11 +129,11 @@ export default function ServiceEstimator({
                 id="estimator-vehicle-type"
                 value={vehicleType}
                 onChange={(e) => onChangeVehicleType?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
+                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
               >
-                <option value="matic">Matic</option>
-                <option value="bebek">Manual / Bebek (Gigi Tanpa Kopling)</option>
-                <option value="sport">Sport / Manual Kopling</option>
+                <option value="matic" className="bg-[#131720] text-[#f8fafc]">Matic</option>
+                <option value="bebek" className="bg-[#131720] text-[#f8fafc]">Manual / Bebek (Gigi Tanpa Kopling)</option>
+                <option value="sport" className="bg-[#131720] text-[#f8fafc]">Sport / Manual Kopling</option>
               </select>
             </div>
 
@@ -148,10 +148,10 @@ export default function ServiceEstimator({
                 id="estimator-vehicle-model"
                 value={selectedModel?.id || ''}
                 onChange={(e) => onChangeModelId?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
+                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
               >
                 {currentSchedule.models.map((m) => (
-                  <option key={m.id} value={m.id}>
+                  <option key={m.id} value={m.id} className="bg-[#131720] text-[#f8fafc]">
                     {m.name}
                   </option>
                 ))}
@@ -173,7 +173,7 @@ export default function ServiceEstimator({
                   value={customModelName}
                   onChange={(e) => onChangeCustomModelName?.(e.target.value)}
                   placeholder={customPlaceholder}
-                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
+                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none transition focus:border-[var(--color-workshop-accent)]"
                 />
               </div>
             )}
@@ -236,7 +236,7 @@ export default function ServiceEstimator({
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                           isSelected
                             ? 'border-[var(--color-workshop-accent)] chapter-selected'
-                            : 'border-stone-400 bg-[var(--color-workshop-surface)]'
+                            : 'border-slate-500 bg-[#0b0d11]'
                         }`}
                       >
                         {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -297,7 +297,7 @@ export default function ServiceEstimator({
                         type="button"
                         aria-expanded={Boolean(expandedIds[svc.id])}
                         onClick={() => toggleDetail(svc.id)}
-                        className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-[var(--color-workshop-accent)] hover:underline"
+                        className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-[#f87171] hover:text-[#fca5a5] hover:underline"
                       >
                         {expandedIds[svc.id] ? 'Tutup' : 'Detail'}
                         <ChevronDown
@@ -367,7 +367,7 @@ export default function ServiceEstimator({
                     <span className="text-xs font-medium text-[var(--color-workshop-muted)]">
                       Estimasi Total
                     </span>
-                    <span className="whitespace-nowrap text-base font-bold text-[var(--color-workshop-accent)]">
+                    <span className="whitespace-nowrap text-base font-bold text-[#f87171]">
                       {formatRupiahRange(totals.min, totals.max)}
                     </span>
                   </div>
@@ -424,7 +424,7 @@ export default function ServiceEstimator({
                     key={part.id}
                     className="rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/50 p-3.5"
                   >
-                    <span className="text-[10px] font-bold tracking-wider text-[var(--color-workshop-accent)] uppercase">
+                    <span className="text-[10px] font-bold tracking-wider text-[var(--color-workshop-gold)] uppercase">
                       {part.category}
                     </span>
                     <p className="mt-0.5 text-sm font-semibold text-[var(--color-workshop-ink)]">

@@ -357,6 +357,8 @@ export default function MotorcycleSVG({ vehicleType, hotspots, currentId, active
             }}
             className="cursor-pointer outline-none"
           >
+            {/* Expanded invisible hit target so touch size meets >= 44px on 360px screens */}
+            <circle cx={cx} cy={cy} r="76" fill="transparent" />
             {!activeId && current && (
               <circle cx={cx} cy={cy} r="29" fill="var(--color-workshop-gold)" className="hotspot-pulse" />
             )}

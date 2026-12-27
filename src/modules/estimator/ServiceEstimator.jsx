@@ -10,7 +10,7 @@ import {
 import { oilSchedules, resolveVehicleModelLabel } from '../../data/oilSchedule.js'
 
 const CUSTOM_PLACEHOLDERS = {
-  matic: 'Contoh: Vespa Sprint, Suzuki Burgman...',
+  matic: 'Misal: Vespa Sprint, Burgman',
   bebek: 'Contoh: Honda Astrea, Suzuki Shogun...',
   sport: 'Contoh: Kawasaki W175, Honda Tiger...',
 }
@@ -286,13 +286,13 @@ export default function ServiceEstimator({
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-workshop-line)] pt-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-[var(--color-workshop-muted)]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--color-workshop-line)] pt-2 text-xs">
+                    <div className="flex items-center gap-2 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--color-workshop-muted)]">
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                         {svc.durationLabel || `~${svc.durationMinutes} mnt`}
                       </span>
-                      <span className="text-[var(--color-workshop-line)]" aria-hidden="true">·</span>
+                      <span className="text-[var(--color-workshop-muted)]" aria-hidden="true">·</span>
                       <button
                         type="button"
                         aria-expanded={Boolean(expandedIds[svc.id])}
@@ -308,7 +308,7 @@ export default function ServiceEstimator({
                         />
                       </button>
                     </div>
-                    <span className="font-bold text-[var(--color-workshop-steel)]">
+                    <span className="whitespace-nowrap font-bold text-[var(--color-workshop-steel)]">
                       {formatRupiahRange(combinedMin, combinedMax)}
                     </span>
                   </div>
@@ -363,11 +363,11 @@ export default function ServiceEstimator({
                     <span className="shrink-0">Perkiraan Durasi</span>
                     <span className="text-right font-bold text-[var(--color-workshop-ink)]">{totalDurationLabel}</span>
                   </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span className="text-xs font-medium text-[var(--color-workshop-muted)]">
                       Estimasi Total
                     </span>
-                    <span className="text-base font-bold text-[var(--color-workshop-accent)]">
+                    <span className="whitespace-nowrap text-base font-bold text-[var(--color-workshop-accent)]">
                       {formatRupiahRange(totals.min, totals.max)}
                     </span>
                   </div>

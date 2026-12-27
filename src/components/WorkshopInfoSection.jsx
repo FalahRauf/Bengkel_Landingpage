@@ -94,16 +94,21 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
 
             <div className="mt-4 divide-y divide-[var(--color-workshop-line)] rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] px-4">
               {workshop.hoursSummary.map((row) => (
-                <div key={row.days} className="flex items-center justify-between py-3 text-sm">
+                <div
+                  key={row.days}
+                  className="flex flex-col gap-0.5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                >
                   <span className="font-medium text-[var(--color-workshop-ink)]">{row.days}</span>
-                  <span className="font-semibold text-[var(--color-workshop-steel)]">{row.time}</span>
+                  <span className="shrink-0 font-semibold text-[var(--color-workshop-steel)] sm:text-right">
+                    {row.time}
+                  </span>
                 </div>
               ))}
             </div>
 
             <div className="mt-5">
               <p className="mb-3 flex items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--color-workshop-muted)] uppercase">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Pola Keramaian
               </p>
               <div className="space-y-3">
@@ -204,10 +209,12 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                   className="overflow-hidden rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] transition"
                 >
                   <button
+                    id={`faq-btn-${idx}`}
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-white/[0.04]"
+                    aria-controls={`faq-panel-${idx}`}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-white/[0.04]"
                   >
                     <span className="text-sm font-bold text-[var(--color-workshop-ink)]">
                       {faq.question}
@@ -220,7 +227,12 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-5 py-4 text-sm leading-relaxed text-[var(--color-workshop-muted)]">
+                    <div
+                      id={`faq-panel-${idx}`}
+                      role="region"
+                      aria-labelledby={`faq-btn-${idx}`}
+                      className="border-t border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-5 py-4 text-sm leading-relaxed text-[var(--color-workshop-muted)]"
+                    >
                       {faq.answer}
                     </div>
                   )}

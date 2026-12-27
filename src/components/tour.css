@@ -1,665 +1,492 @@
-/* ============================================================================
-   IGNITION REVEAL HERO (/awwwards — Berkah Jaya Motor Purwokerto)
-   Motion verb: "Sweep & Settle" — FI motorcycle tachometer self-check on a
-   dark obsidian workshop stage with pointer diagnostic beam & four-corners dock.
-   ============================================================================ */
-
-.ign-hero {
-  --spot-x: 50%;
-  --spot-y: 44%;
+.tour {
+  --shutter-duration: 1.7s;
+  --shutter-ease: cubic-bezier(.32,.04,.22,1);
+  --shutter-travel-y: calc(-0.840004 * var(--scene-h, max(100svh, 56.25vw)));
   position: relative;
   z-index: 4;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  overflow: clip;
-  background: #090b10;
+  background: transparent;
   color: #f8fafc;
-  isolation: isolate;
+}
+.tour-head .tour-eyebrow,.skip-tour {
+  font:550 11px/1.3 var(--font-sans);text-transform:uppercase;letter-spacing:.15em;
+}
+.tour :is(a,button) {display:flex;align-items:center;gap:12px;cursor:pointer}
+.tour a:hover,.tour button:hover {color:#ffffff}
+
+.tour-animated {height:440svh}
+.tour-compact {height:145svh}
+.tour-zoom {height:700svh}
+.tour-stage {
+  height:100svh;
+  position:sticky;
+  top:0;
+  isolation:isolate;
+  overflow:hidden;
+  background:#141016;
+}
+.tour-film,.tour-film::after {position:absolute;inset:0;width:100%;height:100%}
+.tour-film {z-index:1;overflow:hidden}
+
+/* Exact 16:9 cover stage so open workshop, rolling shutter, dolly video, and monitor bezel glass stay 100% pixel-locked */
+.tour-scene {
+  position:absolute;
+  top:50%;left:50%;
+  width:max(100%,calc(100svh * 16 / 9));
+  height:max(100%,calc(100vw * 9 / 16));
+  transform:translate(-50%,-50%);
+}
+.tour-scene-zoom {
+  position:absolute;inset:0;width:100%;height:100%;
+  transform-origin:50% 50%;
+  will-change:transform;
+  backface-visibility:hidden;
+  transform:scale(var(--scene-scale,1)) translate3d(0,var(--scene-ty,0%),0);
+}
+.scene-bg,.scene-static,.scene-dolly-video,.scene-monitor-still {
+  position:absolute;inset:0;width:100%;height:100%;
+  display:block;object-fit:cover;
+}
+.scene-dolly-video {
+  z-index:1;
+  opacity:var(--video-alpha,0);
+  pointer-events:none;
+}
+.scene-monitor-still {
+  z-index:2;
+  opacity:var(--parked-alpha,0);
+  pointer-events:none;
 }
 
-/* Atmospheric layers: subtle Purwokerto workshop bay + overhead softbox + diagnostic beam */
-.ign-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
+/* Doorway clip mask from very top edge down to tiled threshold (x: 122..1878, y: 0..1086 on 2000x1125) */
+.shutter-mask {
+  position:absolute;z-index:5;
+  left:6.1%;width:87.8%;
+  top:0;height:96.53%;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:var(--shutter-alpha,1);
 }
-
-.ign-room-echo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 54%;
-  opacity: 0.16;
-  filter: saturate(0.45) contrast(1.08);
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+.shutter-dim {
+  position:absolute;
+  left:0;right:0;top:12.7%;bottom:0;
+  background:#0e0a08;
+  opacity:.46;
+  transition:opacity 1.7s ease-out;
 }
-
-.ign-hero[data-phase='sweep'] .ign-room-echo {
-  opacity: 0.06;
+.tour.is-open .shutter-dim {opacity:0}
+.shutter-moving {
+  position:absolute;inset:0;
+  will-change:transform;
+  transform:translate3d(0,0,0);
+  transition:transform var(--shutter-duration) var(--shutter-ease);
 }
+.tour.is-open .shutter-moving {transform:translate3d(0,-87.02%,0)}
+.shutter-panel {display:block;width:100%;height:100%}
+.shutter-cast-shadow {
+  position:absolute;left:0;right:0;top:100%;height:11%;
+  background:linear-gradient(180deg,#0a0705b8 0%,#0a070545 45%,transparent 100%);
+  opacity:.6;
+}
+.scene-bg {transform:scale(calc(1 + .28 * var(--approach,0)));transform-origin:75% 60%}
+.scene-monitor-still {transform:scale(calc(.82 + .18 * var(--dolly,0)))}
 
-.ign-vignette {
-  position: absolute;
-  inset: 0;
+/* Top & bottom atmospheric scrim (fades out once the sunlit ivory slogan takes over) */
+.tour-film::after {
+  content:"";z-index:6;pointer-events:none;
+  transition:opacity .45s ease;
   background:
-    radial-gradient(ellipse 68% 58% at 50% 48%, rgba(20, 26, 38, 0.18) 0%, rgba(9, 11, 16, 0.88) 74%, #090b10 100%),
-    linear-gradient(180deg, rgba(9, 11, 16, 0.86) 0%, rgba(9, 11, 16, 0.2) 26%, rgba(9, 11, 16, 0.32) 74%, #0b0d11 100%);
+    linear-gradient(180deg,#0c0c0c56 0%,transparent 28%,transparent 66%,#0c0c0cb8 100%),
+    radial-gradient(ellipse,#16161610,#00000042);
 }
-
-.ign-spotlight {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle 420px at var(--spot-x) var(--spot-y),
-    rgba(220, 38, 38, 0.14) 0%,
-    rgba(229, 184, 105, 0.06) 36%,
-    transparent 72%
+.tour.is-open .tour-film::after {
+  background:
+    linear-gradient(180deg,#0c0c0c52 0%,#0c0c0c1c 11%,transparent 22%,transparent 82%,#0c0c0c56 100%);
+}
+.tour[data-parked="yes"] .tour-film::after {
+  background:
+    linear-gradient(180deg,#0c0c0c48 0%,#0c0c0c18 9%,transparent 16%);
+}
+.tour[data-screen="on"] .tour-film::after {
+  background: linear-gradient(180deg, rgba(12, 12, 12, 0.36) 0%, transparent 15%);
+  opacity: calc(1 - var(--screen-bright, 0));
+}
+.tour-static .tour-film::after {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 13, 17, 0.78) 0%,
+    rgba(11, 13, 17, 0.62) 48%,
+    rgba(11, 13, 17, 0.24) 76%,
+    rgba(11, 13, 17, 0.68) 100%
   );
-  transition: opacity 0.6s ease;
-}
-
-.ign-grid-floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36%;
-  background:
-    linear-gradient(180deg, transparent 0%, rgba(11, 13, 17, 0.72) 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(148, 163, 184, 0.045) 0 1px,
-      transparent 1px 72px
-    );
-  mask-image: linear-gradient(180deg, transparent 0%, #000 58%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 58%, transparent 100%);
-}
-
-/* Main four-corners layout shell */
-.ign-shell {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 auto;
-  width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 84px clamp(16px, 3.2vw, 44px) clamp(20px, 3svh, 34px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(12px, 2svh, 24px);
-}
-
-/* Top telemetry strip */
-.ign-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-
-.ign-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: rgba(19, 23, 32, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  font: 500 11.5px/1.2 "Sometype Mono Variable", ui-monospace, monospace;
-  color: #e2e8f0;
-}
-
-.ign-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: #3ecf8e;
-  box-shadow: 0 0 8px rgba(62, 207, 142, 0.75);
-}
-
-.ign-status[data-tone='break'] .ign-status-dot,
-.ign-status[data-tone='closed'] .ign-status-dot {
-  background: #e5b869;
-  box-shadow: 0 0 8px rgba(229, 184, 105, 0.65);
-}
-
-.ign-status-label {
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.ign-status-sep,
-.ign-status-detail {
-  color: #a3b1c6;
-}
-
-.ign-location {
-  margin: 0;
-  font: 600 11px/1.3 "Sometype Mono Variable", ui-monospace, monospace;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #e5b869;
-}
-
-/* Centerpiece stage */
-.ign-stage {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  padding-block: clamp(8px, 1.5svh, 20px);
-}
-
-/* Precision overhead radial tachometer SVG */
-.ign-tach {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(92vw, 760px);
-  height: auto;
-  transform: translate(-50%, -62%);
-  pointer-events: none;
-  z-index: 1;
-  overflow: visible;
-}
-
-.ign-tach-track {
-  fill: none;
-  stroke: rgba(148, 163, 184, 0.16);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.ign-tach-redline {
-  fill: none;
-  stroke: rgba(220, 38, 38, 0.42);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.ign-tach-progress {
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.55));
-}
-
-.ign-tick {
-  stroke: rgba(148, 163, 184, 0.25);
-  stroke-width: 1;
-}
-
-.ign-tick--major {
-  stroke: rgba(248, 250, 252, 0.5);
-  stroke-width: 1.5;
-}
-
-.ign-tick--red {
-  stroke: rgba(239, 68, 68, 0.8);
-  stroke-width: 1.6;
-}
-
-.ign-tick-num {
-  font: 500 10.5px/1 "Sometype Mono Variable", ui-monospace, monospace;
-  fill: rgba(163, 177, 198, 0.72);
-}
-
-.ign-tick-num--red {
-  fill: #f87171;
-  font-weight: 700;
-}
-
-.ign-tach-tip {
-  fill: #f8fafc;
-  stroke: #dc2626;
-  stroke-width: 2.5;
-  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
-}
-
-/* Monumental Display Title */
-.ign-title-wrap {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-  margin-bottom: clamp(-20px, -2.2svh, -6px);
-}
-
-.ign-title {
-  margin: 0;
-  font: 400 clamp(44px, min(8.4vw, 12.2svh), 124px)/0.95 var(--font-display);
-  letter-spacing: -0.048em;
-  color: #f8fafc;
-  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.78);
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ign-hero[data-phase='sweep'] .ign-title {
-  opacity: 0.72;
-  transform: translateY(6px);
-}
-
-/* Studio Cutout Scooter */
-.ign-bike-wrap {
-  position: relative;
-  z-index: 3;
-  width: min(88vw, 590px);
-  aspect-ratio: 1040 / 585;
-  display: grid;
-  place-items: center;
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
-}
-
-.ign-hero[data-phase='sweep'] .ign-bike-wrap {
-  transform: translateY(10px) scale(0.985);
-}
-
-.ign-bike-shadow {
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 5%;
-  height: 12%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.34) 55%, transparent 78%);
-  pointer-events: none;
-}
-
-.ign-bike-img {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.65));
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* Interactive Diagnostic Reticle Tags on the Scooter */
-.ign-reticle {
-  position: absolute;
-  z-index: 4;
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 5px 11px 5px 8px;
-  border-radius: 999px;
-  background: rgba(11, 13, 17, 0.84);
-  border: 1px solid rgba(248, 250, 252, 0.22);
-  color: #f8fafc;
-  text-decoration: none;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, opacity 0.45s ease;
-  transition-delay: 0s, 0s, 0s, var(--reticle-delay, 0s);
-}
-
-.ign-hero[data-phase='sweep'] .ign-reticle {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ign-reticle:hover {
-  background: #dc2626;
-  border-color: #ef4444;
-  color: #ffffff;
-  transform: translate(-50%, calc(-50% - 2px));
-}
-
-.ign-reticle:focus-visible {
-  outline: 2px solid #f8fafc;
-  outline-offset: 2px;
-}
-
-.ign-reticle-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
-  animation: ignPulse 2.4s ease-in-out infinite;
-}
-
-.ign-reticle:hover .ign-reticle-dot {
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
-}
-
-.ign-reticle-tag {
-  font: 600 10px/1 "Sometype Mono Variable", ui-monospace, monospace;
-  letter-spacing: 0.1em;
-  white-space: nowrap;
-}
-
-@keyframes ignPulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25); }
-  50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.08); }
-}
-
-/* Instrument Cluster Bar below the scooter */
-.ign-cluster {
-  position: relative;
-  z-index: 4;
-  margin-top: clamp(4px, 1svh, 12px);
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 16px;
-  padding: 6px 10px 6px 14px;
-  border-radius: 999px;
-  background: rgba(19, 23, 32, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-}
-
-.ign-lamps {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ign-lamp {
-  padding: 3px 8px;
-  border-radius: 999px;
-  font: 700 10px/1.1 "Sometype Mono Variable", ui-monospace, monospace;
-  letter-spacing: 0.08em;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: #94a3b8;
-  background: rgba(11, 13, 17, 0.7);
-  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
-}
-
-.ign-hero[data-phase='sweep'] .ign-lamp[data-lamp='fi'] {
-  background: rgba(229, 184, 105, 0.2);
-  border-color: rgba(229, 184, 105, 0.7);
-  color: #f6d594;
-}
-
-.ign-hero[data-phase='sweep'] .ign-lamp[data-lamp='oil'] {
-  background: rgba(220, 38, 38, 0.24);
-  border-color: rgba(239, 68, 68, 0.75);
-  color: #fca5a5;
-}
-
-.ign-hero[data-phase='idle'] .ign-lamp[data-lamp='ecu'] {
-  background: rgba(62, 207, 142, 0.16);
-  border-color: rgba(62, 207, 142, 0.5);
-  color: #6ee7b7;
-}
-
-.ign-rpm-readout {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding-inline: 4px;
-  font-family: "Sometype Mono Variable", ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.ign-rpm-num {
-  min-width: 5.5ch;
-  text-align: right;
-  font-size: 14px;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.ign-rpm-unit {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: #a3b1c6;
-}
-
-.ign-replay-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(11, 13, 17, 0.75);
-  color: #e2e8f0;
-  font: 600 11px/1 var(--font-sans);
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.ign-replay-btn:hover {
-  background: #dc2626;
-  border-color: #ef4444;
-  color: #ffffff;
-  transform: translateY(-1px);
-}
-
-.ign-replay-btn:focus-visible {
-  outline: 2px solid #f8fafc;
-  outline-offset: 2px;
-}
-
-/* Bottom Four-Corners Value Prop + 3 Mechanical Switches (clears fixed bottom-right Tanya AI launcher) */
-.ign-bottom-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px 24px;
-  padding-top: 12px;
-  padding-right: clamp(128px, 12vw, 160px);
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-}
-
-.ign-pitch {
-  margin: 0;
-  max-width: 44ch;
-  font: 450 clamp(13.5px, 1.05vw, 15px)/1.55 var(--font-sans);
-  color: #cbd5e1;
-}
-
-.ign-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.ign-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(19, 23, 32, 0.9);
-  color: #f8fafc;
-  font: 600 13px/1 var(--font-sans);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ign-switch-num {
-  font: 600 10.5px/1 "Sometype Mono Variable", ui-monospace, monospace;
-  color: #e5b869;
-  transition: color 0.2s ease;
-}
-
-.ign-switch-arrow {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ign-switch:hover {
-  background: #dc2626;
-  border-color: #ef4444;
-  color: #ffffff;
-  transform: translateY(-2px);
-}
-
-.ign-switch:hover .ign-switch-num {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.ign-switch:hover .ign-switch-arrow {
-  transform: translate(2px, -2px);
-}
-
-.ign-switch:focus-visible {
-  outline: 2px solid #f8fafc;
-  outline-offset: 3px;
-}
-
-.ign-switch--primary {
-  background: #dc2626;
-  border-color: #ef4444;
-  color: #ffffff;
-  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.32);
-}
-
-.ign-switch--primary .ign-switch-num {
-  color: #ffffff;
-}
-
-.ign-switch--primary:hover {
-  background: #ef4444;
-  border-color: #f87171;
-}
-
-/* Mobile & Compact Viewport Tuning */
-@media (max-width: 1023px) {
-  .ign-shell {
-    padding-top: 72px;
-    padding-bottom: 76px;
-    gap: 12px;
-  }
-
-  .ign-top-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .ign-status {
-    font-size: 11px;
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .ign-tach {
-    width: min(104vw, 520px);
-    transform: translate(-50%, -66%);
-  }
-
-  .ign-title-wrap {
-    margin-bottom: -8px;
-  }
-
-  .ign-title {
-    font-size: clamp(38px, 11.4vw, 68px);
-  }
-
-  .ign-bike-wrap {
-    width: min(94vw, 460px);
-  }
-
-  .ign-reticle {
-    display: none;
-  }
-
-  .ign-cluster {
-    flex-wrap: nowrap;
-    gap: 8px;
-    padding: 5px 8px 5px 10px;
-    max-width: 100%;
-  }
-
-  .ign-lamps {
-    gap: 4px;
-  }
-
-  .ign-lamp {
-    padding: 3px 6px;
-    font-size: 9px;
-  }
-
-  .ign-rpm-num {
-    min-width: 4.8ch;
-    font-size: 12.5px;
-  }
-
-  .ign-rpm-unit {
-    display: none;
-  }
-
-  .ign-replay-btn {
-    padding: 4px 8px;
-    font-size: 10.5px;
-  }
-
-  .ign-bottom-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding-right: 0;
-  }
-
-  .ign-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .ign-switch {
-    justify-content: center;
-    padding: 10px 12px;
-    font-size: 12.5px;
-  }
-
-  .ign-switch--primary {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ign-room-echo,
-  .ign-title,
-  .ign-bike-wrap,
-  .ign-reticle,
-  .ign-lamp,
-  .ign-switch,
-  .ign-switch-arrow,
-  .ign-replay-btn {
-    transition: none !important;
-  }
-
-  .ign-reticle-dot {
-    animation: none !important;
-  }
-
-  .ign-spotlight {
-    display: none;
-  }
 }
 
 /* ============================================================================
-   ANATOMY SHEET STICKY HANDOFF (kept intact for #tentang-bengkel -> #anatomi)
+   REALISTIC MONITOR DISPLAY LOCKED INSIDE THE BLACK BEZEL (monitor.webp 1920x1080)
+   Brightens into warm sunlit ivory for the JJettas dot-matrix slogan reveal.
    ============================================================================ */
+.monitor-desk-glow {
+  position:absolute;z-index:3;pointer-events:none;
+  left:26%;top:61.5%;width:48%;height:20%;
+  opacity:calc(var(--power,0) * (1 - var(--dive,0)));
+  background:radial-gradient(ellipse 66% 58% at 50% 46%,rgba(255,214,180,.14) 0%,rgba(255,214,180,.04) 52%,transparent 78%);
+  mix-blend-mode:screen;
+}
+
+.monitor-led {
+  position:absolute;z-index:4;pointer-events:none;
+  left:70.28%;top:58.95%;width:0.34%;height:0.34%;
+  border-radius:50%;
+  background:#6fe09c;
+  box-shadow:0 0 6px 2px rgba(111,224,156,.8);
+  opacity:calc(var(--power,0) * (1 - var(--dive,0)));
+}
+
+.monitor-glass {
+  position:absolute;z-index:4;
+  left:50%;top:calc(50% + var(--panel-y,0px));
+  width:var(--panel-w,0px);height:var(--panel-h,0px);
+  display:grid;place-items:center;
+  overflow:hidden;
+  border-radius:2px;
+  transform:translate(-50%,-50%) skewX(var(--glass-skew,1.3deg));
+  transform-origin:50% 50%;
+  opacity:var(--power,0);
+  pointer-events:none;
+  background: #141016;
+  color:#f2f1ed;
+}
+
+/* Smooth transition from dark boot CRT into deep carbon obsidian canvas */
+.monitor-bright-wash {
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  opacity:var(--screen-bright, 0);
+  background:radial-gradient(ellipse 80% 70% at 50% 45%, #161c28 0%, #0b0d11 100%);
+}
+
+/* Bezel-fitted layer for crisp BJM logo & terminal boot.exe at any viewport aspect ratio */
+.monitor-boot-layer {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  container-type:size;
+  pointer-events:none;
+}
+
+/* Fixed viewport-sized interior for full-screen post-dive slogan & Canvas 2D dot-matrix */
+.monitor-safe {
+  position:relative;
+  z-index:2;
+  width:var(--stage-w, 100vw);
+  height:var(--stage-h, 100svh);
+  flex-shrink:0;
+  transform:scale(var(--safe-scale, 1));
+  transform-origin:50% 50%;
+  overflow:hidden;
+}
+
+/* Crisp neutral-warm LCD power-on flash */
+.monitor-power-flash {
+  position:absolute;inset:0;z-index:6;pointer-events:none;
+  background:linear-gradient(180deg,transparent 35%,rgba(255,255,255,.94) 50%,transparent 65%);
+  opacity:calc(var(--power,0) * (1 - var(--power,0)) * 3.2);
+  transform:scaleY(calc(.04 + var(--power,0) * 1.4));
+}
+
+/* Subtle Paaspop shutter-shade tint as scalloped domes rise over the slogan */
+.hero-shutter-shade {
+  position:absolute;inset:0;z-index:7;pointer-events:none;
+  background:#050608;
+  opacity:calc(0.32 * var(--shutter-pass, 0));
+}
+
+.slogan-trail {
+  position:absolute;inset:0;z-index:1;
+  overflow:hidden;
+  isolation:isolate;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .35s ease;
+}
+.tour[data-trail="on"] .slogan-trail { opacity:1 }
+.trail-card {
+  position:absolute;
+  margin:0;
+  width:clamp(128px, 16.5vw, 240px);
+  aspect-ratio:4 / 5;
+  border-radius:12px;
+  overflow:hidden;
+  border:1px solid rgba(248, 250, 252, 0.22);
+  background:#131720;
+  box-shadow:0 20px 44px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events:none;
+  will-change:transform,opacity;
+}
+.trail-card img {
+  display:block;
+  width:100%;height:100%;
+  object-fit:cover;
+}
+
+.trail-hint {
+  position:absolute;left:50%;bottom:clamp(22px, 4.5vh, 44px);z-index:4;
+  transform:translateX(-50%);
+  margin:0;padding:7px 14px;
+  border-radius:999px;
+  background:rgba(19, 23, 32, 0.82);
+  border:1px solid rgba(148, 163, 184, 0.24);
+  white-space:nowrap;
+  font:600 10px/1.3 var(--font-sans);
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:#cbd5e1;
+  opacity:0;
+  transition:opacity .45s ease;
+  pointer-events:none;
+}
+.tour[data-trail="on"] .trail-hint { opacity:1 }
+.trail-hint-touch { display:none }
+@media (hover: none) and (pointer: coarse) {
+  .trail-hint-desktop { display:none }
+  .trail-hint-touch { display:inline }
+}
+
+.monitor-id {
+  position:absolute;inset:0;display:grid;place-items:center;
+  opacity:calc(1 - var(--logo-exit,0));
+}
+.tour .monitor-mark {width:min(34cqw,60cqh);height:auto;color:#f8fafc}
+.monitor-boot {
+  position:absolute;inset:0;margin:0;padding:8cqh 7cqw;
+  font:500 min(3.7cqw,6.6cqh)/1.65 "Sometype Mono Variable",monospace;
+  color:#f8fafc;opacity:calc(1 - var(--boot-exit,0));
+  white-space:pre-wrap;
+}
+.monitor-boot:not(:empty)::after {
+  content:"";display:inline-block;width:.58em;height:.14em;background:currentColor;
+  animation:cmd-cursor 1s steps(2,jump-none) infinite;
+}
+@keyframes cmd-cursor {to {opacity:0}}
+
+/* ============================================================================
+   JJETTAS DOT-MATRIX -> SLANTED DIAGONAL WIPE SLOGAN STAGE
+   ============================================================================ */
+.slogan-stage {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding-inline:clamp(16px, 5vw, 56px);
+  transform:translate3d(0, calc(-20svh * var(--shutter-pass, 0)), 0);
+  will-change:transform;
+}
+
+.slogan-dot-canvas {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+}
+
+.slogan-quote-mark {
+  position:relative;
+  z-index:3;
+  margin-bottom:clamp(10px, 2svh, 22px);
+  font:700 clamp(34px, 4.4vw, 68px)/0.6 var(--font-display);
+  letter-spacing:-0.08em;
+  color:#dc2626;
+  opacity:var(--slogan-quote-alpha, 0);
+  transform:translateY(calc((1 - var(--slogan-quote-alpha, 0)) * -18px));
+  will-change:opacity, transform;
+}
+
+.monitor-slogan {
+  position:relative;
+  z-index:3;
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  font:500 clamp(38px, min(10.2vw, 15.5svh), 148px)/0.96 var(--font-display);
+  letter-spacing:-0.045em;
+  color:#f8fafc;
+  text-shadow:none;
+  transform-origin:50% 50%;
+  visibility:hidden;
+  will-change:transform;
+}
+
+.slogan-line {
+  display:block;
+  width:max-content;
+  max-width:94vw;
+  padding-inline:0.06em;
+  will-change:clip-path;
+}
+
+.slogan-caption {
+  position:relative;
+  z-index:3;
+  margin:clamp(18px, 3svh, 30px) auto 0;
+  max-width:44ch;
+  text-align:center;
+  font:500 clamp(13px, 1.25vw, 17px)/1.55 var(--font-sans);
+  color:#a3b1c6;
+  opacity:var(--slogan-sub-alpha, 0);
+  transform:translateY(calc((1 - var(--slogan-sub-alpha, 0)) * 12px));
+  will-change:opacity, transform;
+}
+
+/* ---------- HERO HEAD, SKIP, TRACK ---------- */
+.tour-head {
+  position:absolute;z-index:4;
+  top:15%;width:100%;text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;
+  color:#fff8ee;
+  text-shadow:0 2px 24px #00000090;
+  opacity:var(--shutter-alpha,1);
+  will-change:transform;
+  transform:translate3d(0,0,0);
+  transition:transform var(--shutter-duration) var(--shutter-ease);
+}
+.tour.is-open .tour-head {
+  transform:translate3d(0,var(--shutter-travel-y),0);
+}
+.tour-head .tour-eyebrow {transform-origin:50% 400%;letter-spacing:.24em;color:#e5b869}
+.tour h1 {position:relative;font:400 min(8.2vw,14svh)/1.02 var(--font-display);letter-spacing:-.055em;transform:scaleX(.92);margin:10px auto 0;padding-inline:4%}
+.tour-subline {
+  margin:clamp(198px, 27svh, 266px) auto 0;
+  max-width:40ch;
+  padding:0 20px;
+  font:500 clamp(14px, 1.15vw, 16px)/1.5 var(--font-sans);
+  letter-spacing:0;
+  text-wrap:balance;
+  color:#f1f5f9;
+  text-shadow:0 2px 14px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.85);
+}
+.tour-static .tour-subline {
+  margin-top:clamp(16px, 2.5svh, 28px);
+}
+.tour-open-cue {
+  pointer-events:auto;
+  margin-top:16px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  padding:10px 22px;
+  border-radius:999px;
+  border:1px solid rgba(248, 250, 252, 0.28);
+  background:rgba(11, 13, 17, 0.72);
+  color:#f8fafc;
+  font:600 12px/1 var(--font-sans);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  text-shadow:none;
+  box-shadow:0 8px 24px rgba(0,0,0,0.42);
+  transition:background-color .22s ease, border-color .22s ease, transform .22s ease;
+}
+.tour-open-cue:hover {
+  background:#dc2626;
+  border-color:#ef4444;
+  color:#ffffff;
+  transform:translateY(-2px);
+}
+.tour.is-open .tour-open-cue {
+  visibility:hidden;
+  pointer-events:none;
+}
+.tour-open-cue:focus-visible {
+  outline:2px solid #f8fafc;
+  outline-offset:3px;
+}
+
+.tour svg {width:17px;height:17px;stroke-width:1.5}
+.tour:not(.is-open) .track {display:none}
+.track {position:absolute;bottom:2%;left:2%;width:96%;height:2px;background:#ffffff30;border-radius:999px;z-index:7}
+.track::after {content:"";display:block;height:100%;background:#dc2626;border-radius:999px;transform-origin:left;transform:scaleX(var(--progress,0))}
+.tour[data-screen="on"] .track {display:none}
+
+.skip-tour {
+  position:absolute;bottom:5%;left:4%;z-index:6;
+  border-radius:999px;
+  min-height:44px;padding:10px 18px;
+}
+
+.shop-plate-copy {
+  display:inline-block;
+  position:relative;
+  width:192px;
+  height:110px;
+  font-family:var(--font-sans);
+  font-weight:800;
+  letter-spacing:0;
+  line-height:1;
+  text-align:center;
+  color:#1e1c18;
+}
+.shop-plate-copy[data-open="true"] { color:#154731 }
+.shop-plate-copy::before,
+.shop-plate-copy::after {
+  position:absolute;
+  left:0;
+  right:0;
+}
+.shop-plate-copy::before {
+  content:"TUTUP";
+  top:11px;
+  font-size:47px;
+}
+.shop-plate-copy[data-open="true"]::before { content:"BUKA" }
+.shop-plate-copy::after {
+  content:"CLOSED";
+  top:68px;
+  font-size:37px;
+}
+.shop-plate-copy[data-open="true"]::after { content:"OPEN" }
+
+@media(max-width:1023px) {
+  .tour-static .tour-stage {height:clamp(525px,84svh,900px)}
+  .tour-head {top:16%}
+  .tour-head .tour-eyebrow {font-size:11px;letter-spacing:.14em}
+  .tour h1 {font-size:clamp(40px,13.7vw,88px);margin-top:6px}
+  .tour-subline {margin-top:clamp(146px, 21svh, 190px);font-size:13px;max-width:34ch}
+  .tour-scene {left:calc(26% + 24% * var(--dolly,0));transform:translate(calc(-26% - 24% * var(--dolly,0)),-50%)}
+  .scene-static {object-position:28% center}
+  .trail-card {width:clamp(112px, 34vw, 176px)}
+  .trail-hint {bottom:80px;width:90%;white-space:normal;text-align:center;text-wrap:balance;font-size:10px;letter-spacing:.12em}
+  .monitor-slogan {font-size:clamp(32px, 11.2vw, 72px)}
+}
+
+@media(max-height:600px) {
+  .tour-head {top:20%}
+  .tour h1 {font-size:min(12vw,11svh)}
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .tour-head {top:25%}
+}
+@media(prefers-reduced-motion:reduce) {
+  .shutter-moving,.shutter-dim,.shutter-cast-shadow,.tour-head {transition:none}
+}
+.tour:not(.tour-zoom) .skip-tour {bottom:2.5%}
+
+@media (prefers-reduced-motion:no-preference) {
+  .garage-word,.tour-head .tour-eyebrow {
+    transition:opacity .32s cubic-bezier(.22,1,.36,1);
+    transition-delay:var(--delay,0s);
+  }
+  .garage-word:nth-child(2) {--delay:.04s}
+  .garage-word:nth-child(3) {--delay:.08s}
+  @starting-style {
+    .garage-word,.tour-head .tour-eyebrow {opacity:0}
+  }
+}
+
+/* Reveal the live anatomy stage directly underneath #tentang-bengkel's rising scalloped domes. */
 main > #anatomi {
   display: flow-root;
   position: relative;
@@ -668,36 +495,18 @@ main > #anatomi {
   padding-block: 0;
   scroll-margin-top: -76px;
 }
-
 .anatomy-sheet {
   min-height: 100svh;
   background: #0b0d11;
 }
-
-.ride-scooter {
-  display: none !important;
-  visibility: hidden;
-  pointer-events: none;
-}
-
+.ride-scooter { display: none !important; visibility: hidden; pointer-events: none }
 @media (max-width: 1023px) {
-  main > #anatomi {
-    scroll-margin-top: -64px;
-  }
+  main > #anatomi { scroll-margin-top: -64px }
 }
-
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   /* Pin the anatomy sheet underneath #tentang-bengkel's 100svh scalloped dome exit on desktop/tablet. */
-  .ride-track {
-    margin-top: -100svh;
-  }
-
-  .ride-track::after {
-    content: "";
-    display: block;
-    height: calc(100svh + var(--reading-distance, 0px));
-  }
-
+  .ride-track { margin-top: -100svh }
+  .ride-track::after { content: ""; display: block; height: calc(100svh + var(--reading-distance, 0px)) }
   .anatomy-sheet {
     position: sticky;
     top: 0;

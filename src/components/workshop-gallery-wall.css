@@ -18,9 +18,9 @@ main > #galeri-bengkel {
 }
 
 .gallery-wall-animated {
-  margin-top: 0;
+  margin-top: -200svh;
   margin-bottom: -100svh;
-  height: 300svh;
+  height: 500svh;
 }
 
 .gallery-wall-stage {

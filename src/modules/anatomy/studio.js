@@ -37,6 +37,8 @@ const moves = [
     piston: [-11, 10, 106],
     rod: [-3, 4, 99],
     plug: [-32, 66, 45],
+    throttle: [-34, 62, 56],
+    injector: [-48, 78, 72],
     barrel: [5, 74, 37],
     case: [53, -66, -62],
     crank: [11, -2, 94],
@@ -360,6 +362,28 @@ export function createStudio(canvas, model, notify) {
   }
   canvas.addEventListener('webglcontextlost', lost)
   layout()
+  if (import.meta.env?.DEV) {
+    canvas.__anatomyDebug = {
+      setAngle(yawOffset, pitchOffset) {
+        turn = yawOffset
+        tilt = pitchOffset
+        if (reduced.matches) wake()
+        else {
+          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
+          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
+          wake()
+        }
+      },
+      resetAngle() {
+        turn = 0
+        tilt = 0
+        wake()
+      },
+      getState() {
+        return { modelId: model.id, modelName: model.name, selected: state.selected, detail: state.detail, solo: state.solo, yaw, pitch }
+      },
+    }
+  }
   new RGBELoader().load(
     '/anatomy/' + (lite ? 'studio-lite' : 'studio') + '.hdr',
     (map) => {
@@ -390,6 +414,7 @@ export function createStudio(canvas, model, notify) {
       disposed = true
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', lost)
+      if (import.meta.env?.DEV) delete canvas.__anatomyDebug
       resize.disconnect()
       watch.disconnect()
       const resources = new Set()

@@ -109,5 +109,5 @@ export function workshop(lite, color) {
     const path=Array.from({length:loops*12+1},(_,i)=>[p[0]+r*Math.cos(i*pi/6),p[1]+h*(i/loops/12-.5),p[2]+r*Math.sin(i*pi/6)])
     curve(g,m,path,wire,loops*16)
   }
-  return {lite,box,oval,cyl,tube,curve,ring,plate,shell,bolt,annulus,spring}
+  return {lite,mats,box,oval,cyl,tube,curve,ring,plate,shell,bolt,annulus,spring}
 }

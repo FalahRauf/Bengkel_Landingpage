@@ -56,8 +56,8 @@ import { pose, offset } from '../src/modules/anatomy/studio.js'
 
 for (const model of collection)
   test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {
-    const bike = makeBike(model, model.id !== '02')
-    if (model.id === '02') {
+    const bike = makeBike(model, !['01', '02'].includes(model.id))
+    if (model.id === '01' || model.id === '02') {
       assert.ok(
         bike.groups
           .get('headlight')
@@ -65,9 +65,11 @@ for (const model of collection)
       )
     }
     const textures = new Set()
+    const materials = new Set()
     bike.root.traverse((o) => {
       if (!o.isMesh) return
       assert.ok(o.material.name, o.parent.name + ' has a missing material')
+      materials.add(o.material.name)
       const { position, normal, uv } = o.geometry.attributes
       assert.equal(position.count, normal.count)
       assert.equal(position.count, uv.count)
@@ -76,6 +78,11 @@ for (const model of collection)
     })
     for (const surface of ['paint', 'seat', 'rubber', 'alloy', 'chrome'])
       assert.ok(textures.has(surface), surface)
+    if (model.id === '01') {
+      for (const beatMat of ['cvtBlack', 'glossBlack', 'matteTrim', 'redLens', 'amberLens', 'mirror'])
+        assert.ok(materials.has(beatMat), 'Honda BeAT missing PBR material: ' + beatMat)
+      assert.ok(!bike.groups.has('radiator'), 'Honda BeAT is air-cooled and must not have radiator')
+    }
     for (const [zoneIndex, zone] of model.zones.entries()) {
       const [x, y, z, width, height] = pose(model, zoneIndex)
       const focus = new Vector3(x, y, z)

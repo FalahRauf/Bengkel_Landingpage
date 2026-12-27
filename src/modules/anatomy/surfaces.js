@@ -91,11 +91,11 @@ function grain(kind, lite) {
   return { normalMap: make(pixels), roughnessMap: make(finish) }
 }
 
-export function coachwork(lite, paint) {
+export function coachwork(lite, paint, overrides = null) {
   const w = workshop(lite, paint)
   const pool = new Map(),
     maps = new Map()
-  function material(name, color, metalness, roughness, kind, depth = 0, coat = 0) {
+  function material(name, color, metalness, roughness, kind, depth = 0, coat = 0, coatRough = 0.14) {
     if (kind && !maps.has(kind)) maps.set(kind, grain(kind, lite))
     const options = {
       name,
@@ -108,7 +108,7 @@ export function coachwork(lite, paint) {
     pool.set(
       name,
       coat
-        ? new T.MeshPhysicalMaterial({ ...options, clearcoat: coat, clearcoatRoughness: 0.14 })
+        ? new T.MeshPhysicalMaterial({ ...options, clearcoat: coat, clearcoatRoughness: coatRough })
         : new T.MeshStandardMaterial(options),
     )
   }
@@ -144,6 +144,39 @@ export function coachwork(lite, paint) {
   material('white', 0xe5efff, 0.41, 0.13, null, 0, 0.82)
   pool.get('white').emissive.setHex(0x464e5c)
   pool.get('red').emissive.setHex(0x360000)
+  if (overrides) {
+    for (const [name, cfg] of Object.entries(overrides)) {
+      if (cfg?.isMaterial) {
+        cfg.name = name
+        pool.set(name, cfg)
+      } else if (cfg?.physical) {
+        const { physical: _, kind, depth = 0, ...rest } = cfg
+        if (kind && !maps.has(kind)) maps.set(kind, grain(kind, lite))
+        const opts = {
+          name,
+          ...rest,
+          ...(kind ? { ...maps.get(kind), normalScale: new T.Vector2(depth, depth) } : {}),
+        }
+        pool.set(name, new T.MeshPhysicalMaterial(opts))
+      } else if (cfg) {
+        material(
+          name,
+          cfg.color,
+          cfg.metalness ?? 0,
+          cfg.roughness ?? 0.5,
+          cfg.kind ?? null,
+          cfg.depth ?? 0,
+          cfg.coat ?? 0,
+          cfg.coatRough ?? 0.14,
+        )
+        if (cfg.emissive != null) pool.get(name).emissive.setHex(cfg.emissive)
+      }
+    }
+  }
+  // Sync workshop's internal material table so custom PBR finishes work in spring/plate/tube/etc.
+  if (w.mats) {
+    for (const [name, mat] of pool) w.mats[name] = mat
+  }
   const put = (g, m, geom) => {
     const o = new T.Mesh(geom, pool.get(m))
     g.add(o)
@@ -179,6 +212,243 @@ export function coachwork(lite, paint) {
     return mesh
   }
 
+  // Loft across arbitrary closed cross-section vertex rings with Catmull-Rom
+  // longitudinal interpolation, guaranteed outward-facing winding, seam-welded
+  // normals, and optional flat end caps.
+  function loftRings(g, m, rings, { closedCap = true, stepsPerSpan = null } = {}) {
+    const n = rings[0].length
+    const spans = rings.length - 1
+    const steps = stepsPerSpan ?? (lite ? 3 : 5)
+    const rows = spans * steps
+    const splines = Array.from(
+      { length: n },
+      (_, j) =>
+        new T.CatmullRomCurve3(
+          rings.map((ring) => new V(...ring[j])),
+          false,
+          'catmullrom',
+          0.38,
+        ),
+    )
+    const p = [],
+      uv = [],
+      ix = []
+    for (let i = 0; i <= rows; i++) {
+      const u = i / rows
+      for (let j = 0; j <= n; j++) {
+        const pt = splines[j % n].getPoint(u)
+        const k = i * (n + 1) + j
+        p.push(pt.x, pt.y, pt.z)
+        uv.push(u, j / n)
+        if (i && j) ix.push(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1)
+      }
+    }
+    // Check average signed dot product against overall loft centroid; flip winding if inside-out.
+    const ctrAll = new V()
+    const vCount = (rows + 1) * n
+    for (let i = 0; i <= rows; i++)
+      for (let j = 0; j < n; j++) {
+        const k = (i * (n + 1) + j) * 3
+        ctrAll.x += p[k]
+        ctrAll.y += p[k + 1]
+        ctrAll.z += p[k + 2]
+      }
+    ctrAll.divideScalar(vCount)
+    let orientSum = 0
+    const va = new V(),
+      vb = new V(),
+      vc = new V(),
+      e1 = new V(),
+      e2 = new V(),
+      fn = new V(),
+      fc = new V()
+    for (let t = 0; t < ix.length; t += 3) {
+      const ia = ix[t] * 3,
+        ib = ix[t + 1] * 3,
+        ic = ix[t + 2] * 3
+      va.set(p[ia], p[ia + 1], p[ia + 2])
+      vb.set(p[ib], p[ib + 1], p[ib + 2])
+      vc.set(p[ic], p[ic + 1], p[ic + 2])
+      e1.subVectors(vb, va)
+      e2.subVectors(vc, va)
+      fn.crossVectors(e1, e2)
+      fc.copy(va).add(vb).add(vc).multiplyScalar(1 / 3).sub(ctrAll)
+      orientSum += fn.dot(fc)
+    }
+    const flipped = orientSum < 0
+    if (flipped) {
+      for (let t = 0; t < ix.length; t += 3) {
+        const tmp = ix[t + 1]
+        ix[t + 1] = ix[t + 2]
+        ix[t + 2] = tmp
+      }
+    }
+    const side = new T.BufferGeometry()
+    side.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+    side.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    side.setIndex(ix)
+    side.computeVertexNormals()
+    const nor = side.attributes.normal
+    for (let i = 0; i <= rows; i++) {
+      const a = i * (n + 1),
+        b = a + n
+      const v = new V().fromBufferAttribute(nor, a).add(new V().fromBufferAttribute(nor, b))
+      if (v.lengthSq() > 1e-8) {
+        v.normalize()
+        nor.setXYZ(a, v.x, v.y, v.z)
+        nor.setXYZ(b, v.x, v.y, v.z)
+      }
+    }
+    if (!closedCap) return put(g, m, side)
+    const nonIdx = side.toNonIndexed()
+    side.dispose()
+    const capP = [],
+      capU = []
+    for (const end of [0, rows]) {
+      const u = end / rows
+      const pts = splines.map((sp) => sp.getPoint(u))
+      const ctr = pts.reduce((acc, pt) => acc.add(pt), new V()).divideScalar(n)
+      const outDir = ctr.clone().sub(ctrAll)
+      // Pick winding per cap so its face normal points strictly away from the loft interior.
+      e1.subVectors(pts[0], ctr)
+      e2.subVectors(pts[1], ctr)
+      const flipCap = fn.crossVectors(e1, e2).dot(outDir) < 0
+      for (let j = 0; j < n; j++) {
+        const a = pts[j],
+          b = pts[(j + 1) % n]
+        if (flipCap) {
+          capP.push(ctr.x, ctr.y, ctr.z, b.x, b.y, b.z, a.x, a.y, a.z)
+        } else {
+          capP.push(ctr.x, ctr.y, ctr.z, a.x, a.y, a.z, b.x, b.y, b.z)
+        }
+        capU.push(0.5, 0.5, u, j / n, u, (j + 1) / n)
+      }
+    }
+    const capGeo = new T.BufferGeometry()
+    capGeo.setAttribute('position', new T.Float32BufferAttribute(capP, 3))
+    capGeo.setAttribute('uv', new T.Float32BufferAttribute(capU, 2))
+    capGeo.computeVertexNormals()
+    const merged = mergeGeometries([nonIdx, capGeo])
+    nonIdx.dispose()
+    capGeo.dispose()
+    return put(g, m, merged)
+  }
+
+  // Build a solid double-sided thick shell with perimeter rim walls from a
+  // parametric outer surface (u, v) -> [x, y, z]. Pass `outward` vector [x,y,z]
+  // to guarantee the outer face normal always points the intended direction.
+  function sheetShell(g, m, rows, cols, sampleOuter, thickness, outward = null) {
+    const r = Math.max(2, lite ? Math.ceil(rows * 0.65) : rows)
+    const c = Math.max(2, lite ? Math.ceil(cols * 0.65) : cols)
+    const outer = Array.from({ length: r + 1 }, (_, i) =>
+      Array.from({ length: c + 1 }, (_, j) => new V(...sampleOuter(i / r, j / c))),
+    )
+    const nrms = Array.from({ length: r + 1 }, (_, i) =>
+      Array.from({ length: c + 1 }, (_, j) => {
+        const i0 = Math.max(0, i - 1),
+          i1 = Math.min(r, i + 1)
+        const j0 = Math.max(0, j - 1),
+          j1 = Math.min(c, j + 1)
+        const du = new V().subVectors(outer[i1][j], outer[i0][j])
+        const dv = new V().subVectors(outer[i][j1], outer[i][j0])
+        const n = new V().crossVectors(du, dv)
+        return n.lengthSq() > 1e-8 ? n.normalize() : new V(0, 0, 1)
+      }),
+    )
+    let flip = false
+    if (outward) {
+      const hint = new V(...outward)
+      let dotSum = 0
+      for (let i = 0; i <= r; i++)
+        for (let j = 0; j <= c; j++) dotSum += nrms[i][j].dot(hint)
+      if (dotSum < 0) {
+        flip = true
+        for (let i = 0; i <= r; i++)
+          for (let j = 0; j <= c; j++) nrms[i][j].negate()
+      }
+    }
+    const inner = outer.map((row, i) =>
+      row.map((pt, j) => pt.clone().addScaledVector(nrms[i][j], -thickness)),
+    )
+    const pos = [],
+      nor = [],
+      uv = []
+    const tri = (a, b, d, na, nb, nd, ua, ub, ud) => {
+      pos.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z)
+      nor.push(na.x, na.y, na.z, nb.x, nb.y, nb.z, nd.x, nd.y, nd.z)
+      uv.push(ua[0], ua[1], ub[0], ub[1], ud[0], ud[1])
+    }
+    const flatQuad = (a, b, d, e, ua, ub, ud, ue) => {
+      const n = new V().subVectors(b, a).cross(new V().subVectors(d, a))
+      if (n.lengthSq() < 1e-10) return
+      n.normalize()
+      tri(a, b, d, n, n, n, ua, ub, ud)
+      tri(a, d, e, n, n, n, ua, ud, ue)
+    }
+    for (let i = 0; i < r; i++) {
+      for (let j = 0; j < c; j++) {
+        const u0 = i / r,
+          u1 = (i + 1) / r,
+          v0 = j / c,
+          v1 = (j + 1) / c
+        const o00 = outer[i][j],
+          o10 = outer[i + 1][j],
+          o11 = outer[i + 1][j + 1],
+          o01 = outer[i][j + 1]
+        const n00 = nrms[i][j],
+          n10 = nrms[i + 1][j],
+          n11 = nrms[i + 1][j + 1],
+          n01 = nrms[i][j + 1]
+        const q00 = inner[i][j],
+          q10 = inner[i + 1][j],
+          q11 = inner[i + 1][j + 1],
+          q01 = inner[i][j + 1]
+        const m00 = n00.clone().negate(),
+          m10 = n10.clone().negate(),
+          m11 = n11.clone().negate(),
+          m01 = n01.clone().negate()
+        if (!flip) {
+          tri(o00, o10, o11, n00, n10, n11, [u0, v0], [u1, v0], [u1, v1])
+          tri(o00, o11, o01, n00, n11, n01, [u0, v0], [u1, v1], [u0, v1])
+          tri(q00, q11, q10, m00, m11, m10, [u0, v0], [u1, v1], [u1, v0])
+          tri(q00, q01, q11, m00, m01, m11, [u0, v0], [u0, v1], [u1, v1])
+        } else {
+          tri(o00, o11, o10, n00, n11, n10, [u0, v0], [u1, v1], [u1, v0])
+          tri(o00, o01, o11, n00, n01, n11, [u0, v0], [u0, v1], [u1, v1])
+          tri(q00, q10, q11, m00, m10, m11, [u0, v0], [u1, v0], [u1, v1])
+          tri(q00, q11, q01, m00, m11, m01, [u0, v0], [u1, v1], [u0, v1])
+        }
+      }
+    }
+    for (let j = 0; j < c; j++) {
+      const v0 = j / c,
+        v1 = (j + 1) / c
+      if (!flip) {
+        flatQuad(outer[0][j], outer[0][j + 1], inner[0][j + 1], inner[0][j], [0, v0], [0, v1], [0, v1], [0, v0])
+        flatQuad(outer[r][j + 1], outer[r][j], inner[r][j], inner[r][j + 1], [1, v1], [1, v0], [1, v0], [1, v1])
+      } else {
+        flatQuad(outer[0][j + 1], outer[0][j], inner[0][j], inner[0][j + 1], [0, v1], [0, v0], [0, v0], [0, v1])
+        flatQuad(outer[r][j], outer[r][j + 1], inner[r][j + 1], inner[r][j], [1, v0], [1, v1], [1, v1], [1, v0])
+      }
+    }
+    for (let i = 0; i < r; i++) {
+      const u0 = i / r,
+        u1 = (i + 1) / r
+      if (!flip) {
+        flatQuad(outer[i + 1][0], outer[i][0], inner[i][0], inner[i + 1][0], [u1, 0], [u0, 0], [u0, 0], [u1, 0])
+        flatQuad(outer[i][c], outer[i + 1][c], inner[i + 1][c], inner[i][c], [u0, 1], [u1, 1], [u1, 1], [u0, 1])
+      } else {
+        flatQuad(outer[i][0], outer[i + 1][0], inner[i + 1][0], inner[i][0], [u0, 0], [u1, 0], [u1, 0], [u0, 0])
+        flatQuad(outer[i + 1][c], outer[i][c], inner[i][c], inner[i + 1][c], [u1, 1], [u0, 1], [u0, 1], [u1, 1])
+      }
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    return put(g, m, geo)
+  }
+
   function tyre(g, x, r, width) {
     const geo = surface(lite ? 64 : 112, lite ? 20 : 36, (a, t) => {
       const radius = r - 16 + 16 * signed(Math.cos(t), 0.73)
@@ -197,13 +467,17 @@ export function coachwork(lite, paint) {
     const inv = group.matrixWorld.clone().invert()
     group.traverse((o) => {
       if (!o.isMesh) return
-      const m = pool.get(o.material.name) || o.material
+      const m = (o.material.name && pool.get(o.material.name)) || o.material
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+      if (!g.attributes.normal) g.computeVertexNormals()
       if (!g.attributes.uv || g.type === 'ExtrudeGeometry' || o.geometry.type === 'ExtrudeGeometry') {
         const p = g.attributes.position,
           uv = []
         for (let i = 0; i < p.count; i++) uv.push(p.getX(i) / 96, p.getY(i) / 96)
         g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      }
+      for (const attr of Object.keys(g.attributes)) {
+        if (!['position', 'normal', 'uv'].includes(attr)) g.deleteAttribute(attr)
       }
       g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))
       if (!batches.has(m)) batches.set(m, [])
@@ -219,5 +493,5 @@ export function coachwork(lite, paint) {
       list.forEach((g) => g.dispose())
     }
   }
-  return { ...w, panel, tyre, finish, pool, put, assembly }
+  return { ...w, panel, loftRings, sheetShell, tyre, finish, pool, put, assembly }
 }

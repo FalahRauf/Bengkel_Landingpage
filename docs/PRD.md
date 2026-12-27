@@ -17,7 +17,7 @@ Membangun landing page interaktif **100% frontend** yang tidak hanya memberi ide
 | Kesesuaian Tema & Ide | **15%** | Mengatasi masalah nyata bengkel kecil (belum punya media digital, asimetri pengetahuan, stigma harga, lupa jadwal servis). |
 | Fungsionalitas | **25%** | Anatomi motor interaktif, Kalkulator Ganti Oli (Hijau/Kuning/Merah + `.ics`), Estimasi Servis & Spare Part, Live Status WIB, & Brief WA terpadu. |
 | UI/UX Design | **15%** | Arah visual bersih & ramah pemula (*utilitarian workshop craft*), navigasi jelas di HP, bebas jargon membingungkan. |
-| Kreativitas & Inovasi | **25%** | Bodi motor terpisah ke empat arah, disertai ilustrasi 3D dan penjelasan bertahap sesuai zona yang dipilih. |
+| Kreativitas & Inovasi | **25%** | Motor 3D terbuka bertahap pada zona yang dipilih dengan penjelasan interaktif. |
 | Implementasi VibeCoding | **20%** | Workflow terarah (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), kode modular, dan validasi manusia pada data mekanik. |
 
 ---
@@ -37,8 +37,8 @@ Membangun landing page interaktif **100% frontend** yang tidak hanya memberi ide
 ## 3. Spesifikasi 5 Modul Fitur Utama
 
 ### Modul 1 — Eksplorasi Anatomi Motor
-* Mulai dengan motor utuh dan pilihan enam motor matic serta enam motor manual melalui tombol gelembung di kiri.
-* Setiap model memiliki empat zona interaktif. Memilih satu zona memisahkan kelompok komponen dan menampilkan fungsi serta gejala secara bertahap.
+* Mulai dengan Honda Scoopy 3D yang bisa diputar dan pilihan enam motor matic serta enam motor manual melalui tombol gelembung di kiri.
+* Setiap model memiliki empat zona interaktif. Kamera mendekati zona pilihan sebelum komponen di lokasi itu terpisah. Bagian di sekitarnya tetap tampak pada 55% kecerahan. Gelembung fungsi dan gejala muncul bertahap.
 * Pengunjung dapat beralih zona, memutar komponen 360°, memperbesar detail, membuka katalog, dan menyimpan bagian yang ingin dikonsultasikan ke draf WhatsApp.
 * Klik ruang kosong untuk merakit ulang. Pertahankan keterangan edukasi di detail, dukungan pengurangan gerak, dan akses tanpa WebGL.
 

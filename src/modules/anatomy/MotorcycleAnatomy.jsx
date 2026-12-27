@@ -116,51 +116,38 @@ function Drop({ delay, children }) {
   )
 }
 
-// Landmarks in the supplied 16:9 side views. Split along the steering head,
-// lower fairing and swingarm while the component meshes move into view.
-const seams = [
-  [44, 37, 60, 58],
-  [43, 35, 62, 62],
-  [45, 38, 61, 60],
-  [45, 38, 60, 62],
-  [47, 36, 62, 60],
-  [45, 37, 61, 61],
-  [47, 40, 58, 63],
-  [45, 36, 61, 57],
-  [44, 39, 60, 54],
-  [40, 36, 60, 54],
-  [46, 41, 59, 55],
-  [44, 40, 59, 50],
-]
-function Panels({ model }) {
-  const [neck, front, back, base] = seams[Number(model.id) - 1]
-  const joint = front + '% ' + base + '%'
-  const steering = neck + '% 0,' + (front - 3) + '% 48%,' + joint
-  const rear = back + '% ' + base + '%,' + (back + 8) + '% ' + (base - 8) + '%,100% ' + (base - 8) + '%'
-  const outlines = [
-    '0 0,' + steering + ',' + front + '% 100%,0 100%',
-    steering + ',' + rear + ',100% 0',
-    rear + ',100% 100%,' + back + '% 100%',
-    joint + ',' + back + '% ' + base + '%,' + back + '% 100%,' + front + '% 100%',
-  ]
-  return (
-    <div aria-hidden="true" className="orb-panels">
-      {outlines.map((points, i) => (
-        <picture key={i}>
-          <source media="(max-width:760px)" srcSet={asset(model, 1040)} />
-          <img
-            alt=""
-            src={asset(model, 1920)}
-            loading="lazy"
-            style={{ clipPath: 'polygon(' + points + ')' }}
-          />
-        </picture>
-      ))}
-    </div>
+// Some small parts are shown separately, as they live inside a closed assembly.
+const internal = new Set(['cam', 'valve', 'seal', 'filter', 'pump', 'cap', 'fan', 'impeller'])
+function zoneOf(model, id) {
+  const zone = model.zones.findIndex((z) => z.parts.includes(id))
+  if (zone >= 0) return zone
+  if (['tire', 'rim', 'bearing', 'disc', 'caliper', 'pads', 'fork', 'bars', 'headlight', 'seal'].includes(id))
+    return 0
+  if (['battery', 'ecu', 'coil', 'tank', 'chassis'].includes(id)) return 1
+  if (
+    [
+      'shock',
+      'swing',
+      'muffler',
+      'drum',
+      'primary',
+      'secondary',
+      'belt',
+      'roller',
+      'clutch',
+      'chain',
+      'frontGear',
+      'rearGear',
+      'gearbox',
+      'manual',
+      'auto',
+    ].includes(id)
   )
+    return 3
+  return 2
 }
 
-function Workshop({ model, active, detail, zoom, choose, reset }) {
+function Workshop({ solo, model, active, detail, zoom, choose, reset }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
@@ -182,9 +169,9 @@ function Workshop({ model, active, detail, zoom, choose, reset }) {
     return () => observer.disconnect()
   }, [])
   useLayoutEffect(() => {
-    current.current = { selected: active, detail, zoom }
+    current.current = { selected: active, detail, zoom, solo }
     renderer.current?.set(current.current)
-  }, [active, detail, zoom])
+  }, [active, detail, zoom, solo])
   useEffect(() => {
     if (!near) return
     let alive = true
@@ -210,124 +197,102 @@ function Workshop({ model, active, detail, zoom, choose, reset }) {
     }
   }, [model, near, retry])
 
-  const controls = (i) => ({
-    onClick: (e) => {
-      stop(e)
-      if (e.detail && drag.current?.moved) return
-      const pointer =
-        e.detail > 0 && !drag.current?.label && e.target === e.currentTarget && status === 'ready'
-      const target = pointer ? renderer.current?.hit(e.clientX, e.clientY, i) : null
-      if (pointer && !target) {
-        reset()
-        return
-      }
-      if (!detail) choose(i, active === i && target ? target : null)
-    },
-    onPointerDown: (e) => {
+  const ready = status === 'ready'
+  const open = active != null
+  const catalog = useMemo(() => new Set(partsForModel(model).map((item) => item.id)), [model])
+  const controls = {
+    onPointerDown(e) {
       if (!e.isPrimary || e.button !== 0) return
-      drag.current = { x: e.clientX, y: e.clientY, moved: false, label: e.target.tagName === 'SPAN' }
+      drag.current = { x: e.clientX, y: e.clientY, moved: false }
       e.currentTarget.setPointerCapture(e.pointerId)
     },
-    onPointerMove: (e) => {
+    onPointerMove(e) {
+      const view = renderer.current
+      if (!view) return
       const d = drag.current
-      if (!d || !e.currentTarget.hasPointerCapture(e.pointerId) || i !== active) return
+      if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) {
+        if (e.pointerType !== 'mouse') return
+        const target = view.hit(e.clientX, e.clientY)
+        view.hover(target?.key)
+        e.currentTarget.style.cursor = target ? 'pointer' : 'grab'
+        return
+      }
       const dx = e.clientX - d.x,
         dy = e.clientY - d.y
       if (!d.moved && Math.hypot(dx, dy) < 4) return
       d.moved = true
-      renderer.current?.turn(dx * 0.017, dy * 0.012)
+      view.hover(null)
+      view.turn(-dx * 0.012, dy * 0.008)
       d.x = e.clientX
       d.y = e.clientY
     },
-    onKeyDown: (e) => {
-      if (i !== active) return
+    onPointerLeave() {
+      renderer.current?.hover(null)
+    },
+    onClick(e) {
+      stop(e)
+      if (drag.current?.moved) return
+      const hit = renderer.current?.hit(e.clientX, e.clientY)
+      if (!hit) {
+        reset()
+        return
+      }
+      if (hit.isolated) return
+      renderer.current.hover(null)
+      if (open && hit.zone === active && catalog.has(hit.key)) choose(active, hit.key)
+      else choose(hit.zone)
+    },
+    onKeyDown(e) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault()
-        renderer.current?.turn(e.key === 'ArrowRight' ? 0.45 : -0.45, 0)
+        renderer.current?.turn(e.key === 'ArrowRight' ? 0.4 : -0.4, 0)
       }
     },
-  })
-  function onPhoto(e) {
-    if (active != null) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) / rect.width) * 100
-    const y = ((e.clientY - rect.top) / rect.height) * 100
-    // Ignore the transparent margin and floor shadow around the motorcycle.
-    const ctx = document.createElement('canvas').getContext('2d')
-    ctx.drawImage(
-      e.currentTarget,
-      (-x * e.currentTarget.naturalWidth) / 100,
-      (-y * e.currentTarget.naturalHeight) / 100,
-    )
-    if (ctx.getImageData(0, 0, 1, 1).data[3] < 170) return
-    stop(e)
-    const distance = (z) => Math.hypot(((x - z.x) * 16) / 9, y - z.y)
-    const nearest = model.zones.reduce((a, b) => (distance(a) < distance(b) ? a : b))
-    choose(model.zones.indexOf(nearest))
   }
-  const hidden = active != null
   return (
     <>
-      <div className="orb-image" style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}>
-        <picture>
-          <source media="(max-width:760px)" srcSet={asset(model, 1040)} />
+      {status === 'error' && (
+        <div className="orb-image" style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}>
           <img
             className="orb-photo"
-            onClick={onPhoto}
-            src={asset(model, 1920)}
+            src={asset(model, 1040)}
             decoding="async"
             loading="lazy"
             alt={model.name}
           />
-        </picture>
-        <Panels model={model} />
+        </div>
+      )}
+      <canvas
+        className="orb-scene"
+        key={retry}
+        ref={host}
+        tabIndex={ready ? 0 : -1}
+        role="img"
+        aria-label={model.name + ' 3D. Geser atau gunakan panah kiri dan kanan untuk memutar.'}
+        {...controls}
+      />
+      <svg className="orb-leader" aria-hidden="true">
+        <line className="orb-line" x1="27%" y1="49%" x2="67%" y2="49%" />
+      </svg>
+      <div className="orb-zones" hidden={!ready && status !== 'error'} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
           <button
-            className="orb-pin"
             key={i}
-            style={{ left: zone.x + '%', top: zone.y + '%', '--i': i }}
-            disabled={hidden}
-            aria-hidden={hidden}
+            title={zone.name}
             aria-label={zone.name}
+            aria-pressed={active === i}
+            className={'orb-pin ' + (open ? 'zone-tab' : '')}
+            style={{ '--i': i, left: zone.x + '%', top: zone.y + '%' }}
             onClick={(e) => {
               stop(e)
               choose(i)
             }}
           >
-            <span>
-              <Plus />
-            </span>
+            <span>{open ? i + 1 : <Plus />}</span>
           </button>
         ))}
       </div>
-      <canvas className="orb-scene" key={retry} ref={host} aria-hidden="true" />
-      {model.zones.map((zone, i) => (
-        <button
-          key={i}
-          className="orb-assembly"
-          disabled={!hidden || !!detail}
-          aria-hidden={!hidden || !!detail}
-          data-slot={i}
-          aria-label={zone.name}
-          aria-pressed={i === active}
-          {...controls(i)}
-        >
-          {status !== 'ready' && (
-            <img alt="" src={asset(model, 480)} style={{ objectPosition: zone.x + '% ' + zone.y + '%' }} />
-          )}
-          <span>{zone.name}</span>
-        </button>
-      ))}
-      <button
-        className="orb-focus"
-        aria-label="Putar komponen 360 derajat"
-        disabled={!detail}
-        {...controls(active)}
-        aria-hidden={!detail}
-      >
-        {status !== 'ready' && detail && <img alt={model.name} src={asset(model, 1040)} />}
-      </button>
-      {status === 'error' && hidden && (
+      {status === 'error' && (
         <button
           className="orb-retry glass"
           onClick={(e) => {
@@ -351,7 +316,8 @@ export default function MotorcycleAnatomy({
   includePartInBrief,
   onTogglePartInBrief,
 }) {
-  const [model, setModel] = useState(collection[0])
+  const [model, setModel] = useState(collection[1])
+  const [solo, setSolo] = useState(false)
   const [active, setActive] = useState(null)
   const [detail, setDetail] = useState(null)
   const [zoom, setZoom] = useState(1)
@@ -382,15 +348,19 @@ export default function MotorcycleAnatomy({
     const el = section.current
     if (el && Math.abs(el.getBoundingClientRect().top) > 4) el.scrollIntoView({ behavior: 'instant' })
   }
-  function choose(i, id = null) {
+  function choose(i, id = null, isolate = false) {
     if (i != null && active == null) alignStage()
     exit(false)
     setActive(i)
     setDetail(id)
+    setSolo(isolate || internal.has(id))
     setZoom(1)
     setPicker(false)
     setGuide(false)
     if (!includePartInBrief) onSelectPart(id, model.name)
+  }
+  function leaveSolo() {
+    choose(active, internal.has(detail) ? null : detail)
   }
   function reset() {
     if (menu) setMenu(false)
@@ -402,6 +372,7 @@ export default function MotorcycleAnatomy({
       () => {
         setActive(null)
         setDetail(null)
+        setSolo(false)
         setPicker(false)
         setGuide(false)
         exit(false)
@@ -420,7 +391,8 @@ export default function MotorcycleAnatomy({
       if (picker || guide) {
         setPicker(false)
         setGuide(false)
-      } else if (detail) choose(active)
+      } else if (solo) leaveSolo()
+      else if (detail) choose(active)
       else exit(true)
     }
     document.addEventListener('click', outside)
@@ -438,8 +410,7 @@ export default function MotorcycleAnatomy({
       if (!item) return false
       setModel(target)
       setMenu(false)
-      const i = target.zones.findIndex((z) => z.parts.includes(item.id))
-      choose(i < 0 ? 0 : i, item.id)
+      choose(zoneOf(target, item.id), item.id, true)
       section.current.scrollIntoView({ behavior: 'instant' })
       return true
     },
@@ -453,7 +424,8 @@ export default function MotorcycleAnatomy({
   function step(dir) {
     const ids = zone.parts
     const order = ids.includes(detail) ? ids : parts.map((p) => p.id)
-    choose(active, order[(order.indexOf(detail) + dir + order.length) % order.length])
+    const id = order[(order.indexOf(detail) + dir + order.length) % order.length]
+    choose(zoneOf(model, id), id, solo)
   }
   function brief() {
     onSelectPart(detail, model.name)
@@ -468,6 +440,7 @@ export default function MotorcycleAnatomy({
             className="orb-stage"
             data-open={!!zone && !leaving}
             data-detail={!!part}
+            data-solo={solo}
             data-leaving={leaving}
             onClick={reset}
           >
@@ -479,6 +452,7 @@ export default function MotorcycleAnatomy({
                 active: leaving ? null : active,
                 detail: leaving ? null : detail,
                 zoom,
+                solo,
                 choose,
                 reset,
               }}
@@ -499,7 +473,7 @@ export default function MotorcycleAnatomy({
             {menu && <ModelPicker model={model} onPick={pick} onDismiss={() => setMenu(false)} />}
             {zone && !part && (
               <div className="orb-notes" key={model.id + active} onClick={stop} aria-live="polite">
-                <Drop delay={70}>
+                <Drop delay={230}>
                   <small>
                     {model.name} · {model.engine}
                   </small>
@@ -526,7 +500,7 @@ export default function MotorcycleAnatomy({
             {part && (
               <div className="orb-details" onClick={stop}>
                 <div className="orb-adjust glass">
-                  <button onClick={() => choose(active)} aria-label="Kembali ke empat bagian">
+                  <button onClick={() => (solo ? leaveSolo() : choose(active))} aria-label="Kembali">
                     <ArrowLeft />
                   </button>
                   <button onClick={() => setZoom(Math.max(0.55, zoom - 0.2))} aria-label="Perkecil">
@@ -534,6 +508,19 @@ export default function MotorcycleAnatomy({
                   </button>
                   <button onClick={() => setZoom(Math.min(1.65, zoom + 0.2))} aria-label="Perbesar">
                     <Plus />
+                  </button>
+                  <button
+                    aria-pressed={solo}
+                    aria-label="Putar komponen 360 derajat"
+                    onClick={() => {
+                      if (solo) leaveSolo()
+                      else {
+                        setSolo(true)
+                        setZoom(1)
+                      }
+                    }}
+                  >
+                    360°
                   </button>
                   <button onClick={() => setPicker(true)} aria-label="Daftar semua bagian">
                     <List />
@@ -584,8 +571,7 @@ export default function MotorcycleAnatomy({
                       <button
                         key={p.id}
                         onClick={() => {
-                          const i = model.zones.findIndex((z) => z.parts.includes(p.id))
-                          choose(i < 0 ? active : i, p.id)
+                          choose(zoneOf(model, p.id), p.id, true)
                         }}
                       >
                         {p.label}

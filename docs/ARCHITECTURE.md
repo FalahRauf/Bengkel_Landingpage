@@ -45,10 +45,12 @@ Bengkel_Landingpage/
 
 ## 2. Anatomi interaktif
 
-1. `anatomyCollection.js` memetakan 12 motor ke empat zona per motor. Koordinat memakai persen pada gambar transparan 16:9 dari `12_referensi_motor`. Komponen, fungsi, dan gejala mengikuti ensiklopedia di folder aset serta matriks zona di `PLANNING_BEDAH_ANATOMI.md`.
-2. `MotorcycleAnatomy.jsx` memakai WebP responsif di `public/anatomy/collection/`. Klik pin atau siluet membuka empat kelompok. Teks di tengah muncul berurutan. Klik ruang kosong merakit ulang. Pilihan motor untuk eksplorasi terpisah dari input kalkulator oli.
-3. `studio.js` dimuat saat mendekati slide. Three.js memproyeksikan posisi komponen dari koordinat pin ke empat area. Raycasting memilih objek. `tools/anatomy/collection.mjs` membangun bentuk ilustratif berdasarkan jenis mesin dan penggerak. Geometri belum divalidasi untuk servis atau identifikasi suku cadang.
-4. Pada perangkat terbatas, kurangi detail geometri, resolusi pencahayaan, dan rasio piksel. Jika WebGL gagal, gambar dan penjelasan tetap tersedia. Pengaturan pengurangan gerak meniadakan animasi dan efek ketik.
+1. `anatomyCollection.js` mengurutkan zona dari depan, rangka, mesin hingga penggerak belakang. Ringkasan mengacu pada ensiklopedia dan matriks bedah lokal. Persentase posisi pin dipakai untuk tampilan WebP cadangan.
+2. `MotorcycleAnatomy.jsx` membuka Scoopy sebagai model awal. Klik objek atau pin untuk masuk zona, lalu pilih bagian atau buka katalog. Gelembung muncul di samping model pada desktop dan di bawahnya pada layar kecil. Klik ruang kosong merakit ulang. Nama motor dan bagian bisa disimpan ke draf WhatsApp terpisah dari pilihan kalkulator oli.
+3. `bike.js` merakit objek per kelompok bergerak dari `scoopy.js`, `bodyVariants.js`, `runningGear.js`, `powerUnit.js` dan pustaka komponen `tools/anatomy/collection.mjs`. Koordinat mengacu pada foto 1040 piksel dengan sumbu X ke belakang, Y ke atas, Z ke sisi kiri. Bentuk dari samping, lebar, sambungan, dan posisi internal merupakan pendekatan ilustratif. Geometri belum divalidasi mekanik.
+4. `surfaces.js` membentuk penampang panel, menyatukan normal sepanjang sambungan UV dan membangkitkan tekstur normal serta kekasaran secara deterministik. Geometri digabung per material dalam setiap kelompok agar bagian tetap bisa digerakkan sendiri.
+5. `studio.js` dimuat saat mendekati slide. Kamera ortografis membingkai zona sebelum perpindahan lokal. Objek sekitar diredupkan ke 55% setelah pemetaan warna. Raycasting dan proyeksi mengikuti rotasi motor. Mode 360° memakai salinan komponen. Render berhenti saat diam atau di luar area tampilan.
+6. Perangkat terbatas memakai geometri dan HDR lebih ringan dengan rasio piksel dibatasi. Jika WebGL gagal, gambar dan penjelasan tetap tersedia. Pengaturan pengurangan gerak meniadakan transisi kamera dan efek ketik.
 
 ---
 

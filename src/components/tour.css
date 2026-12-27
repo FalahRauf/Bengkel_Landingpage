@@ -353,6 +353,14 @@ main > #anatomi {
     width: min(37vw, 56svh, 660px);
     visibility: hidden;
   }
+  .ride-scooter[data-dir="left"] {
+    transform: translateY(-50%) scaleX(-1);
+  }
+  .ride-scooter[data-dir="left"] .scooter-logo {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(-1) skewX(-15deg);
+  }
   .anatomy-sheet[data-riding="yes"] .ride-scooter { visibility: visible }
   .scooter-wheel { transform: rotate(var(--spin)) }
   .scooter-body {

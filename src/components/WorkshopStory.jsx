@@ -103,6 +103,7 @@ export default function WorkshopStory({ workshop }) {
     let xrayDistance = 1
     let rideDistance = height * 1.5
     let lastRide
+    let lastDir = 'right'
 
     let targetXray = 0
     let smoothXray = 0
@@ -174,17 +175,24 @@ export default function WorkshopStory({ workshop }) {
 
     const ride = (t) => {
       if (!sheet || !scooter) return
-      if (lastRide === t) return
+      const dir = autoRideDir < 0 || (autoRideDir === 0 && !scrollingDown) ? 'left' : 'right'
+      if (lastRide === t && lastDir === dir) return
       lastRide = t
+      lastDir = dir
+      scooter.dataset.dir = dir
       const { x, radians } = scooterPose(t, width, bikeWidth)
+      // When facing left (mirrored via scaleX(-1)), negate wheel/exhaust/road phase so
+      // tires roll forward to the left and exhaust trails behind to the right.
+      const driveRad = dir === 'left' ? -radians : radians
       sheet.style.setProperty('--pull', x - width + 'px')
-      scooter.style.setProperty('--spin', radians + 'rad')
-      const bounce = 1.6 * Math.sin(radians * 6) + 0.8 * Math.sin(radians * 13)
+      scooter.style.setProperty('--spin', driveRad + 'rad')
+      const bounce = 1.6 * Math.sin(driveRad * 6) + 0.8 * Math.sin(driveRad * 13)
       scooter.style.setProperty('--bounce', bounce + 'px')
-      scooter.style.setProperty('--pitch', 0.32 * Math.sin(radians * 4) + 'deg')
-      scooter.style.setProperty('--tread', ((-radians * TIRE_RADIUS) % 32) + 'px')
+      scooter.style.setProperty('--pitch', 0.32 * Math.sin(driveRad * 4) + 'deg')
+      scooter.style.setProperty('--tread', ((-driveRad * TIRE_RADIUS) % 32) + 'px')
       exhaust.forEach((cloud, index) => {
-        const age = (radians * 0.48 + index / exhaust.length) % 1
+        const raw = (driveRad * 0.48 + index / exhaust.length) % 1
+        const age = raw < 0 ? raw + 1 : raw
         cloud.setAttribute(
           'transform',
           `translate(${68 - age * 205} ${323 - age * age * 66 + bounce}) scale(${0.2 + age})`
@@ -340,6 +348,9 @@ export default function WorkshopStory({ workshop }) {
         sheet.inert = false
         delete sheet.dataset.riding
         sheet.style.removeProperty('--pull')
+      }
+      if (scooter) {
+        delete scooter.dataset.dir
       }
     }
   }, [motion])

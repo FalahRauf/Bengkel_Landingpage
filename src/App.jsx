@@ -11,10 +11,10 @@ import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
 import WorkshopStory from './components/WorkshopStory.jsx'
+import MotorcycleAnatomy from './modules/anatomy/MotorcycleAnatomy.jsx'
 import Footer from './components/Footer.jsx'
 import BriefBar from './components/BriefBar.jsx'
 
-const MotorcycleAnatomy = lazy(() => import('./modules/anatomy/MotorcycleAnatomy.jsx'))
 const OilCalculatorSection = lazy(() => import('./modules/oil/OilCalculatorSection.jsx'))
 const ServiceEstimator = lazy(() => import('./modules/estimator/ServiceEstimator.jsx'))
 const WorkshopInfoSection = lazy(() => import('./components/WorkshopInfoSection.jsx'))
@@ -206,19 +206,17 @@ export default function App() {
 
         <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
 
-        <Suspense fallback={<div id="anatomi" className="min-h-screen bg-[#0b0d11]" />}>
-          <MotorcycleAnatomy
-            ref={inspection}
-            vehicleType={vehicleType}
-            onChangeVehicleType={handleChangeVehicleType}
-            hasBriefBar={hasBriefBar}
-            selectedPartId={selectedPartId}
-            selectedMotor={selectedMotor}
-            onSelectPart={handleSelectPart}
-            includePartInBrief={includePartInBrief}
-            onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
-          />
-        </Suspense>
+        <MotorcycleAnatomy
+          ref={inspection}
+          vehicleType={vehicleType}
+          onChangeVehicleType={handleChangeVehicleType}
+          hasBriefBar={hasBriefBar}
+          selectedPartId={selectedPartId}
+          selectedMotor={selectedMotor}
+          onSelectPart={handleSelectPart}
+          includePartInBrief={includePartInBrief}
+          onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
+        />
 
         <Suspense fallback={<div id="cek-oli" className="min-h-[600px] bg-[#0b0d11]" />}>
           <OilCalculatorSection

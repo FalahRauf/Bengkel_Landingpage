@@ -65,8 +65,8 @@ export default function WorkshopStory({ workshop }) {
     const section = sectionRef.current
     if (!section) return
 
-    const anatomy = document.getElementById('anatomi')
-    const sheet = anatomy?.querySelector('.anatomy-sheet')
+    const getAnatomy = () => document.getElementById('anatomi')
+    const getSheet = () => getAnatomy()?.querySelector('.anatomy-sheet') || null
 
     let width = window.innerWidth
     let height = window.innerHeight
@@ -134,6 +134,7 @@ export default function WorkshopStory({ workshop }) {
       }
       section.style.pointerEvents = smoothExit > 0.85 ? 'none' : ''
 
+      const sheet = getSheet()
       if (sheet) {
         sheet.inert = smoothExit < 0.85
       }
@@ -198,7 +199,10 @@ export default function WorkshopStory({ workshop }) {
         return clamp((height * 0.88 - r.top) / Math.max(1, height * 0.62 + r.height * 0.35))
       })
 
-      const remaining = anatomy?.getBoundingClientRect().top ?? sRect.bottom - height
+      const anatomyEl = getAnatomy()
+      const remaining = anatomyEl?.isConnected
+        ? anatomyEl.getBoundingClientRect().top
+        : sRect.bottom - height
       const nextExit = remaining <= 2 ? 1 : clamp(1 - remaining / Math.max(1, exitDistance))
 
       if (
@@ -249,6 +253,7 @@ export default function WorkshopStory({ workshop }) {
       })
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)
+      const sheet = getSheet()
       if (sheet) {
         sheet.inert = false
       }

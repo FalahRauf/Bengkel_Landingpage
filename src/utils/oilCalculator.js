@@ -80,7 +80,7 @@ export function calculateComponentStatus({
 
   const start = parseLocalDate(lastChangeDate)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  if (!start || start.getFullYear() < 2000 || start.getFullYear() > now.getFullYear() + 1) {
+  if (!start || start.getFullYear() < 2000) {
     return { valid: false, error: `Tanggal terakhir ${isOil ? 'ganti oli' : 'cek ' + componentName} belum valid.` }
   }
   if (start > today) {

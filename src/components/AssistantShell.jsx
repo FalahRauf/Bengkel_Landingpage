@@ -42,6 +42,18 @@ export default function AssistantShell({
     }
   }, [open])
 
+  useEffect(() => {
+    if (!open) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        launcher.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open])
+
   function close() {
     setOpen(false)
     launcher.current?.focus()
@@ -70,7 +82,7 @@ export default function AssistantShell({
     <div className="fixed right-4 bottom-4 z-[60] flex flex-col items-end gap-3">
       {open && (
         <section
-          role="dialog" onKeyDown={e => { if (e.key === 'Escape') close() }}
+          role="dialog"
           aria-label="Asisten Konsultasi Motor"
           className="flex h-[min(540px,calc(100dvh-96px))] w-[min(92vw,360px)] flex-col overflow-hidden rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] shadow-2xl"
         >
@@ -146,7 +158,7 @@ export default function AssistantShell({
                 value={draft}
                 onChange={e => setDraft(e.target.value)}
                 placeholder="Tulis keluhan motor…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--color-workshop-line)] px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-workshop-steel)]"
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--color-workshop-line)] px-3 py-2 text-base placeholder:text-[#5c5b58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-workshop-steel)]"
               />
               <button
                 type="submit"
@@ -170,7 +182,7 @@ export default function AssistantShell({
         aria-expanded={open}
         aria-label="Tanya Motor"
         onClick={() => setOpen((v) => !v)}
-        className="max-lg:fixed max-lg:right-[calc(clamp(16px,3vw,40px)+44px)] max-lg:top-2 max-lg:size-12 max-lg:justify-center max-lg:p-0 max-lg:bg-[#151513]/85 max-lg:border-white/25 max-lg:backdrop-blur-sm max-lg:shadow-md inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-[#171715] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-[var(--color-workshop-accent-hover)] active:scale-[0.98]"
+        className="max-lg:fixed max-lg:right-[calc(clamp(16px,3vw,40px)+52px)] max-lg:top-2.5 max-lg:size-11 max-lg:justify-center max-lg:p-0 max-lg:bg-[#151513]/85 max-lg:border-white/25 max-lg:backdrop-blur-sm max-lg:shadow-md inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-[#171715] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-[var(--color-workshop-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b27b] active:scale-[0.98]"
       >
         <MessageSquare className="h-4 w-4" aria-hidden="true" />
         <span className="max-lg:sr-only">Tanya Motor</span>

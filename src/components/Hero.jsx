@@ -562,6 +562,9 @@ export default function Hero({ workshop, liveStatus }) {
           <h1 aria-label={workshop.shortName}>
             <HangingSign liveStatus={liveStatus}>{workshop.shortName}</HangingSign>
           </h1>
+          <span className="sr-only">
+            {liveStatus.label}. {liveStatus.detail}
+          </span>
         </div>
 
         {motion ? (

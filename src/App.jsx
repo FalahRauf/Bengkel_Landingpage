@@ -165,6 +165,12 @@ export default function App() {
     }
   }
 
+  const hasBriefBar =
+    includePartInBrief ||
+    Boolean(includeOilInBrief && oilResult?.valid) ||
+    briefMaintenance.length > 0 ||
+    briefServices.length > 0
+
   return (
     <div className="min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
       <Navbar workshop={workshop} liveStatus={liveStatus} />
@@ -175,6 +181,8 @@ export default function App() {
         <MotorcycleAnatomy
           ref={inspection}
           vehicleType={vehicleType}
+          onChangeVehicleType={handleChangeVehicleType}
+          hasBriefBar={hasBriefBar}
           selectedPartId={selectedPartId}
           onSelectPart={handleSelectPart}
           includePartInBrief={includePartInBrief}

@@ -5,9 +5,13 @@
   display: grid;
   align-content: center;
   padding: 84px 5.5vw 86px;
+  color-scheme: dark;
   color: #f2f1ed;
   background: radial-gradient(ellipse at 25% 60%, #492528, transparent 70%), #151414;
   overflow: hidden;
+}
+#anatomi[data-brief='true'] .inspection {
+  padding-bottom: 138px;
 }
 .inspection-layout {
   width: min(100%, 1430px);
@@ -69,6 +73,8 @@
 }
 .motor-top button {
   position: relative;
+  min-width: 44px;
+  min-height: 44px;
 }
 .motor-top button[aria-pressed='false'] {
   color: #5d5955;
@@ -213,7 +219,7 @@
   font-size: clamp(16px, 1.28vw, 21px);
   max-width: 39ch;
   line-height: 1.5;
-  color: rgba(242, 241, 237, 0.2);
+  color: rgba(242, 241, 237, 0.62);
   letter-spacing: -0.015em;
   text-wrap: pretty;
 }
@@ -229,27 +235,27 @@
   gap: 6px;
   font-size: 14px;
 }
-.motor-main {
-  gap: 12px !important;
+.inspection .motor-actions .motor-main {
+  gap: 12px;
   background: #f2f1ed;
   color: #221717;
   padding: 0 clamp(14px, 1.5vw, 28px);
-  min-height: 50px !important;
+  min-height: 50px;
   margin-right: auto;
   transition: background 180ms ease;
 }
-.motor-main:hover {
+.inspection .motor-actions .motor-main:hover {
   background: #dbbc82;
 }
-.motor-ghost {
-  gap: 7px !important;
+.inspection .motor-actions .motor-ghost {
+  gap: 7px;
   padding: 0 12px;
-  min-height: 50px !important;
+  min-height: 50px;
   border: 1px solid #ffffff2e;
   color: #e8e4de;
   transition: border-color 180ms ease, color 180ms ease;
 }
-.motor-ghost:hover {
+.inspection .motor-actions .motor-ghost:hover {
   border-color: #dcb875;
   color: #dcb875;
 }
@@ -269,10 +275,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 4px 10px;
-  border: 1px solid #ffffff1e;
-  color: #f2f1ed7d;
+  border: 1px solid #ffffff28;
+  color: rgba(242, 241, 237, 0.78);
   font-size: 11px;
   transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
 }
@@ -298,14 +305,20 @@
 }
 .inspection-foot {
   position: absolute;
-  inset: auto max(6%, 200px) 22px 5.5vw;
+  inset: auto max(6%, 200px) 16px 5.5vw;
   gap: 14px;
   font-size: 12px;
   line-height: 1.36;
   color: #dad6d1;
 }
+#anatomi[data-brief='true'] .inspection-foot {
+  bottom: 82px;
+}
 .inspection-foot a {
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .tour-rail {
   position: absolute;
@@ -334,7 +347,8 @@ html:has(.inspection-details[open]) {
   max-width: none;
   height: 100dvh;
   max-height: none;
-  padding: clamp(22px, 4vw, 54px);
+  padding: 0 clamp(22px, 4vw, 54px) clamp(22px, 4vw, 54px);
+  color-scheme: dark;
   color: #f2f1ed;
   background: #161616;
   overscroll-behavior: contain;
@@ -343,12 +357,24 @@ html:has(.inspection-details[open]) {
   background: #110a0ba6;
   backdrop-filter: blur(6px);
 }
-.inspection-close {
+.inspection-drawer-head {
   position: sticky;
   top: 0;
-  float: right;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline: calc(-1 * clamp(22px, 4vw, 54px));
+  padding: clamp(16px, 2.8vw, 30px) clamp(22px, 4vw, 54px) 12px;
   background: #161616;
-  z-index: 1;
+  border-bottom: 1px solid #ffffff1a;
+}
+.inspection-close {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  background: #161616;
 }
 .inspection-details h3 {
   font: 400 clamp(38px, 4vw, 62px) / 1.02 var(--font-display);
@@ -447,7 +473,10 @@ html:has(.inspection-details[open]) {
 }
 @media (max-width: 800px) and (orientation: portrait), (max-width: 700px) {
   .inspection {
-    padding: 62px 5vw 72px;
+    padding: 62px 5vw 68px;
+  }
+  #anatomi[data-brief='true'] .inspection {
+    padding-bottom: 132px;
   }
   .inspection-layout {
     grid-template-columns: 1fr;
@@ -456,6 +485,9 @@ html:has(.inspection-details[open]) {
   }
   .motor-plate {
     height: clamp(248px, min(84vw, 39svh), 460px);
+  }
+  #anatomi[data-brief='true'] .motor-plate {
+    height: clamp(220px, min(78vw, 33svh), 400px);
   }
   .motor-top,
   .motor-tools {
@@ -485,9 +517,9 @@ html:has(.inspection-details[open]) {
   .inspection-controls {
     gap: 8px;
   }
-  .motor-main,
-  .motor-ghost {
-    min-height: 44px !important;
+  .inspection .motor-actions .motor-main,
+  .inspection .motor-actions .motor-ghost {
+    min-height: 44px;
     padding: 0 12px;
   }
   .motor-ghost span {
@@ -498,17 +530,21 @@ html:has(.inspection-details[open]) {
     gap: 5px;
   }
   .tour-steps button {
-    min-height: 34px;
-    padding: 2px 9px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 2px 8px;
   }
   .tour-step-label {
     display: none;
   }
   .inspection-foot {
-    bottom: 18px;
+    bottom: 14px;
     font-size: 10px;
     left: 5vw;
     right: 5vw;
+  }
+  #anatomi[data-brief='true'] .inspection-foot {
+    bottom: 78px;
   }
   .tour-rail {
     left: 5vw;
@@ -517,6 +553,7 @@ html:has(.inspection-details[open]) {
   }
   .part-grid button {
     font-size: 10px;
+    transform: translate(-50%, -95%);
   }
 }
 @media (max-width: 380px) {

@@ -54,6 +54,8 @@ export default function BriefBar({
   const [extraNote, setExtraNote] = useState('')
   const [copied, setCopied] = useState(false)
   const closeButtonRef = useRef(null)
+  const pillButtonRef = useRef(null)
+  const dialogRef = useRef(null)
   const previousFocusRef = useRef(null)
   const wasOpenRef = useRef(false)
 
@@ -62,8 +64,15 @@ export default function BriefBar({
       previousFocusRef.current = document.activeElement
       closeButtonRef.current?.focus({ preventScroll: true })
     } else if (!isOpen && wasOpenRef.current) {
-      previousFocusRef.current?.focus?.({ preventScroll: true })
+      const prev = previousFocusRef.current
       previousFocusRef.current = null
+      if (prev && prev.isConnected && prev !== document.body && typeof prev.focus === 'function') {
+        prev.focus({ preventScroll: true })
+      } else {
+        requestAnimationFrame(() => {
+          pillButtonRef.current?.focus({ preventScroll: true })
+        })
+      }
     }
     wasOpenRef.current = isOpen
   }, [isOpen])
@@ -73,6 +82,26 @@ export default function BriefBar({
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         onSetOpen(false)
+        return
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0)
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey) {
+        if (active === first || !dialogRef.current.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !dialogRef.current.contains(active)) {
+        event.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -129,14 +158,15 @@ export default function BriefBar({
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-3 backdrop-blur-[2px] sm:items-center sm:p-5"
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Pratinjau Brief WhatsApp"
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--color-workshop-line)] bg-white shadow-2xl"
           >
-            <div className="flex shrink-0 items-center justify-between bg-[var(--color-workshop-steel)] px-5 py-3.5 text-white">
-              <div>
+            <div className="flex shrink-0 items-center justify-between gap-3 bg-[var(--color-workshop-steel)] px-5 py-3.5 text-white">
+              <div className="min-w-0">
                 <p className="text-sm font-bold">Ringkasan Konsultasi WhatsApp</p>
                 <p className="text-[11px] text-white/75">
                   Terkirim terstruktur ke {workshop.brandName}
@@ -147,7 +177,7 @@ export default function BriefBar({
                 type="button"
                 onClick={() => onSetOpen(false)}
                 aria-label="Tutup ringkasan WA"
-                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -232,7 +262,7 @@ export default function BriefBar({
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     placeholder="Contoh: Bunyi decit pas ngerem"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--color-workshop-steel)] sm:text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base placeholder:text-[#5c5b58] outline-none focus:border-[var(--color-workshop-steel)] sm:text-xs"
                   />
                 </div>
               </div>
@@ -290,9 +320,10 @@ export default function BriefBar({
       {!isOpen && itemCount > 0 && (
         <div className="fixed right-4 bottom-4 left-4 z-40 lg:right-auto lg:max-w-md">
           <button
+            ref={pillButtonRef}
             type="button"
             onClick={() => onSetOpen(true)}
-            className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full border border-[var(--color-workshop-steel)]/20 bg-[var(--color-workshop-steel)] px-4 py-2.5 text-left text-white shadow-lg transition hover:opacity-95"
+            className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full border border-white/25 bg-[#232220] px-4 py-2.5 text-left text-white shadow-[0_8px_28px_rgba(0,0,0,0.55)] transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b27b]"
           >
             <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-workshop-accent)] px-1.5 text-xs font-bold">
               {itemCount}

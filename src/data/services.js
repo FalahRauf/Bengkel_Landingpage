@@ -301,7 +301,7 @@ export function isServiceAvailableForVehicle(svc, vehicleType, modelId) {
 export const sparePartCatalog = [
   { id: 'part-oli', category: 'Oli & Cairan', name: 'Oli Mesin (Matic / Bebek / Sport)', note: 'Beragam tingkat kekentalan' },
   { id: 'part-coolant', category: 'Oli & Cairan', name: 'Coolant & Seal Water Pump', note: 'Motor berpendingin cairan' },
-  { id: 'part-kampas', category: 'Rem & Kaki-kaki', name: 'Kampas & Minyak Rem DOT 3 / 4', note: 'Cakram & tromol' },
+  { id: 'part-kampas', category: 'Rem & Kaki-kaki', name: 'Kampas & Minyak Rem DOT 3/4', note: 'Cakram & tromol' },
   { id: 'part-kaki', category: 'Rem & Kaki-kaki', name: 'Bearing, Komstir & Seal Shock', note: 'Konfirmasi tipe motor' },
   { id: 'part-ban', category: 'Rem & Kaki-kaki', name: 'Ban Luar & Ban Dalam', note: 'Konfirmasi ukuran ban' },
   { id: 'part-cvt', category: 'Penggerak', name: 'V-Belt, Roller & Kampas Ganda', note: 'Tersedia tipe populer' },

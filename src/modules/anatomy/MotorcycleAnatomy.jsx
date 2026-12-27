@@ -30,10 +30,10 @@ import './anatomy.css'
 const fmt = (n) => String(n).padStart(2, '0')
 const anchors = {
   rem: [75, 70],
-  ban: [18, 76],
+  ban: [24, 86],
   lampu: [77, 39],
-  oli_mesin: [48, 69],
-  penggerak: [31, 60],
+  oli_mesin: [53, 72],
+  penggerak: [34, 66],
   aki_kelistrikan: [49, 47],
 }
 const maticHotspots = anatomyHotspots.map((h) => {
@@ -42,22 +42,22 @@ const maticHotspots = anatomyHotspots.map((h) => {
 })
 
 function wordColor(lit) {
-  if (lit <= 0.01) return 'rgba(242, 241, 237, 0.2)'
+  if (lit <= 0.01) return 'rgba(242, 241, 237, 0.62)'
   if (lit >= 0.99) return 'rgb(242, 241, 237)'
   // Subtle warm gold glint right on the illumination frontier, settling to pure ivory
   const glow = Math.sin(lit * Math.PI)
   const r = Math.round(242 - 12 * glow)
   const g = Math.round(241 - 44 * glow)
   const b = Math.round(237 - 95 * glow)
-  const alpha = 0.2 + 0.8 * lit
+  const alpha = 0.62 + 0.38 * lit
   return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`
 }
 
-function applyStoryVisuals(storyNode, frame, interactiveMode, pinned) {
+function applyStoryVisuals(storyNode, frame, interactiveMode, pinned, isFailure = false) {
   if (!storyNode) return
   const words = storyNode.querySelectorAll('.story-word')
 
-  if (interactiveMode || !pinned) {
+  if (interactiveMode || !pinned || isFailure) {
     storyNode.style.opacity = '1'
     storyNode.style.transform = 'none'
     storyNode.style.filter = 'none'
@@ -97,6 +97,7 @@ function ModelView({
   choose,
   inspect,
   onClickShell,
+  onModelStatus,
 }) {
   const host = useRef(null)
   const canvas = useRef(null)
@@ -110,6 +111,16 @@ function ModelView({
   const failure = status === 'error' || status === 'lost'
   const overview = !group
   const hasPanel = group && !part
+
+  useLayoutEffect(() => {
+    onModelStatus?.(status)
+    if (ready && overview && shadowRef.current && tourRef.current) {
+      const { disperse = 0, bodyAlpha = 1 } = tourRef.current
+      shadowRef.current.style.opacity = String(
+        Math.max(0, (1 - disperse) * (0.2 + 0.8 * bodyAlpha))
+      )
+    }
+  }, [status, ready, overview, onModelStatus, shadowRef, tourRef])
 
   const latest = useRef()
   useLayoutEffect(() => {
@@ -192,7 +203,10 @@ function ModelView({
             type="button"
             style={{
               left: (((i % columns) + 0.5 - n / 2) / columns + 0.5) * 100 + '%',
-              top: ((1 + Math.floor(i / columns)) / Math.ceil(group.parts.length / columns)) * 100 + '%',
+              top:
+                (((1 + Math.floor(i / columns)) / Math.ceil(group.parts.length / columns)) * 92 +
+                  2) +
+                '%',
             }}
             onClick={() => choose(group.id, item.id)}
           >
@@ -283,6 +297,8 @@ function ModelView({
 export default function MotorcycleAnatomy({
   ref,
   vehicleType,
+  onChangeVehicleType,
+  hasBriefBar = false,
   onSelectPart,
   selectedPartId,
   includePartInBrief,
@@ -301,6 +317,19 @@ export default function MotorcycleAnatomy({
   const [focus, setFocus] = useState({})
   const [tourIndex, setTourIndex] = useState(0)
   const [pinned, setPinned] = useState(true)
+  const [modelFailed, setModelFailed] = useState(false)
+
+  useEffect(() => {
+    setType((prev) => {
+      if (prev === vehicleType) return prev
+      setFocus({})
+      return vehicleType
+    })
+  }, [vehicleType])
+
+  const handleModelStatus = useCallback((s) => {
+    setModelFailed(s === 'error' || s === 'lost')
+  }, [])
 
   const groups = useMemo(() => catalogFor(type), [type])
   const tourParts = useMemo(() => mainTourFor(type), [type])
@@ -315,6 +344,7 @@ export default function MotorcycleAnatomy({
   const tourIndexRef = useRef(0)
   const inspectingRef = useRef(false)
   const pinnedRef = useRef(true)
+  const modelFailedRef = useRef(false)
   const tourPartsRef = useRef(tourParts)
   const frameRef = useRef(computeTourFrame(0, tourParts.length))
   const tourPayloadRef = useRef({
@@ -330,6 +360,7 @@ export default function MotorcycleAnatomy({
   tourPartsRef.current = tourParts
   inspectingRef.current = inspecting
   pinnedRef.current = pinned
+  modelFailedRef.current = modelFailed
 
   const pushTourVisuals = useCallback((frame) => {
     frameRef.current = frame
@@ -368,7 +399,13 @@ export default function MotorcycleAnatomy({
         : (frame.index + 1) / Math.max(1, list.length)
       railRef.current.style.setProperty('--tour-read', ratio.toFixed(4))
     }
-    applyStoryVisuals(storyRef.current, frame, inspectingRef.current, pinnedRef.current)
+    applyStoryVisuals(
+      storyRef.current,
+      frame,
+      inspectingRef.current,
+      pinnedRef.current,
+      modelFailedRef.current
+    )
   }, [])
 
   const choose = useCallback(
@@ -501,19 +538,26 @@ export default function MotorcycleAnatomy({
       ...tourPayloadRef.current,
       focusNodes: stepPart.focusNodes,
     }
-    applyStoryVisuals(storyRef.current, frameRef.current, inspecting, pinned)
-  }, [tourIndex, type, inspecting, pinned, group, part, tourParts])
+    if (shadowRef.current) {
+      shadowRef.current.style.opacity = String(
+        Math.max(0, (1 - tourPayloadRef.current.disperse) * (0.2 + 0.8 * tourPayloadRef.current.bodyAlpha))
+      )
+    }
+    applyStoryVisuals(storyRef.current, frameRef.current, inspecting, pinned, modelFailed)
+  }, [tourIndex, type, inspecting, pinned, modelFailed, group, part, tourParts])
 
   function changeType(id) {
     if (type === id) return
     setType(id)
     setFocus({})
+    onChangeVehicleType?.(id)
   }
 
   function inspect(id, target = type) {
     const found = findPart(catalogFor(target), id)
     if (!found) return false
     setType(target)
+    if (target !== vehicleType) onChangeVehicleType?.(target)
     choose(found.group, found.id)
     return true
   }
@@ -568,6 +612,7 @@ export default function MotorcycleAnatomy({
       id="anatomi"
       ref={section}
       aria-label="Anatomi motor"
+      data-brief={hasBriefBar ? 'true' : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && current && !directory.current.open && !details.current.open) {
           back()
@@ -614,6 +659,7 @@ export default function MotorcycleAnatomy({
                   choose={choose}
                   inspect={inspect}
                   onClickShell={onClickShell}
+                  onModelStatus={handleModelStatus}
                 />
               </div>
 
@@ -748,17 +794,19 @@ export default function MotorcycleAnatomy({
           </div>
 
           <dialog className="inspection-details" ref={directory} aria-labelledby="part-list">
-            <button
-              type="button"
-              className="inspection-close"
-              aria-label="Tutup daftar"
-              onClick={() => directory.current.close()}
-            >
-              <X aria-hidden="true" />
-            </button>
-            <small>
-              {referenceModels[type]} · {all.length} bagian
-            </small>
+            <div className="inspection-drawer-head">
+              <small>
+                {referenceModels[type]} · {all.length} bagian
+              </small>
+              <button
+                type="button"
+                className="inspection-close"
+                aria-label="Tutup daftar"
+                onClick={() => directory.current.close()}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
             <h3 id="part-list">Daftar komponen</h3>
             {groups.map((g) => (
               <div className="motor-group" key={g.id}>
@@ -782,19 +830,21 @@ export default function MotorcycleAnatomy({
           </dialog>
 
           <dialog className="inspection-details" ref={details} aria-labelledby="part-name">
-            <button
-              type="button"
-              className="inspection-close"
-              aria-label="Tutup penjelasan"
-              onClick={() => details.current.close()}
-            >
-              <X aria-hidden="true" />
-            </button>
+            <div className="inspection-drawer-head">
+              <small>
+                {drawerPart ? `${referenceModels[type]} / ${part ? group.label : activeTourPart.subtitle}` : ''}
+              </small>
+              <button
+                type="button"
+                className="inspection-close"
+                aria-label="Tutup penjelasan"
+                onClick={() => details.current.close()}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
             {drawerPart && (
               <>
-                <small>
-                  {referenceModels[type]} / {part ? group.label : activeTourPart.subtitle}
-                </small>
                 <h3 id="part-name">{drawerPart.label}</h3>
                 <p>{drawerPart.overview}</p>
                 {drawerGuide && (

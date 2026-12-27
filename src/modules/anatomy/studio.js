@@ -118,11 +118,11 @@ export function createStudio(canvas, type, groups, notify) {
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 15000)
   camera.position.z = 7000
-  scene.add(new THREE.HemisphereLight(0xfff8ef, 0xc1cada, 1.51))
+  scene.add(new THREE.HemisphereLight(0xfff8ef, 0xd0d6e0, 1.85))
   for (const [x, y, z, power] of [
-    [2, 4, 4, 2.05],
-    [-3, 2, -3, 2.9],
-    [0, -1, 3, 0.54],
+    [2, 4, 4, 2.15],
+    [-3, 2, -3, 2.95],
+    [0, -1, 3, 0.95],
   ]) {
     const light = new THREE.DirectionalLight(0xffffff, power)
     light.position.set(x, y, z)
@@ -289,10 +289,10 @@ export function createStudio(canvas, type, groups, notify) {
   function draw(now) {
     frame = 0
     if (!width || !height || !active || dead) return
-    const dt = clamp((now - last) / 1000, 0.001, 0.05)
+    const dt = clamp((now - last) / 1000, 0.001, 0.12)
     last = now
-    const f = reduced.matches ? 1 : 1 - Math.exp(-dt * 11)
-    const tourF = reduced.matches ? 1 : 1 - Math.exp(-dt * 14)
+    const f = reduced.matches ? 1 : 1 - Math.exp(-dt * 12)
+    const tourF = reduced.matches ? 1 : 1 - Math.exp(-dt * 18)
     moving = false
 
     const { group, part, columns, ids } = state
@@ -310,6 +310,8 @@ export function createStudio(canvas, type, groups, notify) {
     motion.pitch = ease(motion.pitch, pitch, dragging ? 1 : f)
     motion.zoom = ease(motion.zoom, zoom, f)
     motion.bodyAlpha = ease(motion.bodyAlpha, tour.bodyAlpha, tourF)
+    if (tour.bodyAlpha <= 0.01 && motion.bodyAlpha < 0.03) motion.bodyAlpha = 0
+    else if (tour.bodyAlpha >= 0.99 && motion.bodyAlpha > 0.97) motion.bodyAlpha = 1
     motion.disperse = ease(motion.disperse, tour.disperse, tourF)
     motion.focusBlend = ease(motion.focusBlend, tour.focusBlend, tourF)
     motion.spinRadians = ease(motion.spinRadians, tour.spinRadians, tourF)
@@ -404,7 +406,7 @@ export function createStudio(canvas, type, groups, notify) {
           // Body panels disappear quickly ("untuk body nanti langsung hilang aja")
           // and smoothly fade back in when the bike reassembles.
           const a = motion.bodyAlpha
-          if (a <= 0.012) {
+          if (a <= 0.03) {
             node.visible = false
             continue
           }
@@ -497,7 +499,7 @@ export function createStudio(canvas, type, groups, notify) {
         node.position.lerp(target, f)
         if (node.position.distanceToSquared(target) > 0.04) moving = true
         else node.position.copy(target)
-        node.visible = value > 0.0005
+        node.visible = visible ? value > 0.001 : value > 0.015
       }
     }
 

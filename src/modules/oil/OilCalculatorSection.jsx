@@ -737,7 +737,7 @@ export default function OilCalculatorSection({
                     className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl chapter-selected px-4 py-2.5 text-xs font-semibold transition hover:opacity-90"
                   >
                     {icsSaved ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                    {icsSaved ? 'File Pengingat Terunduh!' : 'Simpan Pengingat Kalender (.ics)'}
+                    {icsSaved ? 'File Pengingat Terunduh!' : 'Simpan Pengingat (.ics)'}
                   </button>
                   <button
                     type="button"
@@ -763,7 +763,7 @@ export default function OilCalculatorSection({
                 role={activeDate && !activeResult.valid ? 'alert' : undefined}
                 className={`rounded-3xl border p-6 text-sm ${
                   activeDate && !activeResult.valid
-                    ? 'border-red-200 bg-red-50 text-red-900'
+                    ? 'border-red-200 bg-red-50 text-red-800'
                     : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] text-[var(--color-workshop-muted)]'
                 }`}
               >

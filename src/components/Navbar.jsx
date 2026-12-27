@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import BrandMark from './BrandMark'
 import './navbar.css'
@@ -59,7 +59,15 @@ function followPointer(event) {
 export default function Navbar({ workshop, liveStatus }) {
   const menu = useRef(null)
   const [expanded, setExpanded] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const transition = useRef(null)
+
+  useEffect(() => {
+    const sync = () => setScrolled(window.scrollY > 40)
+    sync()
+    window.addEventListener('scroll', sync, { passive: true })
+    return () => window.removeEventListener('scroll', sync)
+  }, [])
 
   function toggleMenu(show, destination) {
     const dialog = menu.current
@@ -89,11 +97,14 @@ export default function Navbar({ workshop, liveStatus }) {
     root.dataset.menuZoom = show ? 'out' : 'in'
     const zoom = document.startViewTransition(update)
     transition.current = zoom
-    zoom.finished.finally(() => {
-      if (transition.current !== zoom) return
-      transition.current = null
-      delete root.dataset.menuZoom
-    })
+    zoom.updateCallbackDone?.catch(() => {})
+    zoom.finished
+      .finally(() => {
+        if (transition.current !== zoom) return
+        transition.current = null
+        delete root.dataset.menuZoom
+      })
+      .catch(() => {})
   }
 
   function close(event) {
@@ -104,7 +115,7 @@ export default function Navbar({ workshop, liveStatus }) {
   }
 
   return (
-    <header className="bjm-nav">
+    <header className="bjm-nav" data-scrolled={scrolled ? 'true' : undefined}>
       <MenuBar workshop={workshop} onToggle={() => toggleMenu(true)} expanded={expanded} />
       <dialog id="bjm-menu" ref={menu} aria-label="Navigasi bengkel" onCancel={close} onPointerMove={followPointer}>
         <div className="bjm-art"><BrandMark className="bjm-watermark" /></div>

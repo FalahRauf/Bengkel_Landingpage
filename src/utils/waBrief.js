@@ -150,7 +150,7 @@ export function buildWhatsAppMessage({
   }
   if (oilResult?.valid) {
     lines.push(
-      `• Hasil Cek Oli: ${oilResult.statusLabel} (~${oilResult.estimatedKm} km / ${oilResult.daysElapsed} hari sejak ganti terakhir)`
+      `• Hasil Cek Oli: ${oilResult.statusLabel} (~${Number(oilResult.estimatedKm).toLocaleString('id-ID')} km / ${oilResult.daysElapsed} hari sejak ganti terakhir)`
     )
   }
   if (selectedMaintenance.length > 0) {

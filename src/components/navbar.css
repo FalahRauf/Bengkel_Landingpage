@@ -13,10 +13,22 @@
   pointer-events: none;
 }
 .bjm-bar :is(a, button) { pointer-events: auto }
+.bjm-bar :is(a, button):focus-visible {
+  outline: 2px solid var(--color-workshop-gold, #d6b27b);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .bjm-nav > .bjm-bar {
   position: fixed;
   inset: 0 0 auto;
   z-index: 40;
+  background: transparent;
+  transition: background .25s ease;
+}
+.bjm-nav[data-scrolled="true"] > .bjm-bar {
+  background: linear-gradient(180deg, rgba(12, 12, 12, 0.78) 0%, rgba(12, 12, 12, 0.45) 70%, transparent 100%);
+}
+#bjm-menu > .bjm-bar {
   background: transparent;
 }
 .bjm-nav > .bjm-bar :is(.bjm-home svg, .bjm-contacts svg, .bjm-toggle) {
@@ -93,7 +105,7 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   max-width: none;
   max-height: none;
   margin: 0;
-  overflow-x: hidden;
+  overflow: hidden;
   background: var(--color-workshop-accent);
   color: var(--color-workshop-bg);
   opacity: 0;
@@ -135,7 +147,7 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   opacity: 1;
   filter: none;
   transform: none;
-  transition: opacity 1.2s var(--menu-ease) .15s, transform .75s var(--menu-ease) .15s, filter 1.2s var(--menu-ease) .15s;
+  transition: opacity .45s var(--menu-ease) .08s, transform .5s var(--menu-ease) .08s, filter .45s var(--menu-ease) .08s;
 }
 @starting-style {
   #bjm-menu[open] { opacity: 0 }
@@ -203,7 +215,7 @@ html:has(#bjm-menu[open]) { overflow: hidden }
 
 /* The menu fills the background while the captured viewport passes through its centre. */
 html[data-menu-zoom] #bjm-menu { transition: none }
-html[data-menu-zoom] #bjm-menu[open] nav { transition-delay: .32s }
+html[data-menu-zoom] #bjm-menu[open] nav { transition-delay: .12s }
 html[data-menu-zoom] .bjm-nav:not(:has(dialog[open])) > .bjm-bar,
 html[data-menu-zoom] #bjm-menu[open] > .bjm-bar {
   view-transition-name: bjm-bar;

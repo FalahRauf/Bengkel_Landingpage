@@ -272,7 +272,11 @@ export function coachwork(lite, paint, overrides = null) {
       e1.subVectors(vb, va)
       e2.subVectors(vc, va)
       fn.crossVectors(e1, e2)
-      fc.copy(va).add(vb).add(vc).multiplyScalar(1 / 3).sub(ctrAll)
+      fc.copy(va)
+        .add(vb)
+        .add(vc)
+        .multiplyScalar(1 / 3)
+        .sub(ctrAll)
       orientSum += fn.dot(fc)
     }
     const flipped = orientSum < 0
@@ -359,12 +363,10 @@ export function coachwork(lite, paint, overrides = null) {
     if (outward) {
       const hint = new V(...outward)
       let dotSum = 0
-      for (let i = 0; i <= r; i++)
-        for (let j = 0; j <= c; j++) dotSum += nrms[i][j].dot(hint)
+      for (let i = 0; i <= r; i++) for (let j = 0; j <= c; j++) dotSum += nrms[i][j].dot(hint)
       if (dotSum < 0) {
         flip = true
-        for (let i = 0; i <= r; i++)
-          for (let j = 0; j <= c; j++) nrms[i][j].negate()
+        for (let i = 0; i <= r; i++) for (let j = 0; j <= c; j++) nrms[i][j].negate()
       }
     }
     const inner = outer.map((row, i) =>
@@ -424,22 +426,94 @@ export function coachwork(lite, paint, overrides = null) {
       const v0 = j / c,
         v1 = (j + 1) / c
       if (!flip) {
-        flatQuad(outer[0][j], outer[0][j + 1], inner[0][j + 1], inner[0][j], [0, v0], [0, v1], [0, v1], [0, v0])
-        flatQuad(outer[r][j + 1], outer[r][j], inner[r][j], inner[r][j + 1], [1, v1], [1, v0], [1, v0], [1, v1])
+        flatQuad(
+          outer[0][j],
+          outer[0][j + 1],
+          inner[0][j + 1],
+          inner[0][j],
+          [0, v0],
+          [0, v1],
+          [0, v1],
+          [0, v0],
+        )
+        flatQuad(
+          outer[r][j + 1],
+          outer[r][j],
+          inner[r][j],
+          inner[r][j + 1],
+          [1, v1],
+          [1, v0],
+          [1, v0],
+          [1, v1],
+        )
       } else {
-        flatQuad(outer[0][j + 1], outer[0][j], inner[0][j], inner[0][j + 1], [0, v1], [0, v0], [0, v0], [0, v1])
-        flatQuad(outer[r][j], outer[r][j + 1], inner[r][j + 1], inner[r][j], [1, v0], [1, v1], [1, v1], [1, v0])
+        flatQuad(
+          outer[0][j + 1],
+          outer[0][j],
+          inner[0][j],
+          inner[0][j + 1],
+          [0, v1],
+          [0, v0],
+          [0, v0],
+          [0, v1],
+        )
+        flatQuad(
+          outer[r][j],
+          outer[r][j + 1],
+          inner[r][j + 1],
+          inner[r][j],
+          [1, v0],
+          [1, v1],
+          [1, v1],
+          [1, v0],
+        )
       }
     }
     for (let i = 0; i < r; i++) {
       const u0 = i / r,
         u1 = (i + 1) / r
       if (!flip) {
-        flatQuad(outer[i + 1][0], outer[i][0], inner[i][0], inner[i + 1][0], [u1, 0], [u0, 0], [u0, 0], [u1, 0])
-        flatQuad(outer[i][c], outer[i + 1][c], inner[i + 1][c], inner[i][c], [u0, 1], [u1, 1], [u1, 1], [u0, 1])
+        flatQuad(
+          outer[i + 1][0],
+          outer[i][0],
+          inner[i][0],
+          inner[i + 1][0],
+          [u1, 0],
+          [u0, 0],
+          [u0, 0],
+          [u1, 0],
+        )
+        flatQuad(
+          outer[i][c],
+          outer[i + 1][c],
+          inner[i + 1][c],
+          inner[i][c],
+          [u0, 1],
+          [u1, 1],
+          [u1, 1],
+          [u0, 1],
+        )
       } else {
-        flatQuad(outer[i][0], outer[i + 1][0], inner[i + 1][0], inner[i][0], [u0, 0], [u1, 0], [u1, 0], [u0, 0])
-        flatQuad(outer[i + 1][c], outer[i][c], inner[i][c], inner[i + 1][c], [u1, 1], [u0, 1], [u0, 1], [u1, 1])
+        flatQuad(
+          outer[i][0],
+          outer[i + 1][0],
+          inner[i + 1][0],
+          inner[i][0],
+          [u0, 0],
+          [u1, 0],
+          [u1, 0],
+          [u0, 0],
+        )
+        flatQuad(
+          outer[i + 1][c],
+          outer[i][c],
+          inner[i][c],
+          inner[i + 1][c],
+          [u1, 1],
+          [u0, 1],
+          [u0, 1],
+          [u1, 1],
+        )
       }
     }
     const geo = new T.BufferGeometry()
@@ -468,7 +542,15 @@ export function coachwork(lite, paint, overrides = null) {
     group.traverse((o) => {
       if (!o.isMesh) return
       const m = (o.material.name && pool.get(o.material.name)) || o.material
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+      // Keep shared vertices of the swept panels and lathed parts. Expanding
+      // everything to triangle soup multiplies the GPU cost of UVs and normals.
+      const g = o.geometry.clone()
+      if (!g.index) {
+        const count = g.attributes.position.count
+        const indices = count > 65535 ? new Uint32Array(count) : new Uint16Array(count)
+        for (let i = 0; i < count; i++) indices[i] = i
+        g.setIndex(new T.BufferAttribute(indices, 1))
+      }
       if (!g.attributes.normal) g.computeVertexNormals()
       if (!g.attributes.uv || g.type === 'ExtrudeGeometry' || o.geometry.type === 'ExtrudeGeometry') {
         const p = g.attributes.position,

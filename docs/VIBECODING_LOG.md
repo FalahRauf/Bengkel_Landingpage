@@ -322,3 +322,10 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Dua iterasi inspeksi visual browser (`1440×900` & `390×844`): seluruh sudut utama, Zona 2 (`Radiator & pompa air`), Zona 3 (`Transmisi CVT` tanpa *kickstarter*), 0 error konsol/WebGL, 0 luapan horizontal. Pass v2 memperbaiki celah optik dual-LED/DRL, *air-vent* pipi + `HONDA`, ujung depan *spearhead* biru, *skirt* spakbor depan, lebar lampu belakang rubi, dan tutup radiator.
   - `node --test`: **91/91 lulus**. `npm.cmd run build`: berhasil (`dist/assets/studio-WiSl5ioh.js` 624,54 kB / 175,75 kB gzip, dimuat dinamis).
   - Dipush ke branch bersama **`feat/Anatomi-3d-models`**.
+
+### [2026-12-27] Penyelarasan 11 model dengan Scoopy
+
+- Membandingkan tampilan hasil pull dengan koleksi 12_referensi_motor. Mempertahankan desain Scoopy serta roda, penggerak, instrumen, dan rangka BeAT. Mengganti panel rata dengan penampang melengkung berketebalan, garis sambungan, grafis dan emblem yang mengikuti permukaan.
+- Membedakan profil skuter, bebek, motor sport dan trail, termasuk rumah lampu, jok, tangki, pelek, penggerak rantai dan penutup mesin. Menyesuaikan material PBR, kamera potret dan posisi pin. Mempertahankan indeks vertex saat menggabungkan mesh.
+- Memeriksa render 12 motor di Chrome 1440×900, 48 zona pada simulasi sentuh 390×844, dan tampilan BeAT, CB150R, KLX serta inspeksi komponen pada 360×740. Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio 620 kB (178 kB gzip), dimuat dinamis.
+- Bentuk tetap ilustratif dengan sebagian geometri bersama, khususnya bagian dalam. Dimensi dan kecocokan tahun varian membutuhkan validasi mekanik. Belum ada pengujian pada HP fisik.

@@ -57,11 +57,20 @@ import { pose, offset } from '../src/modules/anatomy/studio.js'
 for (const model of collection)
   test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {
     const bike = makeBike(model, !['01', '02', '03'].includes(model.id))
-    if (['01', '02', '03'].includes(model.id)) {
+    assert.ok(
+      bike.groups.get('headlight').children.some((c) => c.material.transparent && c.material.name === 'lens'),
+    )
+    // Raised seams, painted mouldings and headlamp lenses belong to every bike.
+    const surfaces = ['saddle', 'fairing', 'apron', 'headlight']
+    for (const id of surfaces) {
+      const meshes = bike.groups.get(id).children
       assert.ok(
-        bike.groups
-          .get('headlight')
-          .children.some((c) => c.material.transparent && c.material.name === 'lens'),
+        meshes.some((o) => o.geometry.index?.count > 400),
+        id,
+      )
+      assert.ok(
+        meshes.every((o) => o.geometry.index.count % 3 === 0),
+        id,
       )
     }
     const textures = new Set()
@@ -69,6 +78,10 @@ for (const model of collection)
     bike.root.traverse((o) => {
       if (!o.isMesh) return
       assert.ok(o.material.name, o.parent.name + ' has a missing material')
+      assert.ok(
+        o.geometry.index?.array.every((i) => i < o.geometry.attributes.position.count),
+        o.parent.name,
+      )
       materials.add(o.material.name)
       const { position, normal, uv } = o.geometry.attributes
       assert.equal(position.count, normal.count)

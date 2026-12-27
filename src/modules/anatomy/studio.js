@@ -39,6 +39,7 @@ const moves = [
     plug: [-32, 66, 45],
     throttle: [-34, 62, 56],
     injector: [-48, 78, 72],
+    radiator: [18, 28, -32],
     barrel: [5, 74, 37],
     case: [53, -66, -62],
     crank: [11, -2, 94],

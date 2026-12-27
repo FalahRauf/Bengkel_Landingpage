@@ -3,20 +3,23 @@ import * as T from 'three'
 import { coachwork } from './surfaces.js'
 import { scoopyBody } from './scoopy.js'
 import { buildBeat, BEAT_MATERIALS } from './models/beat.js'
+import { buildVario125, VARIO125_MATERIALS } from './models/vario125.js'
 import { runningGear } from './runningGear.js'
 import { powerUnit } from './powerUnit.js'
 import { makeKit } from '../../../tools/anatomy/collection.mjs'
 import { assembly } from '../../../tools/anatomy/parts.mjs'
 
 const colors = [
-  0x5d524c, 0xbec0c6, 0x009ede, 0xc4d626, 0x35454a, 0xe9340a, 0x343334, 0x2023b0, 0xe81e1e, 0x363536,
+  0x3b332f, 0xbec0c6, 0x0078b4, 0xc4d626, 0x35454a, 0xe9340a, 0x343334, 0x2023b0, 0xe81e1e, 0x363536,
   0x145fca, 0x949b98,
 ]
 
 export function makeBike(model, lite) {
   const root = new T.Group()
   const kit = makeKit(model, lite)
-  const w = coachwork(lite, colors[+model.id - 1], model.id === '01' ? BEAT_MATERIALS : null)
+  const overrides =
+    model.id === '01' ? BEAT_MATERIALS : model.id === '03' ? VARIO125_MATERIALS : null
+  const w = coachwork(lite, colors[+model.id - 1], overrides)
   const groups = new Map()
   function part(id, zone) {
     if (groups.has(id)) return groups.get(id)
@@ -27,6 +30,8 @@ export function makeBike(model, lite) {
   }
   if (model.id === '01') {
     buildBeat(w, part, kit, model)
+  } else if (model.id === '03') {
+    buildVario125(w, part, kit, model)
   } else {
     runningGear(w, part, model)
     if (model.id === '02') scoopyBody(w, part)

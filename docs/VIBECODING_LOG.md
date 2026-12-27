@@ -282,3 +282,18 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - `node --test tests/*.test.js` lulus **42/42**, `npm run build` lulus, dan verifikasi ulang CDP desktop (`1440×900`, `1280×800`) + mobile (`390×844`, `360×740`) mengonfirmasi 0 error konsol, 0 exception, 0 permintaan gagal, 0 horizontal overflow, serta inspeksi visual screenshot sebelum & sesudah perbaikan (termasuk menangkap dan memperbaiki regresi `min-w-0` kartu `#anatomi` di `360px` saat verifikasi).
   - Catatan jujur: `POST /api/chat` mengembalikan `404` saat diuji lewat Vite dev lokal (normal karena fungsi serverless Vercel tidak berjalan di dev server) dan otomatis memakai fallback `Panduan lokal`.
+
+### [2026-12-26] Bedah interaktif untuk 12 motor
+
+- Merombak slide anatomi agar langsung menampilkan motor. Tombol gelembung membuka enam pilihan matic dan enam manual. Gambar acuan dan latar studio tersedia sebagai 37 WebP dengan ukuran total 3,64 MB.
+- Menyusun empat zona per model dari matriks bedah dan ensiklopedia lokal. Saat dipilih, empat lapisan gambar berpisah dan empat kelompok komponen muncul. Pengunjung dapat beralih kelompok, membaca gelembung penjelasan, serta membuka 36–43 komponen per model untuk diputar atau diperbesar.
+- Menyesuaikan geometri ilustratif untuk beberapa konfigurasi mesin, roda, rangka dan penggerak. Model utuh memakai gambar tampak samping. Bentuk 3D memakai geometri bersama dengan beberapa variasi per model. Dimensi, bentuk dan penjelasan membutuhkan validasi mekanik.
+- Menyimpan nama motor bersama bagian yang dipilih untuk konsultasi. Membatasi gulir tab kalkulator ke arah horizontal agar tautan langsung ke slide tetap pada tempatnya.
+- Pengujian otomatis mencakup 68 tes Node dan build Vite. Peringatan ukuran modul studio 544 kB sebelum gzip masih ada. Modul dimuat dinamis. Uji Chrome meliputi desktop 1440×900, simulasi sentuh 390×844, 48 zona dengan gerak dikurangi pada 360×740, dan kegagalan WebGL. Pengujian di HP fisik belum dilakukan.
+
+### [2026-12-27] Scoopy 3D dan pembongkaran lokal
+
+- Membangun Scoopy perak dengan jok cokelat memakai acuan samping 02 di 12_referensi_motor. Membentuk panel dengan kurva penampang, menambahkan alur ban, jahitan, lampu, CVT serta tekstur normal dan kekasaran untuk material PBR. Pencahayaan menggunakan HDR studio yang sudah tersedia.
+- Menggunakan empat lokasi fisik dengan kamera yang mendekat sebelum komponen terbuka, konteks 55%, dan gelembung responsif. Scoopy memiliki 40 komponen katalog. Komponen kecil di dalam rakitan tertutup dapat diperiksa sendiri. Mode gambar dipertahankan bila WebGL gagal.
+- Menambahkan profil bodi untuk sebelas pilihan lain, menyesuaikan konfigurasi mesin, roda, sabuk dan rantai. Sebagian geometri dipakai bersama. Tahun varian, lebar, bentuk internal dan data edukasi masih perlu validasi mekanik. Hasil ini model ilustratif.
+- Menguji 48 zona di Chrome simulasi sentuh 390×844, rincian di 360×740, desktop 1440×900, pengurangan gerak, mode tanpa WebGL, katalog, rotasi dan perakitan ulang. Belum diuji di HP fisik. Seluruh 82 tes Node lulus termasuk validasi geometri, material, zona dan katalog. Build Vite berhasil dengan peringatan modul studio 577 kB (160 kB gzip), dimuat dinamis.

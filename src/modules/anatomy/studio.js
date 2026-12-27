@@ -1,673 +1,411 @@
-import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import * as T from 'three'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-
-const V = THREE.Vector3
-const aliases = {
-  rearTire: 'tire',
-  rearRim: 'rim',
-  rearBearing: 'bearing',
-  rearDisc: 'disc',
-  cooler: 'engine',
-}
-const SHELL_IDS = new Set([
-  'shellSeat',
-  'shellTail',
-  'shellBelly',
-  'shellNose',
-  'shellGuard',
-  'shellBack',
-])
-const BUNDLE_GROUPS = new Set(['engine', 'drive'])
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-const url = (name) => '/anatomy/' + name
-const loader = new GLTFLoader()
-
-function release(root) {
-  root.traverse((o) => {
-    o.geometry?.dispose()
-    o.material?.dispose()
-  })
-}
-
-function hashDirection(id) {
-  let h = 2166136261
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i)
-    h = Math.imul(h, 16777619)
+import { makeBike } from './bike.js'
+const V = T.Vector3
+const poses = [
+  // visual centre X,Y,Z, horizontal extent, vertical extent, yaw, pitch
+  [260, 138, 20, 390, 321, -0.37, 0.13],
+  [478, 157, 20, 426, 358, -0.32, 0.36],
+  [560, 131, 10, 358, 253, -0.3, 0.23],
+  [692, 101, 67, 343, 253, 0.19, 0.16],
+]
+const moves = [
+  {
+    mudguard: [0, 45, 0],
+    fork: [16, 15, 55],
+    disc: [-31, 5, 79],
+    caliper: [35, 29, 70],
+    pads: [24, 0, 54],
+    bearing: [-8, -12, 41],
+  },
+  {
+    deck: [-14, -44, 21],
+    battery: [0, 61, 53],
+    ecu: [29, 13, 84],
+    apron: [-57, 26, 0],
+    saddle: [0, 67, 0],
+    fairing: [84, 50, 0],
+  },
+  {
+    deck: [-65, -34, 0],
+    pegs: [24, -48, 48],
+    fairing: [60, 114, 0],
+    saddle: [55, 111, 0],
+    tail: [60, 105, 0],
+    tank: [59, 69, 0],
+    head: [-29, 28, 43],
+    piston: [-11, 10, 106],
+    rod: [-3, 4, 99],
+    plug: [-32, 66, 45],
+    barrel: [5, 74, 37],
+    case: [53, -66, -62],
+    crank: [11, -2, 94],
+    lid: [82, -43, 20],
+    housing: [80, -42, 0],
+    duct: [52, 33, 0],
+    primary: [81, -42, 0],
+    secondary: [81, -42, 0],
+    belt: [81, -42, 0],
+    roller: [81, -42, 0],
+    clutch: [81, -42, 0],
+  },
+  {
+    lid: [0, -69, 69],
+    duct: [-3, 58, 8],
+    clutch: [52, 8, 63],
+    roller: [14, 53, 90],
+    primary: [0, 0, 12],
+    secondary: [0, 0, 4],
+    rearGear: [0, 0, 22],
+    gearbox: [-37, 53, 46],
+    manual: [-24, -37, 61],
+    auto: [-24, -37, 61],
+  },
+]
+export function pose(model, index, detail) {
+  if (index === 0) {
+    if (detail === 'bars' || detail === 'headlight') return [352, 379, 25, 442, 367, -0.76, 0.15]
+    if (!detail && model.zones[0].parts.includes('bars')) return [303, 249, 15, 434, 560, -0.46, 0.12]
   }
-  const angle = ((h >>> 0) % 360) * (Math.PI / 180)
-  const elev = ((((h >>> 8) & 255) / 255) - 0.5) * 1.1
-  return new V(Math.cos(angle), elev, Math.sin(angle)).normalize()
-}
-
-function setNodeAlpha(node, alpha) {
-  const clamped = clamp(alpha, 0, 1)
-  const needsTransparent = clamped < 0.99
-  for (const mesh of node.children) {
-    const mat = mesh.material
-    if (!mat) continue
-    if (mat.transparent !== needsTransparent) {
-      mat.transparent = needsTransparent
-      mat.depthWrite = !needsTransparent
-      mat.needsUpdate = true
-    }
-    mat.opacity = clamped
+  const p = [...poses[index]]
+  if (model.type !== 'matic') {
+    if (index === 1) return [560, 232, 30, 447, 365, -0.36, 0.22]
+    if (index === 2) return [489, 182, 20, 369, 336, -0.39, 0.18]
+    if (index === 3) return [653, 122, 30, 445, 287, 0.25, 0.18]
   }
+  return p
 }
-
-// Batch repeated bolts, spokes and panels by material inside each selectable
-// assembly. Pivots stay at the centre of each assembly, even for offset meshes.
-function unpack(root) {
-  const result = []
-  const model = root.children[0]
-  model.scale.setScalar(1)
-  model.updateMatrixWorld(true)
-  for (const part of model.children) {
-    const box = new THREE.Box3().setFromObject(part, true)
-    const pivot = box.getCenter(new V())
-    const size = box.getSize(new V())
-    const batches = new Map()
-    part.traverse((o) => {
-      if (!o.isMesh) return
-      if (!batches.has(o.material)) batches.set(o.material, [])
-      const geometry = o.geometry.clone().applyMatrix4(o.matrixWorld)
-      geometry.translate(-pivot.x, -pivot.y, -pivot.z)
-      batches.get(o.material).push(geometry)
-    })
-    const group = new THREE.Group()
-    group.name = part.name
-    for (const [mat, geoms] of batches) {
-      const batch = new THREE.Mesh(mergeGeometries(geoms), mat.clone())
-      group.add(batch)
-      geoms.forEach((g) => g.dispose())
-    }
-    const offset = pivot.sub(new V(0, 550, 0))
-    group.position.copy(offset)
-    result.push({
-      group,
-      offset,
-      size,
-      id: part.name,
-      target: new V(),
-      fallbackDir: hashDirection(part.name),
-    })
-  }
-  release(root)
-  return result
+const gearedEngine = {
+  deck: [-69, 91, -24],
+  tank: [-45, 84, 0],
+  apron: [-61, 35, 0],
+  head: [-41, 21, 113],
+  barrel: [32, 37, 123],
+  plug: [-73, 58, 109],
+  radiator: [-56, -29, 36],
+  case: [54, -38, -62],
 }
-
-export function createStudio(canvas, type, groups, notify) {
+export function offset(index, key, model) {
+  if (model?.type !== 'matic' && index === 2 && gearedEngine[key]) return gearedEngine[key]
+  return moves[index]?.[key] ?? [0, 0, 0]
+}
+function contact(scene, x, z, sx, sz, strength) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const ctx = c.getContext('2d'),
+    g = ctx.createRadialGradient(64, 64, 1, 64, 64, 64)
+  g.addColorStop(0, 'rgba(0,0,0,' + strength + ')')
+  g.addColorStop(0.6, 'rgba(0,0,0,' + strength * 0.42 + ')')
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 128, 128)
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(sx, sz),
+    new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }),
+  )
+  shadow.position.set(x, 0.4, z)
+  shadow.rotation.x = -Math.PI / 2
+  scene.add(shadow)
+  return shadow
+}
+export function createStudio(canvas, model, notify) {
   const lite =
     matchMedia('(max-width: 760px)').matches ||
     navigator.hardwareConcurrency <= 4 ||
     navigator.deviceMemory <= 4
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: 'low-power',
-  })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.45 : 2))
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.13
-
-  const scene = new THREE.Scene()
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 15000)
-  camera.position.z = 7000
-  scene.add(new THREE.HemisphereLight(0xfff8ef, 0xd0d6e0, 1.85))
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.45 : 1.8))
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.02
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
+  const { root, groups, kit, isolate } = makeBike(model, lite)
+  scene.add(root)
+  const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
+  for (const x of [243, 757])
+    shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
+  scene.add(new T.HemisphereLight(0xfffaff, 0xb9afa2, 0.55))
+  const aim = new T.Object3D()
+  aim.position.set(520, 150, 0)
+  scene.add(aim)
   for (const [x, y, z, power] of [
-    [2, 4, 4, 2.15],
-    [-3, 2, -3, 2.95],
-    [0, -1, 3, 0.95],
+    [-130, 760, 480, 1.55],
+    [1030, 565, -490, 2.8],
+    [645, 150, 820, 0.42],
   ]) {
-    const light = new THREE.DirectionalLight(0xffffff, power)
-    light.position.set(x, y, z)
-    scene.add(light)
-  }
-
-  // A soft footprint follows each tyre as the view rotates or reassembles.
-  const pad = document.createElement('canvas')
-  pad.width = pad.height = 128
-  const ctx = pad.getContext('2d')
-  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grad.addColorStop(0, 'rgba(24,18,15,.72)')
-  grad.addColorStop(0.28, 'rgba(32,23,14,.29)')
-  grad.addColorStop(1, 'rgba(31,23,17,0)')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 128, 128)
-  const shadowTexture = new THREE.CanvasTexture(pad)
-  const shadows = [-1, 1].map(() => {
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(),
-      new THREE.MeshBasicMaterial({
-        map: shadowTexture,
-        transparent: true,
-        depthWrite: false,
+    const lamp = new T.DirectionalLight(0xfff9f5, power)
+    lamp.target = aim
+    lamp.position.set(x, y, z)
+    scene.add(lamp)
+    if (!lite && x < 0) {
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = T.PCFSoftShadowMap
+      lamp.castShadow = true
+      Object.assign(lamp.shadow.camera, {
+        left: -460,
+        right: 460,
+        top: 470,
+        bottom: -470,
+        near: 120,
+        far: 1900,
       })
-    )
-    scene.add(plane)
-    return plane
-  })
-
-  const parts = new Map()
-  const groupByPart = new Map(groups.flatMap((g) => g.parts.map((p) => [p.id, g.id])))
-  const loaded = new Set()
-  const pending = new Set()
-  const ray = new THREE.Raycaster()
-
-  let state = {
-    tour: {
-      index: 0,
-      focusNodes: [],
-      bodyAlpha: 1,
-      disperse: 0,
-      focusBlend: 0,
-      spinRadians: 0,
-      spinProgress: 0,
-    },
+      lamp.shadow.camera.updateProjectionMatrix()
+      lamp.shadow.normalBias = 1.3
+      lamp.shadow.mapSize.set(1536, 1536)
+    }
   }
-  let active = true
-  let dead = false
-  let frame = 0
-  let last = 0
-  let moving = false
-  let zoomStart = 0
-  const anchor = new V()
-  let lost = false
-  let width = 0
-  let height = 0
-  let pitch = 0.13
-  let yaw = -0.33
-  let zoom = 1
-  let dragging = null
-  let highlight = null
-  let lastTourIndex = 0
-
-  const motion = {
-    pitch,
-    yaw,
-    zoom,
-    bodyAlpha: 1,
-    disperse: 0,
-    focusBlend: 0,
-    spinRadians: 0,
-    spinProgress: 0,
-  }
-
-  const abort = new AbortController()
-  const on = (name, fun) => canvas.addEventListener(name, fun, { signal: abort.signal })
-  const detail = () => (BUNDLE_GROUPS.has(state.group) ? state.group : null)
-
-  function wake() {
-    if (!frame && !dead && active) frame = requestAnimationFrame(draw)
-  }
-
-  function updateStatus() {
-    if (lost) return notify('lost')
-    const key = !loaded.has('bike') ? 'bike' : detail()
-    notify(
-      !key || loaded.has(key)
-        ? 'ready'
-        : pending.has(key)
-          ? key === 'bike'
-            ? 'loading'
-            : 'detail'
-          : 'error'
-    )
-  }
-
-  async function load(key) {
-    if (loaded.has(key) || pending.has(key)) return
-    pending.add(key)
-    updateStatus()
-    const name =
-      key === 'bike' ? type + (lite ? '-lite' : '') : key === 'drive' ? type + '-drive' : 'engine'
-    try {
-      const { scene: model } = await loader.loadAsync(url(name + '.glb'))
-      if (dead) {
-        release(model)
-        return
-      }
-      const parent = parts.get(key)
-      for (const entry of unpack(model)) {
-        if (key !== 'bike') {
-          entry.group.position.copy(parent?.group.position || new V())
-          entry.group.scale.setScalar(0.01)
-          entry.group.visible = false
-        }
-        scene.add(entry.group)
-        parts.set(entry.id, entry)
-      }
-      loaded.add(key)
-    } catch (e) {
-      if (!dead) console.warn('Model tidak dapat dimuat', name, e)
-    } finally {
-      pending.delete(key)
-      if (!dead) {
-        updateStatus()
-        wake()
+  // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
+  for (const group of groups.values()) {
+    const gain = { value: 1 }
+    group.userData.light = gain
+    for (const mesh of group.children) {
+      const m = (mesh.material = mesh.material.clone())
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.emphasis = gain
+        shader.fragmentShader =
+          'uniform float emphasis;\n' +
+          shader.fragmentShader.replace(
+            '#include <colorspace_fragment>',
+            '#include <colorspace_fragment>\n gl_FragColor.rgb *= emphasis;',
+          )
       }
     }
   }
-
-  function resize() {
+  const plate = canvas.parentElement
+  const pins = [...plate.querySelectorAll('.orb-pin')]
+  const line = plate.querySelector('.orb-line')
+  let width,
+    height,
+    frame = 0,
+    last = 0,
+    disposed = false,
+    inView = true,
+    hover = null,
+    inspection = null,
+    state = {}
+  let yaw = -0.39,
+    pitch = 0.105,
+    turn = 0,
+    tilt = 0,
+    panX = 0.5,
+    panY = 0.52,
+    scale = 0,
+    change = 0
+  const center = new V(520, 247, 0)
+  const target = new V()
+  const ray = new T.Raycaster()
+  const wake = () => {
+    if (!frame && !disposed && inView) frame = requestAnimationFrame(draw)
+  }
+  const project = (p) => {
+    const v = p.clone().project(camera)
+    return [((v.x + 1) * width) / 2, ((1 - v.y) * height) / 2]
+  }
+  function layout() {
     width = canvas.clientWidth
     height = canvas.clientHeight
-    if (!width || !height) return
-    renderer.setSize(width, height, false)
-    camera.left = -width / 2
-    camera.right = width / 2
-    camera.top = height / 2
-    camera.bottom = -height / 2
-    camera.updateProjectionMatrix()
+    if (width && height) renderer.setSize(width, height, false)
     wake()
   }
-
-  function ease(x, y, f) {
-    if (Math.abs(y - x) < 0.0005 || f === 1) return y
-    moving = true
-    return x + (y - x) * f
-  }
-
-  const bikeEuler = new THREE.Euler()
-  const focusEuler = new THREE.Euler()
-  const qBike = new THREE.Quaternion()
-  const qFocus = new THREE.Quaternion()
-  const focusBox = new THREE.Box3()
-  const tempMin = new V()
-  const tempMax = new V()
-  const focusCenter = new V()
-  const focusSize = new V()
-  const relPos = new V()
-  const basePos = new V()
-  const awayDir = new V()
-
   function draw(now) {
     frame = 0
-    if (!width || !height || !active || dead) return
-    const dt = clamp((now - last) / 1000, 0.001, 0.12)
+    if (!width || !height || !inView || disposed) return
+    const { selected, detail, zoom } = state
+    const open = selected != null,
+      focus = !!inspection
+    const narrow = width < 760 || height > width * 1.12
+    const dt = Math.min(60, now - last)
     last = now
-    const f = reduced.matches ? 1 : 1 - Math.exp(-dt * 12)
-    const tourF = reduced.matches ? 1 : 1 - Math.exp(-dt * 18)
-    moving = false
-
-    const { group, part, columns, ids } = state
-    const tour = state.tour || {
-      index: 0,
-      focusNodes: [],
-      bodyAlpha: 1,
-      disperse: 0,
-      focusBlend: 0,
-      spinRadians: 0,
-      spinProgress: 0,
+    let moving = false
+    const ease = (a, b, speed = 0.009) => {
+      if (reduced.matches || Math.abs(a - b) < 0.0002) return b
+      moving = true
+      return T.MathUtils.lerp(a, b, 1 - Math.exp(-dt * speed))
     }
-
-    motion.yaw = ease(motion.yaw, yaw, dragging ? 1 : f)
-    motion.pitch = ease(motion.pitch, pitch, dragging ? 1 : f)
-    motion.zoom = ease(motion.zoom, zoom, f)
-    motion.bodyAlpha = ease(motion.bodyAlpha, tour.bodyAlpha, tourF)
-    if (tour.bodyAlpha <= 0.01 && motion.bodyAlpha < 0.03) motion.bodyAlpha = 0
-    else if (tour.bodyAlpha >= 0.99 && motion.bodyAlpha > 0.97) motion.bodyAlpha = 1
-    motion.disperse = ease(motion.disperse, tour.disperse, tourF)
-    motion.focusBlend = ease(motion.focusBlend, tour.focusBlend, tourF)
-    motion.spinRadians = ease(motion.spinRadians, tour.spinRadians, tourF)
-    motion.spinProgress = ease(motion.spinProgress, tour.spinProgress, tourF)
-
-    // Track the chosen assembly first when entering a group/part, then reveal it.
-    const t = zoomStart && !reduced.matches ? clamp((now - zoomStart) / 700, 0, 1) : 1
-    const pull = Math.sin(t * Math.PI) ** 2
-    if (t < 1) moving = true
-    camera.position.x = anchor.x * pull
-    camera.position.y = anchor.y * pull
-    camera.zoom = 1 + pull * 0.78
-    camera.updateProjectionMatrix()
-
-    const overview = !group
-    const bikeScale = Math.min(width / 2060, height / 1300)
-    const rows = group ? Math.ceil(ids.length / columns) : 1
-    const cw = width / (columns || 1)
-    const ch = height / rows
-    const selected = part && parts.get(part)
-
-    bikeEuler.set(motion.pitch, motion.yaw, 0, 'XYZ')
-    qBike.setFromEuler(bikeEuler)
-
-    // Compute combined bounding box of focused nodes during scroll tour
-    const focusSet = new Set(overview ? tour.focusNodes || [] : [])
-    focusBox.makeEmpty()
-    if (overview && focusSet.size > 0) {
-      for (const fid of focusSet) {
-        const entry = parts.get(fid)
-        if (!entry) continue
-        tempMin.copy(entry.offset).addScaledVector(entry.size, -0.5)
-        tempMax.copy(entry.offset).addScaledVector(entry.size, 0.5)
-        focusBox.expandByPoint(tempMin)
-        focusBox.expandByPoint(tempMax)
-      }
+    const [x, y, z, w, h, az, el] = open
+      ? pose(model, selected, detail)
+      : [520, 245, 0, 935, 695, -0.28, 0.085]
+    const span = focus ? inspection.userData.size : 0
+    const availW = width * (narrow ? 0.96 : 0.6),
+      availH = narrow ? Math.max(height * 0.38, height - 424) : height * 0.72
+    const fit = focus ? (Math.min(availW, availH) * 0.79) / span : Math.min(availW / w, availH / h)
+    const full = Math.min(width / (narrow ? 822 : 964), height / 775)
+    scale = ease(scale || full, open ? fit * zoom : full)
+    panX = ease(panX, !open || narrow ? 0.5 : 0.671)
+    panY = ease(panY, open ? (narrow ? 0.319 : 0.495) : narrow ? 0.52 : 0.52)
+    yaw = ease(yaw, (focus ? -0.35 : az) + turn, 0.015)
+    pitch = ease(pitch, (focus ? 0.19 : el) + tilt, 0.015)
+    const activeGroup = groups.get(detail)
+    target.set(x, y, z)
+    if (activeGroup && !focus) {
+      const dest = activeGroup.userData.center.clone().add(new V(...offset(selected, detail, model)))
+      target.lerp(dest, 0.39)
     }
-    const hasFocusBox = !focusBox.isEmpty()
-    if (hasFocusBox) {
-      focusBox.getCenter(focusCenter)
-      focusBox.getSize(focusSize)
-    } else {
-      focusCenter.set(0, 0, 0)
-      focusSize.set(500, 500, 500)
-    }
-    const focusMax = Math.max(focusSize.x, focusSize.y, focusSize.z, 190)
-    const targetFocusScale = clamp(
-      (Math.min(width, height) * 0.66) / focusMax,
-      bikeScale * 1.15,
-      bikeScale * 2.65
-    )
-
-    const spinPitch = clamp(
-      motion.pitch + Math.sin(motion.spinProgress * Math.PI) * 0.14 * motion.focusBlend,
-      -1.1,
-      1.1
-    )
-    focusEuler.set(spinPitch, motion.yaw + motion.spinRadians, 0, 'XYZ')
-    qFocus.setFromEuler(focusEuler)
-
-    const shadowFade = (1 - motion.disperse) * (0.35 + 0.65 * motion.bodyAlpha)
-    shadows.forEach((plane, i) => {
-      const tire = parts.get(i ? 'tire' : 'rearTire')
-      plane.visible = !!tire && overview && motion.pitch > -0.05 && shadowFade > 0.02
-      if (!plane.visible) return
-      plane.position.set(tire.offset.x, -550, 0).applyQuaternion(qBike).multiplyScalar(bikeScale)
-      plane.position.z = -1500
-      plane.scale.set(600 * bikeScale, 100 * bikeScale, 1)
-      plane.material.opacity = shadowFade
+    center.set(ease(center.x, target.x), ease(center.y, target.y), ease(center.z, target.z))
+    if (focus) inspection.position.copy(center)
+    const viewWidth = width / scale,
+      viewHeight = height / scale
+    Object.assign(camera, {
+      left: -panX * viewWidth,
+      right: (1 - panX) * viewWidth,
+      top: panY * viewHeight,
+      bottom: (panY - 1) * viewHeight,
     })
-
-    const hold = t < 0.4 || (detail() && pending.has(detail()))
-    for (const entry of parts.values()) {
-      const { id, group: node, offset, target, size, fallbackDir } = entry
-      const index = group ? ids.indexOf(id) : -1
-      const isBundleChild = BUNDLE_GROUPS.has(groupByPart.get(id))
-      const isShell = SHELL_IDS.has(id)
-
-      if (hold) continue
-
-      if (overview) {
-        if (isBundleChild) {
-          if (node.visible) {
-            const s = ease(node.scale.x, 0, f)
-            node.scale.setScalar(s)
-            node.visible = s > 0.001
-          }
-          continue
-        }
-
-        if (isShell) {
-          // Body panels disappear quickly ("untuk body nanti langsung hilang aja")
-          // and smoothly fade back in when the bike reassembles.
-          const a = motion.bodyAlpha
-          if (a <= 0.03) {
-            node.visible = false
-            continue
-          }
-          const shellScale = bikeScale * (0.94 + 0.06 * a)
-          target.copy(offset).applyQuaternion(qBike).multiplyScalar(bikeScale)
-          node.position.copy(target)
-          node.quaternion.copy(qBike)
-          node.scale.setScalar(shellScale)
-          setNodeAlpha(node, a)
-          node.visible = true
-          continue
-        }
-
-        const isFocused = hasFocusBox && focusSet.has(id)
-        if (isFocused) {
-          // Focused assembly glides cleanly to studio center, scales into spotlight,
-          // and spins 360 degrees as the user reads the explanation.
-          const fb = motion.focusBlend
-          const curScale = bikeScale + (targetFocusScale - bikeScale) * fb
-          relPos.copy(offset).sub(focusCenter).applyQuaternion(qFocus).multiplyScalar(curScale)
-          basePos.copy(focusCenter).multiplyScalar(1 - fb).applyQuaternion(qBike).multiplyScalar(bikeScale)
-          target.copy(basePos).add(relPos)
-
-          const sVal = ease(node.scale.x || curScale, curScale, tourF)
-          node.scale.setScalar(sVal)
-          node.position.lerp(target, tourF)
-          if (node.position.distanceToSquared(target) > 0.08) moving = true
-          else node.position.copy(target)
-          node.quaternion.copy(qFocus)
-          setNodeAlpha(node, 1)
-          node.visible = true
-        } else {
-          // Every other mechanical part moves radially away from the focused part,
-          // fading softly once far from the motorcycle, then flies back in to reassemble.
-          const d = motion.disperse
-          const alpha = d <= 0.42 ? 1 : clamp(1 - (d - 0.42) / 0.48, 0, 1)
-          if (alpha <= 0.012) {
-            node.visible = false
-            continue
-          }
-          awayDir.copy(offset).sub(focusCenter)
-          const distFromFocus = awayDir.length()
-          if (distFromFocus < 55) {
-            awayDir.copy(fallbackDir)
-          } else {
-            awayDir.y += offset.y >= focusCenter.y ? 95 : -85
-            awayDir.z += offset.z >= 0 ? 120 : -120
-            awayDir.normalize()
-          }
-          const push = (1080 + distFromFocus * 0.52) * d
-          target
-            .copy(offset)
-            .addScaledVector(awayDir, push)
-            .applyQuaternion(qBike)
-            .multiplyScalar(bikeScale)
-
-          const partScale = bikeScale * (1 - 0.32 * d)
-          const sVal = ease(node.scale.x || partScale, partScale, tourF)
-          node.scale.setScalar(sVal)
-          node.position.lerp(target, tourF)
-          if (node.position.distanceToSquared(target) > 0.08) moving = true
-          else node.position.copy(target)
-          node.quaternion.copy(qBike)
-          setNodeAlpha(node, alpha)
-          node.visible = sVal > 0.001
-        }
-      } else {
-        // Free Inspect Mode: Group Grid or 360-degree Single Part View
-        const visible = part ? part === id : index >= 0
-        let scale = 0
-        if (visible) {
-          const max = Math.max(size.x, size.y, size.z, 1)
-          if (selected) {
-            scale = (Math.min(width, height) * 0.78 * motion.zoom) / max
-            target.set(0, 0, 0)
-          } else {
-            const row = Math.floor(index / columns)
-            const n = Math.min(columns, ids.length - row * columns)
-            target.set((index % columns - (n - 1) / 2) * cw, ((rows - 1) / 2 - row) * ch + 13, 0)
-            scale = Math.min(cw * 0.81, (ch - 28) * 0.86) / max
-          }
-          node.quaternion.copy(qBike)
-          setNodeAlpha(node, 1)
-        } else {
-          target.copy(offset).multiplyScalar(bikeScale * 0.6)
-        }
-        if (!visible && !node.visible) continue
-        const value = ease(node.scale.x, scale, f)
-        node.scale.setScalar(value)
-        node.position.lerp(target, f)
-        if (node.position.distanceToSquared(target) > 0.04) moving = true
-        else node.position.copy(target)
-        node.visible = visible ? value > 0.001 : value > 0.015
-      }
+    camera.updateProjectionMatrix()
+    camera.position
+      .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+      .multiplyScalar(2600)
+      .add(center)
+    camera.lookAt(center)
+    camera.updateMatrixWorld()
+    root.visible = !focus
+    shadows.forEach((s) => (s.visible = !focus))
+    const deploy = open && (reduced.matches || now - change > 310)
+    if (open && !deploy) moving = true
+    for (const [key, group] of groups) {
+      const [a, b, c] = offset(deploy ? selected : null, key, model)
+      const pos = group.position
+      pos.set(ease(pos.x, a), ease(pos.y, b), ease(pos.z, c))
+      const level = group.userData.light
+      const lit =
+        group.userData.zone === selected &&
+        !(selected === 2 && ['fairing', 'tail', 'pipe'].includes(key)) &&
+        !(
+          selected === 3 &&
+          ['rearRim', 'rearTire', 'shock', 'swing', 'flap', 'drum', 'pipe', 'muffler'].includes(key)
+        )
+      const bright =
+        hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
+      level.value = ease(
+        level.value,
+        focus ? 1 : bright ? 1.15 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.79 : 1) : 0.55,
+      )
     }
-
+    const guidePoints = [
+      [248, 110, 42],
+      [444, 106, 89],
+      [550, 174, 105],
+      [698, 99, 109],
+    ]
+    if (model.type !== 'matic') {
+      guidePoints[1] = [523, 290, 91]
+      guidePoints[2] = [490, 162, 75]
+    }
+    pins.forEach((pin, i) => {
+      // At end-on angles the four anchors would otherwise stack over one another.
+      pin.style.visibility = !open && Math.abs(Math.cos(yaw)) < 0.45 ? 'hidden' : ''
+      const [px, py] = project(new V(...guidePoints[i].map((v, k) => (k === 2 ? v * Math.cos(yaw) : v))))
+      pin.style.left = px + 'px'
+      pin.style.top = py + 'px'
+    })
+    if (line) {
+      const key = detail || model.zones[selected]?.parts[0]
+      const dest = groups.get(key)
+      const anchor = dest && !focus ? dest.userData.center.clone().add(dest.position) : target.copy(center)
+      if (key === 'belt' && !focus) anchor.y += 28
+      const [px, py] = project(anchor)
+      line.setAttribute('x2', px)
+      line.setAttribute('y2', py)
+    }
     renderer.render(scene, camera)
     if (moving) wake()
   }
-
-  function pick(event) {
-    const rect = canvas.getBoundingClientRect()
-    ray.setFromCamera(
-      {
-        x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        y: 1 - ((event.clientY - rect.top) / rect.height) * 2,
-      },
-      camera
-    )
-    const hit = ray.intersectObjects(scene.children.filter((o) => o.visible && o.isGroup))[0]
-    return hit?.object.parent
+  function discard() {
+    if (!inspection) return
+    scene.remove(inspection)
+    if (inspection.userData.ownsGeometry) inspection.traverse((o) => o.geometry?.dispose())
+    inspection = null
   }
-
-  function tint(node) {
-    if (highlight === node) return
-    for (const mesh of highlight?.children || []) {
-      if (mesh.userData.base) mesh.material.emissive.copy(mesh.userData.base)
+  function set(next) {
+    if (next.selected !== state.selected) {
+      change = performance.now()
+      hover = null
     }
-    highlight = node
-    for (const mesh of node?.children || []) {
-      mesh.userData.base = mesh.material.emissive.clone()
-      mesh.material.emissive.addScalar(0.095)
-    }
-    canvas.style.cursor = node ? 'pointer' : state.group && !state.part ? 'default' : 'grab'
-    wake()
-  }
-
-  function reset() {
-    pitch = state.group ? 0.2 : 0.13
-    yaw = state.group ? -0.32 : -0.33
-    zoom = 1
-    wake()
-  }
-
-  function control(action) {
-    if (action === 'reset') reset()
-    else if (action === 'in' || action === 'out')
-      zoom = clamp(zoom * (action === 'in' ? 1.25 : 0.8), 0.5, 2.8)
-    else yaw += action === 'left' ? -0.45 : 0.45
-    wake()
-  }
-
-  on('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0) return
-    canvas.setPointerCapture(e.pointerId)
-    dragging = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }
-    tint(null)
-  })
-
-  on('pointermove', (e) => {
-    if (!e.isPrimary) return
-    if (!dragging) {
-      if (!state.part && e.pointerType === 'mouse') tint(pick(e))
-      return
-    }
-    const dx = e.clientX - dragging.x
-    const dy = e.clientY - dragging.y
-    if (Math.hypot(dx, dy) > 5) dragging.moved = true
-    if (!dragging.moved || (state.group && !state.part)) return
-    yaw = dragging.yaw + (dx * Math.PI * 2) / width
-    pitch = clamp(
-      dragging.pitch + (dy * 4) / height,
-      state.part ? -1.57 : -0.65,
-      state.part ? 1.57 : 0.75
-    )
-    wake()
-  })
-
-  on('pointerleave', () => tint(null))
-  on('pointercancel', () => {
-    dragging = null
-  })
-
-  on('pointerup', (e) => {
-    if (!dragging || !e.isPrimary) return
-    const click = !dragging.moved
-    dragging = null
-    if (!click || state.part) return
-    const id = pick(e)?.name
-    if (!id) return
-    if (state.group) {
-      if (state.ids.includes(id)) state.choose(state.group, id)
-    } else if (SHELL_IDS.has(id)) {
-      state.onClickShell?.()
-    } else {
-      const normalized = aliases[id] || id
-      const targetGroup = groupByPart.get(normalized) || normalized
-      if (BUNDLE_GROUPS.has(targetGroup)) {
-        state.choose(targetGroup)
-      } else {
-        state.choose(targetGroup, normalized)
+    if (state.selected != null && next.selected == null) turn = tilt = 0
+    if (next.selected !== state.selected || next.detail !== state.detail || next.solo !== state.solo) {
+      turn = tilt = 0
+      discard()
+      if (next.detail && (next.solo || !groups.has(next.detail))) {
+        inspection = isolate(next.detail)
+        if (inspection) {
+          scene.add(inspection)
+          scale = (Math.min(width, height) / inspection.userData.size) * 0.52
+        }
       }
+      if (!inspection && state.detail) scale = Math.min(scale, width / 490)
     }
+    state = next
+    wake()
+  }
+  function hit(x, y) {
+    const r = canvas.getBoundingClientRect()
+    ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / width - 1, 1 - ((y - r.top) * 2) / height), camera)
+    const [first] = ray.intersectObject(inspection || root)
+    if (!first) return null
+    if (inspection) return { key: state.detail, zone: state.selected, isolated: true }
+    const group = first.object.parent
+    return { key: group.name, zone: group.userData.zone }
+  }
+  const resize = new ResizeObserver(layout)
+  resize.observe(canvas)
+  const watch = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    wake()
   })
-
-  on('webglcontextlost', (e) => {
+  watch.observe(canvas)
+  const lost = (e) => {
     e.preventDefault()
-    lost = true
-    notify('lost')
-  })
-
-  const sizeObserver = new ResizeObserver(resize)
-  sizeObserver.observe(canvas)
-  const visibility = new IntersectionObserver(([entry]) => {
-    active = entry.isIntersecting
-    if (active) wake()
-  })
-  visibility.observe(canvas)
-  resize()
-  load('bike')
-
-  // Direct lighting remains available if the studio environment fails to load.
+    notify('error')
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  layout()
   new RGBELoader().load(
-    url(lite ? 'studio-lite.hdr' : 'studio.hdr'),
+    '/anatomy/' + (lite ? 'studio-lite' : 'studio') + '.hdr',
     (map) => {
-      if (dead) return map.dispose()
-      map.mapping = THREE.EquirectangularReflectionMapping
+      if (disposed) return map.dispose()
+      map.mapping = T.EquirectangularReflectionMapping
       scene.environment = map
-      scene.environmentIntensity = 0.52
+      scene.environmentIntensity = 0.87
       wake()
     },
     undefined,
-    () => {}
+    () => {},
   )
-
   return {
-    control,
-    set(next) {
-      const change = next.group !== state.group || next.part !== state.part
-      if (change) {
-        const focus = parts.get(next.group) || parts.get(next.part || next.ids?.[0])
-        zoomStart = !state.group && next.group && loaded.has('bike') && focus ? performance.now() : 0
-        if (zoomStart) anchor.copy(focus.group.position)
+    set,
+    hit,
+    hover(key) {
+      if (key !== hover) {
+        hover = key
+        wake()
       }
-      if (!next.group && next.tour && next.tour.index !== lastTourIndex) {
-        lastTourIndex = next.tour.index
-        // Avoid rapid multi-revolution unwind when crossing chapter boundaries
-        motion.spinRadians = next.tour.spinRadians
-        motion.spinProgress = next.tour.spinProgress
-        yaw = -0.33
-        pitch = 0.13
-      }
-      state = next
-      if (change) {
-        tint(null)
-        reset()
-      }
-      if (detail()) load(detail())
-      updateStatus()
+    },
+    turn(dx, dy) {
+      turn += dx
+      tilt = T.MathUtils.clamp(tilt + dy, -0.61, 1.05)
       wake()
     },
     dispose() {
-      dead = true
-      abort.abort()
+      disposed = true
       cancelAnimationFrame(frame)
-      visibility.disconnect()
-      sizeObserver.disconnect()
-      release(scene)
-      shadowTexture.dispose()
+      canvas.removeEventListener('webglcontextlost', lost)
+      resize.disconnect()
+      watch.disconnect()
+      const resources = new Set()
+      for (const parent of [scene, kit])
+        parent.traverse((o) => {
+          if (o.geometry) resources.add(o.geometry)
+          if (o.shadow) resources.add(o.shadow)
+          if (o.material) {
+            resources.add(o.material)
+            for (const t of Object.values(o.material)) if (t?.isTexture) resources.add(t)
+          }
+        })
+      resources.forEach((r) => r.dispose())
       scene.environment?.dispose()
       renderer.dispose()
+      if (!canvas.isConnected) renderer.forceContextLoss()
     },
   }
 }

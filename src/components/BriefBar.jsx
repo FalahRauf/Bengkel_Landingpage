@@ -163,9 +163,9 @@ export default function BriefBar({
             aria-modal="true"
             aria-label="Pratinjau Brief WhatsApp"
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--color-workshop-line)] bg-white shadow-2xl"
+            className="lg-panel flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 bg-[var(--color-workshop-steel)] px-5 py-3.5 text-white">
+            <div className="lg-panel-header flex shrink-0 items-center justify-between gap-3 px-5 py-3.5 text-white">
               <div className="min-w-0">
                 <p className="text-sm font-bold">Ringkasan Konsultasi WhatsApp</p>
                 <p className="text-[11px] text-white/75">
@@ -322,8 +322,9 @@ export default function BriefBar({
           <button
             ref={pillButtonRef}
             type="button"
+            data-liquid-glass=""
             onClick={() => onSetOpen(true)}
-            className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full border border-white/25 bg-[#232220] px-4 py-2.5 text-left text-white shadow-[0_8px_28px_rgba(0,0,0,0.55)] transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b27b]"
+            className="lg-bubble flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b27b]"
           >
             <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-workshop-accent)] px-1.5 text-xs font-bold">
               {itemCount}

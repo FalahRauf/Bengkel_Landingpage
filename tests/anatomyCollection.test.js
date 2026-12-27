@@ -1,0 +1,107 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { collection, partsForModel } from '../src/data/anatomyCollection.js'
+import { makeKit } from '../tools/anatomy/collection.mjs'
+
+test('Six automatic and six geared motorcycles have full and compact artwork', () => {
+  assert.equal(collection.length, 12)
+  assert.equal(new Set(collection.map((b) => b.name)).size, 12)
+  assert.equal(collection.filter((b) => b.type === 'matic').length, 6)
+  for (const bike of collection) {
+    for (const width of [480, 1040, 1920]) {
+      const asset = readFileSync(
+        new URL('../public/anatomy/collection/' + bike.id + '-' + width + '.webp', import.meta.url),
+      )
+      assert.equal(asset.toString('ascii', 8, 12), 'WEBP')
+    }
+  }
+})
+
+for (const bike of collection)
+  test(bike.name + ' has four distinct, explorable assemblies', () => {
+    const kit = makeKit(bike, true)
+    const parts = partsForModel(bike)
+    assert.ok(parts.length >= 30)
+    assert.equal(new Set(parts.map((p) => p.id)).size, parts.length)
+    for (const p of parts) assert.ok(kit.getObjectByName(p.id)?.children.length, p.id)
+    assert.ok(parts.some((p) => p.id === 'head'))
+    assert.equal(
+      parts.some((p) => p.id === 'radiator'),
+      !['01', '02', '06', '07', '12'].includes(bike.id),
+    )
+    assert.equal(
+      parts.some((p) => p.id === 'injector'),
+      bike.id !== '12',
+    )
+    assert.equal(bike.zones.length, 4)
+    assert.equal(new Set(bike.zones.map((z) => z.name)).size, 4)
+    for (const zone of bike.zones) {
+      assert.ok(zone.x > 0 && zone.x < 100 && zone.y > 0 && zone.y < 100)
+      assert.equal(new Set(zone.parts).size, 4)
+      assert.ok(zone.role.length > 30 && zone.symptom.length > 30)
+      for (const key of zone.parts) {
+        const part = parts.find((p) => p.id === key)
+        assert.ok(part?.overview, key)
+        assert.ok(kit.getObjectByName(key)?.children.length, key)
+      }
+    }
+    if (bike.id === '12')
+      assert.ok(!bike.zones.some((z) => z.parts.includes('radiator') || z.parts.includes('injector')))
+  })
+
+import { Box3, Vector3 } from 'three'
+import { makeBike } from '../src/modules/anatomy/bike.js'
+import { pose, offset } from '../src/modules/anatomy/studio.js'
+
+for (const model of collection)
+  test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {
+    const bike = makeBike(model, model.id !== '02')
+    if (model.id === '02') {
+      assert.ok(
+        bike.groups
+          .get('headlight')
+          .children.some((c) => c.material.transparent && c.material.name === 'lens'),
+      )
+    }
+    const textures = new Set()
+    bike.root.traverse((o) => {
+      if (!o.isMesh) return
+      assert.ok(o.material.name, o.parent.name + ' has a missing material')
+      const { position, normal, uv } = o.geometry.attributes
+      assert.equal(position.count, normal.count)
+      assert.equal(position.count, uv.count)
+      for (const attr of [position, normal, uv]) assert.ok(attr.array.every(Number.isFinite), o.parent.name)
+      if (o.material.normalMap && o.material.roughnessMap) textures.add(o.material.name)
+    })
+    for (const surface of ['paint', 'seat', 'rubber', 'alloy', 'chrome'])
+      assert.ok(textures.has(surface), surface)
+    for (const [zoneIndex, zone] of model.zones.entries()) {
+      const [x, y, z, width, height] = pose(model, zoneIndex)
+      const focus = new Vector3(x, y, z)
+      for (const id of zone.parts) {
+        const g = bike.groups.get(id)
+        assert.equal(g?.userData.zone, zoneIndex, id)
+        const p = g.userData.center.clone().add(new Vector3(...offset(zoneIndex, id, model)))
+        assert.ok(p.distanceTo(focus) < Math.hypot(width, height) * 0.6, id)
+      }
+    }
+    for (const p of partsForModel(model)) {
+      const obj = bike.isolate(p.id)
+      assert.ok(obj?.userData.size > 1, p.id)
+      const bounds = new Box3().setFromObject(obj, true)
+      assert.ok(bounds.getCenter(new Vector3()).length() < 0.01, p.id)
+    }
+    const automatic = model.type === 'matic'
+    assert.equal(bike.groups.has('belt'), automatic)
+    assert.equal(bike.groups.has('chain'), !automatic)
+    assert.deepEqual(offset(2, 'rearRim', model), [0, 0, 0])
+    assert.ok(offset(2, 'piston', model)[2] > 0)
+    if (automatic) {
+      const belt = new Box3().setFromObject(bike.groups.get('belt'), true)
+      for (const id of ['primary', 'secondary']) {
+        const c = bike.groups.get(id).userData.center
+        assert.ok(belt.containsPoint(c), id)
+      }
+    }
+  })

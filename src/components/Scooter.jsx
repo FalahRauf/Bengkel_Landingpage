@@ -110,7 +110,7 @@ export default function Scooter() {
       <path d="M175 214L368 227 315 231Z" fill="var(--color-workshop-gold)"/>
       <path d="M267 252L350 282 381 320 323 307Z" fill="url(#alloy)"/>
       <path d="M333 267L410 227 470 308 403 303Z" fill="url(#graphite)"/>
-      <text x="260" y="244" transform="skewX(-15)" fontSize="21" fontWeight="900" letterSpacing="3" fill="var(--color-workshop-bg)">BJM</text>
+      <text className="scooter-logo" x="260" y="244" transform="skewX(-15)" fontSize="21" fontWeight="900" letterSpacing="3" fill="var(--color-workshop-bg)">BJM</text>
       {/* Layered nose, running light and air intake */}
       <path d="M413 291L540 202 551 125 617 123 688 185 620 227 545 331 488 375 452 375 516 295Z" fill="url(#graphite)" stroke="#131419" strokeWidth="5"/>
       <path d="M481 272L553 193 564 133 635 152 688 185 614 208 533 285 489 336 507 277Z" fill="url(#wine)"/>

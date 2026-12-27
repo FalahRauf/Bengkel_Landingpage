@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { scooterPose, TIRE_RADIUS } from '../utils/scooterPose'
+import { SCOOTER_WIDTH, TIRE_RADIUS } from '../utils/scooterPose'
 import {
   clamp,
   computeXrayFrame,
@@ -180,16 +180,34 @@ export default function WorkshopStory({ workshop }) {
       lastRide = t
       lastDir = dir
       scooter.dataset.dir = dir
-      const { x, radians } = scooterPose(t, width, bikeWidth)
+
+      // Extend travel past both viewport edges by `overshoot` so the tailpipe, exhaust clouds,
+      // and road grain clear the screen completely before the scooter hides at t = 0 or t = 1.
+      const safeBikeW = Math.max(1, bikeWidth)
+      const overshoot = safeBikeW * 0.45 + 110
+      const totalSpan = width + safeBikeW + overshoot * 2
+      const rawDist = t * totalSpan
+      const scooterLeft = rawDist - safeBikeW - overshoot
+
+      // Clamp the anatomy sheet pull between fully off-screen left and parked at 0px,
+      // letting the scooter smoothly roll completely off-screen past both ends.
+      const sheetX = clamp(scooterLeft, -safeBikeW, width)
+      const scooterExtraX = scooterLeft - sheetX
+
+      const radius = (TIRE_RADIUS * safeBikeW) / SCOOTER_WIDTH
+      const radians = rawDist / Math.max(1, radius)
       // When facing left (mirrored via scaleX(-1)), negate wheel/exhaust/road phase so
       // tires roll forward to the left and exhaust trails behind to the right.
       const driveRad = dir === 'left' ? -radians : radians
-      sheet.style.setProperty('--pull', x - width + 'px')
+
+      sheet.style.setProperty('--pull', sheetX - width + 'px')
+      scooter.style.setProperty('--scooter-x', scooterExtraX.toFixed(1) + 'px')
       scooter.style.setProperty('--spin', driveRad + 'rad')
       const bounce = 1.6 * Math.sin(driveRad * 6) + 0.8 * Math.sin(driveRad * 13)
       scooter.style.setProperty('--bounce', bounce + 'px')
       scooter.style.setProperty('--pitch', 0.32 * Math.sin(driveRad * 4) + 'deg')
       scooter.style.setProperty('--tread', ((-driveRad * TIRE_RADIUS) % 32) + 'px')
+      const edgeFade = clamp(Math.min(t, 1 - t) / 0.08)
       exhaust.forEach((cloud, index) => {
         const raw = (driveRad * 0.48 + index / exhaust.length) % 1
         const age = raw < 0 ? raw + 1 : raw
@@ -197,10 +215,10 @@ export default function WorkshopStory({ workshop }) {
           'transform',
           `translate(${68 - age * 205} ${323 - age * age * 66 + bounce}) scale(${0.2 + age})`
         )
-        cloud.style.opacity = 0.38 * (1 - age)
+        cloud.style.opacity = 0.38 * (1 - age) * edgeFade
       })
-      sheet.inert = t < 1
-      sheet.dataset.riding = t > 0 && t < 1 ? 'yes' : 'no'
+      sheet.inert = t < 0.92
+      sheet.dataset.riding = t > 0.001 && t < 0.999 ? 'yes' : 'no'
     }
 
     const applyVisuals = () => {
@@ -351,6 +369,7 @@ export default function WorkshopStory({ workshop }) {
       }
       if (scooter) {
         delete scooter.dataset.dir
+        scooter.style.removeProperty('--scooter-x')
       }
     }
   }, [motion])

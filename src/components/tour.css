@@ -349,12 +349,12 @@ main > #anatomi {
     filter: drop-shadow(0 -1px 1px #fff7) drop-shadow(0 4px 18px #e0d9c526);
     left: 100%;
     top: 80svh;
-    transform: translateY(-50%);
+    transform: translate3d(var(--scooter-x, 0px), -50%, 0);
     width: min(37vw, 56svh, 660px);
     visibility: hidden;
   }
   .ride-scooter[data-dir="left"] {
-    transform: translateY(-50%) scaleX(-1);
+    transform: translate3d(var(--scooter-x, 0px), -50%, 0) scaleX(-1);
   }
   .ride-scooter[data-dir="left"] .scooter-logo {
     transform-box: fill-box;

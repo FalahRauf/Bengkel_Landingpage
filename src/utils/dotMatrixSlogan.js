@@ -191,7 +191,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
       const box = layoutBoxRelativeTo(el, containerEl)
       const cs = getComputedStyle(el)
       return {
-        el,
+        baseline: el.querySelector('.slogan-baseline')?.offsetTop,
         text: el.textContent || '',
         left: box.left,
         top: box.top,
@@ -218,14 +218,16 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
       offCtx.clearRect(0, 0, normW, canvasH)
       offCtx.fillStyle = '#ffffff'
       offCtx.textAlign = 'center'
-      offCtx.textBaseline = 'middle'
+      offCtx.textBaseline = m.baseline == null ? 'middle' : 'alphabetic'
       offCtx.font = `${m.fontWeight} ${(m.fontSize * scaleToNorm).toFixed(1)}px ${m.fontFamily}`
       if ('letterSpacing' in offCtx && m.letterSpacing && m.letterSpacing !== 'normal') {
         try {
           offCtx.letterSpacing = `${(parseFloat(m.letterSpacing) * scaleToNorm).toFixed(2)}px`
         } catch {}
       }
-      offCtx.fillText(m.text.trim(), normW * 0.5, canvasH * 0.5)
+      // Map the DOM baseline into the padded sampling canvas before zooming.
+      const textY = m.baseline == null ? canvasH * 0.5 : padY + m.baseline * scaleToNorm
+      offCtx.fillText(m.text.trim(), normW * 0.5, textY)
 
       const img = offCtx.getImageData(0, 0, normW, canvasH).data
       const lineLeftFrac = (m.left - minLeft) / totalW

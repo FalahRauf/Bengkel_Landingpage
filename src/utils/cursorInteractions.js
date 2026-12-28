@@ -73,6 +73,7 @@ function enhanceSquishHeading(el) {
 
   const frag = document.createDocumentFragment()
   const tokens = raw.split(/(\s+)/)
+  let order = 0
   for (const token of tokens) {
     if (!token) continue
     if (/^\s+$/.test(token)) {
@@ -85,6 +86,7 @@ function enhanceSquishHeading(el) {
     for (const ch of Array.from(token)) {
       const charSpan = document.createElement('span')
       charSpan.className = 'squish-char'
+      charSpan.style.setProperty('--order', order++)
       charSpan.textContent = ch
       wordSpan.appendChild(charSpan)
     }

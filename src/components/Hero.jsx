@@ -7,6 +7,7 @@ const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
 import roomUrl from '../assets/tur/ruang.webp'
 import { createSteelLouversClipper } from '../utils/garageTransitions'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
+import { ArrowUpRight } from 'lucide-react'
 import './tour.css'
 import HangingSign from './HangingSign'
 import BrandMark from './BrandMark'
@@ -274,7 +275,7 @@ export default function Hero({ workshop, liveStatus }) {
     const title = section.querySelector('h1')
     const lineEls = Array.from(heading.querySelectorAll('[data-slogan-line]'))
     const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
-      color: 'rgb(141, 144, 89)',
+      color: 'rgb(222, 223, 217)',
     })
 
     const observer = new ResizeObserver(() => {
@@ -413,7 +414,7 @@ export default function Hero({ workshop, liveStatus }) {
 
       // Render batched Canvas 2D crimson dots on deep dark carbon canvas once inside screen
       if (power > 0 && sloganP > 0.002 && shutterP < 0.995) {
-        dotRenderer.render(sloganState, 'rgb(220, 38, 38)')
+        dotRenderer.render(sloganState)
       } else {
         dotRenderer.clear()
       }
@@ -858,6 +859,7 @@ export default function Hero({ workshop, liveStatus }) {
                     <h2 className="monitor-slogan" ref={sloganHeadingRef}>
                       {SLOGAN_LINES.map((line) => (
                         <span key={line} data-slogan-line="true" className="slogan-line">
+                          <span aria-hidden="true" className="slogan-baseline" />
                           {line}
                         </span>
                       ))}
@@ -899,7 +901,7 @@ export default function Hero({ workshop, liveStatus }) {
             <HangingSign liveStatus={motion ? liveStatus : null}>{workshop.shortName}</HangingSign>
           </h1>
           <p className="tour-subline">
-            Spesialis injeksi &amp; matic · Anatomi motor 3D, jadwal oli &amp; estimasi servis
+            Spesialis injeksi &amp; matic
           </p>
           {motion ? (
             <button
@@ -924,6 +926,19 @@ export default function Hero({ workshop, liveStatus }) {
             {liveStatus.label}. {liveStatus.detail}
           </span>
         </div>
+
+        <nav className="door-index" aria-label="Pintasan layanan" inert={motion && !isClosed}>
+          {[
+            ['anatomi', 'Anatomi 3D'],
+            ['cek-oli', 'Cek oli'],
+            ['estimasi', 'Estimasi servis'],
+            ['info-bengkel', 'Lokasi & jam'],
+          ].map(([id, name], index) => (
+            <a key={id} href={'#' + id} onClick={jumpToService}>
+              <span>0{index + 1}</span> {name} <ArrowUpRight aria-hidden="true" />
+            </a>
+          ))}
+        </nav>
 
         {motion && fullScroll && (
           <>

@@ -1,5 +1,4 @@
-@import "@fontsource-variable/eb-garamond";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter-tight";
 @import "@fontsource-variable/sometype-mono";
 @import "tailwindcss";
 
@@ -17,8 +16,8 @@
   --color-status-safe: #3ecf8e;
   --color-status-warn: #e5b869;
   --color-status-danger: #ef4444;
-  --font-display: "EB Garamond Variable", Georgia, serif;
-  --font-sans: "Geist Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --font-sans: "Inter Tight Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 :root {
@@ -31,6 +30,9 @@ html {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
+::selection { background: #e5b869; color: #141312 }
+:focus-visible { outline: 2px solid #e5b869; outline-offset: 4px }
 
 .skip-link {
   position: fixed;
@@ -111,7 +113,7 @@ body {
 }
 
 #beranda {scroll-margin:0}
-main > section:not(.tour):not(#galeri-bengkel) {
+main > section.workshop-chapter {
   --section-pad-y: clamp(54px, 7vw, 112px);
   padding-block: var(--section-pad-y);
   padding-top: max(var(--section-pad-y), 96px);
@@ -131,7 +133,7 @@ main input, main select {min-height:44px}
 main [role=tab],main button {min-height:44px;cursor:pointer}
 @media(max-width:1023px){
   html {scroll-padding-top:68px}
-  main > section:not(.tour):not(#galeri-bengkel):not(#anatomi) {
+  main > section.workshop-chapter {
     padding-top: max(var(--section-pad-y), 88px);
     scroll-margin-top: -68px;
   }
@@ -140,63 +142,57 @@ main [role=tab],main button {min-height:44px;cursor:pointer}
   main input,main select {font-size:16px}
 }
 
-/* ============================================================================
-   UI/UX PRO MAX DARK AUTOMOTIVE PALETTE (#0B0D11 · #131720 · #1A202C · #DC2626)
-   ============================================================================ */
+/* Self-service tools */
 main > .workshop-chapter {
-  --color-workshop-ink: #f8fafc;
-  --color-workshop-bg: #0b0d11;
-  --color-workshop-surface: #131720;
-  --color-workshop-line: rgba(148, 163, 184, 0.18);
-  --color-workshop-muted: #a3b1c6;
-  --color-workshop-steel: #e2e8f0;
-  --color-workshop-accent: #dc2626;
-  --color-workshop-accent-hover: #ef4444;
-  --color-workshop-gold: #e5b869;
-  --color-workshop-tint: #1a202c;
   color-scheme: dark;
   background: #0b0d11;
   color: var(--color-workshop-ink);
   border-top: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-main > #estimasi {
-  background: #0f131b;
-  --color-workshop-surface: #151b26;
-  --color-workshop-bg: #0b0d11;
-  --color-workshop-muted: #cbd5e1;
-}
-
-main > #estimasi p:has(+ h2.font-display) {
-  color: #e5b869;
-}
-
-main > #info-bengkel {
-  background: #0b0d11;
-}
-
 .workshop-chapter .chapter-title { flex: 1; margin-bottom: clamp(12px,2vw,32px) }
-.workshop-chapter .chapter-title h2 {
-  font-size: clamp(46px,5.9vw,100px);
-  line-height: .98;
-  letter-spacing: -.06em;
+main .workshop-chapter .chapter-title h2 {
+  font: 400 clamp(38px, 6vw, 106px)/1.1 var(--font-sans);
+  letter-spacing: -.043em;
+  margin: 0;
   text-wrap: balance;
 }
-.workshop-chapter .chapter-title h2 + p {
-  font-size: clamp(16px,1.3vw,21px);
-  letter-spacing: -.025em;
-  margin-top: 1.2em;
+main .workshop-chapter .chapter-title h2 + p {
+  margin-top: 16px;
+  font-size: clamp(15px, 1.25vw, 19px);
+  text-wrap: pretty;
 }
-.workshop-chapter :is(.rounded-3xl,.rounded-2xl,.rounded-xl,.rounded-lg) { border-radius: 16px }
+.workshop-chapter :is(.rounded-3xl,.rounded-2xl,.rounded-xl,.rounded-lg) { border-radius: 9px }
 .workshop-chapter .rounded-full { border-radius: 999px }
-.workshop-chapter .chapter-selected {
-  background: #dc2626;
+.workshop-chapter .chapter-selected, #estimasi aside button {
+  background: var(--color-workshop-accent);
   color: #ffffff;
-  border-color: #dc2626;
+  border-color: var(--color-workshop-accent);
 }
-.workshop-chapter button.chapter-selected:hover {
-  background: #ef4444;
-  border-color: #ef4444;
+.workshop-chapter :is(button,a).chapter-selected:hover, #estimasi aside button:hover {
+  background: #c71e1e;
+  border-color: #c71e1e;
+}
+.service-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: clamp(16px,2vw,32px);
+  margin-top: 22px;
+  border-bottom: 1px solid var(--color-workshop-line);
+}
+.service-filters button {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--color-workshop-muted);
+  border-bottom: 2px solid transparent;
+  transition: color .2s, border-color .2s;
+}
+.service-filters button span { font-variant-numeric: tabular-nums; margin-left: 4px; font-size: .86em }
+.service-filters button:hover, .service-filters button[aria-pressed=true] { color: white; border-color: var(--color-workshop-accent) }
+.service-filters button[aria-pressed=true] span { color: #e5b869 }
+@media (max-width: 640px) {
+  .service-filters { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 8px }
+  .service-filters button { font-size: 12px; text-align: left }
 }
 .workshop-chapter :is(button,a,select) { cursor: pointer }
 .workshop-chapter :focus-visible { outline: 2px solid #f8fafc; outline-offset: 3px }
@@ -207,55 +203,16 @@ main > #info-bengkel {
   letter-spacing: -.04em;
 }
 
-#estimasi aside {
-  background: #131720;
-  border-color: rgba(148, 163, 184, 0.22);
-  color: #f8fafc;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+#estimasi article h3 {
+  font: 650 clamp(18px,1.45vw,23px)/1.2 var(--font-sans);
+  letter-spacing: -.025em;
 }
-#estimasi aside .text-\[var\(--color-workshop-ink\)\],
-#estimasi aside .text-\[var\(--color-workshop-steel\)\] {
-  color: #f8fafc;
-}
-#estimasi aside .text-\[var\(--color-workshop-muted\)\] {
-  color: #a3b1c6;
-}
-#estimasi aside .border-\[var\(--color-workshop-line\)\] {
-  border-color: rgba(148, 163, 184, 0.18);
-}
-#estimasi aside .bg-\[var\(--color-workshop-bg\)\],
-#estimasi aside .bg-\[var\(--color-workshop-surface\)\] {
-  background: rgba(255, 255, 255, 0.05);
-}
-#estimasi aside button {
-  background: #dc2626;
-  color: #ffffff;
-  border-color: transparent;
-}
-#estimasi aside button:hover {
-  background: #ef4444;
-}
-
-#estimasi article h3, #info-bengkel article h3 {
-  font: 400 clamp(23px,1.9vw,30px)/1.06 var(--font-display);
+#estimasi article { padding: 22px 18px; gap: 4px }
+#estimasi article p { font-size: 14px }
+main .workshop-chapter h3.font-display {
+  font: 630 clamp(21px,1.75vw,28px)/1.2 var(--font-sans);
   letter-spacing: -.03em;
-}
-#estimasi article {
-  padding: 22px 18px;
-  gap: 4px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
-}
-#estimasi article p { font-size: 13px }
-#info-bengkel article {
-  background: var(--color-workshop-surface);
-  border: 1px solid var(--color-workshop-line);
-  padding: 20px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
-}
-#info-bengkel article .chapter-selected {
-  background: rgba(220, 38, 38, 0.16);
-  color: #f87171;
-  border: 1px solid rgba(220, 38, 38, 0.3);
+  text-wrap: pretty;
 }
 
 /* ============================================================================
@@ -536,7 +493,7 @@ main > #info-bengkel {
 }
 #cek-oli .oil-dial-km strong {
   font-weight: 500;
-  color: #e2e8f0;
+  color: #e6e4df;
 }
 #cek-oli .oil-dial-meta {
   display: flex;

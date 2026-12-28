@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import ModularMark from './ModularMark'
 import BrandMark from './BrandMark'
 import './footer.css'
 
@@ -41,7 +42,7 @@ export default function Footer({ workshop }) {
           </div>
         </div>
 
-        <div className="footer-signature" aria-hidden="true">{workshop.shortName}</div>
+        <div className="footer-signature" aria-hidden="true"><ModularMark /></div>
         <p className="footer-colophon">
           VIBEIT 2026 · Informatics Expo UII · Tim Zhangg bebas katanya · SMK Telkom Purwokerto (XI PPLG 2)
         </p>

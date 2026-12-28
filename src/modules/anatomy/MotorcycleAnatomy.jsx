@@ -427,7 +427,7 @@ export default function MotorcycleAnatomy({
     if (included || !includePartInBrief) onTogglePartInBrief()
   }
   return (
-    <section id="anatomi" ref={section} aria-label="Anatomi motor">
+    <section id="anatomi" tabIndex={-1} ref={section} aria-label="Anatomi motor">
       <div className="ride-track">
         <div className="anatomy-sheet">
           <Scooter />

@@ -12,16 +12,16 @@ const ROW_PAIRS = [
     id: 'left-row',
     side: 'left',
     photos: [
-      { src: '/tur/story/xray-01.webp', alt: 'Mekanik memeriksa mesin motor' },
-      { src: '/tur/story/xray-02.webp', alt: 'Detail mesin motor' },
+      { src: '/tur/story/bjm-1774.webp', alt: 'Papan nama bengkel di Jl. Senopati' },
+      { src: '/tur/story/bjm-1782.webp', alt: 'Mekanik memeriksa kelistrikan di balik setang motor' },
     ],
   },
   {
     id: 'right-row',
     side: 'right',
     photos: [
-      { src: '/tur/story/xray-03.webp', alt: 'Kunci pas di atas ragum' },
-      { src: '/tur/story/xray-04.webp', alt: 'Tangki dan lampu depan motor klasik' },
+      { src: '/tur/story/bjm-1777.webp', alt: 'Kunci pas dan perkakas di bengkel' },
+      { src: '/tur/story/bjm-1784.webp', alt: 'Pemeriksaan kabel di bagian depan motor' },
     ],
   },
 ]

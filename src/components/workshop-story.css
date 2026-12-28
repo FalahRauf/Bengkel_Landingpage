@@ -60,17 +60,13 @@ main > #tentang-bengkel {
 .story-photos--left {
   justify-self: start;
   transform-origin: 0% 50%;
-  border-radius: 0 23svh 23svh 0;
-  border-top-right-radius: calc(23svh + var(--jiggle, 0) * 2svh);
-  border-bottom-right-radius: calc(23svh - var(--jiggle, 0) * 2svh);
+  border-radius: 0 10px 10px 0;
 }
 
 .story-photos--right {
   justify-self: end;
   transform-origin: 100% 50%;
-  border-radius: 23svh 0 0 23svh;
-  border-top-left-radius: calc(23svh + var(--jiggle, 0) * 2svh);
-  border-bottom-left-radius: calc(23svh - var(--jiggle, 0) * 2svh);
+  border-radius: 10px 0 0 10px;
 }
 
 .story-photos figure {
@@ -107,7 +103,7 @@ main > #tentang-bengkel {
 .story-copy {
   width: min(88%, 620px);
   margin: 0 auto;
-  font: 400 clamp(22px, 5.4vw, 34px) / 1.26 var(--font-display);
+  font: 480 clamp(20px, 5.3vw, 32px) / 1.38 var(--font-sans);
   letter-spacing: -0.02em;
   text-wrap: pretty;
 }
@@ -146,23 +142,17 @@ main > #tentang-bengkel {
   }
 
   .story-photos--left {
-    border-radius: 0 33svh 33svh 0;
-    border-top-right-radius: calc(33svh + var(--jiggle, 0) * 2.2svh);
-    border-bottom-right-radius: calc(33svh - var(--jiggle, 0) * 2.2svh);
+    border-radius: 0 10px 10px 0;
   }
 
-  .story-photos--right {
-    border-radius: 33svh 0 0 33svh;
-    border-top-left-radius: calc(33svh + var(--jiggle, 0) * 2.2svh);
-    border-bottom-left-radius: calc(33svh - var(--jiggle, 0) * 2.2svh);
-  }
+  .story-photos--right { border-radius: 10px 0 0 10px }
 
   .story-copy {
     width: auto;
-    max-width: 24ch;
+    max-width: 32ch;
     margin: 0;
-    font-size: clamp(28px, 3vw, 46px);
-    line-height: 1.2;
+    font-size: clamp(25px, 2.4vw, 40px);
+    line-height: 1.3;
   }
 }
 

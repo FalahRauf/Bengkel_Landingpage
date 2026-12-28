@@ -68,7 +68,7 @@
 .footer-intro svg { width: 88px; color: #f8fafc }
 .footer-intro p {
   margin-top: 22px;
-  font: 450 clamp(24px, 2.1vw, 38px)/1.09 var(--font-display);
+  font: 540 clamp(22px, 1.8vw, 34px)/1.22 var(--font-sans);
   letter-spacing: -.035em;
   color: #f8fafc;
 }
@@ -119,13 +119,9 @@
 .footer-chat:hover svg { transform: translate(2px, -2px) }
 
 .footer-signature {
-  margin: 0 -1vw;
-  padding: clamp(24px, 3vw, 56px) 0 0.24em;
-  text-align: center;
-  white-space: nowrap;
-  font: 430 14.7vw/1.04 var(--font-display);
-  letter-spacing: -.065em;
-  color: #64748b;
+  margin: clamp(28px, 3.5vw, 64px) 0 20px;
+  height: clamp(112px, 22vw, 38svh);
+  color: #080808;
 }
 
 .footer-colophon {
@@ -141,7 +137,6 @@
   .footer-panel { padding: 32px 5vw 90px }
   .footer-columns { grid-template-columns: 1fr 1fr; gap: 32px 5vw }
   .footer-intro { grid-column: 1 / -1 }
-  .footer-signature { font-size: 13.6vw }
 }
 
 @media (max-width: 680px) {

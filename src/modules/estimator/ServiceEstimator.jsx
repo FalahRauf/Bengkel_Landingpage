@@ -99,17 +99,14 @@ export default function ServiceEstimator({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="chapter-title">
-            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
-              03 / Paket & perbaikan
-            </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-              Pilih paket servis & perbaikan
+              Estimasi servis
             </h2>
             <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-              Paket tune-up, injeksi/ECU, mesin, hingga kaki-kaki.
+              Pilih layanan untuk melihat perkiraan biaya dan waktu pengerjaan.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+          <span className="inline-flex w-fit items-center gap-1.5 border border-[var(--color-workshop-line)] px-3 py-1 text-xs font-semibold text-[var(--color-workshop-ink)]">
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
             Estimasi Gambaran Umum
           </span>
@@ -129,11 +126,11 @@ export default function ServiceEstimator({
                 id="estimator-vehicle-type"
                 value={vehicleType}
                 onChange={(e) => onChangeVehicleType?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
+                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
               >
-                <option value="matic" className="bg-[#131720] text-[#f8fafc]">Matic</option>
-                <option value="bebek" className="bg-[#131720] text-[#f8fafc]">Manual / Bebek (Gigi Tanpa Kopling)</option>
-                <option value="sport" className="bg-[#131720] text-[#f8fafc]">Sport / Manual Kopling</option>
+                <option value="matic" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Matic</option>
+                <option value="bebek" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Manual / Bebek (Gigi Tanpa Kopling)</option>
+                <option value="sport" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Sport / Manual Kopling</option>
               </select>
             </div>
 
@@ -148,10 +145,10 @@ export default function ServiceEstimator({
                 id="estimator-vehicle-model"
                 value={selectedModel?.id || ''}
                 onChange={(e) => onChangeModelId?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
+                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
               >
                 {currentSchedule.models.map((m) => (
-                  <option key={m.id} value={m.id} className="bg-[#131720] text-[#f8fafc]">
+                  <option key={m.id} value={m.id} className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">
                     {m.name}
                   </option>
                 ))}
@@ -173,7 +170,7 @@ export default function ServiceEstimator({
                   value={customModelName}
                   onChange={(e) => onChangeCustomModelName?.(e.target.value)}
                   placeholder={customPlaceholder}
-                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[#0b0d11] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none transition focus:border-[var(--color-workshop-accent)]"
+                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none transition focus:border-[var(--color-workshop-accent)]"
                 />
               </div>
             )}
@@ -181,7 +178,7 @@ export default function ServiceEstimator({
         </div>
 
         {/* Category Filter */}
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="service-filters" role="group" aria-label="Kategori servis">
           {serviceCategories.map((cat) => {
             const active = cat.id === activeCategory
             return (
@@ -190,13 +187,8 @@ export default function ServiceEstimator({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                  active
-                    ? 'border-[var(--color-workshop-steel)] chapter-selected'
-                    : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] text-[var(--color-workshop-muted)] hover:border-[var(--color-workshop-steel)]/40 hover:text-[var(--color-workshop-ink)]'
-                }`}
               >
-                {cat.label} ({categoryCounts[cat.id] ?? 0})
+                {cat.label} <span>{categoryCounts[cat.id] ?? 0}</span>
               </button>
             )
           })}
@@ -239,7 +231,7 @@ export default function ServiceEstimator({
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                           isSelected
                             ? 'border-[var(--color-workshop-accent)] chapter-selected'
-                            : 'border-slate-500 bg-[#0b0d11]'
+                            : 'border-slate-500 bg-[var(--color-workshop-bg)]'
                         }`}
                       >
                         {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}

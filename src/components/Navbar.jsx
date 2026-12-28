@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
+import MovingName from './MovingName'
 import BrandMark from './BrandMark'
 import './navbar.css'
 
@@ -32,9 +33,9 @@ function MenuBar({ workshop, onToggle, inside = false, expanded }) {
   return (
     <div className="bjm-bar">
       <ContactLinks workshop={workshop} glass />
-      <a className="bjm-home" href="#beranda" aria-label={workshop.brandName} onClick={inside ? onToggle : undefined}>
+      {inside ? <a className="bjm-home" href="#beranda" aria-label={workshop.brandName} onClick={inside ? onToggle : undefined}>
         <BrandMark />
-      </a>
+      </a> : <MovingName workshop={workshop} />}
       <button
         className="bjm-toggle lg-nav-capsule"
         data-liquid-glass=""

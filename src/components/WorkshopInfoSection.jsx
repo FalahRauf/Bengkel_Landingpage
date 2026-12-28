@@ -20,9 +20,9 @@ const COMMITMENT_ICONS = {
 }
 
 const LEVEL_STYLES = {
-  lengang: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', bar: 'bg-emerald-500' },
-  sedang: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', bar: 'bg-amber-400' },
-  ramai: { badge: 'bg-red-500/15 text-red-300 border-red-500/30', bar: 'bg-[var(--color-status-danger)]' },
+  lengang: { badge: 'bg-emerald-500/15 text-emerald-900 border-emerald-500/30', bar: 'bg-emerald-500' },
+  sedang: { badge: 'bg-amber-500/15 text-amber-950 border-amber-500/30', bar: 'bg-amber-400' },
+  ramai: { badge: 'bg-red-500/15 text-red-900 border-red-500/30', bar: 'bg-[var(--color-status-danger)]' },
 }
 
 export default function WorkshopInfoSection({ workshop, liveStatus }) {
@@ -36,38 +36,12 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="chapter-title">
-          <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
-            04 / Info bengkel
-          </p>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Rencanakan kunjungan
+            Lokasi & jam buka
           </h2>
           <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Jam buka, lokasi, dan cara kerja bengkel.
+            Cek jam yang lebih lengang sebelum berangkat.
           </p>
-        </div>
-
-        {/* 4 Commitments */}
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {workshop.commitments.map((item, idx) => {
-            const Icon = COMMITMENT_ICONS[item.icon] || ShieldCheck
-            return (
-              <article
-                key={item.title}
-                className="rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--color-workshop-gold)]/50"
-              >
-                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl chapter-selected">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <h3 className="text-base font-bold text-[var(--color-workshop-ink)]">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-workshop-muted)]">
-                  {item.description}
-                </p>
-              </article>
-            )
-          })}
         </div>
 
         {/* Hours, Crowd Pattern & Location */}
@@ -82,9 +56,9 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               <span
                 className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${
                   liveStatus.isOpen
-                    ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                    ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-900'
                     : liveStatus.label === 'Sedang Istirahat'
-                      ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+                      ? 'border-amber-500/30 bg-amber-500/15 text-amber-950'
                       : 'border-white/15 bg-[var(--color-workshop-tint)] text-[var(--color-workshop-muted)]'
                 }`}
               >
@@ -136,13 +110,13 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           </div>
 
           {/* Location & Payment */}
-          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-white/12 bg-[#161c28] p-6 text-[#f8fafc] shadow-[0_24px_54px_rgba(0,0,0,0.48)] lg:col-span-6">
+          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-white/12 bg-[var(--color-workshop-surface)] p-6 text-[var(--color-workshop-ink)] lg:col-span-6">
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-[#e5b869] uppercase">
+              <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-gold)] uppercase">
                 Lokasi & Pembayaran
               </p>
-              <h3 className="mt-2 flex items-start gap-2.5 font-display text-2xl font-semibold text-[#f8fafc]">
-                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[#ef4444]" aria-hidden="true" />
+              <h3 className="mt-2 flex items-start gap-2.5 font-display text-2xl font-semibold text-[var(--color-workshop-ink)]">
+                <MapPin className="mt-1 h-6 w-6 shrink-0 text-[var(--color-workshop-gold)]" aria-hidden="true" />
                 {workshop.brandName}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">{workshop.address}</p>
@@ -153,7 +127,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                   href={workshop.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#dc2626] px-4 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-[#ef4444]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl chapter-selected px-4 py-2.5 text-sm font-semibold transition duration-200"
                 >
                   Buka Google Maps
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -167,7 +141,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/12 bg-[#0f131b] p-4">
+            <div className="rounded-2xl border border-white/12 bg-[var(--color-workshop-bg)] p-4">
               <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-300 uppercase">
                 <CreditCard className="h-4 w-4 text-[var(--color-workshop-gold)]" aria-hidden="true" />
                 Metode Pembayaran di Tempat
@@ -176,7 +150,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 {workshop.paymentMethods.map((method) => (
                   <span
                     key={method}
-                    className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-xs font-semibold text-slate-100"
+                    className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-xs font-semibold text-black"
                   >
                     {method}
                   </span>
@@ -189,24 +163,39 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           </div>
         </div>
 
+        <div className="mt-14 grid gap-8 lg:grid-cols-12">
+          <h3 className="font-display lg:col-span-4">Cara kerja kami</h3>
+          <ul className="grid gap-7 sm:grid-cols-2 lg:col-span-8">
+            {workshop.commitments.map(item => {
+              const Icon = COMMITMENT_ICONS[item.icon] || ShieldCheck
+              return (
+                <li key={item.title} className="flex items-start gap-4">
+                  <Icon className="mt-1 size-5 shrink-0 text-[var(--color-workshop-gold)]" aria-hidden="true" />
+                  <div>
+                    <h4 className="font-semibold">{item.title}</h4>
+                    <p className="mt-1 text-sm text-[var(--color-workshop-muted)]">{item.description}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+
         {/* FAQ */}
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-gold)] uppercase">
-              Tanya Jawab
-            </p>
             <h3 className="mt-2 font-display text-2xl font-bold text-[var(--color-workshop-ink)]">
               Pertanyaan umum
             </h3>
           </div>
 
-          <div className="space-y-2.5 lg:col-span-8">
+          <div className="lg:col-span-8 border-t border-[var(--color-workshop-line)]">
             {workshop.faqs.map((faq, idx) => {
               const isOpen = openFaq === idx
               return (
                 <div
                   key={faq.question}
-                  className="overflow-hidden rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] transition"
+                  className="border-b border-[var(--color-workshop-line)]"
                 >
                   <button
                     id={`faq-btn-${idx}`}

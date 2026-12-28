@@ -420,3 +420,43 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - `vite build` lulus, `node --test tests/*.test.js` lulus **103/103**, `audit.mjs` lulus **0 FAIL, 0 WARN**.
   - Inspeksi visual 9 tangkapan layar Playwright Chrome (mid-transisi semua 5 sambungan slide desktop `1440×900`, mobile `390×844`, dan *reduced motion*): **0 error konsol/halaman**, **0 px overflow**, dan **`axeSerious: 0`**.
 
+
+### [2026-12-28] Beranda interaktif, tur gulir, dan akses layanan
+- **Tujuan** Memudahkan pengunjung mengenali bengkel, memilih servis, dan mencoba anatomi motor dari layar pertama.
+- **Perubahan** Beranda memakai Anton dan Geist, latar arang, serta aksen oranye. Tiga titik pada motor membuka deskripsi dari katalog dan meneruskan pilihan ke mode 360°. Gerak pembuka mengikuti posisi gulir dua arah. Tautan layanan tetap dapat dipakai tanpa animasi. Navigasi menandai bagian aktif, tombol asisten berpindah ke header saat menggulir di HP, dan informasi lokasi tampil sebelum komitmen bengkel.
+- **Aset** Gambar motor di /tur/lampu.webp merupakan ilustrasi yang dibuat dengan ImageGen. Foto di bagian Tentang bersumber dari IMG_1774, IMG_1777, IMG_1782, dan IMG_1784 dalam folder foto-bengkel-tambahan. Data kontak, jadwal, dan harga tidak berubah.
+- **Koreksi saat pengujian** Klik pembuka detail komponen sempat memicu penutupan oleh listener dokumen. Propagasi klik dihentikan pada tombol tersebut. Padding khusus layanan sempat menggeser panggung anatomi pada HP dan kini dibatasi pada .workshop-chapter.
+- **Validasi otomatis** Build Vite dan 103 uji Node lulus. Playwright Chrome memeriksa tiga pintasan lewat keyboard, navigasi HP, estimasi, kalkulator oli, FAQ, mode pengurangan gerak, dan lebar halaman dari 320 sampai 1920 px termasuk 360×740, 390×844 dan 1440×900. Tidak ada luapan horizontal pada 10 ukuran uji. Axe WCAG A/AA pada tampilan estimasi HP tidak menemukan pelanggaran. Vite masih mengingatkan ukuran chunk studio 3D yang dimuat sesuai kebutuhan.
+
+### [2026-12-28] Pemulihan beranda dan navigasi
+- Sesuai masukan pengguna, hero pintu garasi, papan jam operasional, navbar, dan palet gelap merah-emas kembali ke versi sebelum desain ulang. Ilustrasi pembuka dan tiga pintasan pada gambar dilepas. Foto asli di bagian Tentang dan penataan layanan dipertahankan.
+- Build Vite dan 103 uji Node lulus. Chrome memuat pintu garasi dan membuka menu tanpa luapan horizontal pada 360×740, 390×844, dan 1440×900.
+
+### [2026-12-28] Adaptasi Grids S03 untuk Berkah Jaya Motor
+- REA merekam pemeriksaan keamanan di [situs Obys](https://grids03.obys.agency/). Gerak dan tema diadaptasi dari [demo dan analisis Animorio](https://animorio.com/en/journal/grids03-how-its-made/). Durasi dan jarak gulir disesuaikan dengan tur bengkel.
+- Hero pintu garasi, papan status, dan susunan navbar tetap dipakai. Pembuka huruf BJM modular, menu bernomor, kisi foto hitam putih, dan judul yang muncul per huruf memakai palet hitam, putih, dan abu-abu hangat. Warna status perawatan dan tingkat keramaian tetap dibedakan.
+- Empat kolom berfungsi sebagai tautan ke anatomi, oli, estimasi, dan lokasi. Di desktop, posisi gulir mengatur bukaan kolom dan bentuk huruf. Kursor memperlihatkan jejak kertas berkisi di foto. Di HP, tautan disusun dua kolom dengan animasi foto yang mengikuti gulir jika didukung browser. Mode pengurangan gerak menampilkan konten langsung.
+- Saat pengujian, latar estimasi lama mengurangi kontras teks, tombol kontak di menu kurang terlihat, dan tombol asisten menutup keterangan foto terakhir. Warna komponen disesuaikan dan ruang bawah ditambah pada kisi desktop.
+- Validasi otomatis mencakup build Vite, 103/103 uji Node, pemeriksaan keyboard untuk pintasan dan ringkasan estimasi, serta Chrome pada 360×740 dengan gerak dikurangi, 390×844, 768×1024, 844×390, dan 1440×900. Tidak ditemukan luapan horizontal. Axe WCAG A/AA tidak menemukan pelanggaran pada halaman yang diuji di lebar 360, 390, dan 1440 px. Vite masih memberi peringatan ukuran modul studio 3D yang dimuat sesuai kebutuhan.
+
+### [2026-12-28] Penyelarasan titik dan huruf pada slogan
+- Pola titik mengikuti garis dasar masing-masing baris teks yang diukur saat tata letak berubah dan font selesai dimuat. Posisi teks akhir dan waktu transisi tetap sama.
+- Perbandingan piksel di Chrome pada 1440×900, 1366×768, dan 768×1024 menunjukkan pergeseran vertikal terbaik dari 12, 9, dan 6 px menjadi 0 px di ketiga ukuran. Diperiksa juga cuplikan transisi kedua baris dan lebar halaman pada 360×740 serta 390×844. Build Vite dan 103 tes Node lulus.
+
+### [2026-12-28] Benturan ban dan foto mengikuti gulir
+- Mengikuti contoh visual pengguna, pembuka memakai huruf BJM hitam pada bidang putih. Inter Tight Regular dari Fontsource dipakai sebagai pendekatan untuk Obys Sans. Pintu, papan status, susunan navbar, dan slogan tetap ada.
+- Galeri pertama menampilkan empat tautan foto tanpa teks visual. Label aksesibilitas dipertahankan. Ban jatuh dari atas, foto tengah terpental lebih dulu lalu foto luar ikut miring. Kunci, mur dan baut jatuh bertahap. Animasi mengikuti arah gulir dan dinonaktifkan ketika pengguna memilih pengurangan gerak.
+- Build Vite dan 103 tes Node lulus. Chrome memeriksa gerak maju dan balik di 1440×900 dan 390×844, tampilan statis 360×740, serta lebar halaman pada tablet dan lanskap. Axe tidak melaporkan pelanggaran dalam pemeriksaan di tiga ukuran utama. Perbandingan pola titik dan huruf setelah perubahan font menunjukkan selisih maksimal satu piksel pada tiga ukuran uji.
+
+### [2026-12-28] Nama bengkel ke navbar dan galeri yang bisa dimainkan
+- Logo pembuka dilepas. Huruf awal nama bengkel bergerak dari posisi judul hero ke tengah navbar saat digulir, membentuk BJM tanpa bingkai. Dalam mode pengurangan gerak, perpindahan terjadi langsung.
+- Ban masuk dari kiri mengikuti guliran dan mengangkat setiap foto saat melintas. Ban, kunci pas, mur, dan baut dapat ditangkap, diseret, dilempar berulang kali, atau dilontarkan dengan tombol keyboard. Matter.js dimuat mendekati galeri untuk gravitasi, tumbukan, dan pantulan. Gerakan berhenti saat benda diam. Adegan diatur ulang setelah ditinggalkan.
+- Build Vite dan 103 tes Node lulus. Pengujian Chrome pada 1440×900, 390×844 dan 360×740 mencakup perubahan nama, arah ban, foto yang terpental, dan lemparan dengan pointer. Simulasi sentuhan 390×844 berhasil melempar ban dua kali dan baut sekali tanpa menggulir halaman. Mode pengurangan gerak menyembunyikan simulasi dan menyisakan empat foto yang bisa dipilih.
+
+### [2026-12-28] Gerak balik galeri
+- Saat pengunjung menggulir ke atas, ban kembali ke kiri dari posisi terakhirnya dan perkakas naik bertahap. Gerak balik juga berlaku setelah benda dilempar. Menggulir turun atau mengambil benda kembali mengaktifkan simulasi.
+- Build Vite dan 103 tes Node lulus. Playwright Chrome memeriksa posisi ban dan perkakas setelah lemparan, pergantian arah gulir, serta kembalinya judul lengkap di beranda pada 1440×900, 390×844 dan 360×740.
+
+### [2026-12-28] Foto terpental keluar saat menggulir ke atas
+- Saat guliran berbalik, keempat foto terlontar bergantian melewati batas atas galeri. Tautan foto dinonaktifkan selama di luar layar dan aktif kembali saat pengunjung menggulir turun.
+- Build dan 103 tes Node lulus. Chrome pada 1440×900, 390×844, dan 360×740 memverifikasi tepi bawah seluruh foto berada di atas layar setelah guliran bertahap maupun cepat, lalu kembali saat arah dibalik.

@@ -11,15 +11,29 @@ export default function MovingName({ workshop }) {
     const words = [...title.querySelectorAll('.garage-word')]
     const letters = [...el.children]
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-    let frame, progress, layout, distance, scale
+    const tour = head.closest('.tour')
+    let frame, layout, scale, doorMotion
+    let progress = Number(scrollY > innerHeight)
+    let returningAt = null, start = 0
 
-    function paint() {
+    function paint(now) {
       frame = 0
-      const goal = reduce.matches ? Number(scrollY>40) : Math.min(1,Math.max(0,scrollY/distance))
-      if (progress == null || reduce.matches || Math.abs(goal-progress)<.001) progress = goal
-      else {
-        progress += (goal-progress)*.19
-        frame = requestAnimationFrame(paint)
+      const open = tour.classList.contains('is-open')
+      if (reduce.matches || tour.classList.contains('tour-static')) {
+        progress = Number(scrollY > 40)
+      } else if (open) {
+        // Use the door's eased timeline, even if the user stops scrolling.
+        const phase = doorMotion?.effect.getComputedTiming().progress ?? 1
+        progress = start + (1 - start) * Math.min(1, phase * 1.4)
+        if (progress < 1) queue()
+      } else if (progress > 0) {
+        if (doorMotion?.playState === 'running') {
+          progress = start
+        } else {
+          returningAt ??= now
+          progress = start * Math.max(0, 1 - (now - returningAt) / 720)
+        }
+        if (progress > 0) queue()
       }
       const t = progress*progress*(3-2*progress)
       const rest = Math.max(0,1-t*1.55)
@@ -34,7 +48,6 @@ export default function MovingName({ workshop }) {
       })
     }
     function measure() {
-      distance = Math.min(250,innerHeight*.29)
       scale = parseFloat(getComputedStyle(title).fontSize)/parseFloat(getComputedStyle(el).fontSize)
       layout = letters.map((letter,i)=>({
         x:head.offsetLeft+title.offsetLeft+words[i].offsetLeft-el.offsetLeft-letter.offsetLeft,
@@ -45,6 +58,15 @@ export default function MovingName({ workshop }) {
     function queue() {
       if (!frame) frame=requestAnimationFrame(paint)
     }
+    function syncDoor() {
+      start = progress
+      returningAt = null
+      doorMotion = head.getAnimations().find(a => a.transitionProperty === 'transform')
+      queue()
+    }
+    const state = new MutationObserver(syncDoor)
+    state.observe(tour, {attributes:true, attributeFilter:['class']})
+    syncDoor()
     const observer = new ResizeObserver(measure)
     observer.observe(title)
     observer.observe(el)
@@ -53,6 +75,7 @@ export default function MovingName({ workshop }) {
     window.addEventListener('resize',measure)
     reduce.addEventListener('change',queue)
     return ()=>{
+      state.disconnect()
       observer.disconnect()
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll',queue)
@@ -63,7 +86,7 @@ export default function MovingName({ workshop }) {
   },[])
 
   return (
-    <a ref={link} className="moving-home" href="#beranda" aria-label={workshop.brandName}>
+    <a ref={link} className="moving-home" href="#beranda" aria-label={'BJM – ' + workshop.brandName}>
       {workshop.shortName.split(' ').map(word=>(
         <span key={word} aria-hidden="true">{word[0]}<span>{word.slice(1)}</span></span>
       ))}

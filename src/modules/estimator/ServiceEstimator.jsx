@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Clock, Check, Package, MessageCircle, Info, ChevronDown } from 'lucide-react'
+import { Clock, Check, Package, MessageCircle, Plus, ReceiptText, X, ChevronDown } from 'lucide-react'
 import {
   serviceCategories,
   services,
@@ -97,7 +97,6 @@ export default function ServiceEstimator({
   return (
     <section id="estimasi" className="workshop-chapter">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="chapter-title">
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
               Estimasi servis
@@ -106,21 +105,15 @@ export default function ServiceEstimator({
               Pilih layanan untuk melihat perkiraan biaya dan waktu pengerjaan.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 border border-[var(--color-workshop-line)] px-3 py-1 text-xs font-semibold text-[var(--color-workshop-ink)]">
-            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-            Estimasi Gambaran Umum
-          </span>
-        </div>
-
         {/* Vehicle Type & Model Selector */}
-        <div className="mt-7 rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-4">
+        <div className="service-vehicle">
           <div className={`grid gap-3 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
             <div>
               <label
                 htmlFor="estimator-vehicle-type"
                 className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
               >
-                Jenis Motor
+                Jenis motor
               </label>
               <select
                 id="estimator-vehicle-type"
@@ -139,7 +132,7 @@ export default function ServiceEstimator({
                 htmlFor="estimator-vehicle-model"
                 className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
               >
-                Merek & Model Motor
+                Merek dan model
               </label>
               <select
                 id="estimator-vehicle-model"
@@ -194,194 +187,83 @@ export default function ServiceEstimator({
           })}
         </div>
 
+        {selectedEntries.length>0 && (
+          <a href="#ringkasan-servis" className="mt-4 flex min-h-11 items-center justify-between gap-2 border-t text-sm lg:hidden">
+            <span>Lihat ringkasan ({selectedEntries.length})</span>
+            <strong>{formatRupiahRange(totals.min,totals.max)}</strong>
+          </a>
+        )}
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-12">
           {/* Service List */}
-          <div className="grid items-stretch gap-3 sm:grid-cols-2 lg:col-span-8">
+          <div className="service-list lg:col-span-8">
             {filteredServices.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 text-center text-sm text-[var(--color-workshop-muted)] sm:col-span-2">
                 Tidak ada layanan pada kategori ini untuk jenis motor yang dipilih.
               </div>
-            ) : filteredServices.map((svc, idx) => {
+            ) : filteredServices.map((svc) => {
               const selectedOptId = selectedServices[svc.id]
               const isSelected = Boolean(selectedOptId)
               const activeOpt = svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
               const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
               const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
-              const isOddLast = filteredServices.length % 2 === 1 && idx === filteredServices.length - 1
-
               return (
-                <article
-                  key={svc.id}
-                  className={`flex h-full flex-col justify-between rounded-2xl border p-5 transition ${
-                    isOddLast ? 'sm:col-span-2' : ''
-                  } ${
-                    isSelected
-                      ? 'border-[var(--color-workshop-accent)] bg-[var(--color-workshop-surface)] shadow-sm ring-1 ring-[var(--color-workshop-accent)]/20'
-                      : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] hover:border-[var(--color-workshop-steel)]/40'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <button
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
-                      className="flex flex-1 items-start gap-3 text-left"
-                    >
-                      <span
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                          isSelected
-                            ? 'border-[var(--color-workshop-accent)] chapter-selected'
-                            : 'border-slate-500 bg-[var(--color-workshop-bg)]'
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-bold text-[var(--color-workshop-ink)]">
-                          {svc.name}
-                        </h3>
-                        {svc.symptomHint && (
-                          <p className="mt-1 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                            {svc.symptomHint}
-                          </p>
-                        )}
-                      </div>
+                <article key={svc.id} className="service-row" data-selected={isSelected}>
+                  <button type="button" className="service-pick" aria-pressed={isSelected}
+                    onClick={() => onToggleService(svc.id,svc.partOptions[0]?.id)}>
+                    <span className="service-check">{isSelected ? <Check size={18}/> : <Plus size={18}/>}</span>
+                    <span className="service-name">{svc.name}</span>
+                    <span className="service-price">{formatRupiahRange(combinedMin,combinedMax)}</span>
+                  </button>
+                  <div className="service-meta">
+                    <span><Clock size={14} aria-hidden="true"/>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
+                    <button type="button" aria-expanded={Boolean(expandedIds[svc.id])}
+                      onClick={()=>toggleDetail(svc.id)}>
+                      {expandedIds[svc.id] ? 'Tutup detail' : 'Detail & pilihan'} <ChevronDown size={15}/>
                     </button>
                   </div>
-
-                  {/* Part options: 1-column on phones, equal 2-column full-width tiles on sm+ aligned horizontally */}
-                  <div className="mt-auto mb-2 grid grid-cols-1 gap-2 pt-3 sm:grid-cols-2">
-                    {svc.partOptions.map((opt) => {
-                      const optActive = isSelected && activeOpt?.id === opt.id
-                      const hasExtraPrice = (opt.priceMin || 0) > 0 || (opt.priceMax || 0) > 0
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={optActive}
-                          onClick={() => onChangePartOption(svc.id, opt.id)}
-                          className={`flex w-full flex-col items-start justify-center gap-0.5 rounded-lg border px-3 py-2 text-left transition ${
-                            optActive
-                              ? 'border-[var(--color-workshop-steel)] chapter-selected'
-                              : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)] hover:border-[var(--color-workshop-steel)]/40'
-                          }`}
-                        >
-                          <span className="text-xs font-semibold leading-snug">{opt.label}</span>
-                          <span
-                            className={`text-[11px] leading-tight ${
-                              optActive ? 'opacity-80' : 'text-[var(--color-workshop-muted)]'
-                            }`}
-                          >
-                            {hasExtraPrice
-                              ? `+ ${formatRupiahRange(opt.priceMin, opt.priceMax)}`
-                              : 'Termasuk jasa'}
-                          </span>
+                  {svc.symptomHint && <p>{svc.symptomHint}</p>}
+                  {expandedIds[svc.id] && <p>{svc.description}
+                    {svc.requiresLiquidCooling && selectedModel?.liquidCooled === null && ' (Berlaku jika motor beradiator.)'}
+                  </p>}
+                  {(isSelected || expandedIds[svc.id]) && (
+                    <div className="service-options" role="group" aria-label={'Pilihan ' + svc.name}>
+                      {svc.partOptions.map(opt => (
+                        <button type="button" key={opt.id} aria-pressed={isSelected && activeOpt.id === opt.id}
+                          onClick={()=>onChangePartOption(svc.id,opt.id)}>
+                          {opt.label}
+                          <small>{opt.priceMin || opt.priceMax ? '+ ' + formatRupiahRange(opt.priceMin,opt.priceMax) : 'Termasuk jasa'}</small>
                         </button>
-                      )
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--color-workshop-line)] pt-2 text-xs">
-                    <div className="flex items-center gap-2 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--color-workshop-muted)]">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        {svc.durationLabel || `~${svc.durationMinutes} mnt`}
-                      </span>
-                      <span className="text-[var(--color-workshop-muted)]" aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        aria-expanded={Boolean(expandedIds[svc.id])}
-                        onClick={() => toggleDetail(svc.id)}
-                        className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-[#f87171] hover:text-[#fca5a5] hover:underline"
-                      >
-                        {expandedIds[svc.id] ? 'Tutup' : 'Detail'}
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                            expandedIds[svc.id] ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
+                      ))}
                     </div>
-                    <span className="whitespace-nowrap font-bold text-[var(--color-workshop-steel)]">
-                      {formatRupiahRange(combinedMin, combinedMax)}
-                    </span>
-                  </div>
-
-                  {expandedIds[svc.id] && (
-                    <p className="mt-1 rounded-lg bg-[var(--color-workshop-bg)]/80 px-3 py-2 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                      {svc.description}
-                      {svc.requiresLiquidCooling && selectedModel?.liquidCooled === null
-                        ? ' (Berlaku jika motor beradiator.)'
-                        : ''}
-                    </p>
                   )}
                 </article>
               )
             })}
           </div>
-
-          {/* Summary Panel */}
-          <aside className="sticky top-20 rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 shadow-sm lg:col-span-4">
-            <h3 className="font-display text-xl font-bold text-[var(--color-workshop-ink)]">
-              Ringkasan Estimasi
-            </h3>
-            <p className="mt-3 rounded-xl bg-[var(--color-workshop-bg)] px-3 py-2 text-xs text-[var(--color-workshop-muted)]">
-              Motor: <strong className="text-[var(--color-workshop-ink)]">{activeVehicleLabel}</strong>
-            </p>
-
+          <aside id="ringkasan-servis" className="service-receipt lg:col-span-4" tabIndex={0} aria-label="Ringkasan servis">
+            <header><ReceiptText size={22}/> Ringkasan servis <span>{selectedEntries.length}</span></header>
+            <h3>{activeVehicleLabel}</h3>
             {selectedEntries.length === 0 ? (
-              <div className="mt-5 rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 p-5 text-center text-xs text-[var(--color-workshop-muted)]">
-                Centang layanan untuk hitung estimasi.
-              </div>
+              <p>Tekan + di samping nama layanan untuk menambahkannya ke estimasi.</p>
             ) : (
-              <div className="mt-5 space-y-3">
-                <ul className="space-y-2 text-xs">
-                  {selectedEntries.map(({ svc, opt }) => (
-                    <li
-                      key={svc.id}
-                      className="flex items-start justify-between gap-2 rounded-xl bg-[var(--color-workshop-bg)] p-2.5"
-                    >
-                      <div>
-                        <p className="font-bold text-[var(--color-workshop-ink)]">{svc.name}</p>
-                        <p className="text-[11px] text-[var(--color-workshop-muted)]">{opt?.label}</p>
-                      </div>
-                      <span className="shrink-0 text-right font-semibold text-[var(--color-workshop-steel)]">
-                        {svc.durationLabel || `~${svc.durationMinutes}m`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="border-t border-[var(--color-workshop-line)] pt-3">
-                  <div className="flex items-start justify-between gap-2 text-xs text-[var(--color-workshop-muted)]">
-                    <span className="shrink-0">Perkiraan Durasi</span>
-                    <span className="text-right font-bold text-[var(--color-workshop-ink)]">{totalDurationLabel}</span>
+              <ul>{selectedEntries.map(({svc,opt})=>(
+                <li key={svc.id}>
+                  <div>{svc.name}<small>{opt?.label}</small>
+                    <small>{formatRupiahRange((svc.serviceFeeMin||0)+(opt?.priceMin||0),(svc.serviceFeeMax||0)+(opt?.priceMax||0))}</small>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="text-xs font-medium text-[var(--color-workshop-muted)]">
-                      Estimasi Total
-                    </span>
-                    <span className="whitespace-nowrap text-base font-bold text-[#f87171]">
-                      {formatRupiahRange(totals.min, totals.max)}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onOpenBrief}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl chapter-selected px-4 py-3 text-sm font-semibold transition"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Tinjau & Kirim ke WhatsApp
-                </button>
-              </div>
+                  <button type="button" aria-label={'Hapus '+svc.name} onClick={()=>onToggleService(svc.id,opt?.id)}><X size={17}/></button>
+                </li>
+              ))}</ul>
             )}
-
-            <p className="mt-4 text-[11px] leading-relaxed text-[var(--color-workshop-muted)]">
-              * Estimasi gambaran umum (jasa + part). Harga final dicek mekanik.
-            </p>
+            <div className="receipt-total" aria-live="polite">
+              <span>Estimasi total</span>
+              <strong>{selectedEntries.length ? formatRupiahRange(totals.min,totals.max) : '—'}</strong>
+              {selectedEntries.length>0 && <span>Perkiraan durasi {totalDurationLabel}</span>}
+            </div>
+            {selectedEntries.length>0 && (
+              <button type="button" onClick={onOpenBrief}><MessageCircle size={18}/>Tinjau pesan WhatsApp</button>
+            )}
+            <p>Estimasi mencakup jasa dan suku cadang yang dipilih. Harga akhir mengikuti pemeriksaan mekanik.</p>
           </aside>
         </div>
 

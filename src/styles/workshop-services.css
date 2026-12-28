@@ -1,0 +1,147 @@
+.service-vehicle{background:#efefec;padding:20px;border-radius:18px}
+#estimasi .service-vehicle label{font-weight:550;text-transform:none;font-size:14px;letter-spacing:0}
+#estimasi .service-vehicle :is(input,select){font-size:16px;border-color:#cecec9;min-width:0}
+#estimasi .service-filters{display:flex;gap:6px;border:0;margin-top:16px}
+#estimasi .service-filters button{display:flex;align-items:center;gap:6px;padding:0 15px;min-height:44px;border-radius:40px;background:#f2f2ef;border:0;color:#282825;font-weight:500;font-size:14px;transition:background .22s,color .22s}
+#estimasi .service-filters button:hover{background:#dedfd9}
+#estimasi .service-filters button[aria-pressed=true]{color:white;background:#151515}
+#estimasi .service-filters button span{color:inherit;margin:0;font-weight:400}
+.service-list{border-top:1px solid}
+.service-row{border-bottom:1px solid #c6c6c0;padding:21px 0}
+.service-pick,.service-meta,.service-meta>*{display:flex;align-items:center;gap:8px}
+.service-pick{width:100%;text-align:left;gap:14px;min-height:44px}
+.service-check{display:grid;place-items:center;border:1px solid #aaa;border-radius:50%;width:32px;height:32px;flex:none;transition:background .2s,color .2s}
+.service-pick:hover .service-check,.service-pick[aria-pressed=true] .service-check{background:black;color:white;border-color:black}
+.service-name{font-size:clamp(20px,1.65vw,29px);letter-spacing:-.035em;font-weight:500;line-height:1.15}
+.service-price{margin-left:auto;text-align:right;font-weight:550;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.service-meta,.service-row>p,.service-options{margin-left:46px}
+.service-meta{justify-content:space-between;font-size:14px}
+.service-meta button{min-height:44px}
+.service-meta [aria-expanded=true] svg{rotate:180deg}
+.service-row>p{color:#50504d;line-height:1.4;font-size:15px;max-width:62ch;margin-top:5px}
+.service-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:8px;margin-top:16px}
+.service-options button{background:#f1f1ee;border-radius:12px;padding:14px;text-align:left;font-size:15px;line-height:1.25}
+.service-options button[aria-pressed=true]{background:#191919;color:white}
+.service-options small,.service-receipt small{display:block;font-size:13px;margin-top:4px}
+.service-receipt,.visit-address{background:#151515;color:white;border-radius:20px;overflow:hidden}
+.service-receipt{padding:clamp(20px,2vw,34px);font-size:15px;scroll-margin-top:20px}
+.service-receipt header,.service-receipt li,.service-receipt button{display:flex;align-items:center;gap:10px}
+.service-receipt header span{margin-left:auto;border:1px solid #686868;min-width:28px;text-align:center;border-radius:50px}
+.service-receipt h3{font:500 clamp(23px,2vw,32px)/1.1 var(--font-sans);letter-spacing:-.04em;margin:18px 0 12px;overflow-wrap:anywhere}
+.service-receipt p,.service-receipt small,.receipt-total span{color:#c8c8c5;font-size:14px;line-height:1.45}
+.service-receipt li{justify-content:space-between;padding:12px 0;border-top:1px solid #444}
+#estimasi .service-receipt li button{background:transparent;color:white;min-width:44px;height:44px;justify-content:center}
+.receipt-total{border-top:1px dashed #777;padding-top:14px;margin:16px 0}
+.receipt-total strong{display:block;font-size:clamp(21px,1.8vw,31px);font-weight:500;letter-spacing:-.035em;margin:5px 0}
+#estimasi .service-receipt>button{background:white;color:black;min-height:48px;border-radius:50px;justify-content:center;width:100%;margin-bottom:18px;scroll-margin-block:110px}
+#estimasi .service-receipt button:hover{opacity:.83}
+#estimasi .service-receipt button:focus-visible{outline-color:white}
+@media(min-width:1024px){.service-receipt{position:sticky;top:86px;max-height:calc(100svh - 166px);overflow:auto}}
+@media(max-width:740px){
+  .service-pick{display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+  .service-price{grid-column:2;text-align:left;margin:0;font-size:16px}
+  .service-meta,.service-row>p,.service-options{margin-left:0}
+  .service-vehicle{padding:14px}
+  #estimasi .service-filters{display:grid;grid-template-columns:1fr 1fr}
+  #estimasi .service-filters button{padding:0 10px;justify-content:space-between;font-size:13px;line-height:1.2}
+}
+.visit-shortcut{display:none}
+.visit-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,70px);margin-top:32px}
+.visit-address{display:flex;flex-direction:column}
+.visit-address img{width:100%;height:clamp(195px,19vw,320px);object-fit:cover;object-position:center 48%;filter:grayscale(1);flex-grow:1}
+.visit-address>div{padding:clamp(20px,2.2vw,40px)}
+.visit-layout h3{display:flex;gap:10px;align-items:center;font-weight:500;font-size:clamp(21px,1.8vw,30px);letter-spacing:-.035em;line-height:1.2}
+.visit-layout svg{flex-shrink:0}
+.visit-address address{font-style:normal;margin:16px 0 6px;line-height:1.5}
+.visit-address p{font-size:14px;color:#cbcbc9}
+.visit-actions,.visit-actions a,.visit-live,.visit-live span:first-child{display:flex;align-items:center;gap:10px}
+.visit-actions{margin-top:22px;flex-wrap:wrap}
+.visit-actions a{border-radius:40px;min-height:46px;border:1px solid #888;padding:0 18px;font-size:14px;justify-content:center}
+.visit-actions a:first-child{background:white;color:black;border-color:white}
+.visit-actions a:hover{text-decoration:underline}
+.visit-live{justify-content:space-between;flex-wrap:wrap;font-size:15px;padding:16px 20px;background:#efefec;border-radius:14px}
+.visit-live span:first-child{font-size:18px;font-weight:550}
+.visit-live span:first-child::before{content:'';width:10px;height:10px;border-radius:50%;background:#686862}
+.visit-live [data-open=true]::before{background:#087749;box-shadow:0 0 0 4px #107d4920}
+.visit-times h3{margin:28px 0 14px}
+.visit-times dl>div,.crowd-list>div{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid #ccc;padding:13px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.visit-times dd{text-align:right;font-weight:550}
+.crowd-list>div>div{flex:1;background:#ededeb;height:6px}
+.crowd-list i{height:100%;display:block;background:#bb820b}
+.crowd-list [data-level=lengang] i{background:#0a8356}
+.crowd-list [data-level=ramai] i{background:#c64238}
+.crowd-list span:last-child{text-transform:capitalize;text-align:right;width:68px}
+.visit-times small{color:#555;font-size:14px}
+@media(max-width:940px){
+  .visit-tip{display:none}
+  .visit-shortcut{display:inline-flex;align-items:center;gap:9px;min-height:44px;border-bottom:1px solid}
+  .visit-layout{grid-template-columns:1fr;margin-top:18px}.visit-times{grid-row:1}}
+@media(max-width:600px){
+  .visit-actions a{width:100%}
+  .visit-times dl>div{flex-direction:column;align-items:start;gap:3px}
+  .visit-times dd{text-align:left}
+  .crowd-list>div{font-size:14px;gap:9px}
+}
+.component-dock,.component-dock button,.component-tools,.component-tools button,.component-item{display:flex;align-items:center;gap:10px}
+.component-dock{flex-wrap:wrap;gap:7px}
+.component-dock button,.component-tools button{min-width:44px;min-height:44px;justify-content:center;border-radius:40px}
+.component-dock button{background:#eee}
+.component-dock button:first-child{padding:0 18px;background:#141414;color:white;font-size:15px}
+.component-dock span{color:#ccc;font-size:13px}
+.component-picker{position:fixed;inset:0;margin:auto;width:min(570px,94vw);max-height:88dvh;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;border:0;background:transparent;overscroll-behavior:contain}
+.component-picker::-webkit-scrollbar{display:none}
+.component-grid{overflow:clip;overflow-clip-margin:9px}
+.component-window.is-sliding{overflow:clip;pointer-events:none}
+.component-window.is-sliding>div{will-change:transform}
+.component-window.is-sliding>div>div{position:relative;will-change:transform}
+.component-curve{position:absolute;top:0;bottom:0;z-index:100;background:var(--paper);will-change:transform;pointer-events:none}
+.component-window>[inert]{position:absolute;inset:0 0 auto}
+.component-picker::backdrop{background:#0009;backdrop-filter:blur(8px)}
+html:has(.component-picker[open]){overflow:hidden}
+.component-picker>div{padding:10px;overflow:clip}
+.component-tools{justify-content:space-between;position:sticky;top:0;z-index:2;margin-bottom:14px;background:#151515;color:white;padding:4px 8px;border-radius:36px}
+.component-tools select{padding:0 15px;color:white;background:#151515;border-radius:32px;font-size:16px;max-width:80%}
+.component-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.component-item{background:#e9e9e6f5;color:black;border-radius:50px;padding:12px 19px;min-height:72px;position:relative;font-size:16px;text-align:left;line-height:1.15;transition:scale .25s}
+.component-item>svg{flex:none}
+.component-item small{display:block;margin-top:4px;font-size:12px;color:#50504c}
+.component-item[aria-pressed=true],.component-item:hover{background:white}
+.component-item:hover{scale:1.025}
+.component-check{position:absolute;right:8px;top:-4px;background:black;color:white;border-radius:50%;padding:3px}
+#cek-oli .component-picker :focus-visible{outline:2px solid white;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  .component-item{animation:flow-in .55s var(--delay) backwards}
+  .component-tools{animation:flow-in .4s backwards}
+}
+@media(max-width:540px){
+  .component-item{padding:10px 11px;font-size:14px;gap:7px;border-radius:22px}
+  .component-item>svg:first-child{width:18px}
+  .component-dock button:first-child{font-size:14px;padding:0 12px;gap:6px}
+  .component-grid{gap:8px}
+}
+
+@media(max-width:600px){
+  .crowd-list>div>div{order:1}
+  .crowd-list span:last-child{text-align:left}
+}
+@media(min-width:1024px){
+  #estimasi .service-receipt>button{width:fit-content;padding:0 20px}
+  .service-receipt>p:last-child{max-width:32ch}
+}
+
+@media (hover:hover) and (pointer:fine) {
+  #cek-oli :is(.component-dock button,.component-item,.component-tools button,.oil-seg-btn),
+  #estimasi .service-options button {
+    transition:background-color .22s,color .22s,scale .25s,translate .4s;
+  }
+  #cek-oli .component-dock button:first-child:hover {background:#dedfd9;color:#111}
+  #cek-oli .component-dock button:not(:first-child):hover,
+  #cek-oli .component-item:hover,
+  #estimasi .service-options button:not([aria-pressed=true]):hover {background:#181818;color:white}
+  #cek-oli .component-item small {transition:color .22s}
+  #cek-oli .component-item:hover small {color:#ddd}
+  #cek-oli .component-item:hover .component-check,
+  #cek-oli .component-tools button:hover {background:white;color:black}
+  #cek-oli .oil-seg-btn:not([aria-pressed=true]):hover {background:#383838;color:white}
+  #estimasi .service-meta button:hover {text-decoration:underline;text-underline-offset:4px}
+}

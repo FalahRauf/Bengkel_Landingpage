@@ -172,7 +172,7 @@ export function initCursorInteractions() {
 
   const isMagneticEligible = (el) => {
     if (!el || el.disabled) return false
-    if (el.closest('[inert], #cek-oli')) return false
+    if (el.closest('[inert], #cek-oli, #estimasi, #info-bengkel')) return false
     const rect = el.getBoundingClientRect()
     // Keep magnetic pull on crisp buttons/pills, never wobble giant cards or full-width panels
     return rect.width >= 32 && rect.width <= 340 && rect.height >= 28 && rect.height <= 120

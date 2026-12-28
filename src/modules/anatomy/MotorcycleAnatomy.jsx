@@ -107,7 +107,8 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
           observer.disconnect()
         }
       },
-      { rootMargin: '320px' },
+      // Preload on the way down, but skip the studio above a direct calculator visit.
+      { rootMargin: '-96px 0px 320px' },
     )
     observer.observe(host.current)
     return () => observer.disconnect()

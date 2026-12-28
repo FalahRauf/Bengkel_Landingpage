@@ -5,6 +5,7 @@ import './components/liquid-glass.css'
 import { initLiquidGlass } from './utils/liquidGlass.js'
 import App from './App.jsx'
 import './styles/grid-edition.css'
+import './styles/workshop-services.css'
 
 initLiquidGlass()
 

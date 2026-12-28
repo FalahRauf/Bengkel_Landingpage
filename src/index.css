@@ -164,12 +164,12 @@ main .workshop-chapter .chapter-title h2 + p {
 }
 .workshop-chapter :is(.rounded-3xl,.rounded-2xl,.rounded-xl,.rounded-lg) { border-radius: 9px }
 .workshop-chapter .rounded-full { border-radius: 999px }
-.workshop-chapter .chapter-selected, #estimasi aside button {
+.workshop-chapter .chapter-selected {
   background: var(--color-workshop-accent);
   color: #ffffff;
   border-color: var(--color-workshop-accent);
 }
-.workshop-chapter :is(button,a).chapter-selected:hover, #estimasi aside button:hover {
+.workshop-chapter :is(button,a).chapter-selected:hover {
   background: #c71e1e;
   border-color: #c71e1e;
 }
@@ -203,12 +203,6 @@ main .workshop-chapter .chapter-title h2 + p {
   letter-spacing: -.04em;
 }
 
-#estimasi article h3 {
-  font: 650 clamp(18px,1.45vw,23px)/1.2 var(--font-sans);
-  letter-spacing: -.025em;
-}
-#estimasi article { padding: 22px 18px; gap: 4px }
-#estimasi article p { font-size: 14px }
 main .workshop-chapter h3.font-display {
   font: 630 clamp(21px,1.75vw,28px)/1.2 var(--font-sans);
   letter-spacing: -.03em;
@@ -908,154 +902,6 @@ main .workshop-chapter h3.font-display {
 }
 #cek-oli .oil-result-card .oil-cal-option:hover {
   background: rgba(255, 255, 255, 0.07);
-}
-/* Matching obsidian component dock below Section 02 cards */
-#cek-oli .oil-comp-dock {
-  background: #141923;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 20px;
-  padding: 16px 20px;
-  overflow: hidden;
-}
-#cek-oli .oil-comp-dock .oil-dock-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-#cek-oli .oil-comp-dock .oil-dock-all-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d2cd;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
-}
-#cek-oli .oil-comp-dock .oil-dock-all-btn:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: #1a1a1a;
-  color: #f2f1ed;
-}
-#cek-oli .oil-comp-dock .oil-dock-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0;
-  border-radius: 10px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #a8a6a1;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
-}
-#cek-oli .oil-comp-dock .oil-dock-arrow:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: #1a1a1a;
-  color: #f2f1ed;
-}
-#cek-oli .oil-comp-dock .oil-dock-rail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  flex-shrink: 1;
-  overflow-x: auto;
-  padding: 2px 32px 2px 2px;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 48px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 48px), transparent 100%);
-}
-#cek-oli .oil-comp-dock .oil-dock-rail::-webkit-scrollbar {
-  display: none;
-}
-/* Drop-side drawer for all periodic maintenance components */
-.oil-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  justify-content: flex-end;
-  background: rgba(0, 0, 0, 0.72);
-}
-.oil-drawer-panel {
-  display: flex;
-  flex-direction: column;
-  width: min(92vw, 390px);
-  height: 100dvh;
-  background: #141923;
-  border-left: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: -20px 0 48px rgba(0, 0, 0, 0.55);
-  color: #f8fafc;
-}
-.oil-drawer-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #d4d2cd;
-  font-size: 13.5px;
-  font-weight: 500;
-  text-align: left;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-}
-.oil-drawer-item:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #f2f1ed;
-}
-.oil-drawer-item[aria-current='true'] {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
-  font-weight: 600;
-}
-.oil-drawer-item[aria-current='true'] .oil-drawer-meta {
-  color: #4f4e4b;
-}
-.oil-drawer-meta {
-  color: #8f8d88;
-}
-#cek-oli .oil-comp-dock .oil-dock-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 11px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #a8a6a1;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-}
-#cek-oli .oil-comp-dock .oil-dock-tab:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #f2f1ed;
-}
-#cek-oli .oil-comp-dock .oil-dock-tab[aria-selected='true'] {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
-  font-weight: 600;
 }
 /* ============================================================================
    Obsidian Custom Date Picker (matches reference calendar, BJM palette)

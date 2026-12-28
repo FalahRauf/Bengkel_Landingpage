@@ -351,7 +351,7 @@
 /* ---------- HERO HEAD, SKIP, TRACK ---------- */
 .tour-head {
   position:absolute;z-index:4;
-  top:15%;width:100%;text-align:center;pointer-events:none;
+  top:34svh;width:100%;text-align:center;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;
   color:#fff8ee;
   text-shadow:0 2px 24px #00000090;
@@ -365,54 +365,6 @@
 }
 .tour-head .tour-eyebrow {transform-origin:50% 400%;letter-spacing:.24em;color:#e5b869}
 .tour h1 {position:relative;font:400 min(8.2vw,14svh)/1.02 var(--font-display);letter-spacing:-.055em;transform:scaleX(.92);margin:10px auto 0;padding-inline:4%}
-.tour-subline {
-  margin:clamp(198px, 27svh, 266px) auto 0;
-  max-width:40ch;
-  padding:0 20px;
-  font:500 clamp(14px, 1.15vw, 16px)/1.5 var(--font-sans);
-  letter-spacing:0;
-  text-wrap:balance;
-  color:#f1f5f9;
-  text-shadow:0 2px 14px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.85);
-}
-.tour-static .tour-subline {
-  margin-top:clamp(16px, 2.5svh, 28px);
-}
-.tour-open-cue {
-  pointer-events:auto;
-  margin-top:16px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  min-height:44px;
-  padding:10px 22px;
-  border-radius:999px;
-  border:1px solid rgba(248, 250, 252, 0.28);
-  background:rgba(11, 13, 17, 0.72);
-  color:#f8fafc;
-  font:600 12px/1 var(--font-sans);
-  letter-spacing:.14em;
-  text-transform:uppercase;
-  text-shadow:none;
-  box-shadow:0 8px 24px rgba(0,0,0,0.42);
-  transition:background-color .22s ease, border-color .22s ease, transform .22s ease;
-}
-.tour-open-cue:hover {
-  background:#dc2626;
-  border-color:#ef4444;
-  color:#ffffff;
-  transform:translateY(-2px);
-}
-.tour.is-open .tour-open-cue {
-  visibility:hidden;
-  pointer-events:none;
-}
-.tour-open-cue:focus-visible {
-  outline:2px solid #f8fafc;
-  outline-offset:3px;
-}
-
 .tour svg {width:17px;height:17px;stroke-width:1.5}
 .tour:not(.is-open) .track {display:none}
 .track {position:absolute;bottom:2%;left:2%;width:96%;height:2px;background:#ffffff30;border-radius:999px;z-index:7}
@@ -459,10 +411,8 @@
 
 @media(max-width:1023px) {
   .tour-static .tour-stage {height:clamp(525px,84svh,900px)}
-  .tour-head {top:16%}
   .tour-head .tour-eyebrow {font-size:11px;letter-spacing:.14em}
   .tour h1 {font-size:clamp(40px,13.7vw,88px);margin-top:6px}
-  .tour-subline {margin-top:clamp(146px, 21svh, 190px);font-size:13px;max-width:34ch}
   .tour-scene {left:calc(26% + 24% * var(--dolly,0));transform:translate(calc(-26% - 24% * var(--dolly,0)),-50%)}
   .scene-static {object-position:28% center}
   .trail-card {width:clamp(112px, 34vw, 176px)}

@@ -7,7 +7,6 @@ const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
 import roomUrl from '../assets/tur/ruang.webp'
 import { createSteelLouversClipper } from '../utils/garageTransitions'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
-import { ArrowUpRight } from 'lucide-react'
 import './tour.css'
 import HangingSign from './HangingSign'
 import BrandMark from './BrandMark'
@@ -900,45 +899,10 @@ export default function Hero({ workshop, liveStatus }) {
           <h1 aria-label={workshop.shortName}>
             <HangingSign liveStatus={motion ? liveStatus : null}>{workshop.shortName}</HangingSign>
           </h1>
-          <p className="tour-subline">
-            Spesialis injeksi &amp; matic
-          </p>
-          {motion ? (
-            <button
-              type="button"
-              className="tour-open-cue"
-              tabIndex={isClosed ? 0 : -1}
-              onClick={() =>
-                window.scrollTo({
-                  top: fullScroll ? Math.max(48, Math.round(window.innerHeight * 0.35)) : Math.round(window.innerHeight * 0.65),
-                  behavior: 'smooth',
-                })
-              }
-            >
-              Buka bengkel <span aria-hidden="true">↓</span>
-            </button>
-          ) : (
-            <a className="tour-open-cue" href="#anatomi">
-              Jelajahi bengkel <span aria-hidden="true">↓</span>
-            </a>
-          )}
           <span className="sr-only">
             {liveStatus.label}. {liveStatus.detail}
           </span>
         </div>
-
-        <nav className="door-index" aria-label="Pintasan layanan" inert={motion && !isClosed}>
-          {[
-            ['anatomi', 'Anatomi 3D'],
-            ['cek-oli', 'Cek oli'],
-            ['estimasi', 'Estimasi servis'],
-            ['info-bengkel', 'Lokasi & jam'],
-          ].map(([id, name], index) => (
-            <a key={id} href={'#' + id} onClick={jumpToService}>
-              <span>0{index + 1}</span> {name} <ArrowUpRight aria-hidden="true" />
-            </a>
-          ))}
-        </nav>
 
         {motion && fullScroll && (
           <>

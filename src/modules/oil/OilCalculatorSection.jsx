@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
@@ -12,16 +13,30 @@ import {
   ChevronLeft,
   ChevronRight,
   OctagonAlert,
-  PanelRightOpen,
+  LayoutGrid,
   PenLine,
   ShieldCheck,
   X,
 } from 'lucide-react'
+import ComponentPicker from './ComponentPicker'
 import ObsidianDatePicker from '../../components/ObsidianDatePicker.jsx'
 import { oilSchedules } from '../../data/oilSchedule.js'
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
+
+// Subtract the linear skew from an S curve. Only the narrow margins
+// need clipping, so the middle of each panel stays on a single layer.
+function curveMask(side, direction) {
+  const left = side === 'left'
+  const base = left ? '0%' : '100%'
+  const curve = Array.from({ length: 25 }, (_, i) => {
+    const y = i / 24
+    const x = direction * (.5 * Math.tanh(5 * (y - .5)) - (y - .5))
+    return (50 + 250 * x).toFixed(2) + '% ' + y * 100 + '%'
+  })
+  return 'polygon(' + base + ' 0%,' + curve.join(',') + ',' + base + ' 100%)'
+}
 
 // Aligned 1:1 with the 12 motorcycle models in src/data/anatomyCollection.js
 const ANATOMY_MODELS = {
@@ -232,9 +247,8 @@ export default function OilCalculatorSection({
   const [showDetail, setShowDetail] = useState(false)
   const [modelMenuOpen, setModelMenuOpen] = useState(false)
   const [calMenuOpen, setCalMenuOpen] = useState(false)
-  const [compDrawerOpen, setCompDrawerOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [highlightedIdx, setHighlightedIdx] = useState(0)
-  const activeTabRef = useRef(null)
   const resultCardRef = useRef(null)
   const modelDropdownRef = useRef(null)
   const calDropdownRef = useRef(null)
@@ -254,7 +268,7 @@ export default function OilCalculatorSection({
   const activeModelMeta = groupModels.find((m) => m.id === activeSelectValue) || groupModels[0]
 
   useEffect(() => {
-    if (!modelMenuOpen && !calMenuOpen && !compDrawerOpen && !showDetail) return
+    if (!modelMenuOpen && !calMenuOpen && !showDetail) return
     const onPointerDown = (e) => {
       if (modelMenuOpen && modelDropdownRef.current && !modelDropdownRef.current.contains(e.target)) {
         setModelMenuOpen(false)
@@ -270,7 +284,6 @@ export default function OilCalculatorSection({
       if (e.key === 'Escape') {
         setModelMenuOpen(false)
         setCalMenuOpen(false)
-        setCompDrawerOpen(false)
         setShowDetail(false)
       }
     }
@@ -280,7 +293,7 @@ export default function OilCalculatorSection({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [modelMenuOpen, calMenuOpen, compDrawerOpen, showDetail])
+  }, [modelMenuOpen, calMenuOpen, showDetail])
 
   const handleChangeGroup = (group) => {
     if (group === activeGroup) return
@@ -328,16 +341,6 @@ export default function OilCalculatorSection({
     () => getMaintenanceSlides(vehicleType, modelId),
     [vehicleType, modelId]
   )
-  const groupedSlides = useMemo(() => {
-    const groups = new Map()
-    for (const slide of slides) {
-      const key = slide.system || 'Lainnya'
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key).push(slide)
-    }
-    return [...groups.entries()]
-  }, [slides])
-
   const activeIndex = Math.max(0, slides.findIndex((s) => s.id === activeSlideId))
   const activeSlide = slides[activeIndex] || slides[0]
   const activeDate = datesByComponent[activeSlide.id] || defaultDateAgo(activeSlide.defaultDaysAgo)
@@ -431,14 +434,6 @@ export default function OilCalculatorSection({
 
   useEffect(() => {
     setShowDetail(false)
-    // Only move the horizontal tab strip. Scrolling the page here overrides deep links.
-    const tab = activeTabRef.current
-    if (!tab) return
-    const strip = tab.parentElement
-    const bounds = strip.getBoundingClientRect()
-    const item = tab.getBoundingClientRect()
-    const left = Math.min(0, item.left - bounds.left) + Math.max(0, item.right - bounds.right)
-    if (left) strip.scrollBy({ left, behavior: 'auto' })
   }, [activeSlideId])
 
   const statusKey = activeResult.valid ? (STATUS_META[activeResult.status] ? activeResult.status : 'hijau') : 'hijau'
@@ -482,9 +477,79 @@ export default function OilCalculatorSection({
     setDatesByComponent((prev) => ({ ...prev, [activeSlide.id]: nextDate }))
   }
 
+  const cardsRef = useRef(null)
+  const motionRef = useRef(null)
+  useEffect(() => () => motionRef.current?.cancel(), [])
+
+  function changeComponent(index, direction = Math.sign(index - activeIndex)) {
+    setPickerOpen(false)
+    const cards = cardsRef.current
+    const id = slides[index].id
+    motionRef.current?.cancel()
+    if (id === activeSlide.id || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setActiveSlideId(id)
+      return
+    }
+
+    // Keep the outgoing view alongside the live form for one continuous slide.
+    const viewport = cards.parentElement
+    const outgoing = cards.cloneNode(true)
+    outgoing.inert = true
+    outgoing.setAttribute('aria-hidden', 'true')
+    outgoing.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'))
+    viewport.appendChild(outgoing)
+    flushSync(() => setActiveSlideId(id))
+    viewport.classList.add('is-sliding')
+
+    const width = viewport.clientWidth
+    const travel = direction * (width + 24)
+    const timing = { duration: 900, easing: 'cubic-bezier(.36, 0, .27, 1)', fill: 'both' }
+    // Move both views on the same timeline. Skew carries the contents, while
+    // the edges supply the inflection without filtering the text and images.
+    const bend = direction * Math.min(62, width * .13)
+    const strength = Array.from({ length: 17 }, (_, i) => Math.sin(Math.PI * i / 16))
+    const animations = []
+    const edges = []
+    const heights = [...cards.children].map(panel => panel.offsetHeight)
+    for (const [view, start] of [[outgoing, 0], [cards, -travel]]) {
+      animations.push(view.animate({
+        transform: [start, start + travel].map(x => 'translate3d(' + x + 'px,0,0)'),
+      }, timing))
+      Array.from(view.children).forEach((panel, i) => {
+        const angle = Math.atan(bend / Math.max(1, heights[i]))
+        animations.push(panel.animate({
+          transform: strength.map(s => 'skewX(' + angle * s + 'rad)'),
+        }, timing))
+        // Paint each curved margin once. Only transforms change during playback.
+        for (const side of ['left', 'right']) {
+          const edge = document.createElement('span')
+          edge.className = 'component-curve'
+          edge.style[side] = '-1px'
+          edge.style.transformOrigin = side
+          edge.style.width = Math.abs(bend) * .38 + 1 + 'px'
+          edge.style.clipPath = curveMask(side, direction)
+          panel.appendChild(edge)
+          edges.push(edge)
+          animations.push(edge.animate({transform: strength.map(s => 'scaleX(' + s + ')')}, timing))
+        }
+      })
+    }
+    function cancel() {
+      for (const animation of animations) animation.cancel()
+      for (const edge of edges) edge.remove()
+      outgoing.remove()
+      viewport.classList.remove('is-sliding')
+      motionRef.current = null
+    }
+    animations[0].onfinish = () => {
+      if (motionRef.current?.cancel === cancel) cancel()
+    }
+    motionRef.current = { cancel, index }
+  }
+
   const handleStepSlide = (delta) => {
-    const nextIdx = (activeIndex + delta + slides.length) % slides.length
-    setActiveSlideId(slides[nextIdx].id)
+    const current = motionRef.current?.index ?? activeIndex
+    changeComponent((current + delta + slides.length) % slides.length, delta)
   }
 
   const handleDownloadICS = () => {
@@ -512,11 +577,27 @@ export default function OilCalculatorSection({
           </p>
         </div>
 
-        {/* Interactive 2-Column Card */}
+        <div className="component-dock">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(true)}>
+            <LayoutGrid size={18}/> Komponen berkala <span>{activeIndex+1}/{slides.length}</span><ChevronDown size={16}/>
+          </button>
+          <button type="button" onClick={()=>handleStepSlide(-1)} aria-label="Komponen sebelumnya"><ChevronLeft size={18}/></button>
+          <button type="button" onClick={()=>handleStepSlide(1)} aria-label="Komponen berikutnya"><ChevronRight size={18}/></button>
+          {totalQueuedCount>0 && <small>{totalQueuedCount} di brief WA</small>}
+        </div>
+        {pickerOpen && <ComponentPicker
+          slides={slides} active={activeSlide.id}
+          saved={s=>s.isOil ? includeOilInBrief : selectedMaintenanceIds.includes(s.id)}
+          onDismiss={()=>setPickerOpen(false)}
+          onPick={id=>changeComponent(slides.findIndex(s => s.id === id))}
+        />}
+
+        <div className="component-window relative mt-4">
         <div
-          role="tabpanel"
+          ref={cardsRef}
+          role="region"
           aria-label={`Kalkulator perawatan ${activeSlide.name}`}
-          className="mt-8 grid items-stretch gap-6 lg:grid-cols-12"
+          className="grid items-stretch gap-6 lg:grid-cols-12"
         >
           {/* Left Card — Sculpted Motor & Usage Card */}
           <div className="oil-shell oil-form-card min-w-0 lg:col-span-6">
@@ -987,159 +1068,9 @@ export default function OilCalculatorSection({
             )}
           </div>
         </div>
-
-        {/* Component Dock (changes content inside the cards above) */}
-        <div className="oil-comp-dock mt-6 space-y-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-baseline gap-2.5">
-              <span className="text-sm font-medium text-[#f2f1ed]">Komponen berkala</span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-[#aaa7a2]">
-                {activeIndex + 1}/{slides.length}
-                {totalQueuedCount > 0 ? ` · ${totalQueuedCount} di Brief WA` : ''}
-              </span>
-            </div>
-            <div className="oil-dock-nav">
-              <button
-                type="button"
-                onClick={() => setCompDrawerOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={compDrawerOpen}
-                className="oil-dock-all-btn cursor-pointer"
-              >
-                <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-[#aaa7a2]" strokeWidth={1.7} aria-hidden="true" />
-                Semua
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStepSlide(-1)}
-                aria-label="Komponen sebelumnya"
-                className="oil-dock-arrow cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStepSlide(1)}
-                aria-label="Komponen berikutnya"
-                className="oil-dock-arrow cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Pilih komponen perawatan"
-            className="oil-dock-rail"
-          >
-            {slides.map((slide) => {
-              const isActive = slide.id === activeSlide.id
-              const isSavedInBrief = slide.isOil
-                ? includeOilInBrief
-                : selectedMaintenanceIds.includes(slide.id)
-              return (
-                <button
-                  key={slide.id}
-                  ref={isActive ? activeTabRef : null}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveSlideId(slide.id)}
-                  className="oil-dock-tab cursor-pointer"
-                >
-                  {isSavedInBrief && (
-                    <Check
-                      className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-emerald-700' : 'text-emerald-400'}`}
-                      strokeWidth={2.2}
-                      aria-hidden="true"
-                    />
-                  )}
-                  {slide.shortLabel}
-                </button>
-              )
-            })}
-          </div>
         </div>
+
       </div>
-
-      {/* Drop-Side Drawer for browsing all periodic components grouped by system */}
-      {compDrawerOpen && (
-        <div
-          className="oil-drawer-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCompDrawerOpen(false)
-          }}
-        >
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Daftar komponen perawatan berkala"
-            className="oil-drawer-panel"
-          >
-            <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
-              <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold tracking-tight text-[#f2f1ed]">
-                  Komponen berkala
-                </h3>
-                <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-[#aaa7a2]">
-                  {slides.length} titik cek · {activeModelMeta.label}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCompDrawerOpen(false)}
-                aria-label="Tutup daftar komponen"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#0d0d0d] text-[#a8a6a1] transition hover:border-white/25 hover:text-[#f2f1ed]"
-              >
-                <X className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </header>
-
-            <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
-              {groupedSlides.map(([systemName, items]) => (
-                <div key={systemName} className="space-y-2">
-                  <p className="px-1 text-xs font-medium text-[#aaa7a2]">{systemName}</p>
-                  <div className="space-y-1.5">
-                    {items.map((slide) => {
-                      const isActive = slide.id === activeSlide.id
-                      const isSavedInBrief = slide.isOil
-                        ? includeOilInBrief
-                        : selectedMaintenanceIds.includes(slide.id)
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          aria-current={isActive ? 'true' : undefined}
-                          onClick={() => {
-                            setActiveSlideId(slide.id)
-                            setCompDrawerOpen(false)
-                          }}
-                          className="oil-drawer-item cursor-pointer"
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            {isSavedInBrief && (
-                              <Check
-                                className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-emerald-700' : 'text-emerald-400'}`}
-                                strokeWidth={2.2}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="truncate">{slide.shortLabel}</span>
-                          </span>
-                          <span className="oil-drawer-meta shrink-0 font-mono text-[11px] tabular-nums">
-                            ~{slide.intervalKm.toLocaleString('id-ID')} km
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </aside>
-        </div>
-      )}
     </section>
   )
 }

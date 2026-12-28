@@ -469,3 +469,19 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Angka 77% berasal dari 46 hari terhadap batas 60 hari. Dial sekarang memperlihatkan persentase jarak dan baris waktu menunjukkan persentase hari. Status dan tanggal mengikuti batas pertama yang tercapai. Pemakaian mingguan yang sangat kecil dihitung sesuai input.
 - Slider jarak harian, frekuensi mingguan dan jarak per perjalanan disertai input angka langsung. Pilihan Matic/Manual dan Harian/Mingguan memakai indikator putih bergeser. Tarikan magnet dihapus di kalkulator dan diperhalus di bagian lain.
 - Build Vite dan 105 uji Node lulus. Perhitungan harian dan mingguan dibandingkan pada 417 kombinasi model dan komponen. Chrome menguji 13 tab BeAT dan 14 tab Supra X serta mode harian dan mingguan pada 1440×900, 390×844 dan 360×740.
+
+### [2026-12-28] Pemilihan komponen, estimasi dan lokasi
+- Panduan UI UX Pro Max digunakan untuk ukuran kontrol sentuh dan keterbacaan. Pemilih komponen mengikuti animasi pemilih motor 3D dengan dialog dua kolom, ikon per sistem, filter dan penanda pilihan. Tombol sebelumnya dan berikutnya tetap tersedia.
+- Estimasi menampilkan harga serta durasi per layanan, pilihan suku cadang saat detail dibuka dan ringkasan dengan tombol hapus. Bagian kunjungan menampilkan foto papan nama, status operasional, jadwal, keramaian, pembayaran dan pintasan Maps. Data bengkel dan alur pesan tidak diubah.
+- Build Vite dan 105 uji Node lulus. Chrome menguji pemilihan komponen, Escape, pilihan paket, penghapusan dan FAQ pada 1440×900, 390×844, 360×740 tanpa luapan horizontal atau temuan Axe di halaman yang diuji. Filter Rem menampilkan dua pilihan pada uji desktop dan HP. Modul studio 3D tetap memicu peringatan ukuran Vite.
+
+### [2026-12-28] Gerak komponen dan pintu garasi
+- Kartu perawatan bergeser dengan lengkungan SVG mengikuti urutan pilihan atau arah panah. Isi berganti ketika kartu di luar layar. Dialog memotong luapan animasi horizontal dan tetap dapat digulir vertikal.
+- Hero menempatkan nama lebih rendah, menghapus pintasan, subjudul dan tombol buka. Morph memakai progres transisi pintu dan kembali sesudah pintu tertutup.
+- Build berhasil. Chrome pada 360×740, 390×844 dan 1440×900 menguji buka-tutup dengan scroll 70 px, arah pilihan dan panah, lebar dialog serta mode pengurangan gerakan.
+- Penyempurnaan transisi komponen memakai kurva S dan dua tampilan berdampingan selama 880 ms. Arah bolak-balik dan pembersihan salinan diuji pada tiga ukuran layar. Uji klik cepat dan pengurangan gerak di 390×844 menghasilkan nomor pilihan yang sesuai.
+
+### [2026-12-28] Kelancaran transisi dan kursor bengkel
+- Filter perpindahan piksel diganti transformasi kartu dan tepi lengkung statis yang bergerak bersama selama 900 ms. Studio 3D tidak lagi dimuat ketika kanvas hanya menyentuh batas atas layar saat masuk langsung ke kalkulator.
+- Ikon kunci inggris dari versi awal menjadi kursor CSS desktop dengan warna terbalik pada kontrol interaktif. Hover tombol komponen dan opsi servis mengikuti warna monokrom.
+- Chrome menguji arah gerak, waktu antar-frame, perubahan warna serta pemuatan dua aset kursor. Kunjungan langsung ke kalkulator tidak meminta modul studio hingga bagian anatomi dibuka. Build berhasil dan 105 tes lulus.

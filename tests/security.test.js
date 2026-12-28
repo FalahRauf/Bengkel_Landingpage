@@ -273,6 +273,9 @@ test('oilSchedules categorizes popular models accurately and includes Other opti
   const hasId = (type, id) => oilSchedules[type].models.some((m) => m.id === id)
   assert.ok(hasId('matic', 'mio'))
   assert.ok(hasId('matic', 'beat'))
+  assert.ok(!hasId('matic', 'vario'))
+  assert.ok(hasId('matic', 'vario-125'))
+  assert.ok(hasId('matic', 'vario-160'))
   assert.ok(hasId('bebek', 'supra-x'))
   assert.ok(hasId('sport', 'vixion'))
   assert.ok(hasId('sport', 'cb150r'))
@@ -493,14 +496,38 @@ test('services catalog separates specialist offerings and filters by vehicle and
   const validCategories = new Set(serviceCategories.filter((c) => c.id !== 'all').map((c) => c.id))
   const byId = new Map(services.map((s) => [s.id, s]))
 
-  assert.equal(services.length, 16)
+  assert.equal(services.length, 12)
   for (const svc of services) {
     assert.ok(svc.name && svc.description && typeof svc.durationMinutes === 'number')
     assert.ok(typeof svc.symptomHint === 'string' && svc.symptomHint.trim().length > 0)
+    assert.ok(typeof svc.waitTag === 'string' && svc.waitTag.trim().length > 0)
     assert.ok(validCategories.has(svc.category), `Invalid category for ${svc.id}: ${svc.category}`)
     assert.equal(svc.priceStatus, 'GAMBARAN_UMUM')
     assert.ok(!svc.name.includes('—') && !svc.description.includes('—') && !svc.symptomHint.includes('—'))
   }
+
+  const tambal = byId.get('tambal-ban-isi-angin')
+  assert.ok(tambal, 'tambal-ban-isi-angin must exist')
+  assert.equal(tambal.serviceFeeMin, 15000)
+  assert.equal(tambal.serviceFeeMax, 20000)
+  assert.equal(isServiceAvailableForVehicle(tambal, 'matic', 'beat'), true)
+  assert.equal(isServiceAvailableForVehicle(tambal, 'bebek', 'supra-x'), true)
+  assert.equal(isServiceAvailableForVehicle(tambal, 'sport', 'vixion'), true)
+
+  const rem = byId.get('servis-rem-ganti-kampas')
+  assert.ok(rem, 'servis-rem-ganti-kampas must exist')
+  assert.equal(isServiceAvailableForVehicle(rem, 'matic', 'beat'), true)
+  assert.equal(isServiceAvailableForVehicle(rem, 'bebek', 'supra-x'), true)
+  assert.equal(isServiceAvailableForVehicle(rem, 'sport', 'vixion'), true)
+
+  const injeksi = byId.get('servis-injeksi-tb')
+  assert.ok(injeksi, 'servis-injeksi-tb must exist')
+  assert.equal(isServiceAvailableForVehicle(injeksi, 'matic', 'beat'), true)
+
+  const konsultasi = byId.get('konsultasi-cek-keluhan')
+  assert.ok(konsultasi, 'konsultasi-cek-keluhan must exist')
+  assert.equal(konsultasi.serviceFeeMin, 0)
+  assert.equal(konsultasi.serviceFeeMax, 0)
 
   const cvt = byId.get('paket-cvt-anti-gredek')
   assert.equal(isServiceAvailableForVehicle(cvt, 'matic', 'beat'), true)

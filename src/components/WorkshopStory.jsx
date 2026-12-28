@@ -45,6 +45,7 @@ function splitAboutIntoTwo(aboutText) {
 
 export default function WorkshopStory({ workshop }) {
   const sectionRef = useRef(null)
+  const stageRef = useRef(null)
   const baySeamsRef = useRef(null)
   const leftRailRef = useRef(null)
   const rightRailRef = useRef(null)
@@ -67,8 +68,8 @@ export default function WorkshopStory({ workshop }) {
         </div>
         <div className="bjm-badge-photo">
           <img
-            src="/tur/story/bjm-1782.webp"
-            alt="Mekanik Berkah Jaya Motor memeriksa kelistrikan di balik setang motor"
+            src="/tur/story/bjm-lanyard-engine.webp"
+            alt="Mekanik Berkah Jaya Motor menyetel dan mengerjakan mesin motor"
             loading="lazy"
             draggable={false}
           />
@@ -91,30 +92,30 @@ export default function WorkshopStory({ workshop }) {
         <div className="bjm-badge-back-top">
           <div className="bjm-badge-mono">BJM</div>
           <p className="bjm-badge-brand">{workshop.shortName}</p>
-          <p className="bjm-badge-role">Spesialis Injeksi &amp; Matic</p>
+          <p className="bjm-badge-role">Sejak {workshop.establishedYear || 2020} · Matic &amp; Manual</p>
         </div>
 
         <dl className="bjm-badge-meta">
           <div>
-            <dt>Lokasi</dt>
-            <dd>Jl. Senopati, Arcawinangun, Purwokerto Timur</dd>
+            <dt>Pemilik &amp; Mekanik</dt>
+            <dd>{workshop.ownerName || 'Mas Febri Falantin'} · 5 thn (eks Yamaha)</dd>
           </div>
           <div>
             <dt>Jam Buka</dt>
-            <dd>08.00 – 17.00 WIB (Setiap Hari)</dd>
+            <dd>08.00 – 17.00 WIB · Setiap Hari</dd>
           </div>
           <div>
-            <dt>WhatsApp</dt>
-            <dd>{workshop.phoneDisplay || '0812-959-777'}</dd>
+            <dt>Lokasi</dt>
+            <dd>Jl. Senopati, Arcawinangun, Purwokerto</dd>
           </div>
         </dl>
 
         <div className="bjm-badge-note">
-          Konfirmasi biaya sebelum ganti part
+          Servis kecil, tambal ban &amp; turun mesin
         </div>
       </div>
     ),
-    [workshop.shortName, workshop.phoneDisplay]
+    [workshop.shortName, workshop.ownerName, workshop.establishedYear]
   )
 
   useEffect(() => {
@@ -144,6 +145,7 @@ export default function WorkshopStory({ workshop }) {
     let jigglePos = 0
     let jiggleVel = 0
     let initialized = false
+    let storyInView = true
     let rafId = 0
     let lastFrame = null
     let lastClip = ''
@@ -156,21 +158,39 @@ export default function WorkshopStory({ workshop }) {
     }
     measure()
 
+    const lastRowVars = [[], []]
+    const lastFrameVars = [[], []]
+
     const applyVisuals = () => {
       rowRefs.current.forEach((rowEl, idx) => {
         if (!rowEl) return
         const p = smoothRowP[idx]
         const count = rowWords[idx]?.length || 1
-        rowEl.style.setProperty('--revealed', revealedWords(p, count))
-        rowEl.style.setProperty('--photo', clamp((p - 0.16) / 0.68).toFixed(4))
+        const rev = String(revealedWords(p, count))
+        const pho = clamp((p - 0.16) / 0.68).toFixed(4)
+        if (lastRowVars[idx][0] !== rev) {
+          lastRowVars[idx][0] = rev
+          rowEl.style.setProperty('--revealed', rev)
+        }
+        if (lastRowVars[idx][1] !== pho) {
+          lastRowVars[idx][1] = pho
+          rowEl.style.setProperty('--photo', pho)
+        }
       })
 
       frameRefs.current.forEach((frameEl, idx) => {
         if (!frameEl) return
         const sign = idx === 0 ? 1 : -1
-        const j = jigglePos * sign
-        frameEl.style.setProperty('--jiggle', j.toFixed(4))
-        frameEl.style.setProperty('--jiggle-abs', Math.abs(jigglePos).toFixed(4))
+        const j = (jigglePos * sign).toFixed(4)
+        const ja = Math.abs(jigglePos).toFixed(4)
+        if (lastFrameVars[idx][0] !== j) {
+          lastFrameVars[idx][0] = j
+          frameEl.style.setProperty('--jiggle', j)
+        }
+        if (lastFrameVars[idx][1] !== ja) {
+          lastFrameVars[idx][1] = ja
+          frameEl.style.setProperty('--jiggle-abs', ja)
+        }
       })
 
       const clip = smoothExit > 0.001 ? bayDoors.getClipPath(smoothExit) : 'none'
@@ -178,6 +198,16 @@ export default function WorkshopStory({ workshop }) {
         lastClip = clip
         section.style.clipPath = clip
         section.style.webkitClipPath = clip
+      }
+
+      const bayOpen = smoothExit > 0.08 ? 'yes' : 'no'
+      if (section.dataset.bayOpen !== bayOpen) section.dataset.bayOpen = bayOpen
+
+      if (stageRef.current) {
+        const nextStageVis = smoothExit >= 0.995 ? 'hidden' : ''
+        if (stageRef.current.style.visibility !== nextStageVis) {
+          stageRef.current.style.visibility = nextStageVis
+        }
       }
 
       const seamsEl = baySeamsRef.current
@@ -246,6 +276,7 @@ export default function WorkshopStory({ workshop }) {
     }
 
     const syncScroll = () => {
+      if (!storyInView && initialized) return
       const y = window.scrollY
       const deltaY = y - prevScrollY
       prevScrollY = y
@@ -299,15 +330,32 @@ export default function WorkshopStory({ workshop }) {
       kick()
     }
 
+    const visObserver = new IntersectionObserver(
+      ([entry]) => {
+        storyInView = entry.isIntersecting
+        if (!storyInView && rafId) {
+          cancelAnimationFrame(rafId)
+          rafId = 0
+        } else if (storyInView && initialized) {
+          syncScroll()
+        }
+      },
+      { rootMargin: '200px 0px 200px 0px' }
+    )
+    visObserver.observe(section)
+
     syncScroll()
     window.addEventListener('scroll', syncScroll, { passive: true })
     window.addEventListener('resize', resize)
 
     return () => {
+      visObserver.disconnect()
       cancelAnimationFrame(rafId)
       section.style.removeProperty('clip-path')
       section.style.removeProperty('-webkit-clip-path')
       section.style.removeProperty('pointer-events')
+      stageRef.current?.style.removeProperty('visibility')
+      delete section.dataset.bayOpen
       rowRefs.current.forEach((rowEl) => {
         rowEl?.style.removeProperty('--revealed')
         rowEl?.style.removeProperty('--photo')
@@ -332,7 +380,7 @@ export default function WorkshopStory({ workshop }) {
       className={`story-section${motion ? ' story-animated' : ''}`}
       aria-label={`Tentang ${workshop.brandName}`}
     >
-      <div className="story-stage">
+      <div className="story-stage" ref={stageRef}>
         {ROW_PAIRS.map((row, rowIdx) => (
           <div
             key={row.id}

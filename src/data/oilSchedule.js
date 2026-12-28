@@ -14,8 +14,7 @@ export const oilSchedules = {
     note: 'Untuk motor matic, mekanik juga umumnya menyarankan cek oli gardan secara berkala (sering kali setiap 2-3 kali ganti oli mesin).',
     models: [
       { id: 'beat', name: 'Honda BeAT', intervalKm: 2000, intervalDays: 60, liquidCooled: false },
-      { id: 'vario', name: 'Honda Vario (125 / 150 / 160)', intervalKm: 2000, intervalDays: 60, liquidCooled: true },
-      { id: 'vario-125', name: 'Honda Vario 125', intervalKm: 2000, intervalDays: 60, liquidCooled: true },
+      { id: 'vario-125', name: 'Honda Vario 125 / 150', intervalKm: 2000, intervalDays: 60, liquidCooled: true },
       { id: 'vario-160', name: 'Honda Vario 160', intervalKm: 2500, intervalDays: 75, liquidCooled: true },
       { id: 'scoopy', name: 'Honda Scoopy', intervalKm: 2000, intervalDays: 60, liquidCooled: false },
       { id: 'pcx', name: 'Honda PCX', intervalKm: 2500, intervalDays: 75, liquidCooled: true },

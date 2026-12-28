@@ -39,6 +39,23 @@ export default function useChapterTransitions() {
       root.classList.add('mech-motion-on')
       let rafId = 0
       const observed = new Set()
+      const chapterEls = new Map()
+      const lastVars = new Map()
+      let anatomyEl = document.getElementById('anatomi')
+      let oilEl = document.getElementById('cek-oli')
+      let footerEl = document.querySelector('.workshop-footer')
+
+      const setVar = (el, key, value) => {
+        if (!el) return
+        let bag = lastVars.get(el)
+        if (!bag) {
+          bag = Object.create(null)
+          lastVars.set(el, bag)
+        }
+        if (bag[key] === value) return
+        bag[key] = value
+        el.style.setProperty(key, value)
+      }
 
       const revealChapter = (el) => {
         if (!el || el.dataset.entered === 'true') return
@@ -58,9 +75,14 @@ export default function useChapterTransitions() {
       )
 
       const attachChapters = () => {
+        anatomyEl = document.getElementById('anatomi')
+        oilEl = document.getElementById('cek-oli')
+        footerEl = document.querySelector('.workshop-footer')
         for (const id of CHAPTER_IDS) {
           const el = document.getElementById(id)
-          if (!el || observed.has(el)) continue
+          if (!el) continue
+          chapterEls.set(id, el)
+          if (observed.has(el)) continue
           observed.add(el)
           const rect = el.getBoundingClientRect()
           if (rect.top < window.innerHeight * 0.94) {
@@ -75,21 +97,16 @@ export default function useChapterTransitions() {
         rafId = 0
         const vh = window.innerHeight || 900
 
-        // Attach lazily-hydrated Suspense chapters as soon as they mount
-        attachChapters()
-
         // 1. #anatomi hydraulic recession as #cek-oli rises underneath
-        const anatomy = document.getElementById('anatomi')
-        const oil = document.getElementById('cek-oli')
-        if (anatomy && oil) {
-          const oilTop = oil.getBoundingClientRect().top
+        if (anatomyEl && oilEl) {
+          const oilTop = oilEl.getBoundingClientRect().top
           const recede = easeHydraulic(clamp((vh - oilTop) / (vh * 0.85)))
-          anatomy.style.setProperty('--anatomy-recede', recede.toFixed(4))
+          setVar(anatomyEl, '--anatomy-recede', recede.toFixed(4))
         }
 
         // 2. Chapter caliper rail sweep & departing recession veil
         for (let i = 0; i < CHAPTER_IDS.length; i++) {
-          const el = document.getElementById(CHAPTER_IDS[i])
+          const el = chapterEls.get(CHAPTER_IDS[i])
           if (!el) continue
           const rect = el.getBoundingClientRect()
           const { enterProgress, recedeProgress } = computeChapterDeckMetrics({
@@ -97,11 +114,11 @@ export default function useChapterTransitions() {
             rectBottom: rect.bottom,
             viewportH: vh,
           })
-          el.style.setProperty('--chapter-in', enterProgress.toFixed(4))
+          setVar(el, '--chapter-in', enterProgress.toFixed(4))
 
           // Only dim departing chapter when another chapter follows it (Footer handles #info-bengkel)
           const hasNextChapter = i < CHAPTER_IDS.length - 1
-          el.style.setProperty('--chapter-recede', hasNextChapter ? recedeProgress.toFixed(4) : '0')
+          setVar(el, '--chapter-recede', hasNextChapter ? recedeProgress.toFixed(4) : '0')
 
           if (rect.top < vh * 0.94) {
             revealChapter(el)
@@ -109,11 +126,10 @@ export default function useChapterTransitions() {
         }
 
         // 3. Footer closing gate progress (drives top crimson rail + fallback recession)
-        const footer = document.querySelector('.workshop-footer')
-        if (footer) {
-          const fRect = footer.getBoundingClientRect()
+        if (footerEl) {
+          const fRect = footerEl.getBoundingClientRect()
           const footerP = clamp((vh - fRect.top) / Math.max(1, Math.min(vh * 0.88, fRect.height)))
-          footer.style.setProperty('--footer-p', footerP.toFixed(4))
+          setVar(footerEl, '--footer-p', footerP.toFixed(4))
         }
       }
 
@@ -131,6 +147,7 @@ export default function useChapterTransitions() {
         : null
       mo?.observe(mainEl, { childList: true, subtree: false })
 
+      attachChapters()
       syncFrame()
       window.addEventListener('scroll', schedule, { passive: true })
       window.addEventListener('resize', schedule, { passive: true })

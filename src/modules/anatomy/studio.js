@@ -43,20 +43,72 @@ function contact(scene, x, z, sx, sz, strength) {
   scene.add(shadow)
   return shadow
 }
-export function createStudio(canvas, model, notify) {
+export function createStudio(canvas, initialModel, notify) {
+  let model = initialModel
   const lite =
     matchMedia('(max-width: 760px)').matches ||
     navigator.hardwareConcurrency <= 4 ||
     navigator.deviceMemory <= 4
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.45 : 1.8))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5))
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.02
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
-  const { root, groups, kit, isolate } = makeBike(model, lite)
-  scene.add(root)
+  // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
+  function mountBike(nextModel) {
+    const built = makeBike(nextModel, lite)
+    for (const group of built.groups.values()) {
+      const gain = { value: 1 }
+      group.userData.light = gain
+      const reveal = { value: 0 }
+      group.userData.reveal = reveal
+      for (const mesh of group.children) {
+        const m = (mesh.material = mesh.material.clone())
+        m.customProgramCacheKey = () => 'bjm-anatomy-part'
+        m.onBeforeCompile = (shader) => {
+          shader.uniforms.emphasis = gain
+          // Orthographic depth priority keeps the opened parts visible through
+          // the far side of the bike on orbit, without changing their XYZ mounts.
+          shader.uniforms.reveal = reveal
+          shader.vertexShader =
+            'uniform float reveal;\n' +
+            shader.vertexShader.replace(
+              '#include <project_vertex>',
+              '#include <project_vertex>\n gl_Position.z -= 0.36 * reveal * gl_Position.w;',
+            )
+          shader.fragmentShader =
+            'uniform float emphasis, reveal;\n' +
+            shader.fragmentShader.replace(
+              '#include <colorspace_fragment>',
+              `#include <colorspace_fragment>
+               gl_FragColor.rgb *= emphasis;
+               // A faint rim separates dark rubber and wiring from the frame.
+               float edgeLight = pow(1.0 - min(abs(normal.z), 1.0), 2.0);
+               gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * reveal * (0.048 + 0.28 * edgeLight);`,
+            )
+        }
+      }
+    }
+    scene.add(built.root)
+    return built
+  }
+  function disposeBike(oldRoot, oldKit) {
+    scene.remove(oldRoot)
+    const resources = new Set()
+    for (const parent of [oldRoot, oldKit]) {
+      parent.traverse((o) => {
+        if (o.geometry) resources.add(o.geometry)
+        if (o.material) {
+          resources.add(o.material)
+          for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+        }
+      })
+    }
+    resources.forEach((r) => r.dispose())
+  }
+  let { root, groups, kit, isolate } = mountBike(model)
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
     shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
@@ -87,39 +139,7 @@ export function createStudio(canvas, model, notify) {
       })
       lamp.shadow.camera.updateProjectionMatrix()
       lamp.shadow.normalBias = 1.3
-      lamp.shadow.mapSize.set(1536, 1536)
-    }
-  }
-  // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
-  for (const group of groups.values()) {
-    const gain = { value: 1 }
-    group.userData.light = gain
-    const reveal = { value: 0 }
-    group.userData.reveal = reveal
-    for (const mesh of group.children) {
-      const m = (mesh.material = mesh.material.clone())
-      m.onBeforeCompile = (shader) => {
-        shader.uniforms.emphasis = gain
-        // Orthographic depth priority keeps the opened parts visible through
-        // the far side of the bike on orbit, without changing their XYZ mounts.
-        shader.uniforms.reveal = reveal
-        shader.vertexShader =
-          'uniform float reveal;\n' +
-          shader.vertexShader.replace(
-            '#include <project_vertex>',
-            '#include <project_vertex>\n gl_Position.z -= 0.36 * reveal * gl_Position.w;',
-          )
-        shader.fragmentShader =
-          'uniform float emphasis, reveal;\n' +
-          shader.fragmentShader.replace(
-            '#include <colorspace_fragment>',
-            `#include <colorspace_fragment>
-             gl_FragColor.rgb *= emphasis;
-             // A faint rim separates dark rubber and wiring from the frame.
-             float edgeLight = pow(1.0 - min(abs(normal.z), 1.0), 2.0);
-             gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * reveal * (0.048 + 0.28 * edgeLight);`,
-          )
-      }
+      lamp.shadow.mapSize.set(1024, 1024)
     }
   }
   const plate = canvas.parentElement
@@ -172,6 +192,59 @@ export function createStudio(canvas, model, notify) {
     if (width && height) renderer.setSize(width, height, false)
     wake()
   }
+  const SWAP_OUT_MS = 170
+  const SWAP_IN_MS = 310
+  const PIVOT_X = 520
+  const swap = { phase: 'idle', start: 0, pending: null, dim: 1 }
+  function applyBikeTransform(rollX, rotY, s) {
+    const cos = Math.cos(rotY)
+    const sin = Math.sin(rotY)
+    root.scale.setScalar(s)
+    root.rotation.set(0, rotY, 0)
+    root.position.set(PIVOT_X + rollX - s * (PIVOT_X * cos), 0, s * (PIVOT_X * sin))
+  }
+  function resetBikeTransform() {
+    root.position.set(0, 0, 0)
+    root.rotation.set(0, 0, 0)
+    root.scale.setScalar(1)
+    shadows.forEach((s) => (s.material.opacity = 1))
+  }
+  function commitSwap(nextModel, initialDim = 1) {
+    discard()
+    disposeBike(root, kit)
+    model = nextModel
+    ;({ root, groups, kit, isolate } = mountBike(model))
+    for (const group of groups.values()) group.userData.light.value = initialDim
+    turn = 0
+    tilt = 0
+    hover = null
+    spread = 0
+  }
+  function setModel(nextModel, immediate = false) {
+    if (!nextModel || disposed) return
+    if (swap.phase === 'idle' && nextModel.id === model.id) return
+    if (swap.phase !== 'idle' && swap.pending?.id === nextModel.id) return
+    if (immediate || reduced.matches) {
+      swap.phase = 'idle'
+      swap.pending = null
+      swap.dim = 1
+      commitSwap(nextModel, 1)
+      resetBikeTransform()
+      wake()
+      return
+    }
+    swap.pending = nextModel
+    if (swap.phase === 'idle') {
+      swap.phase = 'out'
+      swap.start = performance.now()
+      hover = null
+      discard()
+    } else if (swap.phase === 'in') {
+      swap.phase = 'out'
+      swap.start = performance.now()
+    }
+    wake()
+  }
   function draw(now) {
     frame = 0
     if (!width || !height || !inView || disposed) return
@@ -184,6 +257,36 @@ export function createStudio(canvas, model, notify) {
     const dt = Math.min(60, now - last)
     last = now
     let moving = false
+    if (swap.phase === 'out') {
+      const p = Math.min(1, (now - swap.start) / SWAP_OUT_MS)
+      const e = p * p * p
+      applyBikeTransform(-210 * e, 0.22 * e, 1 - 0.06 * e)
+      swap.dim = 1 - 0.92 * e
+      shadows.forEach((s) => (s.material.opacity = 1 - 0.85 * e))
+      moving = true
+      if (p >= 1) {
+        const next = swap.pending
+        swap.pending = null
+        commitSwap(next, 0.08)
+        applyBikeTransform(210, -0.24, 0.94)
+        swap.phase = 'in'
+        swap.start = now
+        swap.dim = 0.08
+      }
+    } else if (swap.phase === 'in') {
+      const p = Math.min(1, (now - swap.start) / SWAP_IN_MS)
+      const e = 1 - Math.pow(1 - p, 4)
+      applyBikeTransform(210 * (1 - e), -0.24 * (1 - e), 0.94 + 0.06 * e)
+      swap.dim = 0.08 + 0.92 * e
+      shadows.forEach((s) => (s.material.opacity = 0.15 + 0.85 * e))
+      if (p >= 1) {
+        swap.phase = 'idle'
+        swap.dim = 1
+        resetBikeTransform()
+      } else {
+        moving = true
+      }
+    }
     const ease = (a, b, speed = 0.009) => {
       if (reduced.matches || Math.abs(a - b) < 0.0002) return b
       moving = true
@@ -257,12 +360,16 @@ export function createStudio(canvas, model, notify) {
         }
       }
       const level = group.userData.light
-      const bright =
-        hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
-      level.value = ease(
-        level.value,
-        focus ? 1 : bright ? 1.3 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.9 : 1.05) : 0.55,
-      )
+      if (swap.phase !== 'idle') {
+        level.value = swap.dim
+      } else {
+        const bright =
+          hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
+        level.value = ease(
+          level.value,
+          focus ? 1 : bright ? 1.3 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.9 : 1.05) : 0.55,
+        )
+      }
     }
     const guidePoints = [
       [248, 110, 42],
@@ -276,7 +383,8 @@ export function createStudio(canvas, model, notify) {
     }
     pins.forEach((pin, i) => {
       // At end-on angles the four anchors would otherwise stack over one another.
-      pin.style.visibility = !open && Math.abs(Math.cos(yaw)) < 0.45 ? 'hidden' : ''
+      pin.style.visibility =
+        swap.phase !== 'idle' || (!open && Math.abs(Math.cos(yaw)) < 0.45) ? 'hidden' : ''
       const [px, py] = project(new V(...guidePoints[i].map((v, k) => (k === 2 ? v * Math.cos(yaw) : v))))
       pin.style.left = px + 'px'
       pin.style.top = py + 'px'
@@ -321,6 +429,7 @@ export function createStudio(canvas, model, notify) {
     wake()
   }
   function hit(x, y) {
+    if (swap.phase !== 'idle') return null
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / width - 1, 1 - ((y - r.top) * 2) / height), camera)
     const hits = ray.intersectObject(inspection || root)
@@ -389,6 +498,7 @@ export function createStudio(canvas, model, notify) {
   )
   return {
     set,
+    setModel,
     hit,
     hover(key) {
       if (key !== hover) {
@@ -416,7 +526,7 @@ export function createStudio(canvas, model, notify) {
           if (o.shadow) resources.add(o.shadow)
           if (o.material) {
             resources.add(o.material)
-            for (const t of Object.values(o.material)) if (t?.isTexture) resources.add(t)
+            for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
           }
         })
       resources.forEach((r) => r.dispose())

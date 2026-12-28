@@ -79,3 +79,27 @@ test('encyclopedia material and localAnswer handle diagnostic codes and model-sp
   assert.ok(cbReply.content.includes('CB150R'))
   assert.ok(cbReply.content.includes('tensioner'))
 })
+
+test('localAnswer answers owner profile, tire repair, and servis besar vs servis kecil', () => {
+  const ownerReply = localAnswer('siapa pemilik bengkelnya?', {}, {})
+  assert.ok(ownerReply.content.includes('Mas Febri Falantin'))
+  assert.ok(ownerReply.content.includes('2020'))
+  assert.ok(ownerReply.content.includes('Yamaha'))
+
+  const tireReply = localAnswer('bisa tambal ban tubeless atau ban dalam?', {}, {})
+  assert.ok(tireReply.content.includes('tubeless'))
+  assert.ok(tireReply.content.includes('tube-type'))
+  assert.ok(tireReply.content.includes('15.000'))
+
+  const serviceReply = localAnswer('bedanya servis besar turun mesin sama servis kecil?', {}, {})
+  assert.ok(serviceReply.content.includes('50.000'))
+  assert.ok(serviceReply.content.includes('1.000.000'))
+  assert.ok(serviceReply.content.includes('ditinggal'))
+
+  const paymentReply = localAnswer('bisa bayar qris atau dapat nota?', {}, {})
+  assert.ok(paymentReply.content.includes('Tunai'))
+  assert.ok(paymentReply.content.includes('Transfer Bank'))
+  assert.ok(paymentReply.content.includes('QRIS belum tersedia'))
+  assert.ok(paymentReply.content.includes('nota'))
+  assert.ok(paymentReply.content.includes('berstempel'))
+})

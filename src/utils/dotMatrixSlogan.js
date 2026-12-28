@@ -22,7 +22,7 @@ export const DOT_SLOGAN_DEFAULTS = {
   dotJitter: 0.1,
   fadeBand: 0.055,
   slantPct: 18,
-  desktopStep: 4.4,
+  desktopStep: 5.2,
   mobileStep: 6.4,
   normHeight: 200,
   normPadY: 56,
@@ -274,6 +274,9 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
         clear()
         lastProgress = 0
       }
+      return
+    }
+    if (!overrideColor && lastProgress >= 0 && Math.abs(state.p - lastProgress) < 0.0005) {
       return
     }
 

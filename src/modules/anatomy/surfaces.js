@@ -40,8 +40,13 @@ function surface(rows, cols, sample) {
 
 // Tileable microrelief. Height derivatives and roughness share the same grain.
 // Keep separate patterns for vinyl, cast metal, machined faces and rubber.
+const GRAIN_CACHE = new Map()
+
 function grain(kind, lite) {
-  const n = lite ? 96 : 192
+  const key = `${kind}:${lite ? 1 : 0}`
+  const cached = GRAIN_CACHE.get(key)
+  if (cached) return cached
+  const n = lite ? 64 : 128
   let seed = 40287
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const heights = new Float32Array(n * n),
@@ -85,10 +90,13 @@ function grain(kind, lite) {
     map.magFilter = T.LinearFilter
     map.minFilter = T.LinearMipmapLinearFilter
     map.repeat.set(...(kind === 'vinyl' ? [13, 9] : kind === 'turned' ? [2, 3] : [6, 6]))
+    map.userData.shared = true
     map.needsUpdate = true
     return map
   }
-  return { normalMap: make(pixels), roughnessMap: make(finish) }
+  const result = { normalMap: make(pixels), roughnessMap: make(finish) }
+  GRAIN_CACHE.set(key, result)
+  return result
 }
 
 export function coachwork(lite, paint, overrides = null) {

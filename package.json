@@ -16,6 +16,7 @@
     "@fontsource-variable/sometype-mono": "^6.0.0",
     "lucide-react": "^0.511.0",
     "matter-js": "^0.20.0",
+    "motion": "^15.0.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.174.0"

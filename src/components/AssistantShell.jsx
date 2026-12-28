@@ -1,12 +1,44 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ask, localAnswer } from '../modules/assistant/chat.js'
-import { MessageSquare, X, Wrench, Send } from 'lucide-react'
+import {
+  ArrowUp,
+  ArrowUpRight,
+  MessageSquare,
+  RotateCcw,
+  Wrench,
+  X,
+} from 'lucide-react'
+import '../styles/assistant.css'
 
 const VEHICLE_LABELS = {
   matic: 'Motor Matic',
   bebek: 'Motor Bebek',
   sport: 'Motor Sport',
 }
+
+const STARTER_PROMPTS = [
+  {
+    prompt: 'Motor matic gredek saat tarikan awal',
+    title: 'Matic gredek saat tarikan awal',
+    hint: 'Penyebab CVT & kisaran servis',
+  },
+  {
+    prompt: 'Kisaran biaya servis kecil dan tambal ban berapa?',
+    title: 'Biaya servis kecil & tambal ban',
+    hint: 'Estimasi harian & waktu tunggu',
+  },
+  {
+    prompt: 'Kapan motor perlu servis besar turun mesin?',
+    title: 'Kapan perlu turun mesin?',
+    hint: 'Tanda servis besar & pengerjaan',
+  },
+  {
+    prompt: 'Bisa bayar transfer bank atau QRIS dan dapat nota?',
+    title: 'Pembayaran & nota berstempel',
+    hint: 'Tunai, transfer & aturan bengkel',
+  },
+]
 
 export default function AssistantShell({
   workshop,
@@ -17,43 +49,48 @@ export default function AssistantShell({
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState([])
   const [pending, setPending] = useState(false)
-  const log = useRef(null)
+  const logRef = useRef(null)
   const inputRef = useRef(null)
-  const launcher = useRef(null)
-
-  const quickPrompts = [
-    'Motor matic getar pas tarikan awal',
-    'Kapan harus ganti oli?',
-    'Tanda kampas rem aus',
-    'Jam buka bengkel',
-  ]
+  const launcherRef = useRef(null)
 
   useEffect(() => {
-    if (open && log.current) {
-      log.current.scrollTop = log.current.scrollHeight
+    if (open && logRef.current && messages.length > 0) {
+      logRef.current.scrollTop = logRef.current.scrollHeight
     }
   }, [open, messages, pending])
 
-  // On desktop, auto-focus input when opened; on touch/mobile, avoid popping up the virtual keyboard immediately.
   useEffect(() => {
     if (!open) return undefined
-    const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 640
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const isTouch =
+      window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 640
     if (!isTouch) {
-      inputRef.current?.focus({ preventScroll: true })
-    }
-    if (window.innerWidth < 640) {
-      const prevOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+      const id = requestAnimationFrame(() => {
+        inputRef.current?.focus({ preventScroll: true })
+      })
       return () => {
+        cancelAnimationFrame(id)
         document.body.style.overflow = prevOverflow
       }
     }
-    return undefined
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
   }, [open])
 
   function close() {
     setOpen(false)
-    launcher.current?.focus({ preventScroll: true })
+    requestAnimationFrame(() => {
+      launcherRef.current?.focus({ preventScroll: true })
+    })
+  }
+
+  function resetChat() {
+    if (pending) return
+    setMessages([])
+    setDraft('')
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   async function send(value) {
@@ -84,188 +121,176 @@ export default function AssistantShell({
 
   return (
     <>
-      {/* Mobile backdrop scrim so tapping outside closes the AI sheet */}
-      {open && (
-        <div
-          aria-hidden="true"
-          onClick={close}
-          className="fixed inset-0 z-[65] bg-black/55 backdrop-blur-[2px] sm:hidden"
-        />
-      )}
-
-      <div
-        className={
-          open
-            ? 'fixed inset-x-0 bottom-0 z-[70] flex flex-col items-end sm:inset-auto sm:right-6 sm:bottom-6 sm:gap-3'
-            : 'fixed right-[max(16px,env(safe-area-inset-right))] bottom-[max(16px,env(safe-area-inset-bottom))] z-[60] flex flex-col items-end gap-3 sm:right-6 sm:bottom-6'
-        }
+      <button
+        type="button"
+        ref={launcherRef}
+        aria-expanded={open}
+        aria-label="Tanya AI — Asisten Konsultasi Motor"
+        data-hidden={open || undefined}
+        onClick={() => setOpen((v) => !v)}
+        className="bjm-ai-launcher"
       >
-        {open && (
-          <section
-            role="dialog"
-            aria-modal="true"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') close()
-            }}
-            aria-label="Asisten Konsultasi Motor"
-            className="lg-panel flex h-[min(84dvh,600px)] w-full flex-col overflow-hidden rounded-t-[26px] rounded-b-none sm:h-[min(540px,calc(100dvh-112px))] sm:w-[370px] sm:rounded-3xl"
-          >
-            {/* Header */}
-            <header className="lg-panel-header relative flex shrink-0 items-center justify-between px-4 pt-4 pb-3 text-white sm:py-3">
-              {/* Mobile bottom-sheet grab handle */}
-              <span
-                aria-hidden="true"
-                className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/30 sm:hidden"
-              />
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
-                  <Wrench className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold leading-tight">
-                    Asisten Konsultasi Motor
-                  </p>
-                  <p className="truncate text-[11px] text-white/75">
-                    {workshop?.brandName || 'Bengkel'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Tutup asisten"
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/85 transition hover:bg-white/15 hover:text-white active:scale-95"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </header>
+        <MessageSquare size={16} aria-hidden="true" />
+        <span>Tanya AI</span>
+      </button>
 
-            <div
-              ref={log}
-              role="log"
-              className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm text-[var(--color-workshop-ink)]"
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="bjm-ai-backdrop"
+            onClick={close}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-label="Asisten Konsultasi Motor"
+              className="bjm-ai-dialog"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') close()
+              }}
             >
-              <div className="rounded-2xl rounded-tl-sm bg-[#1a202c] p-3.5 text-[#f8fafc] shadow-xs ring-1 ring-white/10">
-                <p className="leading-relaxed">
-                  Halo! Ada keluhan apa dengan motormu? Ceritakan gejalanya dan kapan muncul.
-                </p>
-                {contextSummary && (
-                  <p className="mt-2 inline-flex items-center rounded-full bg-[#0b0d11] px-2.5 py-0.5 text-[11px] font-medium text-slate-300 ring-1 ring-white/10">
-                    {contextSummary}
-                  </p>
+              <span className="bjm-ai-handle" aria-hidden="true" />
+
+              <header className="bjm-ai-header">
+                <div className="bjm-ai-brand">
+                  <span className="bjm-ai-mark" aria-hidden="true">BJM</span>
+                  <div className="min-w-0">
+                    <p className="bjm-ai-title">Asisten Bengkel</p>
+                    <p className="bjm-ai-subtitle">
+                      {workshop?.shortName || 'Berkah Jaya Motor'} · 08.00–17.00 WIB
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bjm-ai-header-actions">
+                  {messages.length > 0 && !pending && (
+                    <button
+                      type="button"
+                      className="bjm-ai-reset"
+                      onClick={resetChat}
+                    >
+                      <RotateCcw size={13} aria-hidden="true" />
+                      <span>Baru</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="bjm-ai-close"
+                    onClick={close}
+                    aria-label="Tutup asisten"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+              </header>
+
+              <div ref={logRef} role="log" className="bjm-ai-thread">
+                {messages.length === 0 ? (
+                  <div className="bjm-ai-empty">
+                    <div className="bjm-ai-emblem" aria-hidden="true">
+                      <Wrench size={20} strokeWidth={1.8} />
+                    </div>
+                    <h3 className="bjm-ai-hook">Motormu lagi terasa aneh?</h3>
+                    <p className="bjm-ai-lead">
+                      Tanyakan gejala, kisaran biaya servis, atau jam buka bengkel. Kami bantu jawab cepat dengan bahasa santai.
+                    </p>
+                    {contextSummary && (
+                      <span className="bjm-ai-context-pill">Konteks: {contextSummary}</span>
+                    )}
+
+                    <div className="bjm-ai-starters" role="group" aria-label="Topik pertanyaan cepat">
+                      {STARTER_PROMPTS.map((item) => (
+                        <button
+                          key={item.prompt}
+                          type="button"
+                          className="bjm-ai-starter"
+                          onClick={() => send(item.prompt)}
+                        >
+                          <span className="bjm-ai-starter-text">
+                            <strong>{item.title}</strong>
+                            <small>{item.hint}</small>
+                          </span>
+                          <ArrowUpRight size={15} className="bjm-ai-starter-arrow" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {messages.map((message, index) =>
+                      message.role === 'user' ? (
+                        <p key={index} className="bjm-ai-msg-user">
+                          {message.content}
+                        </p>
+                      ) : (
+                        <div key={index} className="bjm-ai-msg-bot">
+                          <span className="bjm-ai-msg-label">
+                            {message.ai ? 'Asisten AI' : 'Panduan Bengkel'}
+                          </span>
+                          <p className="whitespace-pre-line">{message.content}</p>
+                          {message.label && (
+                            <button
+                              type="button"
+                              className="bjm-ai-action"
+                              onClick={() => {
+                                close()
+                                onApplySuggestion?.(message.suggestion)
+                              }}
+                            >
+                              {message.label}
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      )
+                    )}
+
+                    {pending && (
+                      <div role="status" aria-label="Sedang menjawab" className="bjm-ai-typing">
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
-              {!messages.length && (
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold tracking-wide text-[var(--color-workshop-muted)] uppercase">
-                    Topik Cepat
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {quickPrompts.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => send(item)}
-                        className="lg-chip min-h-[38px] cursor-pointer rounded-full px-3.5 py-2 text-left text-xs font-medium text-[#f8fafc] hover:text-white"
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {messages.map((message, index) =>
-                message.role === 'user' ? (
-                  <p
-                    key={index}
-                    className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-tr-sm bg-[#dc2626] px-3.5 py-2.5 text-sm leading-relaxed text-white wrap-anywhere"
-                  >
-                    {message.content}
-                  </p>
-                ) : (
-                  <div
-                    key={index}
-                    className="rounded-2xl rounded-tl-sm bg-[#1a202c] p-3.5 text-[#f8fafc] shadow-xs ring-1 ring-white/10"
-                  >
-                    <p className="mb-1 text-[11px] font-semibold tracking-wide text-[#e5b869] uppercase">
-                      {message.ai ? 'Asisten AI' : 'Panduan lokal'}
-                    </p>
-                    <p className="whitespace-pre-line leading-relaxed wrap-anywhere">
-                      {message.content}
-                    </p>
-                    {message.label && (
-                      <button
-                        type="button"
-                        className="mt-2.5 inline-flex min-h-[36px] cursor-pointer items-center text-left text-xs font-semibold text-[#f87171] underline underline-offset-4 hover:text-[#fca5a5]"
-                        onClick={() => {
-                          close()
-                          onApplySuggestion?.(message.suggestion)
-                        }}
-                      >
-                        {message.label} →
-                      </button>
-                    )}
-                  </div>
-                )
-              )}
-
-              {pending && (
-                <p role="status" className="px-1 text-xs text-[var(--color-workshop-muted)]">
-                  Sedang menjawab…
-                </p>
-              )}
-            </div>
-
-            <footer className="lg-panel-footer shrink-0 px-3 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))]">
-              <form
-                className="flex items-center gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  send(draft)
-                }}
-              >
-                <input
-                  ref={inputRef}
-                  aria-label="Keluhan motor"
-                  maxLength={600}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Tulis keluhan motor…"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-white/15 bg-[#0b0d11] px-3.5 py-2 text-[16px] text-[#f8fafc] placeholder:text-slate-500 outline-none focus:border-[var(--color-workshop-accent)]"
-                />
-                <button
-                  type="submit"
-                  disabled={pending || !draft.trim()}
-                  aria-label="Kirim pesan"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-[#dc2626] text-white transition hover:bg-[#ef4444] active:scale-95 disabled:opacity-45"
+              <footer className="bjm-ai-footer">
+                <form
+                  className="bjm-ai-composer"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    send(draft)
+                  }}
                 >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
-              <p className="mt-1.5 text-center text-[10px] leading-tight text-[var(--color-workshop-muted)]">
-                Pesan dapat diproses Google Gemini. Hindari data pribadi. Diagnosis perlu pemeriksaan mekanik.
-              </p>
-            </footer>
-          </section>
+                  <input
+                    ref={inputRef}
+                    aria-label="Keluhan motor"
+                    maxLength={600}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Tulis keluhan atau pertanyaan seputar motor..."
+                  />
+                  <button
+                    type="submit"
+                    disabled={pending || !draft.trim()}
+                    aria-label="Kirim pesan"
+                    className="bjm-ai-send"
+                  >
+                    <ArrowUp size={17} strokeWidth={2.2} />
+                  </button>
+                </form>
+                <p className="bjm-ai-disclaimer">
+                  Hindari data pribadi. Diagnosis pasti tetap melalui pemeriksaan fisik mekanik.
+                </p>
+              </footer>
+            </section>
+          </div>,
+          document.body
         )}
-
-        <button
-          type="button"
-          ref={launcher}
-          aria-expanded={open}
-          aria-label="Tanya AI — Asisten Konsultasi Motor"
-          data-liquid-glass=""
-          onClick={() => setOpen((v) => !v)}
-          className={`${
-            open ? 'hidden sm:inline-flex' : 'inline-flex'
-          } group lg-bubble h-12 w-12 min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-full px-0 text-sm font-semibold text-[#f8fafc] sm:w-auto sm:px-5`}
-        >
-          <MessageSquare className="h-4 w-4 shrink-0 text-[#ef4444] transition-colors group-hover:text-white" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only sm:text-sm">Tanya AI</span>
-        </button>
-      </div>
     </>
   )
 }

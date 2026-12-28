@@ -37,7 +37,7 @@ html:has(#anatomi:target) {
   gap: 7px;
 }
 .orb-stage button:focus-visible {
-  outline: 3px solid #fbc66f;
+  outline: 2px solid #ededeb;
   outline-offset: 3px;
 }
 .orb-stage button:disabled {
@@ -576,7 +576,7 @@ html:has(#anatomi:target) {
   color: #111111;
 }
 .orb-guide-portal .orb-guide-close:focus-visible {
-  outline: 3px solid #fbc66f;
+  outline: 2px solid #ededeb;
   outline-offset: 2px;
 }
 .orb-guide-body {
@@ -637,7 +637,7 @@ html:has(#anatomi:target) {
   border-bottom-color: transparent;
 }
 .orb-guide-sec-head:focus-visible {
-  outline: 2px solid #fbc66f;
+  outline: 2px solid #ededeb;
   outline-offset: -2px;
   border-radius: 15px;
 }
@@ -1624,5 +1624,297 @@ html:has(#anatomi:target) {
 @media (prefers-reduced-motion: reduce) {
   #anatomi .orb-stage .orb-card {
     animation: none;
+  }
+}
+
+/* ============================================================================
+   Unified Matte Obsidian & Warm Bone Palette for #anatomi Bubble, Picker,
+   Pins, Part Labels & Overlays (Grid Edition — zero backdrop-filter blur)
+   ============================================================================ */
+#anatomi .orb-stage .glass,
+#anatomi .orb-stage .orb-retry {
+  color: #f2f1ed;
+  background: rgba(20, 20, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 16px 38px rgba(0, 0, 0, 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#anatomi .orb-stage .orb-retry:hover {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+
+#anatomi .orb-stage .orb-pin span,
+#anatomi .orb-stage .orb-switch {
+  color: #f2f1ed;
+  background: rgba(18, 18, 17, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 22px rgba(0, 0, 0, 0.48);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition:
+    scale 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+#anatomi .orb-stage .orb-pin span::after {
+  border-color: rgba(237, 237, 235, 0.55);
+}
+
+#anatomi .orb-stage .orb-pin:hover span,
+#anatomi .orb-stage .orb-switch:hover {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+
+#anatomi .orb-stage .orb-switch::before,
+#anatomi .orb-stage .orb-switch::after {
+  background: rgba(20, 20, 19, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: none;
+}
+
+/* Model Picker Overlay (Matic / Manual + 6 Motorcycle Photo Cards) */
+#anatomi .orb-stage .fleet-shade,
+#anatomi .orb-stage .orb-overlay {
+  background: rgba(8, 8, 8, 0.72);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#anatomi .orb-stage .fleet {
+  width: min(540px, calc(100vw - 32px));
+  max-height: 84dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+#anatomi .orb-stage .fleet-types {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 5px;
+  gap: 4px;
+  color: #d4d2cd;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: orb-picker-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#anatomi .orb-stage .fleet-types button {
+  min-height: 40px;
+  padding-inline: 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #c9c6bf;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#anatomi .orb-stage .fleet-types button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+#anatomi .orb-stage .fleet-types button[aria-pressed='true'] {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+  font-weight: 600;
+}
+
+#anatomi .orb-stage .fleet-types button:last-child {
+  min-width: 40px;
+  padding-inline: 0;
+  background: #0d0d0d;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #d4d2cd;
+}
+
+#anatomi .orb-stage .fleet-types button:last-child:hover {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+
+#anatomi .orb-stage .fleet-models {
+  gap: 10px;
+}
+
+#anatomi .orb-stage .fleet-models button {
+  position: relative;
+  border-radius: 18px;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e8e7e2;
+  padding: 10px 14px 10px 12px;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: orb-picker-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+#anatomi .orb-stage .fleet-models button:hover {
+  scale: 1;
+  transform: translateY(-2px);
+  background: #1e1e1d;
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+
+#anatomi .orb-stage .fleet-models button[aria-pressed='true'] {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+  font-weight: 650;
+}
+
+#anatomi .orb-stage .fleet-models img {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+#anatomi .orb-stage .fleet-models button svg {
+  right: 10px;
+  top: 10px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #111110;
+  color: #f2f1ed;
+  border: 1.5px solid #ededeb;
+}
+
+@keyframes orb-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shrink-fleet {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* 3D Part Hover/Focus Labels & Toolbar */
+#anatomi .orb-stage .orb-part span {
+  background: rgba(18, 18, 17, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f2f1ed;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#anatomi .orb-stage .orb-part:is(:focus-visible, :hover, [aria-pressed='true']) span {
+  background: #ededeb;
+  border-color: #ededeb;
+  color: #111111;
+}
+
+#anatomi .orb-stage .orb-adjust.glass {
+  background: rgba(20, 20, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Legacy Overlay Fallback (unified to matte obsidian, zero maroon hover) */
+#anatomi .orb-stage .orb-overlay > div {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  color: #f2f1ed;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#anatomi .orb-stage .orb-actions button:hover,
+#anatomi .orb-stage .orb-adjust button:hover,
+#anatomi .orb-stage .orb-overlay button:hover {
+  background: #ededeb;
+  color: #111111;
+  border-radius: 999px;
+}
+
+@media (max-width: 850px) and (orientation: portrait), (max-width: 650px) {
+  #anatomi .orb-stage .fleet-shade {
+    padding: 16px;
+    justify-content: center;
+  }
+  #anatomi .orb-stage .fleet {
+    width: min(440px, 100%);
+  }
+  #anatomi .orb-stage .fleet-types {
+    justify-self: center;
+  }
+  #anatomi .orb-stage .fleet-models button {
+    border-radius: 14px;
+    padding: 10px 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #anatomi .orb-stage .fleet-models button svg {
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+#anatomi .orb-stage .orb-scene {
+  opacity: 0;
+  transition: opacity 0.28s ease-out;
+}
+#anatomi .orb-stage .orb-scene[data-ready='true'] {
+  opacity: 1;
+}
+#anatomi .orb-stage .fleet-shade[data-exit='true'] {
+  animation-duration: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #anatomi .orb-stage .orb-scene {
+    transition: none;
+  }
+  #anatomi .orb-stage .fleet-types,
+  #anatomi .orb-stage .fleet-models button {
+    animation: none !important;
+    transition: none !important;
   }
 }

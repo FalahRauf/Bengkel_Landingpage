@@ -23,6 +23,9 @@
   height: 100%;
   border-right: 1px solid rgba(148, 163, 184, 0.08);
   opacity: 0;
+}
+
+.tour[data-shutter="on"] .hero-louver-rim {
   will-change: transform, opacity;
 }
 

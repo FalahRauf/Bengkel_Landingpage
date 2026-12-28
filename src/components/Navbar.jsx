@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import MovingName from './MovingName'
 import BrandMark from './BrandMark'
@@ -60,9 +60,72 @@ function followPointer(event) {
 }
 
 export default function Navbar({ workshop, liveStatus }) {
+  const navRef = useRef(null)
   const menu = useRef(null)
   const [expanded, setExpanded] = useState(false)
   const transition = useRef(null)
+
+  useEffect(() => {
+    const header = navRef.current
+    if (!header) return
+    let rafId = 0
+    let lastTone = 'dark'
+    let beranda = document.getElementById('beranda')
+    let story = document.getElementById('tentang-bengkel')
+    let anatomi = document.getElementById('anatomi')
+    let cekOli = document.getElementById('cek-oli')
+
+    const syncTone = () => {
+      rafId = 0
+      if (!beranda?.isConnected) beranda = document.getElementById('beranda')
+      if (!story?.isConnected) story = document.getElementById('tentang-bengkel')
+      if (!anatomi?.isConnected) anatomi = document.getElementById('anatomi')
+      if (!cekOli?.isConnected) cekOli = document.getElementById('cek-oli')
+
+      const probeY = 38
+      let tone = 'light'
+      if (
+        beranda &&
+        beranda.getBoundingClientRect().bottom > probeY &&
+        beranda.dataset.shutterClear !== 'yes'
+      ) {
+        tone = 'dark'
+      } else if (anatomi) {
+        const aRect = anatomi.getBoundingClientRect()
+        const storyCleared =
+          !story ||
+          story.dataset.bayOpen === 'yes' ||
+          story.getBoundingClientRect().bottom <= probeY
+        const oilBelow = !cekOli || cekOli.getBoundingClientRect().top > probeY
+        if (aRect.top <= probeY && aRect.bottom > probeY && storyCleared && oilBelow) {
+          tone = 'dark'
+        }
+      }
+
+      if (tone !== lastTone) {
+        lastTone = tone
+        header.dataset.tone = tone
+      }
+    }
+
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(syncTone)
+    }
+
+    const mo = new MutationObserver(schedule)
+    if (beranda) mo.observe(beranda, { attributes: true, attributeFilter: ['data-shutter-clear'] })
+    if (story) mo.observe(story, { attributes: true, attributeFilter: ['data-bay-open'] })
+
+    syncTone()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    return () => {
+      mo.disconnect()
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [])
 
   function toggleMenu(show, destination) {
     const dialog = menu.current
@@ -110,7 +173,7 @@ export default function Navbar({ workshop, liveStatus }) {
   }
 
   return (
-    <header className="bjm-nav">
+    <header ref={navRef} className="bjm-nav" data-tone="dark">
       <MenuBar workshop={workshop} onToggle={() => toggleMenu(true)} expanded={expanded} />
       <dialog id="bjm-menu" ref={menu} aria-label="Navigasi bengkel" onCancel={close} onPointerMove={followPointer}>
         <div className="bjm-art"><BrandMark className="bjm-watermark" /></div>

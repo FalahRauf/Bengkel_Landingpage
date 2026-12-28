@@ -16,13 +16,13 @@
   min-height:44px;
   font:400 clamp(24px,2.25vw,38px)/1.08 var(--font-sans);
   letter-spacing:-.048em;
-  color:white;
+  color:inherit;
 
 }
 .moving-home > span { position:relative; transform-origin:0 0 }
 .moving-home > span > span { position:absolute; left:100%; top:0; transform-origin:left; pointer-events:none }
 .tour .moving-name .garage-word { color:transparent; text-shadow:none }
-.tour-film img, .tour-film video { filter: grayscale(1) }
+.tour-film img { filter: grayscale(1) }
 .tour-head .tour-eyebrow, .tour-head { color:white }
 .tour .tour-head h1 {
   font-family:var(--font-sans);

@@ -1,5 +1,18 @@
-import { useState } from 'react'
-import { Clock, Check, Package, MessageCircle, Plus, ReceiptText, X, ChevronDown } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  MessageCircle,
+  Package,
+  Plus,
+  ReceiptText,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
+import { FilterGrid } from '../../components/ui/FilterGrid.jsx'
 import {
   serviceCategories,
   services,
@@ -16,12 +29,64 @@ const CUSTOM_PLACEHOLDERS = {
 }
 
 function formatDuration(minutes) {
-  if (!minutes || minutes <= 0) return '~0 menit'
-  if (minutes < 60) return `~${minutes} menit`
+  if (!minutes || minutes <= 0) return '~0 mnt'
+  if (minutes < 60) return `~${minutes} mnt`
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
   if (remainder === 0) return `~${hours} jam`
-  return `~${hours} jam ${remainder} menit`
+  return `~${hours} jam ${remainder} mnt`
+}
+
+function formatServicePrice(min, max, isConsultation) {
+  if (min === 0 && max === 0 && isConsultation) return 'Cek di bengkel'
+  return formatRupiahRange(min, max)
+}
+
+function formatCompactNumber(value) {
+  if (value >= 1_000_000) {
+    const jt = (value / 1_000_000)
+      .toFixed(value % 1_000_000 === 0 ? 0 : 2)
+      .replace(/0$/, '')
+      .replace('.', ',')
+    return `${jt} jt`
+  }
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)} rb`
+  }
+  return String(value)
+}
+
+function formatCompactRupiahRange(min, max, isConsultation) {
+  if (min === 0 && max === 0) return isConsultation ? 'Cek di bengkel' : 'Termasuk jasa'
+  if (min === max) return `Rp${formatCompactNumber(min)}`
+  const minInJt = min >= 1_000_000
+  const maxInJt = max >= 1_000_000
+  if (!minInJt && !maxInJt && min >= 1_000 && max >= 1_000) {
+    return `Rp${Math.round(min / 1_000)}–${Math.round(max / 1_000)} rb`
+  }
+  return `Rp${formatCompactNumber(min)} – ${formatCompactNumber(max)}`
+}
+
+function prefersReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function useIsWideGrid() {
+  const query = '(min-width: 640px)'
+  const [isWide, setIsWide] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : true
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mq = window.matchMedia(query)
+    const onChange = () => setIsWide(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  return isWide
 }
 
 export default function ServiceEstimator({
@@ -36,13 +101,45 @@ export default function ServiceEstimator({
   onChangePartOption,
   onOpenBrief,
 }) {
-  const [activeCategory, setActiveCategory] = useState('paket')
-  const [expandedIds, setExpandedIds] = useState({})
-  const [showPartsCatalog, setShowPartsCatalog] = useState(false)
+  const sectionRef = useRef(null)
+  const receiptRef = useRef(null)
+  const partsTimerRef = useRef(null)
+  const isWideGrid = useIsWideGrid()
 
-  const toggleDetail = (id) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
-  }
+  const [revealed, setRevealed] = useState(() => prefersReducedMotion())
+  const [vehicleOpen, setVehicleOpen] = useState(false)
+  const [activeCategory, setActiveCategory] = useState('harian')
+  const [detailServiceId, setDetailServiceId] = useState(null)
+  const [notaSheetOpen, setNotaSheetOpen] = useState(false)
+  const [partsSheetOpen, setPartsSheetOpen] = useState(false)
+  const [partsLoading, setPartsLoading] = useState(false)
+
+  // Once-only scroll reveal
+  useEffect(() => {
+    if (revealed) return undefined
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true)
+      return undefined
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRevealed(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [revealed])
+
+  useEffect(() => {
+    return () => {
+      if (partsTimerRef.current) clearTimeout(partsTimerRef.current)
+    }
+  }, [])
 
   const currentSchedule = oilSchedules[vehicleType] || oilSchedules.matic
   const selectedModel = currentSchedule.models.find((m) => m.id === modelId) || currentSchedule.models[0]
@@ -50,13 +147,75 @@ export default function ServiceEstimator({
   const activeVehicleLabel = resolveVehicleModelLabel(vehicleType, modelId, customModelName)
   const customPlaceholder = CUSTOM_PLACEHOLDERS[vehicleType] || 'Contoh: Tulis merek & tipe motor...'
 
-  const availableServices = services.filter((svc) =>
-    isServiceAvailableForVehicle(svc, vehicleType, modelId)
+  const availableServices = useMemo(
+    () => services.filter((svc) => isServiceAvailableForVehicle(svc, vehicleType, modelId)),
+    [vehicleType, modelId]
   )
 
-  const filteredServices = availableServices.filter(
-    (svc) => activeCategory === 'all' || svc.category === activeCategory
+  const filterDefinitions = useMemo(
+    () =>
+      serviceCategories.map((cat) => ({
+        id: cat.id,
+        label: cat.label,
+        match: (svc) => cat.id === 'all' || svc.category === cat.id,
+      })),
+    []
   )
+
+  const detailService = useMemo(
+    () => (detailServiceId ? availableServices.find((s) => s.id === detailServiceId) || null : null),
+    [detailServiceId, availableServices]
+  )
+
+  // Lock body scroll & close any active sheet on Escape
+  useEffect(() => {
+    const anyOpen = notaSheetOpen || partsSheetOpen || Boolean(detailService)
+    if (!anyOpen) return undefined
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setNotaSheetOpen(false)
+        setPartsSheetOpen(false)
+        setDetailServiceId(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [notaSheetOpen, partsSheetOpen, detailService])
+
+  const openPartsSheet = () => {
+    setNotaSheetOpen(false)
+    setDetailServiceId(null)
+    setPartsSheetOpen(true)
+    if (prefersReducedMotion()) {
+      setPartsLoading(false)
+      return
+    }
+    if (partsTimerRef.current) clearTimeout(partsTimerRef.current)
+    setPartsLoading(true)
+    partsTimerRef.current = setTimeout(() => {
+      setPartsLoading(false)
+      partsTimerRef.current = null
+    }, 150)
+  }
+
+  const handleSpotlightMove = (e) => {
+    const el = receiptRef.current
+    if (!el || e.pointerType !== 'mouse') return
+    const rect = el.getBoundingClientRect()
+    el.style.setProperty('--spot-x', `${Math.round(e.clientX - rect.left)}px`)
+    el.style.setProperty('--spot-y', `${Math.round(e.clientY - rect.top)}px`)
+    el.dataset.spot = 'on'
+  }
+
+  const handleSpotlightLeave = () => {
+    const el = receiptRef.current
+    if (el) delete el.dataset.spot
+  }
 
   const selectedEntries = availableServices
     .filter((svc) => Boolean(selectedServices[svc.id]))
@@ -65,14 +224,6 @@ export default function ServiceEstimator({
       const opt = svc.partOptions.find((o) => o.id === optId) || svc.partOptions[0]
       return { svc, opt }
     })
-
-  const categoryCounts = serviceCategories.reduce((acc, cat) => {
-    acc[cat.id] =
-      cat.id === 'all'
-        ? availableServices.length
-        : availableServices.filter((svc) => svc.category === cat.id).length
-    return acc
-  }, {})
 
   const totals = selectedEntries.reduce(
     (acc, { svc, opt }) => ({
@@ -87,6 +238,9 @@ export default function ServiceEstimator({
     { min: 0, max: 0, sameDayMinutes: 0, multiDayLabels: [] }
   )
 
+  const hasMultiDay = selectedEntries.some(({ svc }) => svc.isMultiDay)
+  const allZeroTotal = selectedEntries.length > 0 && totals.min === 0 && totals.max === 0
+
   const totalDurationLabel =
     totals.multiDayLabels.length === 0
       ? formatDuration(totals.sameDayMinutes)
@@ -94,227 +248,541 @@ export default function ServiceEstimator({
         ? totals.multiDayLabels.join(' + ')
         : `${formatDuration(totals.sameDayMinutes)} + inap (${totals.multiDayLabels.join(', ')})`
 
-  return (
-    <section id="estimasi" className="workshop-chapter">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="chapter-title">
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-              Estimasi servis
-            </h2>
-            <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-              Pilih layanan untuk melihat perkiraan biaya dan waktu pengerjaan.
-            </p>
-          </div>
-        {/* Vehicle Type & Model Selector */}
-        <div className="service-vehicle">
-          <div className={`grid gap-3 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
-            <div>
-              <label
-                htmlFor="estimator-vehicle-type"
-                className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
-              >
-                Jenis motor
-              </label>
-              <select
-                id="estimator-vehicle-type"
-                value={vehicleType}
-                onChange={(e) => onChangeVehicleType?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
-              >
-                <option value="matic" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Matic</option>
-                <option value="bebek" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Manual / Bebek (Gigi Tanpa Kopling)</option>
-                <option value="sport" className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">Sport / Manual Kopling</option>
-              </select>
-            </div>
+  const totalCompact = allZeroTotal
+    ? 'Cek di bengkel'
+    : formatCompactRupiahRange(totals.min, totals.max, false)
 
-            <div>
-              <label
-                htmlFor="estimator-vehicle-model"
-                className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
-              >
-                Merek dan model
-              </label>
-              <select
-                id="estimator-vehicle-model"
-                value={selectedModel?.id || ''}
-                onChange={(e) => onChangeModelId?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none transition focus:border-[var(--color-workshop-accent)]"
-              >
-                {currentSchedule.models.map((m) => (
-                  <option key={m.id} value={m.id} className="bg-[var(--color-workshop-surface)] text-[var(--color-workshop-ink)]">
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+  const clearAllSelected = () => {
+    selectedEntries.forEach(({ svc, opt }) => onToggleService(svc.id, opt?.id))
+  }
 
-            {isOtherModel && (
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label
-                  htmlFor="estimator-custom-model"
-                  className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
-                >
-                  Tulis Merek / Model Lainnya
-                </label>
-                <input
-                  id="estimator-custom-model"
-                  type="text"
-                  maxLength={60}
-                  value={customModelName}
-                  onChange={(e) => onChangeCustomModelName?.(e.target.value)}
-                  placeholder={customPlaceholder}
-                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none transition focus:border-[var(--color-workshop-accent)]"
-                />
-              </div>
-            )}
-          </div>
+  const renderReceiptBody = ({ inSheet }) => (
+    <>
+      <header className="est-receipt-head">
+        <span className="est-receipt-title">
+          <ReceiptText size={18} aria-hidden="true" />
+          Nota estimasi
+        </span>
+        <span className="est-receipt-actions">
+          {selectedEntries.length > 1 && (
+            <button type="button" className="est-receipt-reset" onClick={clearAllSelected}>
+              Hapus semua
+            </button>
+          )}
+          <span className="est-receipt-count">{selectedEntries.length}</span>
+          {inSheet && (
+            <button
+              type="button"
+              className="est-sheet-close"
+              aria-label="Tutup nota estimasi"
+              onClick={() => setNotaSheetOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </span>
+      </header>
+
+      <div className="est-receipt-motor-row">
+        <h3>{activeVehicleLabel}</h3>
+        <button
+          type="button"
+          className="est-receipt-change-motor"
+          onClick={() => {
+            if (inSheet) setNotaSheetOpen(false)
+            setVehicleOpen(true)
+            sectionRef.current?.scrollIntoView({
+              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+              block: 'start',
+            })
+          }}
+        >
+          Ganti
+        </button>
+      </div>
+
+      {selectedEntries.length > 0 && (
+        <div className="est-receipt-status">
+          {hasMultiDay ? 'Rata-rata ditinggal' : 'Umumnya bisa ditunggu'} · {totalDurationLabel}
         </div>
+      )}
 
-        {/* Category Filter */}
-        <div className="service-filters" role="group" aria-label="Kategori servis">
-          {serviceCategories.map((cat) => {
-            const active = cat.id === activeCategory
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setActiveCategory(cat.id)}
-              >
-                {cat.label} <span>{categoryCounts[cat.id] ?? 0}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {selectedEntries.length>0 && (
-          <a href="#ringkasan-servis" className="mt-4 flex min-h-11 items-center justify-between gap-2 border-t text-sm lg:hidden">
-            <span>Lihat ringkasan ({selectedEntries.length})</span>
-            <strong>{formatRupiahRange(totals.min,totals.max)}</strong>
-          </a>
-        )}
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-12">
-          {/* Service List */}
-          <div className="service-list lg:col-span-8">
-            {filteredServices.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 text-center text-sm text-[var(--color-workshop-muted)] sm:col-span-2">
-                Tidak ada layanan pada kategori ini untuk jenis motor yang dipilih.
-              </div>
-            ) : filteredServices.map((svc) => {
-              const selectedOptId = selectedServices[svc.id]
-              const isSelected = Boolean(selectedOptId)
-              const activeOpt = svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
-              const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
-              const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
-              return (
-                <article key={svc.id} className="service-row" data-selected={isSelected}>
-                  <button type="button" className="service-pick" aria-pressed={isSelected}
-                    onClick={() => onToggleService(svc.id,svc.partOptions[0]?.id)}>
-                    <span className="service-check">{isSelected ? <Check size={18}/> : <Plus size={18}/>}</span>
-                    <span className="service-name">{svc.name}</span>
-                    <span className="service-price">{formatRupiahRange(combinedMin,combinedMax)}</span>
-                  </button>
-                  <div className="service-meta">
-                    <span><Clock size={14} aria-hidden="true"/>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
-                    <button type="button" aria-expanded={Boolean(expandedIds[svc.id])}
-                      onClick={()=>toggleDetail(svc.id)}>
-                      {expandedIds[svc.id] ? 'Tutup detail' : 'Detail & pilihan'} <ChevronDown size={15}/>
-                    </button>
-                  </div>
-                  {svc.symptomHint && <p>{svc.symptomHint}</p>}
-                  {expandedIds[svc.id] && <p>{svc.description}
-                    {svc.requiresLiquidCooling && selectedModel?.liquidCooled === null && ' (Berlaku jika motor beradiator.)'}
-                  </p>}
-                  {(isSelected || expandedIds[svc.id]) && (
-                    <div className="service-options" role="group" aria-label={'Pilihan ' + svc.name}>
-                      {svc.partOptions.map(opt => (
-                        <button type="button" key={opt.id} aria-pressed={isSelected && activeOpt.id === opt.id}
-                          onClick={()=>onChangePartOption(svc.id,opt.id)}>
-                          {opt.label}
-                          <small>{opt.priceMin || opt.priceMax ? '+ ' + formatRupiahRange(opt.priceMin,opt.priceMax) : 'Termasuk jasa'}</small>
-                        </button>
-                      ))}
-                    </div>
+      {selectedEntries.length === 0 ? (
+        <p className="est-receipt-empty">
+          Centang kotak pada kartu layanan untuk menyusun perkiraan nota &amp; kirim ke WhatsApp.
+        </p>
+      ) : (
+        <ul className="est-receipt-items">
+          {selectedEntries.map(({ svc, opt }) => (
+            <li key={svc.id}>
+              <div className="est-receipt-item-info">
+                <strong>{svc.shortName || svc.name}</strong>
+                {opt?.label && <small>{opt.label}</small>}
+                <small className="est-receipt-item-price">
+                  {formatServicePrice(
+                    (svc.serviceFeeMin || 0) + (opt?.priceMin || 0),
+                    (svc.serviceFeeMax || 0) + (opt?.priceMax || 0),
+                    svc.isConsultation
                   )}
-                </article>
-              )
-            })}
-          </div>
-          <aside id="ringkasan-servis" className="service-receipt lg:col-span-4" tabIndex={0} aria-label="Ringkasan servis">
-            <header><ReceiptText size={22}/> Ringkasan servis <span>{selectedEntries.length}</span></header>
-            <h3>{activeVehicleLabel}</h3>
-            {selectedEntries.length === 0 ? (
-              <p>Tekan + di samping nama layanan untuk menambahkannya ke estimasi.</p>
-            ) : (
-              <ul>{selectedEntries.map(({svc,opt})=>(
-                <li key={svc.id}>
-                  <div>{svc.name}<small>{opt?.label}</small>
-                    <small>{formatRupiahRange((svc.serviceFeeMin||0)+(opt?.priceMin||0),(svc.serviceFeeMax||0)+(opt?.priceMax||0))}</small>
-                  </div>
-                  <button type="button" aria-label={'Hapus '+svc.name} onClick={()=>onToggleService(svc.id,opt?.id)}><X size={17}/></button>
-                </li>
-              ))}</ul>
-            )}
-            <div className="receipt-total" aria-live="polite">
-              <span>Estimasi total</span>
-              <strong>{selectedEntries.length ? formatRupiahRange(totals.min,totals.max) : '—'}</strong>
-              {selectedEntries.length>0 && <span>Perkiraan durasi {totalDurationLabel}</span>}
-            </div>
-            {selectedEntries.length>0 && (
-              <button type="button" onClick={onOpenBrief}><MessageCircle size={18}/>Tinjau pesan WhatsApp</button>
-            )}
-            <p>Estimasi mencakup jasa dan suku cadang yang dipilih. Harga akhir mengikuti pemeriksaan mekanik.</p>
-          </aside>
+                </small>
+              </div>
+              <button
+                type="button"
+                aria-label={`Hapus ${svc.shortName || svc.name}`}
+                onClick={() => onToggleService(svc.id, opt?.id)}
+              >
+                <X size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="est-receipt-footer">
+        <div className="est-receipt-total" aria-live="polite">
+          <span>Estimasi total</span>
+          <strong>
+            {selectedEntries.length
+              ? allZeroTotal
+                ? 'Dicek di bengkel'
+                : formatRupiahRange(totals.min, totals.max)
+              : '—'}
+          </strong>
+          {selectedEntries.length > 0 && <span>Durasi {totalDurationLabel}</span>}
         </div>
 
-        {/* Collapsible Spare Part Availability Catalog */}
-        <div className="mt-12 rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-4 sm:p-6">
+        {selectedEntries.length > 0 && (
           <button
             type="button"
-            aria-expanded={showPartsCatalog}
-            onClick={() => setShowPartsCatalog((v) => !v)}
-            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 text-left"
+            className="est-receipt-cta"
+            onClick={() => {
+              if (inSheet) setNotaSheetOpen(false)
+              onOpenBrief?.()
+            }}
           >
-            <span className="flex items-center gap-2 text-base font-bold text-[var(--color-workshop-ink)] sm:text-lg">
-              <Package className="h-5 w-5 shrink-0 text-[var(--color-workshop-steel)]" aria-hidden="true" />
-              Stok Spare Part Umum ({sparePartCatalog.length} kategori)
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--color-workshop-steel)]">
-              {showPartsCatalog ? 'Tutup' : 'Lihat daftar'}
-              <ChevronDown
-                aria-hidden="true"
-                className={`h-4 w-4 transition-transform duration-200 ${
-                  showPartsCatalog ? 'rotate-180' : ''
-                }`}
-              />
+            <MessageCircle size={17} aria-hidden="true" />
+            Tinjau pesan WhatsApp
+          </button>
+        )}
+
+        <p className="est-receipt-note">
+          Bayar di bengkel (Tunai / Transfer Bank) setelah selesai, lengkap dengan nota resmi berstempel.
+        </p>
+
+        <button type="button" className="est-parts-link" onClick={openPartsSheet}>
+          <Package size={15} aria-hidden="true" />
+          <span>Cek stok spare part ({sparePartCatalog.length} kategori)</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </>
+  )
+
+  return (
+    <section
+      id="estimasi"
+      ref={sectionRef}
+      className="workshop-chapter"
+      data-revealed={revealed || undefined}
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="chapter-title est-reveal" style={{ '--row-i': 0 }}>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
+            Estimasi servis
+          </h2>
+          <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
+            Centang layanan untuk menyusun nota, atau buka detail untuk memilih paket.
+          </p>
+        </div>
+
+        {/* Compact Vehicle Pill + Collapsible Selector */}
+        <div className="est-top-bar est-reveal" style={{ '--row-i': 1 }}>
+          <button
+            type="button"
+            className="est-vehicle-pill"
+            aria-expanded={vehicleOpen}
+            onClick={() => setVehicleOpen((v) => !v)}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span className="est-vehicle-pill-label">Motor:</span>
+            <strong>{activeVehicleLabel}</strong>
+            <span className="est-vehicle-pill-action">
+              {vehicleOpen ? 'Tutup' : 'Ganti'}
+              <ChevronDown size={14} aria-hidden="true" />
             </span>
           </button>
+          <span className="est-top-hint hidden sm:inline">
+            Kotak centang masuk nota · Detail &amp; opsi baca-saja
+          </span>
+        </div>
 
-          {showPartsCatalog && (
-            <div className="mt-4 border-t border-[var(--color-workshop-line)] pt-4">
-              <p className="mb-4 text-xs text-[var(--color-workshop-muted)]">
-                Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {sparePartCatalog.map((part) => (
-                  <div
-                    key={part.id}
-                    className="rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/50 p-3.5"
+        <div className="est-vehicle-drawer" data-open={vehicleOpen || undefined}>
+          <div className="est-vehicle-drawer-inner">
+            <div className="est-vehicle-panel">
+              <div className={`grid gap-3 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
+                <div>
+                  <label htmlFor="estimator-vehicle-type">Jenis motor</label>
+                  <select
+                    id="estimator-vehicle-type"
+                    value={vehicleType}
+                    onChange={(e) => {
+                      setDetailServiceId(null)
+                      onChangeVehicleType?.(e.target.value)
+                    }}
                   >
-                    <span className="text-[10px] font-bold tracking-wider text-[var(--color-workshop-gold)] uppercase">
-                      {part.category}
-                    </span>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--color-workshop-ink)]">
-                      {part.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--color-workshop-muted)]">{part.note}</p>
+                    <option value="matic">Matic</option>
+                    <option value="bebek">Manual / Bebek (Gigi Tanpa Kopling)</option>
+                    <option value="sport">Sport / Manual Kopling</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="estimator-vehicle-model">Merek dan model</label>
+                  <select
+                    id="estimator-vehicle-model"
+                    value={selectedModel?.id || ''}
+                    onChange={(e) => {
+                      setDetailServiceId(null)
+                      onChangeModelId?.(e.target.value)
+                    }}
+                  >
+                    {currentSchedule.models.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {isOtherModel && (
+                  <div className="sm:col-span-2 lg:col-span-1">
+                    <label htmlFor="estimator-custom-model">Tulis merek / model lainnya</label>
+                    <input
+                      id="estimator-custom-model"
+                      type="text"
+                      maxLength={60}
+                      value={customModelName}
+                      onChange={(e) => onChangeCustomModelName?.(e.target.value)}
+                      placeholder={customPlaceholder}
+                    />
                   </div>
-                ))}
+                )}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Mobile Sticky Nota Bar */}
+        <div className="est-mobile-bar lg:hidden" data-has-items={selectedEntries.length > 0 || undefined}>
+          {selectedEntries.length > 0 ? (
+            <>
+              <div className="est-mobile-bar-info">
+                <span>{selectedEntries.length} layanan</span>
+                <strong>{totalCompact}</strong>
+              </div>
+              <button
+                type="button"
+                className="est-mobile-bar-cta"
+                onClick={() => setNotaSheetOpen(true)}
+              >
+                Buka Nota <ChevronUp size={15} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="est-mobile-bar-hint">Centang layanan untuk cek biaya</span>
+              <button type="button" className="est-mobile-bar-parts" onClick={openPartsSheet}>
+                <Package size={14} aria-hidden="true" /> Stok part ({sparePartCatalog.length})
+              </button>
+            </>
           )}
         </div>
+
+        {/* Split Layout: Fixed-height FilterGrid (left) + Bottom-Aligned Spotlight Nota (right) */}
+        <div className="est-split-grid mt-4 grid gap-5 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-7">
+            <FilterGrid
+              label="Kategori servis"
+              items={availableServices}
+              filters={filterDefinitions}
+              value={activeCategory}
+              onValueChange={setActiveCategory}
+              getKey={(svc) => svc.id}
+              columns={isWideGrid ? 2 : 1}
+              rowHeight={isWideGrid ? 118 : 102}
+              maxRows={4}
+              gap={isWideGrid ? 10 : 8}
+              emptyLabel="Tidak ada layanan pada kategori ini untuk motor yang dipilih."
+              getItemClassName={(svc) =>
+                selectedServices[svc.id] ? 'est-fg-card--selected' : ''
+              }
+              renderItem={(svc) => {
+                const selectedOptId = selectedServices[svc.id]
+                const isSelected = Boolean(selectedOptId)
+                const activeOpt =
+                  svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
+                const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
+                const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
+                const hasCustomOpt =
+                  isSelected && activeOpt && svc.partOptions[0] && activeOpt.id !== svc.partOptions[0].id
+
+                return (
+                  <div className="est-card">
+                    <div className="est-card-top">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        className="est-checkbox"
+                        aria-label={
+                          isSelected
+                            ? `Hapus ${svc.shortName || svc.name} dari nota`
+                            : `Pilih ${svc.shortName || svc.name} ke nota`
+                        }
+                        onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
+                      >
+                        <span className="est-checkbox-box" aria-hidden="true">
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                        </span>
+                      </button>
+
+                      <div className="est-card-info">
+                        <p className="est-card-title">{svc.shortName || svc.name}</p>
+                        <p className="est-card-meta">
+                          <span>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className={svc.isMultiDay ? 'est-wait-leave' : 'est-wait-inline'}>
+                            {svc.isMultiDay ? 'Ditinggal' : 'Bisa ditunggu'}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="est-card-foot">
+                      <div className="est-card-price-wrap">
+                        <span className="est-card-price">
+                          {formatCompactRupiahRange(combinedMin, combinedMax, svc.isConsultation)}
+                        </span>
+                        {hasCustomOpt && <span className="est-card-opt-dot">+ opsi</span>}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="est-card-detail-btn"
+                        aria-label={`Detail dan opsi ${svc.shortName || svc.name}`}
+                        onClick={() => setDetailServiceId(svc.id)}
+                      >
+                        Detail &amp; opsi
+                      </button>
+                    </div>
+                  </div>
+                )
+              }}
+            />
+          </div>
+
+          {/* Desktop Spotlight Nota Card (aligned to exact FilterGrid card area height) */}
+          <aside
+            id="ringkasan-servis"
+            ref={receiptRef}
+            className="est-receipt est-receipt--aligned hidden lg:flex lg:col-span-5"
+            tabIndex={0}
+            aria-label="Nota estimasi servis"
+            onPointerMove={handleSpotlightMove}
+            onPointerLeave={handleSpotlightLeave}
+          >
+            {renderReceiptBody({ inSheet: false })}
+          </aside>
+        </div>
       </div>
+
+      {/* Portaled Service Detail & Package Sheet (read-only until user explicitly adds/chooses) */}
+      {detailService &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="est-backdrop est-backdrop--center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detail ${detailService.shortName || detailService.name}`}
+            onClick={() => setDetailServiceId(null)}
+          >
+            <div className="est-detail-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
+              <header className="est-detail-head">
+                <div>
+                  <div className="est-detail-badges">
+                    <span className="est-detail-badge">
+                      <Clock size={12} aria-hidden="true" />
+                      {detailService.durationLabel || formatDuration(detailService.durationMinutes)}
+                    </span>
+                    <span
+                      className={
+                        detailService.isMultiDay
+                          ? 'est-wait-leave'
+                          : 'est-detail-badge'
+                      }
+                    >
+                      {detailService.waitTag}
+                    </span>
+                  </div>
+                  <h3>{detailService.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tutup detail layanan"
+                  onClick={() => setDetailServiceId(null)}
+                >
+                  <X size={18} />
+                </button>
+              </header>
+
+              <p className="est-detail-desc">
+                {detailService.description}
+                {detailService.requiresLiquidCooling &&
+                  selectedModel?.liquidCooled === null &&
+                  ' (Berlaku jika motor beradiator.)'}
+              </p>
+
+              <div className="est-detail-opts">
+                <span className="est-options-label">
+                  {selectedServices[detailService.id]
+                    ? 'Paket terpilih di nota:'
+                    : 'Pilih paket untuk menambahkan ke nota:'}
+                </span>
+                <div className="est-options">
+                  {detailService.partOptions.map((opt) => {
+                    const isPicked = selectedServices[detailService.id] === opt.id
+                    const optTotalMin = (detailService.serviceFeeMin || 0) + (opt.priceMin || 0)
+                    const optTotalMax = (detailService.serviceFeeMax || 0) + (opt.priceMax || 0)
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className="est-opt-chip"
+                        aria-pressed={isPicked}
+                        onClick={() => onChangePartOption(detailService.id, opt.id)}
+                      >
+                        <span>{opt.label}</span>
+                        <small>
+                          {formatServicePrice(optTotalMin, optTotalMax, detailService.isConsultation)}
+                        </small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <footer className="est-detail-foot">
+                {selectedServices[detailService.id] ? (
+                  <>
+                    <button
+                      type="button"
+                      className="est-detail-btn-ghost"
+                      onClick={() => {
+                        onToggleService(detailService.id, selectedServices[detailService.id])
+                        setDetailServiceId(null)
+                      }}
+                    >
+                      Hapus dari Nota
+                    </button>
+                    <button
+                      type="button"
+                      className="est-detail-btn-primary"
+                      onClick={() => setDetailServiceId(null)}
+                    >
+                      Simpan &amp; Tutup
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="est-detail-btn-ghost"
+                      onClick={() => setDetailServiceId(null)}
+                    >
+                      Tutup
+                    </button>
+                    <button
+                      type="button"
+                      className="est-detail-btn-primary"
+                      onClick={() => {
+                        onToggleService(detailService.id, detailService.partOptions[0]?.id)
+                        setDetailServiceId(null)
+                      }}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Masukkan ke Nota
+                    </button>
+                  </>
+                )}
+              </footer>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Mobile Slide-Up Nota Bottom Sheet */}
+      {notaSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="est-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Nota estimasi servis"
+            onClick={() => setNotaSheetOpen(false)}
+          >
+            <div className="est-sheet est-sheet--nota" onClick={(e) => e.stopPropagation()}>
+              <div className="est-sheet-handle" aria-hidden="true" />
+              {renderReceiptBody({ inSheet: true })}
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Spare Part Availability Sheet / Modal */}
+      {partsSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="est-backdrop est-backdrop--center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Stok spare part umum"
+            onClick={() => setPartsSheetOpen(false)}
+          >
+            <div className="est-parts-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
+              <header className="est-parts-sheet-head">
+                <div>
+                  <h3>Stok Spare Part Umum</h3>
+                  <p>Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tutup daftar spare part"
+                  onClick={() => setPartsSheetOpen(false)}
+                >
+                  <X size={18} />
+                </button>
+              </header>
+
+              <div className="est-parts-grid" aria-busy={partsLoading || undefined}>
+                {partsLoading
+                  ? Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="est-parts-skel" aria-hidden="true" />
+                    ))
+                  : sparePartCatalog.map((part) => (
+                      <div key={part.id} className="est-parts-card">
+                        <span>{part.category}</span>
+                        <strong>{part.name}</strong>
+                        <small>{part.note}</small>
+                      </div>
+                    ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   )
 }

@@ -115,7 +115,12 @@ export function initCursorInteractions() {
       scanHeadings()
     }, 180)
   })
-  observer.observe(document.body, { childList: true, subtree: true })
+  const observeTargets = [document.getElementById('main'), document.querySelector('.workshop-footer')].filter(Boolean)
+  if (observeTargets.length) {
+    observeTargets.forEach((el) => observer.observe(el, { childList: true, subtree: true }))
+  } else {
+    observer.observe(document.body, { childList: true, subtree: true })
+  }
 
   // 2. Elastic Letter Squish tracking
   let activeHeading = null

@@ -15,6 +15,7 @@ export default function MovingName({ workshop }) {
     let frame, layout, scale, doorMotion
     let progress = Number(scrollY > innerHeight)
     let returningAt = null, start = 0
+    let lastT = -1
 
     function paint(now) {
       frame = 0
@@ -36,6 +37,8 @@ export default function MovingName({ workshop }) {
         if (progress > 0) queue()
       }
       const t = progress*progress*(3-2*progress)
+      if (Math.abs(t - lastT) < 0.0001) return
+      lastT = t
       const rest = Math.max(0,1-t*1.55)
       el.style.visibility = t===0 ? 'hidden' : 'visible'
       el.style.pointerEvents = t>.96 ? 'auto' : 'none'
@@ -71,14 +74,19 @@ export default function MovingName({ workshop }) {
     observer.observe(title)
     observer.observe(el)
     measure()
-    window.addEventListener('scroll',queue,{passive:true})
+    function onScroll() {
+      if (reduce.matches || tour.classList.contains('tour-static') || progress < 1 || !tour.classList.contains('is-open')) {
+        queue()
+      }
+    }
+    window.addEventListener('scroll',onScroll,{passive:true})
     window.addEventListener('resize',measure)
     reduce.addEventListener('change',queue)
     return ()=>{
       state.disconnect()
       observer.disconnect()
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll',queue)
+      window.removeEventListener('scroll',onScroll)
       window.removeEventListener('resize',measure)
       reduce.removeEventListener('change',queue)
       title.classList.remove('moving-name')

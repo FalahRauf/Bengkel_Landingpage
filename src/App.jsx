@@ -40,6 +40,21 @@ export default function App() {
     return () => observer.disconnect()
   }, [])
 
+  // Preload lazy lower chapters while idle so fast scrolling avoids dark fallback jumps.
+  useEffect(() => {
+    const preload = () => {
+      import('./modules/oil/OilCalculatorSection.jsx').catch(() => {})
+      import('./modules/estimator/ServiceEstimator.jsx').catch(() => {})
+      import('./components/WorkshopInfoSection.jsx').catch(() => {})
+    }
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(preload, { timeout: 3000 })
+      return () => cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(preload, 2200)
+    return () => clearTimeout(id)
+  }, [])
+
   const [vehicleType, setVehicleType] = useState('matic')
   const [modelId, setModelId] = useState('beat')
   const [customModelName, setCustomModelName] = useState('')

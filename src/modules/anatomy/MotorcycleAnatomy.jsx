@@ -27,6 +27,17 @@ import './anatomy.css'
 const asset = (model, width) => '/anatomy/collection/' + model.id + '-' + width + '.webp'
 const stop = (e) => e.stopPropagation()
 
+let studioPromise = null
+function loadStudio() {
+  if (!studioPromise) {
+    studioPromise = import('./studio.js').catch((err) => {
+      studioPromise = null
+      throw err
+    })
+  }
+  return studioPromise
+}
+
 function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
   const [leaving, leave] = useState(false)
@@ -44,7 +55,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
     if (!leaving) return
     const timer = setTimeout(
       () => (picked.current ? onPick(picked.current) : onDismiss()),
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300,
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200,
     )
     return () => clearTimeout(timer)
   }, [leaving, onDismiss, onPick])
@@ -95,10 +106,24 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
-    current = useRef(null)
+    current = useRef(null),
+    modelRef = useRef(model)
+  modelRef.current = model
   const [status, notify] = useState('idle')
   const [near, wake] = useState(false)
   const [retry, again] = useState(0)
+  useEffect(() => {
+    // Pre-download & parse the 3D studio chunk quietly while idle so entering #anatomi is instant.
+    let cancelIdle = null
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(() => loadStudio().catch(() => {}), { timeout: 3500 })
+      cancelIdle = () => cancelIdleCallback(id)
+    } else {
+      const id = window.setTimeout(() => loadStudio().catch(() => {}), 2600)
+      cancelIdle = () => clearTimeout(id)
+    }
+    return () => cancelIdle?.()
+  }, [])
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -107,27 +132,36 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
           observer.disconnect()
         }
       },
-      // Preload on the way down without competing with LanyardBadge in Row 1.
-      { rootMargin: '-96px 0px 40px' },
+      // Start mounting right before the bay doors open without competing with LanyardBadge in Row 1.
+      { rootMargin: '0px 0px 120px 0px' },
     )
     observer.observe(host.current)
     return () => observer.disconnect()
   }, [])
   useLayoutEffect(() => {
     current.current = { selected: active, detail, zoom, solo }
+    renderer.current?.setModel?.(model, active != null || solo)
     renderer.current?.set(current.current)
-  }, [active, detail, zoom, solo])
+  }, [model, active, detail, zoom, solo])
   useEffect(() => {
     if (!near) return
     let alive = true
+    let rafId = 0
     notify('loading')
-    import('./studio.js')
+    loadStudio()
       .then(({ createStudio }) => {
         if (!alive) return
-        const view = createStudio(host.current, model, notify)
-        renderer.current = view
-        view.set(current.current)
-        notify('ready')
+        rafId = requestAnimationFrame(() => {
+          if (!alive) return
+          const bootModel = modelRef.current
+          const view = createStudio(host.current, bootModel, notify)
+          renderer.current = view
+          if (modelRef.current.id !== bootModel.id) {
+            view.setModel(modelRef.current, true)
+          }
+          view.set(current.current)
+          notify('ready')
+        })
       })
       .catch((error) => {
         if (alive) {
@@ -137,10 +171,11 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       })
     return () => {
       alive = false
+      cancelAnimationFrame(rafId)
       renderer.current?.dispose()
       renderer.current = null
     }
-  }, [model, near, retry])
+  }, [near, retry])
 
   const ready = status === 'ready'
   const open = active != null
@@ -197,7 +232,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
   }
   return (
     <>
-      {!ready && (
+      {status === 'error' && (
         <div className="orb-image" style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}>
           <img
             className="orb-photo"
@@ -211,6 +246,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       )}
       <canvas
         className="orb-scene"
+        data-ready={ready}
         key={retry}
         ref={host}
         tabIndex={ready ? 0 : -1}
@@ -223,7 +259,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
         <circle className="orb-anchor-ring" cx="66%" cy="50%" r="7" />
         <circle className="orb-anchor-dot" cx="66%" cy="50%" r="3" />
       </svg>
-      <div className="orb-zones" hidden={open} aria-label="Zona motor">
+      <div className="orb-zones" hidden={open || (!ready && status !== 'error')} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
           <button
             key={i}
@@ -442,7 +478,6 @@ export default function MotorcycleAnatomy({
           >
             <div className="orb-room" />
             <Workshop
-              key={model.id}
               {...{
                 model,
                 parts,

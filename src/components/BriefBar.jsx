@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageCircle, Copy, Check, X, ChevronUp } from 'lucide-react'
+import { MessageCircle, Copy, Check, X } from 'lucide-react'
 import ObsidianDatePicker from './ObsidianDatePicker.jsx'
 import {
   buildWhatsAppMessage,
@@ -55,7 +55,6 @@ export default function BriefBar({
   const [extraNote, setExtraNote] = useState('')
   const [copied, setCopied] = useState(false)
   const closeButtonRef = useRef(null)
-  const pillButtonRef = useRef(null)
   const dialogRef = useRef(null)
   const previousFocusRef = useRef(null)
   const wasOpenRef = useRef(false)
@@ -69,10 +68,6 @@ export default function BriefBar({
       previousFocusRef.current = null
       if (prev && prev.isConnected && prev !== document.body && typeof prev.focus === 'function') {
         prev.focus({ preventScroll: true })
-      } else {
-        requestAnimationFrame(() => {
-          pillButtonRef.current?.focus({ preventScroll: true })
-        })
       }
     }
     wasOpenRef.current = isOpen
@@ -114,18 +109,6 @@ export default function BriefBar({
   const preferredVisitTime = formatPreferredVisitTime(visitDate, visitTime)
   const visitNotice = getVisitScheduleNotice(workshop, visitDate, visitTime)
 
-  const itemCount =
-    (selectedPart ? 1 : 0) +
-    (oilResult?.valid ? 1 : 0) +
-    selectedMaintenance.length +
-    selectedServices.length
-
-  const summaryParts = []
-  if (selectedPart?.label) summaryParts.push(selectedPart.label)
-  if (oilResult?.valid) summaryParts.push(`Oli: ${oilResult.statusLabel}`)
-  if (selectedMaintenance.length > 0) summaryParts.push(`${selectedMaintenance.length} cek berkala`)
-  if (selectedServices.length > 0) summaryParts.push(`${selectedServices.length} layanan`)
-
   const message = buildWhatsAppMessage({
     workshop,
     vehicleLabel,
@@ -148,7 +131,7 @@ export default function BriefBar({
     }
   }
 
-  if (itemCount === 0 && !isOpen) return null
+  if (!isOpen) return null
 
   return (
     <>
@@ -156,7 +139,7 @@ export default function BriefBar({
       {isOpen && (
         <div
           onClick={() => onSetOpen(false)}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-3 backdrop-blur-[2px] sm:items-center sm:p-5"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-5"
         >
           <div
             ref={dialogRef}
@@ -315,30 +298,6 @@ export default function BriefBar({
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Compact Sticky Summary Bar (left-aligned on desktop so it never overlaps AssistantShell) */}
-      {!isOpen && itemCount > 0 && (
-        <div className="fixed right-4 bottom-4 left-4 z-40 lg:right-auto lg:max-w-md">
-          <button
-            ref={pillButtonRef}
-            type="button"
-            data-liquid-glass=""
-            onClick={() => onSetOpen(true)}
-            className="lg-bubble flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-[#f8fafc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f8fafc]"
-          >
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#dc2626] px-1.5 text-xs font-bold text-white">
-              {itemCount}
-            </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <span className="block text-xs font-bold">Brief WA Siap</span>
-              <span className="block truncate text-[11px] text-slate-300">
-                {summaryParts.join(' · ')}
-              </span>
-            </div>
-            <ChevronUp aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-300" />
-          </button>
         </div>
       )}
     </>

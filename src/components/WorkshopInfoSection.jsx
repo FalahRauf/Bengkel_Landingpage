@@ -48,6 +48,11 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               <h3><MapPin size={23}/>{workshop.brandName}</h3>
               <address>{workshop.address}</address>
               <p>{workshop.landmark}</p>
+              {workshop.ownerName && (
+                <p className="mt-2">
+                  {workshop.ownerName} · Berdiri sejak {workshop.establishedYear} · {workshop.experienceSummary}.
+                </p>
+              )}
               <div className="visit-actions">
                 <a href={workshop.mapsUrl} target="_blank" rel="noopener noreferrer">Buka Google Maps <ExternalLink size={16}/></a>
                 <a href="#estimasi">Lihat estimasi servis</a>
@@ -75,7 +80,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
             </div>
             <h3><CreditCard size={21}/> Pembayaran di bengkel</h3>
             <p>{workshop.paymentMethods.join('  ·  ')}</p>
-            <small>Bayar setelah pengerjaan selesai dan disetujui.</small>
+            <small>{workshop.paymentNote || 'Bayar setelah pengerjaan selesai dan disetujui.'}</small>
           </div>
         </div>
 
@@ -126,21 +131,23 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                     </span>
                     <ChevronDown
                       aria-hidden="true"
-                      className={`h-5 w-5 shrink-0 text-[var(--color-workshop-muted)] transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className="h-5 w-5 shrink-0 text-[var(--color-workshop-muted)]"
                     />
                   </button>
-                  {isOpen && (
-                    <div
-                      id={`faq-panel-${idx}`}
-                      role="region"
-                      aria-labelledby={`faq-btn-${idx}`}
-                      className="border-t border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-5 py-4 text-sm leading-relaxed text-[var(--color-workshop-muted)]"
-                    >
-                      {faq.answer}
+                  <div
+                    id={`faq-panel-${idx}`}
+                    role="region"
+                    aria-labelledby={`faq-btn-${idx}`}
+                    aria-hidden={!isOpen}
+                    data-open={isOpen}
+                    className="faq-panel"
+                  >
+                    <div className="faq-panel-inner">
+                      <div className="faq-panel-body border-t border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-5 py-4 text-sm leading-relaxed text-[var(--color-workshop-muted)]">
+                        {faq.answer}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               )
             })}

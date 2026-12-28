@@ -176,23 +176,22 @@ main .workshop-chapter .chapter-title h2 + p {
 .service-filters {
   display: flex;
   flex-wrap: wrap;
-  column-gap: clamp(16px,2vw,32px);
-  margin-top: 22px;
-  border-bottom: 1px solid var(--color-workshop-line);
+  gap: 8px;
+  margin-top: 18px;
 }
 .service-filters button {
   font-size: 14px;
-  font-weight: 550;
-  color: var(--color-workshop-muted);
-  border-bottom: 2px solid transparent;
-  transition: color .2s, border-color .2s;
+  font-weight: 500;
+  color: #1d1d1b;
+  transition: background-color .2s, color .2s;
 }
-.service-filters button span { font-variant-numeric: tabular-nums; margin-left: 4px; font-size: .86em }
-.service-filters button:hover, .service-filters button[aria-pressed=true] { color: white; border-color: var(--color-workshop-accent) }
-.service-filters button[aria-pressed=true] span { color: #e5b869 }
+.service-filters button span { font-variant-numeric: tabular-nums; margin-left: 4px; font-size: .86em; opacity: .72 }
+.service-filters button:hover { background: #dedfd9; color: #151515 }
+.service-filters button[aria-pressed=true] { background: #151515; color: #fff }
+.service-filters button[aria-pressed=true] span { color: #fff; opacity: .78 }
 @media (max-width: 640px) {
-  .service-filters { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 8px }
-  .service-filters button { font-size: 12px; text-align: left }
+  .service-filters { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px }
+  .service-filters button { font-size: 13px; text-align: left }
 }
 .workshop-chapter :is(button,a,select) { cursor: pointer }
 .workshop-chapter :focus-visible { outline: 2px solid #f8fafc; outline-offset: 3px }
@@ -932,8 +931,8 @@ main .workshop-chapter h3.font-display {
   min-height: 46px;
   padding: 0 14px;
   border-radius: 13px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0e0e0e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f2f1ed;
   font-size: 14px;
   font-weight: 500;
@@ -946,15 +945,16 @@ main .workshop-chapter h3.font-display {
 }
 .odp-trigger-dark:hover,
 .odp-trigger-dark[aria-expanded='true'] {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.34);
+  background: #1a1a19;
 }
 .odp-trigger-light {
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--color-workshop-bg);
-  border: 1px solid var(--color-workshop-line);
-  color: var(--color-workshop-ink);
+  background: #ffffff;
+  border: 1px solid #cecec9;
+  color: #090909;
   font-size: 14px;
   font-weight: 500;
 }
@@ -964,17 +964,18 @@ main .workshop-chapter h3.font-display {
   }
 }
 .odp-trigger-light .odp-trigger-icon {
-  color: var(--color-workshop-muted);
+  color: #555550;
 }
 .odp-trigger-light[data-empty='true'] {
-  color: var(--color-workshop-muted);
+  color: #555550;
 }
 .odp-trigger-light:hover,
 .odp-trigger-light[aria-expanded='true'] {
-  border-color: var(--color-workshop-steel);
+  border-color: #151515;
 }
-.odp-trigger:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.45);
+.odp-trigger:focus-visible,
+.odp-card button:focus-visible {
+  outline: 2px solid #ededeb;
   outline-offset: 2px;
 }
 .odp-layer {
@@ -991,7 +992,7 @@ main .workshop-chapter h3.font-display {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.68);
+  background: rgba(8, 8, 8, 0.72);
 }
 .odp-card {
   position: fixed;
@@ -1001,12 +1002,12 @@ main .workshop-chapter h3.font-display {
   border-radius: 24px;
   padding: 20px 18px 18px;
   overflow: hidden;
-  background: #141923;
+  background: #151515;
   background-image: none;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f2f1ed;
   font-family: var(--font-sans);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.62);
 }
 .odp-card-mobile {
   position: relative;
@@ -1027,8 +1028,8 @@ main .workshop-chapter h3.font-display {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0e0e0e;
   color: #d4d2cd;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -1039,9 +1040,9 @@ main .workshop-chapter h3.font-display {
   stroke-width: 1.8;
 }
 .odp-nav-btn:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: #1d1d1d;
-  color: #ffffff;
+  border-color: #ededeb;
+  background: #ededeb;
+  color: #111110;
 }
 .odp-nav-btn:disabled {
   opacity: 0.3;
@@ -1062,8 +1063,8 @@ main .workshop-chapter h3.font-display {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .odp-title-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 .odp-weekdays {
   display: grid;
@@ -1074,7 +1075,7 @@ main .workshop-chapter h3.font-display {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.04em;
-  color: #7c7a75;
+  color: #8f8d88;
 }
 .odp-grid {
   display: grid;
@@ -1099,22 +1100,23 @@ main .workshop-chapter h3.font-display {
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .odp-day[data-outside='true'] {
-  color: #4f4e4a;
+  color: #555450;
 }
 .odp-day[data-today='true']:not([data-selected='true']) {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: rgba(237, 237, 235, 0.36);
 }
 .odp-day:hover:not(:disabled):not([data-selected='true']) {
-  background: rgba(255, 255, 255, 0.09);
+  background: #242424;
+  color: #ffffff;
 }
 .odp-day[data-selected='true'] {
   background: #ededeb;
   border-color: #ededeb;
-  color: #111111;
+  color: #111110;
   font-weight: 700;
 }
 .odp-day:disabled {
-  color: #343330;
+  color: #363532;
   cursor: not-allowed;
 }
 .odp-picker-grid {
@@ -1126,8 +1128,8 @@ main .workshop-chapter h3.font-display {
 .odp-picker-cell {
   min-height: 44px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0e0e0e;
   color: #d4d2cd;
   font-size: 13.5px;
   font-weight: 500;
@@ -1136,14 +1138,14 @@ main .workshop-chapter h3.font-display {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
-  border-color: rgba(255, 255, 255, 0.26);
-  background: #1c1c1c;
+  border-color: rgba(255, 255, 255, 0.28);
+  background: #242424;
   color: #f2f1ed;
 }
 .odp-picker-cell[data-selected='true'] {
   background: #ededeb;
   border-color: #ededeb;
-  color: #111111;
+  color: #111110;
   font-weight: 700;
 }
 .odp-picker-cell:disabled {

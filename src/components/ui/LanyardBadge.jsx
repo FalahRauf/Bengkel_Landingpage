@@ -217,11 +217,11 @@ export default function LanyardBadge({
     let arm = ringR * 2 + clipH + ch * 0.55
 
     const N = 10
-    const STEP = 1 / 90
+    const STEP = 1 / 60
     const GRAVITY = 2400
-    const DAMPING = 0.9893
-    const ITER = 10
-    const MAX_SUBSTEPS = 4
+    const DAMPING = 0.984
+    const ITER = 8
+    const MAX_SUBSTEPS = 3
 
     let pts = []
     let links = []
@@ -285,7 +285,7 @@ export default function LanyardBadge({
     }
 
     const build = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.5 : 2)
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       W = Math.max(1, root.clientWidth)
       H = Math.max(1, root.clientHeight)
       canvas.width = Math.round(W * dpr)
@@ -723,7 +723,7 @@ export default function LanyardBadge({
           stopLoop()
         }
       },
-      { threshold: 0.08, rootMargin: '80px 0px' }
+      { threshold: 0.08, rootMargin: '20px 0px' }
     )
     visObserver.observe(root)
 

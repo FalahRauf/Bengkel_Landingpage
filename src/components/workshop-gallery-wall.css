@@ -24,6 +24,7 @@
 @media(max-width:767px) {
   .index-columns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3vw }
   .index-entry { height:min(58vw,28svh) }
+  .index-stage button svg { filter:none !important }
 }
 @media(prefers-reduced-motion:no-preference) {
   #galeri-bengkel { height:255svh }
@@ -39,7 +40,7 @@
   .rolling-wheel { width:clamp(84px,min(28vw,26svh),340px); aspect-ratio:1; border-radius:50% }
   .falling-parts button { width:clamp(44px,5.7vmin,76px); aspect-ratio:1/2 }
   .falling-parts .part-1 { aspect-ratio:1; border-radius:50% }
-  .index-stage button svg { width:100%; height:100%; pointer-events:none; overflow:visible; filter:drop-shadow(0 0 1px #fff) }
+  .index-stage button svg { width:100%; height:100%; pointer-events:none; overflow:visible }
   .falling-parts .part-1 svg { width:76%; height:100%; transform:scale(1.52) }
   .index-stage button:active { cursor:grabbing; z-index:6 }
   .index-stage button:focus-visible { outline:2px solid #444; outline-offset:2px }

@@ -6,9 +6,40 @@ import { oilSchedules } from '../src/data/oilSchedule.js'
 
 const ALL_MODELS = Object.values(oilSchedules).flatMap(s => s.models.filter(m => !m.isOther))
 
-const { brandName, hoursSummary, faqs, area, isSampleData, verificationStatus, address } = workshop
+const {
+  brandName,
+  ownerName,
+  establishedYear,
+  experienceSummary,
+  mostHandledNote,
+  hoursSummary,
+  paymentMethods,
+  paymentNote,
+  faqs,
+  area,
+  isSampleData,
+  verificationStatus,
+  address,
+} = workshop
 const info = {
-  brandName, hoursSummary, faqs, area, services: services.map(({ name, description, durationMinutes }) => ({ name, description, durationMinutes })),
+  brandName,
+  ownerName,
+  establishedYear,
+  experienceSummary,
+  mostHandledNote,
+  hoursSummary,
+  paymentMethods,
+  paymentNote,
+  faqs,
+  area,
+  services: services.map(({ name, description, durationMinutes, durationLabel, serviceFeeMin, serviceFeeMax }) => ({
+    name,
+    description,
+    durationMinutes,
+    durationLabel,
+    serviceFeeMin,
+    serviceFeeMax,
+  })),
   address: !isSampleData && verificationStatus === 'TERVERIFIKASI' ? address : undefined,
   sementara: isSampleData || verificationStatus !== 'TERVERIFIKASI',
 }

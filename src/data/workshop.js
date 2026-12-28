@@ -11,10 +11,14 @@ export const workshop = {
   verificationStatus: 'TERVERIFIKASI', // 'GAMBARAN_UMUM' | 'TERVERIFIKASI'
   brandName: 'Berkah Jaya Motor Purwokerto',
   shortName: 'Berkah Jaya Motor',
+  ownerName: 'Mas Febri Falantin',
+  establishedYear: 2020,
+  experienceSummary: '5 tahun pengalaman mekanik sepeda motor (termasuk 2–3 tahun di bengkel resmi Yamaha)',
+  mostHandledNote: 'Menerima semua jenis motor (matic, bebek, maupun sport), dengan mayoritas servis harian motor matic.',
   get about() {
-    return `${this.shortName} adalah bengkel motor di ${this.area}. Kami merawat motor matic, bebek, dan sport, mulai dari ganti oli hingga servis CVT dan pemeriksaan injeksi. Kami jelaskan kondisi motormu, rincian biaya jasa, dan harga suku cadang. Kalau ada komponen yang perlu diganti, kami minta persetujuanmu dulu. Sebelum datang, kamu bisa cek jadwal ganti oli dan kirim keluhan lewat WhatsApp.`
+    return `${this.shortName} adalah bengkel motor di ${this.area} yang berdiri sejak ${this.establishedYear} dan dikelola langsung oleh ${this.ownerName}, mekanik berpengalaman 5 tahun termasuk 2–3 tahun di bengkel resmi Yamaha. Kami melayani semua jenis motor (matic, bebek, dan sport, dengan mayoritas harian motor matic), mulai dari servis kecil, ganti oli, rem, CVT, shockbreaker, kelistrikan, tambal ban tubeless maupun ban dalam, isi angin, hingga servis besar turun mesin. Kondisi motor, rincian biaya jasa, serta harga suku cadang selalu dijelaskan sejak awal dan part baru diganti setelah kamu setuju.`
   },
-  tagline: 'Spesialis injeksi & matic — servis cepat, jujur, transparan, dan mudah dipahami sejak dari rumah.',
+  tagline: 'Servis kecil, tambal ban, hingga servis besar turun mesin untuk matic & manual — dikelola mekanik berpengalaman sejak 2020.',
   area: 'Arcawinangun, Purwokerto Timur',
   whatsappNumber: '62812959777',
   phoneDisplay: '0812-959-777',
@@ -49,8 +53,8 @@ export const workshop = {
     },
     {
       icon: 'receipt-text',
-      title: 'Rincian Jasa & Komponen Jelas',
-      description: 'Biaya jasa dan part dipisah sejak awal.',
+      title: 'Rincian Jelas & Nota Berstempel',
+      description: 'Biaya jasa dan part dipisah sejak awal, dilengkapi nota berstempel resmi bengkel.',
     },
     {
       icon: 'package-check',
@@ -63,7 +67,8 @@ export const workshop = {
       description: 'Bebas tanya pakai bahasa sehari-hari.',
     },
   ],
-  paymentMethods: ['Tunai', 'Transfer Bank', 'QRIS Resmi di Kasir'],
+  paymentMethods: ['Tunai (Cash)', 'Transfer Bank'],
+  paymentNote: 'QRIS belum tersedia. Bayar di bengkel setelah servis selesai, lengkap dengan nota resmi berstempel.',
   faqs: [
     {
       category: 'Pengerjaan',
@@ -78,12 +83,22 @@ export const workshop = {
     {
       category: 'Pengerjaan',
       question: 'Motor jenis apa saja yang bisa diservis?',
-      answer: 'Melayani motor harian jenis matic, bebek, maupun sport — mulai dari ganti oli, tune up, diagnosa & infus injeksi, remap/reset ECU, servis CVT/rantai, rem, ban, kelistrikan dasar, hingga turun mesin.',
+      answer: 'Melayani semua jenis motor (matic, bebek, maupun sport/manual), dengan mayoritas servis harian motor matic. Pengerjaan mencakup servis kecil (ganti oli, rem, CVT, shockbreaker, cek kelistrikan), tambal ban tubeless maupun ban dalam (tube-type) serta isi angin, diagnosa injeksi, hingga servis besar turun mesin.',
+    },
+    {
+      category: 'Pengerjaan',
+      question: 'Apa bedanya servis kecil dan servis besar (turun mesin), dan apakah bisa ditunggu?',
+      answer: 'Servis kecil mencakup perawatan dan perbaikan komponen ringan seperti rem, CVT, shockbreaker, ganti oli, serta cek kelistrikan dengan kisaran mulai Rp50.000 – Rp100.000-an tergantung bagian yang dibenerin atau diganti — umumnya bisa ditunggu. Servis besar (turun mesin/overhaul) membongkar mesin secara menyeluruh untuk mengganti sparepart internal seperti piston, ring, klep, dan paking dengan estimasi bisa sampai Rp1.000.000+ tergantung kerusakan; kadang bisa ditunggu, tetapi rata-rata motor ditinggal agar pengerjaan lebih teliti.',
+    },
+    {
+      category: 'Pengerjaan',
+      question: 'Apakah melayani tambal ban dan isi angin?',
+      answer: 'Ya, tersedia tambal ban tubeless (tambal cacing/luar) maupun tambal ban dalam (tube-type/ban biasa) mulai Rp15.000 – Rp20.000, serta layanan cek tekanan dan isi angin ban.',
     },
     {
       category: 'Biaya & Bayar',
-      question: 'Kenapa tidak ada pembayaran QRIS langsung di website?',
-      answer: 'Pada servis kendaraan, kondisi tambahan sering baru terlihat setelah komponen dibongkar. Pembayaran dilakukan di bengkel setelah servis selesai dan disetujui agar terhindar dari salah transfer atau refund.',
+      question: 'Metode pembayaran apa saja yang tersedia, dan apakah dapat nota?',
+      answer: 'Pembayaran dilakukan di bengkel setelah pengerjaan selesai dan disetujui. Tersedia Tunai (Cash) dan Transfer Bank — untuk saat ini QRIS belum tersedia. Setiap servis dilengkapi nota resmi berstempel bengkel agar rincian biaya dan riwayat perawatan tercatat rapi.',
     },
     {
       category: 'Pengerjaan',

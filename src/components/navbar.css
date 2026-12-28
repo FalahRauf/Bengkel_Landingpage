@@ -23,7 +23,13 @@
   inset: 0 0 auto;
   z-index: 40;
   background: transparent;
-  mix-blend-mode: difference;
+  transition: color 0.18s ease;
+}
+.bjm-nav[data-tone="light"] > .bjm-bar {
+  color: #090909;
+}
+.bjm-nav[data-tone="light"] > .bjm-bar :is(a, button):focus-visible {
+  outline-color: #090909;
 }
 .bjm-nav > .bjm-bar .bjm-toggle { justify-content:center }
 .bjm-home {

@@ -2,7 +2,8 @@ import Matter from 'matter-js'
 
 const { Engine, Bodies, Body, Composite, Sleeping } = Matter
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
-const step = 1000 / 120
+const desktopStep = 1000 / 90
+const mobileStep = 1000 / 60
 
 // The first pass follows the scroll. Grabbing the wheel transfers it to
 // the same gravity and collision simulation as the loose tools.
@@ -20,6 +21,7 @@ export function mountWorkshopPhysics(root) {
   const shots = new Map()
   const spawnX = [.14,.73,.35,.88,.58,.23,.46]
   let lastP = 0, rewind, wheelReturn
+  let step = desktopStep, near = true
   let w, h, r, top, track, lanes, frame, last, remainder, elapsed, active, free, previousX, progress
 
   function draw(el, x, y, angle) {
@@ -214,6 +216,7 @@ export function mountWorkshopPhysics(root) {
 
   function scroll() {
     if (reduce.matches) return
+    if (!near && !active) return
     const rect = root.getBoundingClientRect()
     const distance = h*1.55
     const start = rect.height-h-distance
@@ -278,6 +281,7 @@ export function mountWorkshopPhysics(root) {
   function measure() {
     w = stage.clientWidth
     h = stage.clientHeight
+    step = w < 768 ? mobileStep : desktopStep
     r = wheel.offsetWidth/2
     top = w<768 ? 62 : 78
     lanes = photos.map(el=>({left:el.offsetLeft,right:el.offsetLeft+el.offsetWidth,
@@ -358,12 +362,23 @@ export function mountWorkshopPhysics(root) {
 
   const observer = new ResizeObserver(measure)
   observer.observe(stage)
+  const visObserver = new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting
+    if (!near && frame) {
+      cancelAnimationFrame(frame)
+      frame = 0
+    } else if (near && active && !rewind) {
+      wake()
+    }
+  }, { rootMargin: '180px 0px 180px 0px' })
+  visObserver.observe(root)
   measure()
   window.addEventListener('scroll',scroll,{passive:true,signal:events.signal})
   reduce.addEventListener('change',measure,{signal:events.signal})
   return () => {
     events.abort()
     observer.disconnect()
+    visObserver.disconnect()
     reset()
   }
 }

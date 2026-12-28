@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import filmUrl from '../assets/tur/masuk.mp4'
 import monitorUrl from '../assets/tur/monitor.webp'
 import mobileUrl from '../assets/tur/motor.webp'
@@ -15,21 +15,6 @@ const motionQuery = '(prefers-reduced-motion: no-preference)'
 const fullScrollQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
 const desktopQuery =
   '(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)'
-
-// Cache the preloaded film Blob URL across React StrictMode remounts to avoid aborted double-fetches.
-let cachedFilmPromise = null
-function loadFilmBlobUrl() {
-  if (!cachedFilmPromise) {
-    cachedFilmPromise = fetch(filmUrl)
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
-      .then((blob) => URL.createObjectURL(blob))
-      .catch((err) => {
-        cachedFilmPromise = null
-        throw err
-      })
-  }
-  return cachedFilmPromise
-}
 
 // Skip the scroll-driven tour entirely when jumping to a service.
 function jumpToService(event) {
@@ -73,12 +58,6 @@ const GLASS_CY_RATIO = -158.25 / 1080
 const GLASS_SKEW_DEG = 1.3
 const GLASS_SKEW_TAN = Math.tan((GLASS_SKEW_DEG * Math.PI) / 180)
 
-// Auto-dive finishes entering the monitor screen FIRST (never skipping boot), landing as dots fade in
-const AUTO_DIVE_MIN_P = 0.59
-const AUTO_DIVE_MAX_P = 0.698
-const AUTO_DIVE_TARGET_P = 0.735
-const AUTO_DIVE_IDLE_MS = 170
-
 const TRAIL_PHOTOS = Array.from(
   { length: 16 },
   (_, index) => `/tur/trail/${String(index + 1).padStart(2, '0')}.webp`
@@ -104,6 +83,7 @@ function alignOrigins(heading) {
 export default function Hero({ workshop, liveStatus }) {
   const rootRef = useRef(null)
   const stageRef = useRef(null)
+  const sceneZoomRef = useRef(null)
   const videoRef = useRef(null)
   const safeRef = useRef(null)
   const trailRef = useRef(null)
@@ -111,6 +91,7 @@ export default function Hero({ workshop, liveStatus }) {
   const sloganHeadingRef = useRef(null)
   const louverRimsWrapRef = useRef(null)
   const louverRimRefs = useRef([])
+  const bootPreRef = useRef(null)
 
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
   const [fullScroll, setFullScroll] = useState(() => matchMedia(fullScrollQuery).matches)
@@ -119,7 +100,6 @@ export default function Hero({ workshop, liveStatus }) {
   const [isClosed, setClosed] = useState(true)
   const [hasOpened, setHasOpened] = useState(false)
   const [activeSlide, setActiveSlide] = useState(0)
-  const [typedChars, setTypedChars] = useState(0)
   const [showSkip, setShowSkip] = useState(false)
   const [trailHintVisible, setTrailHintVisible] = useState(true)
 
@@ -129,20 +109,6 @@ export default function Hero({ workshop, liveStatus }) {
   const videoReadyRef = useRef(false)
   const trailActiveRef = useRef(false)
   const trailPreloadedRef = useRef(false)
-
-  const scrollToProgress = useCallback((targetP) => {
-    const section = rootRef.current
-    const stage = stageRef.current
-    if (!section || !stage) return
-    const h = stage.clientHeight
-    const shutterDist = h
-    const sectionTop = section.getBoundingClientRect().top + window.scrollY
-    const maxScroll = Math.max(1, section.offsetHeight - h - shutterDist)
-    window.scrollTo({
-      top: Math.round(sectionTop + clamp(targetP) * maxScroll),
-      behavior: 'smooth',
-    })
-  }, [])
 
   useEffect(() => {
     const mMotion = matchMedia(motionQuery)
@@ -155,7 +121,7 @@ export default function Hero({ workshop, liveStatus }) {
       activeSlideRef.current = 0
       setActiveSlide(0)
       typedCharsRef.current = 0
-      setTypedChars(0)
+      if (bootPreRef.current) bootPreRef.current.textContent = ''
       showSkipRef.current = false
       setShowSkip(false)
       videoReadyRef.current = false
@@ -252,17 +218,23 @@ export default function Hero({ workshop, liveStatus }) {
     let targetP = 0
     let smoothP = 0
     let initialized = false
+    let heroInView = true
     let closed = window.scrollY <= OPEN_SCROLL_Y
     setClosed(closed)
     let lastFrame
     let useFilm = false
     let width, height, sceneWidth, sceneHeight, tourDistance, shutterDistance
-    let prevScrollY = window.scrollY
-    let scrollingDown = false
-    let snapTimer = 0
-    let autoSnapping = false
-    let autoSnapResetTimer = 0
     let lastClip = ''
+    let lastHeadingVis = ''
+    let lastHeadingTransform = ''
+    const lastLineClips = []
+    const prevVars = Object.create(null)
+    const setVar = (name, val) => {
+      if (prevVars[name] === val) return
+      prevVars[name] = val
+      section.style.setProperty(name, val)
+    }
+    const trailTimers = []
     let louverClipper = createSteelLouversClipper({
       width: window.innerWidth,
       height: window.innerHeight,
@@ -293,6 +265,15 @@ export default function Hero({ workshop, liveStatus }) {
       section.style.setProperty('--stage-w', width + 'px')
       section.style.setProperty('--stage-h', height + 'px')
       section.style.setProperty('--scene-h', sceneHeight + 'px')
+      const glassWidth = sceneWidth * GLASS_W_RATIO
+      const glassHeight = sceneHeight * GLASS_H_RATIO
+      const maxScale =
+        Math.max(
+          width / Math.max(1, glassWidth - glassHeight * GLASS_SKEW_TAN * 2),
+          height / glassHeight
+        ) * 1.04
+      section.style.setProperty('--glass-base-w', (glassWidth * maxScale).toFixed(2) + 'px')
+      section.style.setProperty('--glass-base-h', (glassHeight * maxScale).toFixed(2) + 'px')
       const bladeCount = width >= 992 ? 6 : 4
       louverClipper = createSteelLouversClipper({
         width,
@@ -317,18 +298,6 @@ export default function Hero({ workshop, liveStatus }) {
       applyVisuals(smoothP)
     })
 
-    const cancelAutoDive = () => {
-      if (snapTimer) {
-        clearTimeout(snapTimer)
-        snapTimer = 0
-      }
-      if (autoSnapResetTimer) {
-        clearTimeout(autoSnapResetTimer)
-        autoSnapResetTimer = 0
-      }
-      autoSnapping = false
-    }
-
     const readProgress = () => {
       const rect = section.getBoundingClientRect()
       const scrolled = -rect.top
@@ -339,7 +308,7 @@ export default function Hero({ workshop, liveStatus }) {
     const applyVisuals = (progress) => {
       const p = clamp(progress)
       const shutterP = clamp(progress - 1)
-      section.style.setProperty('--progress', p.toFixed(4))
+      setVar('--progress', p.toFixed(4))
 
       const dolly = smoothstep((p - DOLLY_START) / (DOLLY_END - DOLLY_START))
       const power = smoothstep((p - POWER_START) / (POWER_END - POWER_START))
@@ -380,35 +349,54 @@ export default function Hero({ workshop, liveStatus }) {
       const ty = ((lift * dolly + offset * ((1 - dive) / scale - 1)) / sceneHeight) * 100
       const glassSkew = GLASS_SKEW_DEG * (1 - smoothstep((dive - 0.94) / 0.06))
 
-      section.style.setProperty('--panel-w', panelWidth.toFixed(2) + 'px')
-      section.style.setProperty('--panel-h', panelHeight.toFixed(2) + 'px')
-      section.style.setProperty('--panel-y', panelY.toFixed(2) + 'px')
-      section.style.setProperty('--safe-scale', safeScale.toFixed(4))
-      section.style.setProperty('--approach', useFilm ? 0 : dolly)
-      section.style.setProperty('--shutter-alpha', 1 - smoothstep(dolly / 0.12))
+      const glassScale = scale / Math.max(0.001, maxScale)
+      setVar('--glass-scale', glassScale.toFixed(5))
+      setVar('--panel-y', panelY.toFixed(2) + 'px')
+      setVar('--safe-scale', (safeScale / Math.max(0.001, glassScale)).toFixed(5))
+      setVar('--approach', useFilm ? '0' : dolly.toFixed(4))
+      setVar('--shutter-alpha', (1 - smoothstep(dolly / 0.12)).toFixed(4))
 
-      section.style.setProperty('--dolly', dolly.toFixed(4))
-      section.style.setProperty('--video-alpha', videoAlpha.toFixed(4))
-      section.style.setProperty('--parked-alpha', parkedStillAlpha.toFixed(4))
-      section.style.setProperty('--power', power.toFixed(4))
-      section.style.setProperty('--logo-exit', logoExit)
-      section.style.setProperty('--boot-exit', bootExit)
-      section.style.setProperty('--screen-bright', screenBright.toFixed(4))
-      section.style.setProperty('--dive', dive.toFixed(4))
-      section.style.setProperty('--scene-scale', scale.toFixed(4))
-      section.style.setProperty('--scene-ty', `${ty.toFixed(4)}%`)
-      section.style.setProperty('--glass-skew', `${glassSkew.toFixed(3)}deg`)
-      section.style.setProperty('--slogan-quote-alpha', sloganState.quoteMarkOpacity.toFixed(4))
-      section.style.setProperty('--slogan-sub-alpha', sloganState.subtitleOpacity.toFixed(4))
-      section.style.setProperty('--shutter-pass', shutterP.toFixed(4))
+      setVar('--dolly', dolly.toFixed(4))
+      setVar('--video-alpha', videoAlpha.toFixed(4))
+      setVar('--parked-alpha', parkedStillAlpha.toFixed(4))
+      setVar('--power', power.toFixed(4))
+      setVar('--logo-exit', logoExit.toFixed(4))
+      setVar('--boot-exit', bootExit.toFixed(4))
+      setVar('--screen-bright', screenBright.toFixed(4))
+      setVar('--dive', dive.toFixed(4))
+      setVar('--scene-scale', scale.toFixed(4))
+      setVar('--scene-ty', `${ty.toFixed(4)}%`)
+      setVar('--glass-skew', `${glassSkew.toFixed(3)}deg`)
+      setVar('--slogan-quote-alpha', sloganState.quoteMarkOpacity.toFixed(4))
+      setVar('--slogan-sub-alpha', sloganState.subtitleOpacity.toFixed(4))
+      setVar('--shutter-pass', shutterP.toFixed(4))
+
+      // Cull hidden 1080p workshop/video once monitor fills the viewport
+      if (sceneZoomRef.current) {
+        const nextZoomVis = dive >= 0.995 ? 'hidden' : ''
+        if (sceneZoomRef.current.style.visibility !== nextZoomVis) {
+          sceneZoomRef.current.style.visibility = nextZoomVis
+        }
+      }
 
       // Apply JJettas scale + per-line slanted diagonal clip-path to solid DOM slogan
-      heading.style.visibility = sloganState.showDomText ? 'visible' : 'hidden'
-      heading.style.transform = `scale(${sloganState.scale.toFixed(4)})`
+      const nextHeadingVis = sloganState.showDomText ? 'visible' : 'hidden'
+      if (lastHeadingVis !== nextHeadingVis) {
+        lastHeadingVis = nextHeadingVis
+        heading.style.visibility = nextHeadingVis
+      }
+      const nextHeadingTransform = `scale(${sloganState.scale.toFixed(4)})`
+      if (lastHeadingTransform !== nextHeadingTransform) {
+        lastHeadingTransform = nextHeadingTransform
+        heading.style.transform = nextHeadingTransform
+      }
       lineEls.forEach((lineEl, idx) => {
         const cp = sloganState.lineClipPaths[idx] || 'none'
-        lineEl.style.clipPath = cp
-        lineEl.style.webkitClipPath = cp
+        if (lastLineClips[idx] !== cp) {
+          lastLineClips[idx] = cp
+          lineEl.style.clipPath = cp
+          lineEl.style.webkitClipPath = cp
+        }
       })
 
       // Render batched Canvas 2D crimson dots on deep dark carbon canvas once inside screen
@@ -442,13 +430,21 @@ export default function Hero({ workshop, liveStatus }) {
           }
         }
       }
-      stage.style.pointerEvents = shutterP > 0.85 ? 'none' : ''
+      const nextStagePtr = shutterP > 0.85 ? 'none' : ''
+      if (stage.style.pointerEvents !== nextStagePtr) stage.style.pointerEvents = nextStagePtr
+      const nextStageVis = shutterP >= 0.995 ? 'hidden' : ''
+      if (stage.style.visibility !== nextStageVis) stage.style.visibility = nextStageVis
 
-      section.dataset.parked = dolly > 0.94 ? 'yes' : 'no'
+      const parked = dolly > 0.94 ? 'yes' : 'no'
+      if (section.dataset.parked !== parked) section.dataset.parked = parked
       const screen = power > 0 ? 'on' : 'off'
       if (section.dataset.screen !== screen) section.dataset.screen = screen
-      section.dataset.bright = screenBright > 0.55 ? 'yes' : 'no'
-      section.dataset.shutter = shutterP > 0.002 ? 'on' : 'off'
+      const bright = screenBright > 0.55 ? 'yes' : 'no'
+      if (section.dataset.bright !== bright) section.dataset.bright = bright
+      const shutter = shutterP > 0.002 ? 'on' : 'off'
+      if (section.dataset.shutter !== shutter) section.dataset.shutter = shutter
+      const shutterClear = shutterP > 0.82 ? 'yes' : 'no'
+      if (section.dataset.shutterClear !== shutterClear) section.dataset.shutterClear = shutterClear
 
       const trailOn = dive >= 0.98 && sloganP >= 0.88 && shutterP < 0.04
       if (trailActiveRef.current !== trailOn) {
@@ -459,21 +455,28 @@ export default function Hero({ workshop, liveStatus }) {
         }
       }
 
-      if (power > 0 && !trailPreloadedRef.current) {
+      if (dive >= 0.85 && !trailPreloadedRef.current) {
         trailPreloadedRef.current = true
-        for (const src of TRAIL_PHOTOS) {
-          const img = new Image()
-          img.decoding = 'async'
-          img.src = src
+        for (let i = 0; i < TRAIL_PHOTOS.length; i += 4) {
+          const batch = TRAIL_PHOTOS.slice(i, i + 4)
+          const timer = window.setTimeout(() => {
+            if (fontsCancelled) return
+            for (const src of batch) {
+              const img = new Image()
+              img.decoding = 'async'
+              img.src = src
+            }
+          }, (i / 4) * 120)
+          trailTimers.push(timer)
         }
       }
 
-      // Progressive boot typing driven directly by scroll
+      // Progressive boot typing driven directly by scroll (zero React re-renders)
       const bootProgress = clamp((p - BOOT_START) / (BOOT_TYPE_END - BOOT_START))
       const nextChars = Math.round(bootProgress * BOOT_TEXT.length)
       if (nextChars !== typedCharsRef.current) {
         typedCharsRef.current = nextChars
-        setTypedChars(nextChars)
+        if (bootPreRef.current) bootPreRef.current.textContent = BOOT_TEXT.slice(0, nextChars)
       }
 
       const nextSlide = power < 0.3 || shutterP > 0.2 ? 0 : bootExit < 0.9 ? 1 : 2
@@ -500,7 +503,7 @@ export default function Hero({ workshop, liveStatus }) {
       ) {
         const targetTime = dolly * Math.max(0, video.duration - 0.04)
         const deltaT = Math.abs(video.currentTime - targetTime)
-        if (deltaT > 0.008 && !video.seeking) {
+        if (deltaT > 0.025 && !video.seeking) {
           try {
             video.currentTime = targetTime
           } catch {}
@@ -514,7 +517,7 @@ export default function Hero({ workshop, liveStatus }) {
       rafId = 0
       const diff = targetP - smoothP
       let keepRunning = false
-      if (Math.abs(diff) < 0.00035) {
+      if (Math.abs(diff) < 0.0006) {
         smoothP = targetP
       } else {
         smoothP += diff * (1 - Math.exp(-dt / (desktopZoom ? 90 : 65)))
@@ -534,10 +537,8 @@ export default function Hero({ workshop, liveStatus }) {
     }
 
     const syncScroll = () => {
+      if (!heroInView && initialized) return
       const y = window.scrollY
-      const deltaY = y - prevScrollY
-      prevScrollY = y
-      if (Math.abs(deltaY) > 0.5) scrollingDown = deltaY > 0
 
       if ((closed && y > OPEN_SCROLL_Y) || (!closed && y <= CLOSE_SCROLL_Y)) {
         closed = y <= CLOSE_SCROLL_Y
@@ -545,24 +546,6 @@ export default function Hero({ workshop, liveStatus }) {
         if (!closed) setHasOpened(true)
       }
       const progress = readProgress()
-
-      if (initialized && !autoSnapping) {
-        if (snapTimer) clearTimeout(snapTimer)
-        if (progress >= AUTO_DIVE_MIN_P && progress < AUTO_DIVE_MAX_P && (scrollingDown || progress >= 0.64)) {
-          snapTimer = setTimeout(() => {
-            snapTimer = 0
-            const currentP = readProgress()
-            if (currentP >= AUTO_DIVE_MIN_P && currentP < AUTO_DIVE_MAX_P) {
-              autoSnapping = true
-              scrollToProgress(AUTO_DIVE_TARGET_P)
-              autoSnapResetTimer = setTimeout(() => {
-                autoSnapping = false
-                autoSnapResetTimer = 0
-              }, 850)
-            }
-          }, AUTO_DIVE_IDLE_MS)
-        }
-      }
 
       if (initialized && progress === targetP) return
       targetP = progress
@@ -574,6 +557,20 @@ export default function Hero({ workshop, liveStatus }) {
 
       kick()
     }
+
+    const visObserver = new IntersectionObserver(
+      ([entry]) => {
+        heroInView = entry.isIntersecting
+        if (!heroInView && rafId) {
+          cancelAnimationFrame(rafId)
+          rafId = 0
+        } else if (heroInView && initialized) {
+          syncScroll()
+        }
+      },
+      { rootMargin: '120px 0px 120px 0px' }
+    )
+    visObserver.observe(section)
 
     const resize = () => {
       measure()
@@ -589,13 +586,11 @@ export default function Hero({ workshop, liveStatus }) {
     syncScroll()
     window.addEventListener('scroll', syncScroll, { passive: true })
     window.addEventListener('resize', resize)
-    window.addEventListener('wheel', cancelAutoDive, { passive: true })
-    window.addEventListener('touchstart', cancelAutoDive, { passive: true })
-    window.addEventListener('keydown', cancelAutoDive, { passive: true })
 
     return () => {
       fontsCancelled = true
-      cancelAutoDive()
+      trailTimers.forEach((id) => clearTimeout(id))
+      visObserver.disconnect()
       observer.disconnect()
       cancelAnimationFrame(rafId)
       dotRenderer.clear()
@@ -605,21 +600,21 @@ export default function Hero({ workshop, liveStatus }) {
       video?.removeEventListener('canplay', kick)
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)
-      window.removeEventListener('wheel', cancelAutoDive)
-      window.removeEventListener('touchstart', cancelAutoDive)
-      window.removeEventListener('keydown', cancelAutoDive)
       stage.style.removeProperty('clip-path')
       stage.style.removeProperty('-webkit-clip-path')
       stage.style.removeProperty('pointer-events')
+      stage.style.removeProperty('visibility')
+      sceneZoomRef.current?.style.removeProperty('visibility')
       section.removeAttribute('style')
       delete section.dataset.screen
       delete section.dataset.parked
       delete section.dataset.trail
       delete section.dataset.bright
       delete section.dataset.shutter
+      delete section.dataset.shutterClear
       trailActiveRef.current = false
     }
-  }, [motion, fullScroll, desktopZoom, scrollToProgress])
+  }, [motion, fullScroll, desktopZoom])
 
   // Cursor-driven workshop photo trail on the full-screen slogan view
   useEffect(() => {
@@ -769,7 +764,7 @@ export default function Hero({ workshop, liveStatus }) {
           {motion ? (
             <>
               <div className="tour-scene">
-                <div className="tour-scene-zoom">
+                <div className="tour-scene-zoom" ref={sceneZoomRef}>
                   {/* Base open workshop still */}
                   <img
                     className="scene-bg"
@@ -787,7 +782,7 @@ export default function Hero({ workshop, liveStatus }) {
                       className="scene-dolly-video"
                       muted
                       playsInline
-                      preload="metadata"
+                      preload="auto"
                       aria-hidden="true"
                     />
                   )}
@@ -841,7 +836,7 @@ export default function Hero({ workshop, liveStatus }) {
                   <div className="monitor-id" inert={activeSlide !== 1}>
                     <BrandMark className="monitor-mark" />
                   </div>
-                  <pre className="monitor-boot" aria-hidden="true">{BOOT_TEXT.slice(0, typedChars)}</pre>
+                  <pre className="monitor-boot" ref={bootPreRef} aria-hidden="true" />
                 </div>
 
                 {/* Full-screen 1:1 stage for post-dive JJettas dot-matrix slogan & cursor trail */}

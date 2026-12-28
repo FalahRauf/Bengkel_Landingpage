@@ -38,14 +38,40 @@ export function localAnswer(text, workshop, context, history = []) {
     )
   }
 
+  if (/pemilik|owner|mekanik|febri|pengalaman|berdiri|sejak/i.test(text))
+    return link(
+      `${workshop?.shortName || 'Berkah Jaya Motor'} berdiri sejak ${workshop?.establishedYear || 2020} dan dikelola langsung oleh ${workshop?.ownerName || 'Mas Febri Falantin'} dengan pengalaman 5 tahun di bidang mekanik sepeda motor, termasuk 2–3 tahun di bengkel resmi Yamaha.`,
+      'Info bengkel & WhatsApp',
+      'info-bengkel'
+    )
+  if (/tambal|isi angin|tubeless|ban dalam|bocor/i.test(text))
+    return link(
+      'Tersedia layanan tambal ban tubeless maupun tambal ban dalam (tube-type) mulai Rp15.000 – Rp20.000, serta isi angin ban. Bisa langsung datang dan ditunggu.',
+      'Cek estimasi',
+      'estimasi'
+    )
+  if (/servis besar|turun mesin|overhaul|servis kecil|servis ringan|ditunggu|ditinggal/i.test(text))
+    return link(
+      'Servis kecil mencakup komponen ringan (rem, CVT, shockbreaker, ganti oli, cek kelistrikan) kisaran Rp50.000 – Rp100.000-an dan umumnya bisa ditunggu. Servis besar (turun mesin/overhaul) membongkar mesin total dan mengganti sparepart internal dengan estimasi bisa sampai Rp1.000.000+; kadang bisa ditunggu, tapi rata-rata ditinggal agar teliti.',
+      'Cek estimasi',
+      'estimasi'
+    )
+  if (/qris|tunai|cash|transfer|nota|stempel|bayar/i.test(text))
+    return link(
+      'Pembayaran di bengkel melayani Tunai (Cash) dan Transfer Bank (QRIS belum tersedia), dilakukan setelah pengerjaan selesai, lengkap dengan nota resmi berstempel bengkel.',
+      'Info bengkel & WhatsApp',
+      'info-bengkel'
+    )
   if (/jam|buka|tutup|jadwal bengkel/i.test(text))
     return info(workshop.hoursSummary.map(h => h.days + ' ' + h.time).join('\n'))
   if (/alamat|lokasi|kontak|whatsapp|\bwa\b/i.test(text))
     return info(sample ? workshop.area + '. Alamat dan kontak resmi belum tersedia.' : workshop.address + ' · ' + workshop.phoneDisplay)
   if (/harga|biaya|ongkos|tarif/i.test(text))
     return link(workshop.faqs.find(f => f.question.includes('estimasi biaya'))?.answer || 'Konfirmasi biaya ke bengkel.', 'Cek estimasi', 'estimasi')
-  if (/booking|bayar|servis apa/i.test(text))
-    return info(workshop.faqs[/bayar/i.test(text) ? 3 : /booking/i.test(text) ? 0 : 2].answer)
+  if (/booking|servis apa/i.test(text)) {
+    const faq = workshop.faqs?.find(f => /booking/i.test(text) ? /booking/i.test(f.question) : /jenis apa/i.test(f.question))
+    return info(faq?.answer || 'Bisa langsung datang pukul 08.00 – 17.00 WIB, buka setiap hari.')
+  }
   if (/\boli\b/i.test(text))
     return link((context.oilStatus?.valid ? 'Hasil kalkulator: ' + context.oilStatus.statusLabel + '. ' : '') +
       'Cek jadwal berdasarkan model, kilometer dan waktu sejak ganti oli terakhir. Ikuti buku manual motor untuk interval resminya.', 'Cek jadwal oli', 'cek-oli')

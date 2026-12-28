@@ -22,11 +22,12 @@ main > #tentang-bengkel {
 
 /* Completely free-scrolling 2-row editorial stage (nothing stuck) + 100svh bottom exit for scalloped curtain */
 .story-stage {
+  --story-pad-top: clamp(92px, 12svh, 136px);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: clamp(56px, 11svh, 132px);
-  padding-top: clamp(92px, 12svh, 136px);
+  padding-top: var(--story-pad-top);
   padding-bottom: clamp(96px, 14svh, 150px);
   box-sizing: border-box;
 }
@@ -160,4 +161,175 @@ main > #tentang-bengkel {
   .story-photos {
     transform: none !important;
   }
+}
+
+/* Row 1 Interactive Lanyard Badge (Grid Edition monochrome) */
+.story-lanyard-slot {
+  position: relative;
+  width: 100%;
+  height: calc(365px + var(--story-pad-top));
+  margin-top: calc(-1 * var(--story-pad-top));
+  justify-self: center;
+}
+
+@media (min-width: 768px) {
+  .story-lanyard-slot {
+    height: calc(440px + var(--story-pad-top));
+  }
+}
+
+@media (min-width: 900px) {
+  .story-lanyard-slot {
+    height: calc(clamp(520px, 68svh, 620px) + var(--story-pad-top));
+    justify-self: stretch;
+    align-self: start;
+  }
+}
+
+/* Badge Front Face: Monochrome workshop photo */
+.bjm-badge-front {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #f4f4f0;
+  color: #090909;
+  border: 1px solid rgba(9, 9, 9, 0.14);
+}
+
+.bjm-badge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 14px 8px;
+  font: 500 9px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #4f4f4a;
+}
+
+.bjm-badge-photo {
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  overflow: hidden;
+  border: 1px solid rgba(9, 9, 9, 0.18);
+  background: #171716;
+}
+
+.bjm-badge-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: grayscale(1) contrast(1.08) brightness(0.98);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.bjm-badge-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
+}
+
+.bjm-badge-caption {
+  font: 600 12px / 1.1 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: #090909;
+}
+
+.bjm-badge-flip-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 9.5px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  color: #5b5b55;
+}
+
+/* Badge Back Face: Official Workshop Identity Card */
+.bjm-badge-back {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #f4f4f0;
+  color: #090909;
+  border: 1px solid rgba(9, 9, 9, 0.18);
+}
+
+.bjm-badge-back-top {
+  padding: 28px 16px 14px;
+  background: #111110;
+  color: #f4f4f0;
+  border-bottom: 1px solid #090909;
+}
+
+.bjm-badge-mono {
+  font: 700 26px / 1 var(--font-sans);
+  letter-spacing: -0.05em;
+  color: #dedfd9;
+}
+
+.bjm-badge-brand {
+  margin: 8px 0 0;
+  font: 600 14px / 1.15 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: #f4f4f0;
+}
+
+.bjm-badge-role {
+  margin: 4px 0 0;
+  font: 500 8.5px / 1.2 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b5b5ae;
+}
+
+.bjm-badge-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.bjm-badge-meta > div {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #cfd0c9;
+}
+
+.bjm-badge-meta > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.bjm-badge-meta dt {
+  font: 500 8.5px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #62625b;
+}
+
+.bjm-badge-meta dd {
+  margin: 4px 0 0;
+  font: 500 11.5px / 1.3 var(--font-sans);
+  color: #090909;
+  font-variant-numeric: tabular-nums;
+}
+
+.bjm-badge-note {
+  padding: 9px 14px;
+  border-top: 1px solid #cfd0c9;
+  background: #e8e9e3;
+  font: 500 9.5px / 1.25 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: #363632;
 }

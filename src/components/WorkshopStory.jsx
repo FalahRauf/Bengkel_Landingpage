@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RotateCw } from 'lucide-react'
 import { createHydraulicBayDoors } from '../utils/garageTransitions'
 import {
   clamp,
   revealedWords,
   stepJiggleSpring,
 } from '../utils/storyTimeline'
+import LanyardBadge from './ui/LanyardBadge'
 import './workshop-story.css'
 
 const ROW_PAIRS = [
@@ -54,6 +56,65 @@ export default function WorkshopStory({ workshop }) {
   const rowWords = useMemo(
     () => [partOne.split(' ').filter(Boolean), partTwo.split(' ').filter(Boolean)],
     [partOne, partTwo]
+  )
+
+  const badgeFront = useMemo(
+    () => (
+      <div className="bjm-badge-front">
+        <div className="bjm-badge-head">
+          <span>BJM · 01</span>
+          <span>PURWOKERTO</span>
+        </div>
+        <div className="bjm-badge-photo">
+          <img
+            src="/tur/story/bjm-1782.webp"
+            alt="Mekanik Berkah Jaya Motor memeriksa kelistrikan di balik setang motor"
+            loading="lazy"
+            draggable={false}
+          />
+        </div>
+        <div className="bjm-badge-foot">
+          <span className="bjm-badge-caption">Servis &amp; Diagnosa</span>
+          <span className="bjm-badge-flip-cue" aria-hidden="true">
+            <RotateCw size={11} strokeWidth={2} />
+            Balik
+          </span>
+        </div>
+      </div>
+    ),
+    []
+  )
+
+  const badgeBack = useMemo(
+    () => (
+      <div className="bjm-badge-back">
+        <div className="bjm-badge-back-top">
+          <div className="bjm-badge-mono">BJM</div>
+          <p className="bjm-badge-brand">{workshop.shortName}</p>
+          <p className="bjm-badge-role">Spesialis Injeksi &amp; Matic</p>
+        </div>
+
+        <dl className="bjm-badge-meta">
+          <div>
+            <dt>Lokasi</dt>
+            <dd>Jl. Senopati, Arcawinangun, Purwokerto Timur</dd>
+          </div>
+          <div>
+            <dt>Jam Buka</dt>
+            <dd>08.00 – 17.00 WIB (Setiap Hari)</dd>
+          </div>
+          <div>
+            <dt>WhatsApp</dt>
+            <dd>{workshop.phoneDisplay || '0812-959-777'}</dd>
+          </div>
+        </dl>
+
+        <div className="bjm-badge-note">
+          Konfirmasi biaya sebelum ganti part
+        </div>
+      </div>
+    ),
+    [workshop.shortName, workshop.phoneDisplay]
   )
 
   useEffect(() => {
@@ -191,7 +252,7 @@ export default function WorkshopStory({ workshop }) {
 
       const sRect = section.getBoundingClientRect()
 
-      // Subtle scroll-velocity jelly spring on both rounded photo frames
+      // Subtle scroll-velocity jelly spring on photo frames
       if (initialized && Math.abs(deltaY) > 0.5 && sRect.top < height && sRect.bottom > 0) {
         const impulse = Math.max(-1, Math.min(1, deltaY / 95))
         jiggleVel = Math.max(-6, Math.min(6, jiggleVel + impulse * 2.2))
@@ -200,7 +261,6 @@ export default function WorkshopStory({ workshop }) {
       const nextRowP = rowRefs.current.map((rowEl) => {
         if (!rowEl) return 0
         const r = rowEl.getBoundingClientRect()
-        // Progress from 0 when row enters lower viewport -> 1 as row moves into upper viewport
         return clamp((height * 0.88 - r.top) / Math.max(1, height * 0.62 + r.height * 0.35))
       })
 
@@ -281,18 +341,36 @@ export default function WorkshopStory({ workshop }) {
             }}
             className={`story-row story-row--${row.side}`}
           >
-            <div
-              ref={(el) => {
-                frameRefs.current[rowIdx] = el
-              }}
-              className={`story-photos story-photos--${row.side}`}
-            >
-              {row.photos.map((photo, index) => (
-                <figure key={photo.src} style={{ '--index': index }}>
-                  <img src={photo.src} alt={photo.alt} loading="lazy" />
-                </figure>
-              ))}
-            </div>
+            {rowIdx === 0 ? (
+              <div className="story-lanyard-slot">
+                <LanyardBadge
+                  front={badgeFront}
+                  back={badgeBack}
+                  strapText={workshop.shortName.toLowerCase()}
+                  strapLabel="ARCAWINANGUN · BJM"
+                  strapColor="#111110"
+                  inkColor="#dedfd9"
+                  cardColor="#f4f4f0"
+                  flipButton={false}
+                  cardWidth={256}
+                  height="100%"
+                  scrollDrop
+                />
+              </div>
+            ) : (
+              <div
+                ref={(el) => {
+                  frameRefs.current[rowIdx] = el
+                }}
+                className={`story-photos story-photos--${row.side}`}
+              >
+                {row.photos.map((photo, index) => (
+                  <figure key={photo.src} style={{ '--index': index }}>
+                    <img src={photo.src} alt={photo.alt} loading="lazy" />
+                  </figure>
+                ))}
+              </div>
+            )}
 
             <p className="story-copy">
               {rowWords[rowIdx].map((word, index) => (

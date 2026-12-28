@@ -36,7 +36,7 @@ function getTimeBounds(workshop) {
   closes.sort()
   return {
     min: opens[0] || '08:00',
-    max: closes[closes.length - 1] || '20:00',
+    max: closes[closes.length - 1] || '17:00',
   }
 }
 

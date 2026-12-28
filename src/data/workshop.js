@@ -23,27 +23,23 @@ export const workshop = {
   mapsUrl: 'https://maps.app.goo.gl/AE18BunEBpW2HaMK8',
   instagramUrl: '',
   timezone: 'Asia/Jakarta',
-  // Jadwal 0 = Minggu ... 6 = Sabtu (mendukung sesi tunggal atau array sesi seperti istirahat Jumat)
+  // Jadwal 0 = Minggu ... 6 = Sabtu (buka setiap hari 08.00 – 17.00 WIB)
   hours: {
-    0: { open: '08:00', close: '20:00' },
-    1: { open: '08:00', close: '20:00' },
-    2: { open: '08:00', close: '20:00' },
-    3: { open: '08:00', close: '20:00' },
-    4: { open: '08:00', close: '20:00' },
-    5: [
-      { open: '08:00', close: '11:30' },
-      { open: '12:30', close: '20:00' },
-    ],
-    6: { open: '08:00', close: '20:00' },
+    0: { open: '08:00', close: '17:00' },
+    1: { open: '08:00', close: '17:00' },
+    2: { open: '08:00', close: '17:00' },
+    3: { open: '08:00', close: '17:00' },
+    4: { open: '08:00', close: '17:00' },
+    5: { open: '08:00', close: '17:00' },
+    6: { open: '08:00', close: '17:00' },
   },
   hoursSummary: [
-    { days: 'Senin – Kamis, Sabtu – Minggu', time: '08.00 – 20.00 WIB' },
-    { days: 'Jumat', time: '08.00 – 11.30 & 12.30 – 20.00 WIB' },
+    { days: 'Setiap Hari (Senin – Minggu)', time: '08.00 – 17.00 WIB' },
   ],
   crowdPattern: [
     { window: '08.00 – 11.00', level: 'lengang', percent: 32, note: 'Waktu nyaman untuk servis rutin, cek injeksi, atau ganti oli tanpa antre panjang.' },
-    { window: '11.00 – 15.00', level: 'sedang', percent: 60, note: 'Arus kedatangan stabil; khusus Jumat ada jeda istirahat 11.30 – 12.30 WIB.' },
-    { window: '15.00 – 20.00', level: 'ramai', percent: 85, note: 'Cukup padat sepulang kuliah/kerja hingga malam, disarankan kirim brief WA dulu.' },
+    { window: '11.00 – 14.00', level: 'sedang', percent: 60, note: 'Arus kedatangan stabil menjelang dan selepas jam makan siang.' },
+    { window: '14.00 – 17.00', level: 'ramai', percent: 85, note: 'Cukup padat menjelang sore, disarankan kirim brief WA terlebih dahulu.' },
   ],
   commitments: [
     {
@@ -72,7 +68,7 @@ export const workshop = {
     {
       category: 'Pengerjaan',
       question: 'Apakah harus booking dulu atau bisa langsung datang?',
-      answer: 'Anda bisa langsung datang (walk-in) pukul 08.00 – 20.00 WIB. Untuk menghemat waktu saat jam ramai sore/malam atau cek ketersediaan spare part tertentu, disarankan kirim ringkasan dari halaman ini ke WhatsApp terlebih dahulu.',
+      answer: 'Anda bisa langsung datang (walk-in) pukul 08.00 – 17.00 WIB, buka setiap hari. Untuk menghemat waktu saat jam ramai sore atau cek ketersediaan spare part tertentu, disarankan kirim ringkasan dari halaman ini ke WhatsApp terlebih dahulu.',
     },
     {
       category: 'Biaya & Bayar',

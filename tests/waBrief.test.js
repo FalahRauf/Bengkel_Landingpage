@@ -39,28 +39,40 @@ test('getVisitScheduleNotice returns null for valid operating hours and notices 
   assert.equal(getVisitScheduleNotice(workshop, '2026-12-26', '10:00'), null)
   assert.equal(getVisitScheduleNotice(workshop, '', '15:00'), null)
   assert.equal(getVisitScheduleNotice(workshop, '2026-12-25', '09:30'), null)
-  assert.equal(getVisitScheduleNotice(workshop, '2026-12-25', '12:30'), null)
+  assert.equal(getVisitScheduleNotice(workshop, '2026-12-25', '12:00'), null)
   assert.equal(getVisitScheduleNotice(workshop, '2026-12-26', ''), null)
 
-  const fridayBreak = getVisitScheduleNotice(workshop, '2026-12-25', '12:00')
+  const afterClose = getVisitScheduleNotice(workshop, '2026-12-26', '18:00')
+  assert.ok(afterClose)
+  assert.match(afterClose, /di luar jam buka/i)
+  assert.ok(afterClose.includes('08.00'))
+  assert.ok(afterClose.includes('17.00'))
+
+  const beforeOpen = getVisitScheduleNotice(workshop, '2026-12-26', '07:00')
+  assert.ok(beforeOpen)
+  assert.match(beforeOpen, /di luar jam buka/i)
+  assert.ok(beforeOpen.includes('08.00'))
+  assert.ok(beforeOpen.includes('17.00'))
+
+  // Split-session break support remains verified with an explicit mock schedule
+  const fridayBreak = getVisitScheduleNotice(
+    {
+      hours: {
+        5: [
+          { open: '08:00', close: '11:30' },
+          { open: '12:30', close: '17:00' },
+        ],
+      },
+    },
+    '2026-12-25',
+    '12:00'
+  )
   assert.ok(fridayBreak)
   assert.match(fridayBreak, /Jumat/i)
   assert.match(fridayBreak, /istirahat/i)
   assert.ok(fridayBreak.includes('11.30'))
   assert.ok(fridayBreak.includes('12.30'))
   assert.ok(!fridayBreak.includes('—'))
-
-  const afterClose = getVisitScheduleNotice(workshop, '2026-12-26', '21:00')
-  assert.ok(afterClose)
-  assert.match(afterClose, /di luar jam buka/i)
-  assert.ok(afterClose.includes('08.00'))
-  assert.ok(afterClose.includes('20.00'))
-
-  const beforeOpen = getVisitScheduleNotice(workshop, '2026-12-26', '07:00')
-  assert.ok(beforeOpen)
-  assert.match(beforeOpen, /di luar jam buka/i)
-  assert.ok(beforeOpen.includes('08.00'))
-  assert.ok(beforeOpen.includes('20.00'))
 
   const closedDay = getVisitScheduleNotice(
     { hours: { 0: null, 1: { open: '08:00', close: '17:00' } } },

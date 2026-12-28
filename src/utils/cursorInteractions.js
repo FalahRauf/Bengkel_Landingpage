@@ -172,7 +172,7 @@ export function initCursorInteractions() {
 
   const isMagneticEligible = (el) => {
     if (!el || el.disabled) return false
-    if (el.closest('[inert]')) return false
+    if (el.closest('[inert], #cek-oli')) return false
     const rect = el.getBoundingClientRect()
     // Keep magnetic pull on crisp buttons/pills, never wobble giant cards or full-width panels
     return rect.width >= 32 && rect.width <= 340 && rect.height >= 28 && rect.height <= 120
@@ -216,7 +216,7 @@ export function initCursorInteractions() {
       }
     }
     if (activeMagnetic && activeMagRect) {
-      const pullStrength = activeMagnetic.classList.contains('bjm-toggle') || activeMagnetic.classList.contains('lg-bubble') ? 9 : 6.5
+      const pullStrength = activeMagnetic.classList.contains('bjm-toggle') || activeMagnetic.classList.contains('lg-bubble') ? 5 : 3.5
       const { x, y } = computeMagneticOffset(event.clientX, event.clientY, activeMagRect, pullStrength)
       activeMagnetic.style.translate = `${x}px ${y}px`
     }

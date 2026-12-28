@@ -17,7 +17,7 @@
   font:400 clamp(24px,2.25vw,38px)/1.08 var(--font-sans);
   letter-spacing:-.048em;
   color:white;
-  text-shadow:0 2px 16px #0008;
+
 }
 .moving-home > span { position:relative; transform-origin:0 0 }
 .moving-home > span > span { position:absolute; left:100%; top:0; transform-origin:left; pointer-events:none }
@@ -79,11 +79,10 @@
 .tour .monitor-bright-wash { background:#101010 }
 .tour .monitor-slogan { font: 400 min(9.2vw,14svh)/1 var(--font-sans); letter-spacing:-.039em }
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
-.bjm-nav .bjm-bar .bjm-toggle:hover, .bjm-nav .bjm-contacts a:hover,
+#bjm-menu .bjm-toggle:hover, #bjm-menu .bjm-contacts a:hover,
 .lg-bubble:hover { color:white; background:#222; border-color:white }
 .lg-bubble > svg { color:white }
 .bjm-nav #bjm-menu { background:var(--sheet); color:var(--ink) }
-.bjm-nav[data-scrolled="true"][data-surface] > .bjm-bar { background:#101010 }
 #bjm-menu .lg-nav-capsule { background:#111; color:white; box-shadow:none; text-shadow:none }
 #bjm-menu .bjm-bar .bjm-home { color:black }
 #bjm-menu .bjm-home svg { filter:none }

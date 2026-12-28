@@ -94,7 +94,7 @@ export function calculateComponentStatus({
   const safeDailyInput = clampFinite(dailyKm, 0.5, 100000, 15)
   const safeDailyKm =
     usageMode === 'weekly'
-      ? Math.max(0.5, (safeWeeklyTrips * safeKmPerTrip) / 7)
+      ? (safeWeeklyTrips * safeKmPerTrip) / 7
       : safeDailyInput
 
   const estimatedKm = Math.round(daysElapsed * safeDailyKm)
@@ -149,6 +149,8 @@ export function calculateComponentStatus({
     estimatedKm,
     remainingKm,
     remainingDays,
+    distancePercent: Math.round(kmRatio * 1000) / 10,
+    timePercent: Math.round(timeRatio * 100),
     wearPercent: Math.min(100, Math.round(wearRatio * 100)),
     recommendedDate,
     status,

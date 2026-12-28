@@ -11,12 +11,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Gauge,
   OctagonAlert,
   PanelRightOpen,
   PenLine,
-  Repeat,
-  Route,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -57,13 +54,6 @@ const DIAL_TICKS = Array.from({ length: 12 }, (_, i) => {
     y: Number((100 + Math.sin(rad) * DIAL_RADIUS).toFixed(2)),
   }
 })
-
-const COMPACT_USAGE_PRESETS = [
-  { id: 'ringan', label: 'Santai · 5 km', kmPerDay: 5 },
-  { id: 'normal', label: 'Harian · 15 km', kmPerDay: 15 },
-  { id: 'padat', label: 'Kerja · 30 km', kmPerDay: 30 },
-  { id: 'ojol', label: 'Intens · 50 km', kmPerDay: 50 },
-]
 
 const STORAGE_KEY = 'bengkel_oil_draft_v1'
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -120,6 +110,39 @@ function handleNumericKeyDown(e, commitFn) {
     commitFn()
     e.currentTarget.blur()
   }
+}
+
+function UsageSlider({ id, label, unit, value, raw, setRaw, setValue, max, limit = max }) {
+  // Keep the slider precise for everyday trips, with direct entry for longer rides.
+  const [rangeMax, setRangeMax] = useState(() => Math.max(max, value))
+  const end = Math.max(rangeMax, value)
+  const commit = () => commitBoundedInput(raw, 1, limit, setRaw, setValue)
+  return (
+    <div className="usage-slider">
+      <div className="usage-line">
+        <label htmlFor={id}>{label}</label>
+        <span>
+          <input type="number" inputMode="numeric" min={1} max={limit} value={raw}
+            aria-label={label + ' (angka)'}
+            onChange={e => updateBoundedInput(e.target.value, limit, setRaw, setValue)}
+            onBlur={() => {
+              commit()
+              setRangeMax(Math.max(max, Number(raw)))
+            }}
+            onKeyDown={e => handleNumericKeyDown(e, commit)} />
+          {unit}
+        </span>
+      </div>
+      <input id={id} type="range" min={1} max={end} step={1} value={value}
+        aria-valuetext={value + ' ' + unit}
+        style={{ '--fill': ((value - 1) / (end - 1)) * 100 + '%' }}
+        onChange={e => {
+          setValue(e.target.valueAsNumber)
+          setRaw(e.target.value)
+        }} />
+      <div className="usage-ends" aria-hidden="true"><span>1</span><span>{end.toLocaleString('id-ID')}</span></div>
+    </div>
+  )
 }
 
 function loadDraft() {
@@ -421,7 +444,8 @@ export default function OilCalculatorSection({
   const statusKey = activeResult.valid ? (STATUS_META[activeResult.status] ? activeResult.status : 'hijau') : 'hijau'
   const statusMeta = activeResult.valid ? (STATUS_META[statusKey] || STATUS_META.hijau) : STATUS_META.hijau
   const StatusIcon = statusMeta.icon
-  const clampedWear = activeResult.valid ? Math.max(0, Math.min(100, activeResult.wearPercent)) : 0
+  const distance = activeResult.valid ? activeResult.distancePercent : 0
+  const dialFill = Math.min(100, distance)
 
   const formattedRecDate = activeResult.valid
     ? new Intl.DateTimeFormat('id-ID', {
@@ -665,113 +689,24 @@ export default function OilCalculatorSection({
                 </div>
               </div>
 
+              <ObsidianDatePicker
+                id="oil-date"
+                variant="dark"
+                value={activeDate}
+                min="2000-01-01"
+                max={defaultDateAgo(0)}
+                ariaLabel={activeSlide.isOil ? 'Terakhir ganti oli' : 'Terakhir cek ' + activeSlide.shortLabel}
+                onChange={handleChangeDate}
+              />
               {usageMode === 'daily' ? (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                    <ObsidianDatePicker
-                      id="oil-date"
-                      variant="dark"
-                      value={activeDate}
-                      min="2000-01-01"
-                      max={defaultDateAgo(0)}
-                      ariaLabel={`Terakhir ${activeSlide.isOil ? 'ganti oli' : `cek ${activeSlide.shortLabel}`}`}
-                      onChange={handleChangeDate}
-                      className="sm:col-span-7"
-                    />
-                    <div className="oil-field sm:col-span-5">
-                      <Gauge className="h-4 w-4 shrink-0 text-[#aaa7a2]" strokeWidth={1.6} aria-hidden="true" />
-                      <input
-                        id="daily-km"
-                        type="number"
-                        min={1}
-                        max={MAX_DAILY_KM}
-                        step={1}
-                        inputMode="numeric"
-                        aria-label="Jarak manual per hari (km)"
-                        value={dailyKmInput}
-                        onChange={(e) => updateBoundedInput(e.target.value, MAX_DAILY_KM, setDailyKmInput, setDailyKm)}
-                        onBlur={() => commitBoundedInput(dailyKmInput, 1, MAX_DAILY_KM, setDailyKmInput, setDailyKm)}
-                        onKeyDown={(e) =>
-                          handleNumericKeyDown(e, () =>
-                            commitBoundedInput(dailyKmInput, 1, MAX_DAILY_KM, setDailyKmInput, setDailyKm)
-                          )
-                        }
-                      />
-                      <span className="shrink-0 text-xs text-[#aaa7a2]">km/hr</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Pilih jarak harian cepat">
-                    {COMPACT_USAGE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={Number(dailyKmInput) === preset.kmPerDay}
-                        onClick={() => {
-                          setDailyKm(preset.kmPerDay)
-                          setDailyKmInput(String(preset.kmPerDay))
-                        }}
-                        className="oil-chip cursor-pointer text-center"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
+                  value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm} />
               ) : (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
-                  <ObsidianDatePicker
-                    id="oil-date"
-                    variant="dark"
-                    value={activeDate}
-                    min="2000-01-01"
-                    max={defaultDateAgo(0)}
-                    ariaLabel={`Terakhir ${activeSlide.isOil ? 'ganti oli' : `cek ${activeSlide.shortLabel}`}`}
-                    onChange={handleChangeDate}
-                    className="col-span-2 sm:col-span-6"
-                  />
-                  <div className="oil-field col-span-1 sm:col-span-3">
-                    <Repeat className="h-4 w-4 shrink-0 text-[#aaa7a2]" strokeWidth={1.6} aria-hidden="true" />
-                    <input
-                      id="weekly-trips"
-                      type="number"
-                      min={1}
-                      max={30}
-                      step={1}
-                      inputMode="numeric"
-                      aria-label="Kali pakai per minggu"
-                      value={weeklyTripsInput}
-                      onChange={(e) => updateBoundedInput(e.target.value, 30, setWeeklyTripsInput, setWeeklyTrips)}
-                      onBlur={() => commitBoundedInput(weeklyTripsInput, 1, 30, setWeeklyTripsInput, setWeeklyTrips)}
-                      onKeyDown={(e) =>
-                        handleNumericKeyDown(e, () =>
-                          commitBoundedInput(weeklyTripsInput, 1, 30, setWeeklyTripsInput, setWeeklyTrips)
-                        )
-                      }
-                    />
-                    <span className="shrink-0 text-xs text-[#aaa7a2]">×</span>
-                  </div>
-                  <div className="oil-field col-span-1 sm:col-span-3">
-                    <Route className="h-4 w-4 shrink-0 text-[#aaa7a2]" strokeWidth={1.6} aria-hidden="true" />
-                    <input
-                      id="km-per-trip"
-                      type="number"
-                      min={1}
-                      max={MAX_KM_PER_TRIP}
-                      step={1}
-                      inputMode="numeric"
-                      aria-label="Jarak rata-rata per pergi (km)"
-                      value={kmPerTripInput}
-                      onChange={(e) => updateBoundedInput(e.target.value, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)}
-                      onBlur={() => commitBoundedInput(kmPerTripInput, 1, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)}
-                      onKeyDown={(e) =>
-                        handleNumericKeyDown(e, () =>
-                          commitBoundedInput(kmPerTripInput, 1, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)
-                        )
-                      }
-                    />
-                    <span className="shrink-0 text-xs text-[#aaa7a2]">km</span>
-                  </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
+                    value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips} />
+                  <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
+                    value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip} />
                 </div>
               )}
             </div>
@@ -784,8 +719,8 @@ export default function OilCalculatorSection({
                 <span className="oil-tray-label">Pemakaian</span>
                 <p className="oil-tray-value truncate">
                   {usageMode === 'daily'
-                    ? `${Number(dailyKmInput) || 0} km/hr`
-                    : `${Number(weeklyTripsInput) || 0}×${Number(kmPerTripInput) || 0} km/mgg`}
+                    ? `${Number(dailyKmInput) || 0} km/hari`
+                    : `${Number(weeklyTripsInput) || 0}×${Number(kmPerTripInput) || 0} km/minggu`}
                 </p>
               </div>
               <button
@@ -842,7 +777,7 @@ export default function OilCalculatorSection({
                         viewBox="0 0 200 200"
                         className="oil-dial-svg"
                         role="img"
-                        aria-label={`Kondisi pakai ${activeSlide.shortLabel} ${activeResult.wearPercent}%`}
+                        aria-label={`Persentase jarak ${activeSlide.shortLabel} ${distance}%`}
                       >
                         <circle cx="100" cy="100" r={DIAL_RADIUS} className="oil-dial-track" />
                         <circle cx="100" cy="100" r="93" className="oil-dial-rim" />
@@ -857,16 +792,17 @@ export default function OilCalculatorSection({
                           className="oil-dial-arc"
                           data-status={statusKey}
                           strokeDasharray={DIAL_CIRCUMFERENCE}
-                          strokeDashoffset={DIAL_CIRCUMFERENCE * (1 - clampedWear / 100)}
-                          strokeLinecap={clampedWear >= 99 ? 'butt' : 'round'}
-                          style={{ opacity: clampedWear > 0 ? 1 : 0 }}
+                          strokeDashoffset={DIAL_CIRCUMFERENCE * (1 - dialFill / 100)}
+                          strokeLinecap={dialFill >= 99 ? 'butt' : 'round'}
+                          style={{ opacity: dialFill > 0 ? 1 : 0 }}
                           transform="rotate(-90 100 100)"
                         />
                         <circle cx="100" cy="100" r="65" className="oil-dial-hub" />
                       </svg>
                       <div className="oil-dial-center">
-                        <span className="oil-dial-pct">
-                          {activeResult.wearPercent}
+                        <span className="oil-distance-label">Jarak</span>
+                        <span className="oil-dial-pct" style={{fontSize: distance >= 1000 ? 20 : undefined}}>
+                          {distance >= 10000 ? "9999+" : distance.toLocaleString("id-ID")}
                           <span className="oil-dial-pct-sign">%</span>
                         </span>
                         <span className="oil-dial-km">
@@ -879,8 +815,8 @@ export default function OilCalculatorSection({
                     <div className="oil-dial-meta">
                       <dl className="oil-stat-list">
                         <div className="oil-stat-row">
-                          <dt className="oil-stat-label">Berlalu</dt>
-                          <dd className="oil-stat-value">{activeResult.daysElapsed} hari</dd>
+                          <dt className="oil-stat-label">Waktu terpakai</dt>
+                          <dd className="oil-stat-value">{activeResult.daysElapsed} hari · {activeResult.timePercent}%</dd>
                         </div>
                         <div className="oil-stat-row">
                           <dt className="oil-stat-label">Acuan waktu</dt>
@@ -946,6 +882,7 @@ export default function OilCalculatorSection({
                       </div>
 
                       <div className="oil-dial-notes">
+                        <p>Jadwal mengikuti batas jarak atau waktu yang tercapai lebih dulu.</p>
                         {activeSlide.isOil && vehicleType === 'matic' && (
                           <p className="oil-dial-matic-note">
                             Untuk motor matic, cek juga oli gardan secara berkala.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import MovingName from './MovingName'
 import BrandMark from './BrandMark'
@@ -32,13 +32,13 @@ function ContactLinks({ workshop, glass = false }) {
 function MenuBar({ workshop, onToggle, inside = false, expanded }) {
   return (
     <div className="bjm-bar">
-      <ContactLinks workshop={workshop} glass />
+      <ContactLinks workshop={workshop} glass={inside} />
       {inside ? <a className="bjm-home" href="#beranda" aria-label={workshop.brandName} onClick={inside ? onToggle : undefined}>
         <BrandMark />
       </a> : <MovingName workshop={workshop} />}
       <button
-        className="bjm-toggle lg-nav-capsule"
-        data-liquid-glass=""
+        className={inside ? "bjm-toggle lg-nav-capsule" : "bjm-toggle"}
+        data-liquid-glass={inside ? "" : undefined}
         aria-label={inside ? 'Tutup navigasi' : 'Navigasi'}
         aria-controls="bjm-menu"
         aria-haspopup={inside ? undefined : 'dialog'}
@@ -62,23 +62,7 @@ function followPointer(event) {
 export default function Navbar({ workshop, liveStatus }) {
   const menu = useRef(null)
   const [expanded, setExpanded] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [surfaceTone, setSurfaceTone] = useState('dark')
   const transition = useRef(null)
-
-  useEffect(() => {
-    const sync = () => {
-      setScrolled(window.scrollY > 40)
-      setSurfaceTone('dark')
-    }
-    sync()
-    window.addEventListener('scroll', sync, { passive: true })
-    window.addEventListener('resize', sync, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', sync)
-      window.removeEventListener('resize', sync)
-    }
-  }, [])
 
   function toggleMenu(show, destination) {
     const dialog = menu.current
@@ -126,7 +110,7 @@ export default function Navbar({ workshop, liveStatus }) {
   }
 
   return (
-    <header className="bjm-nav" data-scrolled={scrolled ? 'true' : undefined} data-surface={surfaceTone}>
+    <header className="bjm-nav">
       <MenuBar workshop={workshop} onToggle={() => toggleMenu(true)} expanded={expanded} />
       <dialog id="bjm-menu" ref={menu} aria-label="Navigasi bengkel" onCancel={close} onPointerMove={followPointer}>
         <div className="bjm-art"><BrandMark className="bjm-watermark" /></div>

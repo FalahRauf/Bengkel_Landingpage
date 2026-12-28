@@ -60,3 +60,26 @@ test('calculateOilStatus handles today date with 0 days elapsed and hijau status
   assert.equal(res.estimatedKm, 0)
   assert.equal(res.status, 'hijau')
 })
+
+test('distance varies while time sets the oil service date at 77%', () => {
+  const params = { vehicleType: 'matic', modelId: 'beat', lastChangeDate: '2026-11-10', now: new Date(2026,11,26) }
+  const low = calculateOilStatus({ ...params, dailyKm: 10 })
+  const high = calculateOilStatus({ ...params, dailyKm: 30 })
+  assert.equal(low.timePercent, 77)
+  assert.equal(high.timePercent, 77)
+  assert.equal(low.distancePercent, 23)
+  assert.equal(high.distancePercent, 69)
+  assert.equal(high.remainingDays, 14)
+  const overdue = calculateOilStatus({ ...params, dailyKm: 50 })
+  assert.equal(overdue.distancePercent, 115)
+  assert.equal(overdue.status, 'merah')
+  assert.equal(overdue.remainingDays, 0)
+})
+
+test('a single short weekly trip is not inflated by a daily minimum', () => {
+  const result = calculateComponentStatus({
+    lastChangeDate: '2026-11-01', now: new Date(2026,10,29),
+    usageMode: 'weekly', weeklyTrips: 1, kmPerTrip: 1,
+  })
+  assert.equal(result.estimatedKm, 4)
+})

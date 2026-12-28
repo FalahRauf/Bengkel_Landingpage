@@ -460,3 +460,12 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-28] Foto terpental keluar saat menggulir ke atas
 - Saat guliran berbalik, keempat foto terlontar bergantian melewati batas atas galeri. Tautan foto dinonaktifkan selama di luar layar dan aktif kembali saat pengunjung menggulir turun.
 - Build dan 103 tes Node lulus. Chrome pada 1440×900, 390×844, dan 360×740 memverifikasi tepi bawah seluruh foto berada di atas layar setelah guliran bertahap maupun cepat, lalu kembali saat arah dibalik.
+
+### [2026-12-28] Navbar transparan
+- Latar navbar dan kapsul tombol dihapus pada halaman utama. Warna teks dan ikon mengikuti latar melalui mix-blend-mode difference. Menu layar penuh tetap memiliki latar.
+- Build Vite berhasil. Chrome memverifikasi transparansi sebelum dan sesudah menggulir, lebar halaman, dan pembukaan menu di 1440×900, 390×844, dan 360×740.
+
+### [2026-12-28] Indikator jarak dan kontrol pemakaian
+- Angka 77% berasal dari 46 hari terhadap batas 60 hari. Dial sekarang memperlihatkan persentase jarak dan baris waktu menunjukkan persentase hari. Status dan tanggal mengikuti batas pertama yang tercapai. Pemakaian mingguan yang sangat kecil dihitung sesuai input.
+- Slider jarak harian, frekuensi mingguan dan jarak per perjalanan disertai input angka langsung. Pilihan Matic/Manual dan Harian/Mingguan memakai indikator putih bergeser. Tarikan magnet dihapus di kalkulator dan diperhalus di bagian lain.
+- Build Vite dan 105 uji Node lulus. Perhitungan harian dan mingguan dibandingkan pada 417 kombinasi model dan komponen. Chrome menguji 13 tab BeAT dan 14 tab Supra X serta mode harian dan mingguan pada 1440×900, 390×844 dan 360×740.

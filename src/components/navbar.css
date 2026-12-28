@@ -23,33 +23,9 @@
   inset: 0 0 auto;
   z-index: 40;
   background: transparent;
-  transition: background .25s ease;
+  mix-blend-mode: difference;
 }
-.bjm-nav[data-scrolled="true"] > .bjm-bar,
-.bjm-nav[data-surface="dark"][data-scrolled="true"] > .bjm-bar {
-  background: linear-gradient(180deg, rgba(11, 13, 17, 0.92) 0%, rgba(11, 13, 17, 0.68) 68%, transparent 100%);
-}
-#bjm-menu > .bjm-bar {
-  background: transparent;
-}
-/* Adaptive center BrandMark: crisp white pill on scroll so logo never collides with section headings */
-.bjm-nav[data-surface="light"] > .bjm-bar .bjm-home,
-.bjm-nav[data-surface="dark"] > .bjm-bar .bjm-home {
-  color: #f8fafc;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
-}
-.bjm-nav[data-scrolled="true"] > .bjm-bar .bjm-home {
-  background: rgba(17, 21, 31, 0.92);
-  border-color: rgba(248, 250, 252, 0.18);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  padding: 8px 18px;
-}
-.bjm-nav[data-surface="light"] > .bjm-bar .bjm-home svg,
-.bjm-nav[data-surface="dark"] > .bjm-bar .bjm-home svg {
-  filter: drop-shadow(0 1px 2px #000c);
-}
+.bjm-nav > .bjm-bar .bjm-toggle { justify-content:center }
 .bjm-home {
   grid-column: 2;
   min-width: 44px;
@@ -62,7 +38,6 @@
 .bjm-contacts { display: flex; justify-self: start; margin-left: -12px }
 .bjm-contacts.lg-nav-capsule { margin-left: 0; padding-inline: 4px }
 .bjm-contacts a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; transition: opacity .22s, background-color .22s, color .22s }
-.bjm-contacts a:hover { background: rgba(220, 38, 38, 0.24); color: #ffffff }
 .bjm-toggle {
   grid-column: 3;
   justify-self: end;
@@ -209,11 +184,6 @@ html:has(#bjm-menu[open]) { overflow: hidden }
 }
 @media (hover: hover) and (pointer: fine) {
   .bjm-contacts:has(a:hover) a:not(:hover) { opacity: .45 }
-  .bjm-nav > .bjm-bar .bjm-toggle:hover {
-    background: #dc2626;
-    border-color: #ef4444;
-    color: #ffffff;
-  }
   .bjm-nav > .bjm-bar .bjm-toggle:hover b:nth-child(2) { transform: scaleX(.55) translateX(3px) }
   #bjm-menu ul:has(a:hover) a:not(:hover) { opacity: .2 }
   #bjm-menu li a:is(:hover, :focus-visible) { color: var(--color-workshop-gold) }
@@ -221,17 +191,6 @@ html:has(#bjm-menu[open]) { overflow: hidden }
 }
 @media (max-width: 1023px) {
   .bjm-bar { height: 60px }
-  .bjm-nav[data-scrolled="true"] > .bjm-bar,
-  .bjm-nav[data-surface="dark"][data-scrolled="true"] > .bjm-bar {
-    background: #0b0d11;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-  }
-  .bjm-nav[data-scrolled="true"] > .bjm-bar .bjm-home {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    padding: 8px;
-  }
   .bjm-home { padding: 10px 8px }
   .bjm-toggle > span { display: none }
   .bjm-toggle.lg-nav-capsule { padding-inline: 0; justify-content: center; width: 44px; height: 44px }

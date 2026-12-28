@@ -82,7 +82,7 @@ html.wrench-active dialog::backdrop {
    ============================================================================ */
 .is-magnetic {
   transition:
-    translate 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate 0.52s cubic-bezier(.2,.75,.25,1),
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s ease,
     opacity 0.2s ease;
@@ -90,7 +90,7 @@ html.wrench-active dialog::backdrop {
 
 .is-magnetic.is-magnetic-pull {
   transition:
-    translate 0.1s ease-out,
+    translate 0.36s cubic-bezier(.2,.65,.3,1),
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s ease,
     opacity 0.2s ease;

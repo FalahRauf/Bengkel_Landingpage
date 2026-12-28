@@ -569,32 +569,87 @@ main .workshop-chapter h3.font-display {
 }
 /* Scoped obsidian controls for Section 02 (#cek-oli) */
 #cek-oli .oil-form-card .oil-seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  display:inline-grid;
+  grid-template-columns:repeat(2,1fr);
+  isolation:isolate;
+  position:relative;
+  padding:3px;
+  background:#0c0c0c;
+  border:1px solid #ffffff26;
+  border-radius:999px;
 }
-#cek-oli .oil-form-card .oil-seg-btn {
-  min-height: 28px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: #8f8d88;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  transition: background-color 0.16s ease, color 0.16s ease;
+.oil-seg::before {
+  content:"";
+  position:absolute;
+  inset:3px auto 3px 3px;
+  width:calc(50% - 3px);
+  border-radius:inherit;
+  background:#f5f5f3;
+  z-index:-1;
+  transition:transform .42s cubic-bezier(.22,.75,.24,1);
 }
-#cek-oli .oil-form-card .oil-seg-btn:hover {
-  color: #d4d2cd;
+.oil-seg:has(button:last-child[aria-pressed=true])::before { transform:translateX(100%) }
+#cek-oli .oil-seg-btn {
+  min-height:32px;
+  padding:4px 10px;
+  border-radius:999px;
+  color:#bbb;
+  font:500 12px/1 var(--font-sans);
+  transition:color .26s ease;
 }
-#cek-oli .oil-form-card .oil-seg-btn[aria-pressed='true'] {
-  background: #ededeb;
-  color: #111111;
-  font-weight: 600;
+#cek-oli .oil-seg-btn[aria-pressed=true] { color:#111 }
+#cek-oli .oil-seg-btn:focus-visible { outline-color:#aaa }
+.usage-slider { min-width:0; font-size:13px; color:#eaeae8; font-variant-numeric:tabular-nums }
+.usage-line,.usage-ends { display:flex; align-items:center; justify-content:space-between; gap:4px }
+.usage-line { flex-wrap:wrap }
+.usage-line span { color:#ccc; font-size:12px }
+#cek-oli .usage-line input {
+  width:4.6ch;
+  min-height:32px;
+  padding:0;
+  margin-right:5px;
+  font:500 20px/1 var(--font-sans);
+
+  min-width:2ch;
+  max-width:7ch;
+  color:white;
+  background:none;
+  text-align:right;
+  appearance:textfield;
+}
+.usage-line input::-webkit-inner-spin-button,.usage-line input::-webkit-outer-spin-button { appearance:none }
+#cek-oli .usage-slider input[type=range] {
+  display:block;
+  appearance:none;
+  width:100%;
+  height:40px;
+  min-height:40px;
+  cursor:pointer;
+  margin:0;
+  background:linear-gradient(to right,#f5f5f3 var(--fill),#484848 var(--fill)) center/100% 4px no-repeat;
+}
+.usage-slider input::-webkit-slider-thumb {
+  appearance:none;
+  width:19px;
+  height:19px;
+  background:white;
+  border-radius:50%;
+  box-shadow:0 0 0 4px #ffffff1a;
+}
+.usage-slider input::-moz-range-thumb {
+  width:19px;
+  height:19px;
+  background:white;
+  border:0;
+  border-radius:50%;
+}
+.usage-ends { margin-top:-5px; color:#aaa; font-size:11px }
+.oil-distance-label { font-size:11px; color:#bbb; margin-bottom:4px }
+@media(max-width:420px) {
+  #cek-oli .oil-seg-btn { padding-inline:7px; font-size:11px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .oil-seg::before,#cek-oli .oil-seg-btn { transition:none }
 }
 #cek-oli .oil-form-card .oil-field {
   position: relative;
@@ -731,28 +786,6 @@ main .workshop-chapter h3.font-display {
 }
 #cek-oli .oil-form-card .oil-field input[type='date']::-webkit-calendar-picker-indicator:hover {
   opacity: 0.95;
-}
-#cek-oli .oil-form-card .oil-chip {
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #a8a6a1;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-}
-#cek-oli .oil-form-card .oil-chip:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #f2f1ed;
-}
-#cek-oli .oil-form-card .oil-chip[aria-pressed='true'] {
-  background: #232322;
-  border-color: rgba(242, 241, 237, 0.42);
-  color: #f2f1ed;
 }
 #cek-oli .oil-form-card .oil-cta {
   display: inline-flex;

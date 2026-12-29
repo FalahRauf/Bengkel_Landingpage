@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCw } from 'lucide-react'
-import { createHydraulicBayDoors } from '../utils/garageTransitions'
 import {
   clamp,
   revealedWords,
@@ -51,10 +50,6 @@ function splitAboutIntoTwo(aboutText) {
 
 export default function WorkshopStory({ workshop }) {
   const sectionRef = useRef(null)
-  const stageRef = useRef(null)
-  const baySeamsRef = useRef(null)
-  const leftRailRef = useRef(null)
-  const rightRailRef = useRef(null)
   const rowRefs = useRef([])
   const frameRefs = useRef([])
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
@@ -136,33 +131,16 @@ export default function WorkshopStory({ workshop }) {
     const section = sectionRef.current
     if (!section) return
 
-    const getAnatomy = () => document.getElementById('anatomi')
-    const getSheet = () => getAnatomy()?.querySelector('.anatomy-sheet') || null
-
-    let width = window.innerWidth
     let height = window.innerHeight
-    let exitDistance = height
-    const bayDoors = createHydraulicBayDoors()
-
     let targetRowP = [0, 0]
     let smoothRowP = [0, 0]
-    let targetExit = 0
-    let smoothExit = 0
     let jigglePos = 0
     let jiggleVel = 0
     let initialized = false
     let storyInView = true
     let rafId = 0
     let lastFrame = null
-    let lastClip = ''
     let prevScrollY = window.scrollY
-
-    const measure = () => {
-      width = section.clientWidth || window.innerWidth
-      height = window.innerHeight
-      exitDistance = height
-    }
-    measure()
 
     const lastRowVars = [[], []]
     const lastFrameVars = [[], []]
@@ -198,48 +176,6 @@ export default function WorkshopStory({ workshop }) {
           frameEl.style.setProperty('--jiggle-abs', ja)
         }
       })
-
-      const clip = smoothExit > 0.001 ? bayDoors.getClipPath(smoothExit) : 'none'
-      if (clip !== lastClip) {
-        lastClip = clip
-        section.style.clipPath = clip
-        section.style.webkitClipPath = clip
-      }
-
-      const bayOpen = smoothExit > 0.08 ? 'yes' : 'no'
-      if (section.dataset.bayOpen !== bayOpen) section.dataset.bayOpen = bayOpen
-
-      if (stageRef.current) {
-        const nextStageVis = smoothExit >= 0.995 ? 'hidden' : ''
-        if (stageRef.current.style.visibility !== nextStageVis) {
-          stageRef.current.style.visibility = nextStageVis
-        }
-      }
-
-      const seamsEl = baySeamsRef.current
-      if (seamsEl) {
-        const door = bayDoors.getDoorState(smoothExit)
-        if (door.active) {
-          seamsEl.style.opacity = door.seamOpacity.toFixed(3)
-          const leftX = (door.leftPct / 100) * width - 2
-          const rightX = (door.rightPct / 100) * width
-          if (leftRailRef.current) {
-            leftRailRef.current.style.transform = `translate3d(${Math.max(0, leftX).toFixed(1)}px, 0, 0)`
-          }
-          if (rightRailRef.current) {
-            rightRailRef.current.style.transform = `translate3d(${Math.min(width - 2, rightX).toFixed(1)}px, 0, 0)`
-          }
-        } else if (seamsEl.style.opacity !== '0') {
-          seamsEl.style.opacity = '0'
-        }
-      }
-
-      section.style.pointerEvents = smoothExit > 0.85 ? 'none' : ''
-
-      const sheet = getSheet()
-      if (sheet) {
-        sheet.inert = smoothExit < 0.85
-      }
     }
 
     const tick = (now) => {
@@ -259,7 +195,6 @@ export default function WorkshopStory({ workshop }) {
 
       smoothRowP[0] = step(smoothRowP[0], targetRowP[0])
       smoothRowP[1] = step(smoothRowP[1], targetRowP[1])
-      smoothExit = step(smoothExit, targetExit)
 
       if (jigglePos !== 0 || jiggleVel !== 0) {
         const nextJiggle = stepJiggleSpring(jigglePos, jiggleVel, dt / 1000, 185, 16)
@@ -301,17 +236,10 @@ export default function WorkshopStory({ workshop }) {
         return clamp((height * 0.88 - r.top) / Math.max(1, height * 0.62 + r.height * 0.35))
       })
 
-      const anatomyEl = getAnatomy()
-      const remaining = anatomyEl?.isConnected
-        ? anatomyEl.getBoundingClientRect().top
-        : sRect.bottom - height
-      const nextExit = remaining <= 2 ? 1 : clamp(1 - remaining / Math.max(1, exitDistance))
-
       if (
         initialized &&
         nextRowP[0] === targetRowP[0] &&
         nextRowP[1] === targetRowP[1] &&
-        nextExit === targetExit &&
         jigglePos === 0 &&
         jiggleVel === 0
       ) {
@@ -319,19 +247,17 @@ export default function WorkshopStory({ workshop }) {
       }
 
       targetRowP = nextRowP
-      targetExit = nextExit
 
       if (!initialized) {
         initialized = true
         smoothRowP = [...targetRowP]
-        smoothExit = targetExit
       }
 
       kick()
     }
 
     const resize = () => {
-      measure()
+      height = window.innerHeight
       syncScroll()
       kick()
     }
@@ -357,11 +283,6 @@ export default function WorkshopStory({ workshop }) {
     return () => {
       visObserver.disconnect()
       cancelAnimationFrame(rafId)
-      section.style.removeProperty('clip-path')
-      section.style.removeProperty('-webkit-clip-path')
-      section.style.removeProperty('pointer-events')
-      stageRef.current?.style.removeProperty('visibility')
-      delete section.dataset.bayOpen
       rowRefs.current.forEach((rowEl) => {
         rowEl?.style.removeProperty('--revealed')
         rowEl?.style.removeProperty('--photo')
@@ -372,10 +293,6 @@ export default function WorkshopStory({ workshop }) {
       })
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)
-      const sheet = getSheet()
-      if (sheet) {
-        sheet.inert = false
-      }
     }
   }, [motion, rowWords])
 
@@ -386,7 +303,7 @@ export default function WorkshopStory({ workshop }) {
       className={`story-section${motion ? ' story-animated' : ''}`}
       aria-label={`Tentang ${workshop.brandName}`}
     >
-      <div className="story-stage" ref={stageRef}>
+      <div className="story-stage">
         {ROW_PAIRS.map((row, rowIdx) => (
           <div
             key={row.id}
@@ -437,12 +354,6 @@ export default function WorkshopStory({ workshop }) {
           </div>
         ))}
       </div>
-      {motion && (
-        <div className="story-bay-seams" ref={baySeamsRef} aria-hidden="true">
-          <span className="story-bay-rail story-bay-rail--left" ref={leftRailRef} />
-          <span className="story-bay-rail story-bay-rail--right" ref={rightRailRef} />
-        </div>
-      )}
     </section>
   )
 }

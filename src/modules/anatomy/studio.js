@@ -198,8 +198,8 @@ export function createStudio(canvas, initialModel, notify) {
     if (width && height) renderer.setSize(width, height, false)
     wake()
   }
-  const SWAP_OUT_MS = 260
-  const SWAP_IN_MS = 680
+  const SWAP_OUT_MS = 310
+  const SWAP_IN_MS = 490
   const PIVOT_X = 520
   const swap = { phase: 'idle', start: 0, pending: null, dim: 1, span: 1040 }
   function applyBikeTransform(rollX, rotY, s, rotZ = 0, shadowOpacity = 1) {
@@ -249,7 +249,8 @@ export function createStudio(canvas, initialModel, notify) {
     swap.pending = nextModel
     const activeScale = scale || Math.min((width || 1280) / 964, (height || 720) / 775)
     swap.span = Math.max(980, ((width || 1280) / Math.max(0.2, activeScale)) * 0.5 + 460)
-    if (swap.phase === 'idle' || swap.phase === 'in') {
+    // Finish the current approach before changing direction on a rapid re-selection.
+    if (swap.phase === 'idle') {
       swap.phase = 'out'
       swap.start = performance.now()
       hover = null
@@ -271,7 +272,7 @@ export function createStudio(canvas, initialModel, notify) {
     let moving = false
     if (swap.phase === 'out') {
       const p = Math.min(1, (now - swap.start) / SWAP_OUT_MS)
-      const e = Math.pow(p, 2.35)
+      const e = p * p
       applyBikeTransform(-swap.span * e, 0.09 * e, 1 - 0.03 * e, 0, Math.max(0, 1 - p * 1.15))
       swap.dim = 1
       moving = true
@@ -302,9 +303,9 @@ export function createStudio(canvas, initialModel, notify) {
       }
     } else if (swap.phase === 'in') {
       const p = Math.min(1, (now - swap.start) / SWAP_IN_MS)
-      const e = 1 - Math.pow(1 - p, 4)
+      const e = 1 - Math.pow(1 - p, 3)
       // Gentle studio brake-stop nose settle near the end of arrival.
-      const brakeDip = Math.sin(Math.min(1, Math.max(0, (p - 0.42) / 0.58)) * Math.PI) * 0.014
+      const brakeDip = Math.sin(Math.min(1, Math.max(0, (p - 0.42) / 0.58)) * Math.PI) * 0.004
       const shadowAlpha = Math.min(1, Math.pow(p, 0.7) * 1.15)
       applyBikeTransform(swap.span * (1 - e), -0.09 * (1 - e), 0.985 + 0.015 * e, brakeDip, shadowAlpha)
       swap.dim = 1
@@ -312,6 +313,13 @@ export function createStudio(canvas, initialModel, notify) {
         swap.phase = 'idle'
         swap.dim = 1
         resetBikeTransform()
+        if (swap.pending && swap.pending.id !== model.id) {
+          swap.phase = 'out'
+          swap.start = now
+          moving = true
+        } else {
+          swap.pending = null
+        }
       } else {
         moving = true
       }

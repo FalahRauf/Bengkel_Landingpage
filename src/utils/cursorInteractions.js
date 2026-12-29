@@ -15,9 +15,6 @@ const SQUISH_SELECTOR = [
 ].join(', ')
 
 const MAGNETIC_SELECTOR = [
-  '.bjm-toggle',
-  '.bjm-contacts',
-  '.bjm-home',
   '.lg-bubble',
   '.lg-chip',
   '.tour-foot button',
@@ -221,7 +218,7 @@ export function initCursorInteractions() {
       }
     }
     if (activeMagnetic && activeMagRect) {
-      const pullStrength = activeMagnetic.classList.contains('bjm-toggle') || activeMagnetic.classList.contains('lg-bubble') ? 5 : 3.5
+      const pullStrength = activeMagnetic.classList.contains('lg-bubble') ? 5 : 3.5
       const { x, y } = computeMagneticOffset(event.clientX, event.clientY, activeMagRect, pullStrength)
       activeMagnetic.style.translate = `${x}px ${y}px`
     }

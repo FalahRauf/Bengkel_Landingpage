@@ -2,7 +2,6 @@
    HYDRAULIC BAY & PISTON GATE — MECHANICAL SLIDE TRANSITIONS
    Berkah Jaya Motor Purwokerto
    1. Slogan -> Galeri   : 6-Blade Staggered Steel Shutter Louvers
-   3. Tentang -> 3D Bay  : Dual Hydraulic Bay Doors (Center Split)
    4. 3D -> 02 -> 03 -> 04: Hydraulic Lift Decking + Caliper Rule + Masked Title
    5. 04 -> Footer       : Garage Roll-Down Closing Gate (in footer.css)
    ============================================================================ */
@@ -45,47 +44,6 @@
     0 -14px 28px rgba(5, 7, 11, 0.85);
 }
 
-/* ---------- 3. TENTANG -> BEDAH MOTOR 3D: DUAL HYDRAULIC BAY DOOR SEAMS ---------- */
-.story-bay-seams {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  opacity: 0;
-  will-change: opacity;
-}
-
-.story-bay-rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: linear-gradient(
-    180deg,
-    rgba(220, 38, 38, 0.25) 0%,
-    #dc2626 22%,
-    #e5b869 50%,
-    #dc2626 78%,
-    rgba(220, 38, 38, 0.25) 100%
-  );
-  will-change: transform;
-}
-
-.story-bay-rail--left {
-  left: 0;
-  box-shadow:
-    -18px 0 36px rgba(5, 7, 11, 0.88),
-    2px 0 14px rgba(220, 38, 38, 0.5);
-}
-
-.story-bay-rail--right {
-  left: 0;
-  box-shadow:
-    18px 0 36px rgba(5, 7, 11, 0.88),
-    -2px 0 14px rgba(220, 38, 38, 0.5);
-}
-
-/* ---------- 4. ANATOMI 3D -> 02 -> 03 -> 04: HYDRAULIC LIFT DECKING ---------- */
 #anatomi .orb-stage::after {
   content: '';
   position: absolute;
@@ -213,8 +171,7 @@ main > .workshop-chapter > div {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-louver-rims,
-  .gallery-shear-edge,
-  .story-bay-seams {
+  .gallery-shear-edge {
     display: none !important;
   }
 

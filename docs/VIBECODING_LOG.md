@@ -538,3 +538,44 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Memperbarui [README.md](../README.md) agar selaras dengan kondisi situs Berkah Jaya Motor Purwokerto saat ini (Arcawinangun, Purwokerto Timur; hero pintu garasi & live status WIB; galeri interaktif; Tentang + `LanyardBadge`; Anatomi Motor 3D 12 model; kalkulator oli & perawatan berkala + `.ics`; estimasi servis + nota + Brief WA; peta Google Maps embed, jadwal 7 hari, pola keramaian, FAQ; Asisten Tanya Motor) serta menambah tautan ke `THIRD_PARTY_NOTICES.md`.
 - **Validasi & Koreksi Manusia:**
   - Memeriksa kembali bahwa informasi identitas bengkel, kontak, dan catatan `studio.hdr` tetap jujur dan sesuai fakta di repositori.
+
+### [2026-12-29] Galeri setelah slogan
+- Mengadaptasi tata letak foto bagian Panitia ardanprem.space melalui REA. Delapan cetakan statis menggantikan animasi roda dan komponen jatuh. Efek kertas kotak-kotak mengikuti kursor pada foto miring.
+- Uji Chrome 360×740, 390×844, 820×900 dan 1440×900 tanpa overflow horizontal. Build terpisah berhasil dan 117 tes lulus.
+
+### [2026-12-29] Penyelarasan animasi antarmuka
+- Sorotan navigasi mengikuti ukuran baris. Perpindahan bagian menunggu pengganti sementara React Suspense dan dapat dihentikan dengan input pengguna.
+- Kartu anatomi bergerak dari titik yang dipilih ke posisi kartu hasil pengukuran layar. Waktu pergantian model 3D, panel motor, filter estimasi dan kalkulator diselaraskan. Pergantian komponen memakai pergeseran pendek tanpa memiringkan teks.
+- Chrome 360×740 (gerakan dikurangi), 390×844 dan 1440×900. Tujuan estimasi dan oli berada tepat di bawah header, selisih di bawah 1 px. Uji kartu, pilihan model, filter dan pergantian komponen berulang. Build berhasil dan 117 tes lulus.
+
+### [2026-12-29] Animasi pembukaan footer
+- Saat digulir, sisi kanan bagian FAQ terangkat bertahap hingga 5 derajat dan membuka footer lama. Warna, isi dan tata letak footer dipertahankan.
+- Chrome 360×740, 390×844, 1440×900 dan 1920×960. Build berhasil dan 117 tes lulus.
+- Revisi lanjutan atas permintaan pengguna mengembalikan animasi footer sebelumnya dan menghapus efek miring pada FAQ.
+
+### [2026-12-29] Foto galeri bisa digeser
+- Foto mengikuti mouse, sentuhan, atau tombol panah. Foto aktif naik ke depan dan meluncur saat dilepas, dengan batas area galeri dan opsi Rapikan foto. Efek hover kertas tetap aktif.
+- Chrome 360×740, 390×844, 820×900 dan 1440×900. Uji geser, susun ulang, gulir dari keterangan foto dan hover. Build berhasil, 117 tes lulus.
+
+### [2026-12-29] Navbar membulat dan animasi menu
+- Bingkai menu membuka dari tombol navigasi selama 620 ms dan menutup ke tombol selama 460 ms. Logo dan nama tetap di posisi yang sama. Teks tombol berganti langsung dan ikon garis berubah menjadi silang.
+- Chrome 1440×900 dan 390×844 memperlihatkan perubahan bingkai di tengah transisi. Mode pengurangan gerak 360×740 membuka dan menutup langsung.
+
+### [2026-12-29] Sinkronisasi dengan main e9f12e2
+- Menggabungkan desain estimasi dan filter terbaru dengan transisi lokal. Empat foto galeri memakai aset pengganti dari tur/bjm-trail.
+- Chrome 360×740, 390×844 dan 1440×900 memuat delapan foto, mendukung geser, dan berhasil membuka estimasi melalui navbar serta berpindah kategori. Build berhasil, 112 tes lulus.
+
+### [2026-12-29] Pisahkan logo dan tombol navigasi
+- Logo dan nama di kiri, kontrol menu di kanan, masing-masing dengan bingkai sendiri. Chrome 360×740, 390×844 dan 1440×900 menunjukkan posisi kedua kontrol tetap saat menu dibuka, ditutup, dan berpindah ke info bengkel.
+
+### [2026-12-29] Transisi ke anatomi
+- Menghapus efek belah tengah. Bagian Tentang bengkel bergulir ke atas dan memperlihatkan motor dari bawah. Uji Chrome 1440×900, 390×844 dan 360×740 tanpa celah di pertemuan bagian. Kartu motor dapat dibuka, build berhasil dan 112 tes lulus.
+
+### [2026-12-29] Hero meja kerja 3D
+- Mengadaptasi pola fokus objek dan transisi gulir Oryzo untuk cakram rem, kunci pas, mur dan soket yang dimodelkan di Three.js. Cahaya, pantulan dan bayangan berubah saat benda diputar atau digeser. Gulir melewati lubang cakram menuju tur bengkel.
+- Tekstur meja dan ilustrasi cadangan dibuat dengan ImageGen. Mode reduced motion dan perangkat tanpa WebGL mendapat komposisi statis. Status operasional dan tautan estimasi tetap tersedia.
+- Chrome Playwright 1440×900, 390×844 dan 360×740 tanpa overflow horizontal. Uji drag desktop, gulir dua arah, mode reduced motion dan tautan estimasi. Build berhasil dengan peringatan ukuran chunk. Seluruh 112 tes lulus. Performa di HP fisik belum diukur.
+
+### [2026-12-29] Transisi langsung ke slogan
+- Menghapus video masuk.mp4, adegan monitor, teks perantara dan petunjuk putar di bawah hero. Cakram tetap interaktif dan langsung menampilkan animasi slogan saat digulir.
+- Uji Chrome 1440×900, 390×844 dan 360×740 mencakup hero, slogan dan galeri. Build berhasil.

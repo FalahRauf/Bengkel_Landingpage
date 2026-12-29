@@ -10,17 +10,6 @@ main > #tentang-bengkel {
   color: #f8fafc;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .story-section.story-animated {
-    margin-bottom: -100svh;
-  }
-}
-
-.story-animated {
-  height: auto;
-}
-
-/* Completely free-scrolling 2-row editorial stage (nothing stuck) + 100svh bottom exit for scalloped curtain */
 .story-stage {
   --story-pad-top: clamp(92px, 12svh, 136px);
   position: relative;
@@ -33,7 +22,7 @@ main > #tentang-bengkel {
 }
 
 .story-animated .story-stage {
-  padding-bottom: calc(100svh + clamp(56px, 9svh, 110px));
+  padding-bottom: clamp(56px, 9svh, 110px);
 }
 
 .story-row {

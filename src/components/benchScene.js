@@ -273,6 +273,7 @@ export function setupBench(host, texture) {
 
   const layer = host.parentElement
   const copy = layer.querySelector('.bench-copy')
+  const hours = layer.querySelector('.bench-hours')
   const canvas = renderer.domElement
   host.append(canvas)
   const pointer = new T.Vector2(),
@@ -417,8 +418,10 @@ export function setupBench(host, texture) {
       dive = ease(p, 0.40, 1)
     const fade = ease(p, 0.04, 0.32)
     layer.style.setProperty('--intro', 1 - fade)
+    layer.style.setProperty('--bench-lift', lift.toFixed(4))
     layer.style.opacity = 1 - ease(p, 0.89, 1)
     if (copy.inert !== fade > 0.85) copy.inert = fade > 0.85
+    if (hours && hours.inert !== lift > 0.65) hours.inert = lift > 0.65
     const swing = Math.sin(time)
     sunlight.value = swing * 0.018 + mx * 0.035
     key.position.set(6 + mx * 4 + swing, 5 + my * 2, 2.9)

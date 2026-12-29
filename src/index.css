@@ -449,6 +449,9 @@ main .workshop-chapter h3.font-display {
   stroke: #8f8d87;
   stroke-width: 1.45;
 }
+#cek-oli .oil-ring-svg stop {
+  transition: stop-color 0.16s ease;
+}
 #cek-oli .oil-ring-arc {
   fill: none;
   stroke-width: 11;
@@ -462,6 +465,7 @@ main .workshop-chapter h3.font-display {
   stroke-linecap: round;
 }
 @media (prefers-reduced-motion: reduce) {
+  #cek-oli .oil-ring-svg stop,
   #cek-oli .oil-ring-arc,
   #cek-oli .oil-status-bar {
     transition: none;

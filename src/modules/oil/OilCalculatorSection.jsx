@@ -23,6 +23,7 @@ import { oilSchedules } from '../../data/oilSchedule.js'
 import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.js'
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
+import { getWearRingColors } from '../../utils/oilGaugeColor.js'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
 
 const RING_RADIUS = 78
@@ -425,6 +426,19 @@ export default function OilCalculatorSection({
   const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
   const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
   const wearPercent = activeResult.valid ? activeResult.wearPercent : 0
+  const continuousWear = activeResult.valid
+    ? Math.min(
+        1,
+        Math.max(
+          0,
+          Math.max(
+            activeResult.estimatedKm / activeResult.intervalKm,
+            activeResult.daysElapsed / activeResult.intervalDays
+          )
+        )
+      )
+    : 0
+  const ringColors = getWearRingColors(statusKey === 'merah' ? 1 : continuousWear)
   const isZeroWear = wearPercent === 0 && statusKey !== 'merah'
   const isFullRing = statusKey === 'merah' || wearPercent >= 96
   const activeArcDeg = Math.max(12, (wearPercent / 100) * 360)
@@ -911,20 +925,10 @@ export default function OilCalculatorSection({
                         aria-label={`Pemakaian ${activeSlide.shortLabel} ${wearPercent}%`}
                       >
                         <defs>
-                          <linearGradient id="oil-grad-hijau" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#166534" />
-                            <stop offset="58%" stopColor="#22864d" />
-                            <stop offset="100%" stopColor="#74c69d" />
-                          </linearGradient>
-                          <linearGradient id="oil-grad-kuning" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#b45309" />
-                            <stop offset="58%" stopColor="#d97706" />
-                            <stop offset="100%" stopColor="#f0c475" />
-                          </linearGradient>
-                          <linearGradient id="oil-grad-merah" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#b91c1c" />
-                            <stop offset="58%" stopColor="#dc2626" />
-                            <stop offset="100%" stopColor="#f09a9a" />
+                          <linearGradient id="oil-ring-grad" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor={ringColors.top} />
+                            <stop offset="58%" stopColor={ringColors.mid} />
+                            <stop offset="100%" stopColor={ringColors.tail} />
                           </linearGradient>
                         </defs>
                         {RING_TICKS.map((tk, idx) => (
@@ -949,7 +953,7 @@ export default function OilCalculatorSection({
                               cx="100"
                               cy={100 - RING_RADIUS}
                               r="5.5"
-                              fill="#166534"
+                              fill={ringColors.top}
                             />
                           </>
                         ) : isFullRing ? (
@@ -958,14 +962,14 @@ export default function OilCalculatorSection({
                             cy="100"
                             r={RING_RADIUS}
                             className="oil-ring-arc"
-                            stroke={`url(#oil-grad-${statusKey})`}
+                            stroke="url(#oil-ring-grad)"
                           />
                         ) : (
                           <>
                             <path
                               d={describeRingArc(0, activeArcDeg)}
                               className="oil-ring-arc"
-                              stroke={`url(#oil-grad-${statusKey})`}
+                              stroke="url(#oil-ring-grad)"
                             />
                             {showRemainderArc && (
                               <path

@@ -503,3 +503,18 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - `npm run build` lulus, `node --test tests/*.test.js` lulus **112/112** (termasuk uji baru `getWeeklyHours`).
   - Uji Chrome Playwright (`1440×900`, `1366×768`, `390×844`, `360×740`): **0 error konsol/halaman**, **0 px overflow**, peta & jadwal 7 hari tampil rapi, menu `Navigasi`, Hero CTA, `ModelPicker`, `FilterGrid`, dan `OilCalculator` bekerja mulus.
 
+### [2026-12-29] Polish Morph `#anatomi`, Garis Penghubung Kartu Presisi, & Transisi Swap Motor 3D
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Memperbaiki flash scrollbar vertikal sepersekian detik di `ModelPicker`, mengubah UI kartu penjelasan & kontrol `#anatomi` menjadi rounded (tanpa sudut kotak), membuat kartu penjelasan bermorfosis kontinu langsung dari koordinat tombol bulat `+` yang diklik dengan durasi halus, menempelkan ujung kiri garis putus-putus (`orb-leader`) tepat ke tepi kanan kartu beserta titik target komponen 3D, membuat `ModelPicker` buka-tutup bermorfosis mulus dari tombol bulat kiri (termasuk saat klik pilih motor), dan menghilangkan patah saat mengganti model motor 3D.
+- **Hasil Teknis:**
+  - `src/modules/anatomy/anatomy.css` & `src/modules/anatomy/MotorcycleAnatomy.jsx`:
+    - Menghilangkan flash scrollbar di `ModelPicker` (`overflow: visible; max-height: none; scrollbar-width: none`) dan menerapkan morph kontinu dari tombol bulat `.orb-switch` (dengan `data-menu`, highlight konfirmasi singkat saat pilih motor, serta `onDismissRef` agar timer tutup tidak ter-reset oleh re-render).
+    - Membuat kartu penjelasan zona, detail, tombol tutup/navigasi, chip komponen, CTA, toolbar 3D, dan modal panduan perawatan tampil rounded (`28px` / `26px` / `999px` pill) dengan morph kontinu satu tarikan napas (`orb-pin-morph-in` `0.74s` & `orb-pin-morph-out` `0.56s`) langsung dari koordinat tombol `+` yang diklik (`--dx`, `--dy`), tanpa memicu ulang animasi terbang saat menekan tombol Kembali dari detail ke zona.
+  - `src/modules/anatomy/studio.js`:
+    - Menyinkronkan titik awal garis `.orb-line` (`x1, y1`) dan `.orb-card-anchor` tepat ke tepi kanan kartu (`notes.offsetLeft + notes.offsetWidth`) serta titik `.orb-anchor-ring`/`.orb-anchor-dot` ke proyeksi 3D komponen aktif (`px, py`) di setiap ukuran layar.
+    - Memperbaiki swap motor 3D dengan fase 1 frame GPU pre-warm off-screen (`phase: 'prime'`) agar pembangunan mesh & kompilasi shader tidak memotong durasi animasi, lalu meluncurkan motor lama keluar penuh ke kiri dan motor baru masuk mulus dari kanan layar bersama bayangan kontaknya (`SWAP_OUT_MS = 260`, `SWAP_IN_MS = 680`).
+- **Validasi & Koreksi Manusia:**
+  - `npm.cmd run build` lulus, `node --test tests/*.test.js` lulus **112/112**.
+  - Uji Chrome CDP (`1440×900`, `1920×1080`, `390×844`): **0 px** celah garis penghubung ke kartu di desktop standar & lebar, **0 px** overflow/scrollbar flash pada `ModelPicker`, morph tutup pas pilih motor bersih di desktop & mobile, dan **0 error** konsol/halaman.
+
+

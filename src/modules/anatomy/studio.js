@@ -112,6 +112,9 @@ export function createStudio(canvas, initialModel, notify) {
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
     shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
+  shadows.forEach((sh) => {
+    sh.userData.baseX = sh.position.x
+  })
   scene.add(new T.HemisphereLight(0xfffaff, 0xb9afa2, 0.55))
   const aim = new T.Object3D()
   aim.position.set(520, 150, 0)
@@ -160,6 +163,9 @@ export function createStudio(canvas, initialModel, notify) {
   const compact = matchMedia('(max-width: 759px), (max-aspect-ratio: 25/28)')
   let spread = 0
   const line = plate.querySelector('.orb-line')
+  const anchorRing = plate.querySelector('.orb-anchor-ring')
+  const anchorDot = plate.querySelector('.orb-anchor-dot')
+  const cardAnchor = plate.querySelector('.orb-card-anchor')
   let width,
     height,
     frame = 0,
@@ -192,22 +198,29 @@ export function createStudio(canvas, initialModel, notify) {
     if (width && height) renderer.setSize(width, height, false)
     wake()
   }
-  const SWAP_OUT_MS = 170
-  const SWAP_IN_MS = 310
+  const SWAP_OUT_MS = 260
+  const SWAP_IN_MS = 680
   const PIVOT_X = 520
-  const swap = { phase: 'idle', start: 0, pending: null, dim: 1 }
-  function applyBikeTransform(rollX, rotY, s) {
+  const swap = { phase: 'idle', start: 0, pending: null, dim: 1, span: 1040 }
+  function applyBikeTransform(rollX, rotY, s, rotZ = 0, shadowOpacity = 1) {
     const cos = Math.cos(rotY)
     const sin = Math.sin(rotY)
     root.scale.setScalar(s)
-    root.rotation.set(0, rotY, 0)
+    root.rotation.set(0, rotY, rotZ)
     root.position.set(PIVOT_X + rollX - s * (PIVOT_X * cos), 0, s * (PIVOT_X * sin))
+    shadows.forEach((sh) => {
+      sh.position.x = sh.userData.baseX + rollX
+      sh.material.opacity = shadowOpacity
+    })
   }
   function resetBikeTransform() {
     root.position.set(0, 0, 0)
     root.rotation.set(0, 0, 0)
     root.scale.setScalar(1)
-    shadows.forEach((s) => (s.material.opacity = 1))
+    shadows.forEach((sh) => {
+      sh.position.x = sh.userData.baseX
+      sh.material.opacity = 1
+    })
   }
   function commitSwap(nextModel, initialDim = 1) {
     discard()
@@ -234,14 +247,13 @@ export function createStudio(canvas, initialModel, notify) {
       return
     }
     swap.pending = nextModel
-    if (swap.phase === 'idle') {
+    const activeScale = scale || Math.min((width || 1280) / 964, (height || 720) / 775)
+    swap.span = Math.max(980, ((width || 1280) / Math.max(0.2, activeScale)) * 0.5 + 460)
+    if (swap.phase === 'idle' || swap.phase === 'in') {
       swap.phase = 'out'
       swap.start = performance.now()
       hover = null
       discard()
-    } else if (swap.phase === 'in') {
-      swap.phase = 'out'
-      swap.start = performance.now()
     }
     wake()
   }
@@ -259,26 +271,43 @@ export function createStudio(canvas, initialModel, notify) {
     let moving = false
     if (swap.phase === 'out') {
       const p = Math.min(1, (now - swap.start) / SWAP_OUT_MS)
-      const e = p * p * p
-      applyBikeTransform(-210 * e, 0.22 * e, 1 - 0.06 * e)
-      swap.dim = 1 - 0.92 * e
-      shadows.forEach((s) => (s.material.opacity = 1 - 0.85 * e))
+      const e = Math.pow(p, 2.35)
+      applyBikeTransform(-swap.span * e, 0.09 * e, 1 - 0.03 * e, 0, Math.max(0, 1 - p * 1.15))
+      swap.dim = 1
       moving = true
       if (p >= 1) {
         const next = swap.pending
         swap.pending = null
-        commitSwap(next, 0.08)
-        applyBikeTransform(210, -0.24, 0.94)
+        if (next) commitSwap(next, 1)
+        // Park the new bike cleanly off-screen on the right and render 1 GPU pre-warm frame
+        // so mesh creation / shader upload never eats the start of the entrance animation.
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
+        swap.phase = 'prime'
+        swap.dim = 1
+      }
+    } else if (swap.phase === 'prime') {
+      if (swap.pending) {
+        const next = swap.pending
+        swap.pending = null
+        commitSwap(next, 1)
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
+        moving = true
+      } else {
+        // Previous frame finished uploading GPU buffers while off-screen; start clock fresh now.
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
         swap.phase = 'in'
         swap.start = now
-        swap.dim = 0.08
+        swap.dim = 1
+        moving = true
       }
     } else if (swap.phase === 'in') {
       const p = Math.min(1, (now - swap.start) / SWAP_IN_MS)
       const e = 1 - Math.pow(1 - p, 4)
-      applyBikeTransform(210 * (1 - e), -0.24 * (1 - e), 0.94 + 0.06 * e)
-      swap.dim = 0.08 + 0.92 * e
-      shadows.forEach((s) => (s.material.opacity = 0.15 + 0.85 * e))
+      // Gentle studio brake-stop nose settle near the end of arrival.
+      const brakeDip = Math.sin(Math.min(1, Math.max(0, (p - 0.42) / 0.58)) * Math.PI) * 0.014
+      const shadowAlpha = Math.min(1, Math.pow(p, 0.7) * 1.15)
+      applyBikeTransform(swap.span * (1 - e), -0.09 * (1 - e), 0.985 + 0.015 * e, brakeDip, shadowAlpha)
+      swap.dim = 1
       if (p >= 1) {
         swap.phase = 'idle'
         swap.dim = 1
@@ -355,8 +384,32 @@ export function createStudio(canvas, initialModel, notify) {
         label.style.top = py - 34 + 'px'
         label.classList.toggle('is-hover', hover === key)
         if (key === (detail || zone.parts[0])) {
+          let x1 = width * 0.3
+          let y1 = height * 0.5
+          if (notes && notes.offsetWidth > 0) {
+            x1 = notes.offsetLeft + notes.offsetWidth
+            const cardEl = notes.querySelector('.orb-card')
+            const notesTop = notes.offsetTop - notes.offsetHeight * 0.5
+            y1 = cardEl
+              ? notesTop + cardEl.offsetTop + cardEl.offsetHeight * 0.5
+              : notes.offsetTop
+          }
+          line.setAttribute('x1', x1)
+          line.setAttribute('y1', y1)
           line.setAttribute('x2', px)
           line.setAttribute('y2', py)
+          if (cardAnchor) {
+            cardAnchor.setAttribute('cx', x1)
+            cardAnchor.setAttribute('cy', y1)
+          }
+          if (anchorRing) {
+            anchorRing.setAttribute('cx', px)
+            anchorRing.setAttribute('cy', py)
+          }
+          if (anchorDot) {
+            anchorDot.setAttribute('cx', px)
+            anchorDot.setAttribute('cy', py)
+          }
         }
       }
       const level = group.userData.light

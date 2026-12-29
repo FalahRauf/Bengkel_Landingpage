@@ -42,52 +42,77 @@ function loadStudio() {
 
 const FLEET_SPRING = {
   type: 'spring',
-  stiffness: 380,
+  stiffness: 260,
   damping: 24,
-  mass: 0.68,
+  mass: 0.85,
 }
 
 const CARD_EASE = [0.22, 1, 0.36, 1]
 
 function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
+  const [pickedId, setPickedId] = useState(model.id)
+  const [leaving, setLeaving] = useState(false)
   const menu = useRef(null)
+  const pickTimer = useRef(null)
+  const onDismissRef = useRef(onDismiss)
+  onDismissRef.current = onDismiss
   const reduced = useReducedMotion()
-  const panelTransition = reduced
-    ? { duration: 0 }
-    : { duration: 0.28, ease: CARD_EASE }
+
+  const dismiss = () => {
+    if (leaving) return
+    clearTimeout(pickTimer.current)
+    if (reduced) {
+      onDismissRef.current()
+      return
+    }
+    setLeaving(true)
+  }
+
+  const handlePick = (m) => {
+    if (leaving) return
+    setPickedId(m.id)
+    onPick(m)
+    if (reduced) {
+      onDismissRef.current()
+      return
+    }
+    clearTimeout(pickTimer.current)
+    pickTimer.current = setTimeout(() => setLeaving(true), 120)
+  }
+
+  useEffect(() => () => clearTimeout(pickTimer.current), [])
+
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => onDismissRef.current(), 450)
+    return () => clearTimeout(timer)
+  }, [leaving])
 
   useEffect(() => {
     menu.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
     const close = (e) => {
-      if (e.key === 'Escape') onDismiss()
+      if (e.key === 'Escape') dismiss()
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
-  }, [onDismiss])
+  }, [leaving, reduced])
 
   return (
-    <motion.div
+    <div
       className="fleet-shade"
+      data-exit={leaving}
       onClick={(e) => {
         stop(e)
-        onDismiss()
+        dismiss()
       }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.2 }}
     >
-      <motion.div
+      <div
         className="fleet"
         ref={menu}
         role="group"
         aria-label="Pilih motor"
         onClick={stop}
-        initial={{ opacity: 0, y: 14, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 10, scale: 0.96 }}
-        transition={panelTransition}
       >
         <div className="fleet-types glass">
           {['Matic', 'Manual'].map((name, i) => {
@@ -112,37 +137,31 @@ function ModelPicker({ model, onPick, onDismiss }) {
               </button>
             )
           })}
-          <button type="button" onClick={onDismiss} aria-label="Tutup pilihan">
+          <button type="button" onClick={dismiss} aria-label="Tutup pilihan">
             <X />
           </button>
         </div>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            className="fleet-models"
-            key={manual ? 'manual' : 'matic'}
-            initial={{ opacity: 0, y: 8, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.985 }}
-            transition={reduced ? { duration: 0 } : { duration: 0.22, ease: CARD_EASE }}
-          >
-            {collection.slice(manual ? 6 : 0, manual ? 12 : 6).map((m, i) => (
+        <div className="fleet-models" key={manual ? 'manual' : 'matic'}>
+          {collection.slice(manual ? 6 : 0, manual ? 12 : 6).map((m, i) => {
+            const selected = m.id === pickedId
+            return (
               <button
                 className="glass"
                 key={m.id}
                 type="button"
-                aria-pressed={m.id === model.id}
-                style={{ '--delay': i * 32 + 'ms' }}
-                onClick={() => onPick(m)}
+                aria-pressed={selected}
+                style={{ '--delay': 40 + i * 28 + 'ms' }}
+                onClick={() => handlePick(m)}
               >
                 <img src={asset(m, 480)} alt="" />
                 <span>{m.name}</span>
-                {model === m && <Check />}
+                {selected && <Check />}
               </button>
-            ))}
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
-    </motion.div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -265,8 +284,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       }
       if (hit.isolated || hit.blocked) return
       renderer.current.hover(null)
-      if (!open) choose(hit.zone)
-      else if (hit.zone === active && model.zones[active].parts.includes(hit.key)) choose(active, hit.key)
+      const pt = { clientX: e.clientX, clientY: e.clientY }
+      if (!open) choose(hit.zone, null, false, pt)
+      else if (hit.zone === active && model.zones[active].parts.includes(hit.key)) choose(active, hit.key, false, pt)
     },
     onKeyDown(e) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -301,6 +321,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       />
       <svg className="orb-leader" aria-hidden="true">
         <line className="orb-line" x1="33%" y1="50%" x2="66%" y2="50%" />
+        <circle className="orb-card-anchor" cx="33%" cy="50%" r="3.5" />
         <circle className="orb-anchor-ring" cx="66%" cy="50%" r="7" />
         <circle className="orb-anchor-dot" cx="66%" cy="50%" r="3" />
       </svg>
@@ -314,7 +335,11 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
             style={{ '--i': i, left: zone.x + '%', top: zone.y + '%' }}
             onClick={(e) => {
               stop(e)
-              choose(i)
+              const rect = e.currentTarget.getBoundingClientRect()
+              choose(i, null, false, {
+                clientX: rect.left + rect.width / 2,
+                clientY: rect.top + rect.height / 2,
+              })
             }}
           >
             <span>
@@ -384,7 +409,10 @@ export default function MotorcycleAnatomy({
   const [menu, setMenu] = useState(false)
   const [leaving, exit] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [originDelta, setOriginDelta] = useState({ dx: 240, dy: 0 })
+  const [morphFromPin, setMorphFromPin] = useState(true)
   const section = useRef(null),
+    stageRef = useRef(null),
     trigger = useRef(null)
   const parts = useMemo(() => (active == null ? [] : partsForZone(model, active)), [model, active])
   const zone = model.zones[active]
@@ -396,7 +424,7 @@ export default function MotorcycleAnatomy({
   const reducedMotion = useReducedMotion()
   const cardTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.26, ease: CARD_EASE }
+    : { duration: 0.38, ease: CARD_EASE }
   useEffect(() => {
     if (location.hash !== '#anatomi') return
     let alive = true
@@ -416,13 +444,45 @@ export default function MotorcycleAnatomy({
   const activePartIndex = part ? Math.max(0, navIds.indexOf(part.id)) : 0
   const activePartTotal = navIds.length
 
+  function computePinVector(zoneIndex, clickPt) {
+    const stageEl = stageRef.current
+    if (!stageEl || zoneIndex == null) return { dx: 240, dy: 0 }
+    const rect = stageEl.getBoundingClientRect()
+    const targetZone = model.zones[zoneIndex]
+    const pinX =
+      clickPt != null
+        ? clickPt.clientX - rect.left
+        : ((targetZone?.x ?? 56) / 100) * rect.width
+    const pinY =
+      clickPt != null
+        ? clickPt.clientY - rect.top
+        : ((targetZone?.y ?? 50) / 100) * rect.height
+    const isMobileLayout =
+      window.innerWidth < 760 || window.innerWidth / Math.max(1, window.innerHeight) <= 25 / 28
+    const leftEdge = Math.min(56, Math.max(20, window.innerWidth * 0.038))
+    const cardW =
+      window.innerWidth <= 1010 && window.innerWidth >= 760
+        ? Math.min(336, window.innerWidth * 0.38)
+        : Math.min(370, window.innerWidth * 0.34)
+    const cardCX = isMobileLayout ? rect.width * 0.5 : leftEdge + cardW * 0.5
+    const cardCY = isMobileLayout ? rect.height * 0.72 : rect.height * 0.5
+    return {
+      dx: Math.round(pinX - cardCX),
+      dy: Math.round(pinY - cardCY),
+    }
+  }
   function alignStage() {
     const el = section.current
     if (el && Math.abs(el.getBoundingClientRect().top) > 6) {
       smoothScrollToElement(el)
     }
   }
-  function choose(i, id = null, isolate = false) {
+  function choose(i, id = null, isolate = false, clickPt = null) {
+    const openingZone = i != null && (active == null || i !== active)
+    if (openingZone || (i != null && clickPt)) {
+      setOriginDelta(computePinVector(i, clickPt))
+    }
+    if (i != null) setMorphFromPin(openingZone)
     if (i != null && active == null) alignStage()
     exit(false)
     setActive(i)
@@ -451,7 +511,7 @@ export default function MotorcycleAnatomy({
         setGuide(false)
         exit(false)
       },
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480,
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600,
     )
     return () => clearTimeout(timer)
   }, [leaving])
@@ -502,8 +562,10 @@ export default function MotorcycleAnatomy({
   function pick(next) {
     setModel(next)
     choose(null)
+  }
+  function dismissMenu() {
     setMenu(false)
-    trigger.current.focus({ preventScroll: true })
+    trigger.current?.focus({ preventScroll: true })
   }
   function step(dir) {
     setStepDir(dir)
@@ -522,11 +584,13 @@ export default function MotorcycleAnatomy({
         <div className="anatomy-sheet">
           <Scooter />
           <div
+            ref={stageRef}
             className="orb-stage"
             data-open={!!zone && !leaving}
             data-detail={!!part}
             data-solo={solo}
             data-leaving={leaving}
+            data-menu={menu}
             onClick={reset}
           >
             <div className="orb-room" />
@@ -555,22 +619,17 @@ export default function MotorcycleAnatomy({
             >
               <Layers />
             </button>
-            <AnimatePresence>
-              {menu && <ModelPicker key="fleet-picker" model={model} onPick={pick} onDismiss={() => setMenu(false)} />}
-            </AnimatePresence>
+            {menu && <ModelPicker model={model} onPick={pick} onDismiss={dismissMenu} />}
 
-            <AnimatePresence mode="wait">
-              {zone && !part && !leaving && (
-                <motion.div
-                  className="orb-notes"
-                  key={`zone-${model.id}-${active}`}
-                  onClick={stop}
-                  aria-live="polite"
-                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  transition={cardTransition}
-                >
+            {zone && !part && (
+              <div
+                className={morphFromPin ? 'orb-notes orb-morph-from-pin' : 'orb-notes'}
+                key={`zone-${model.id}-${active}`}
+                style={{ '--dx': `${originDelta.dx}px`, '--dy': `${originDelta.dy}px` }}
+                onClick={stop}
+                aria-live="polite"
+              >
+                <div className={morphFromPin ? 'orb-bubble-drop' : 'orb-bubble-drop orb-bubble-drop--detail'}>
                   <article className="orb-card">
                     <div className="orb-card-head">
                       <div className="orb-card-title">
@@ -623,19 +682,18 @@ export default function MotorcycleAnatomy({
                       Lihat detail <ArrowUpRight aria-hidden="true" />
                     </button>
                   </article>
-                </motion.div>
-              )}
+                </div>
+              </div>
+            )}
 
-              {part && !leaving && (
-                <motion.div
-                  className="orb-details"
-                  key="orb-details-shell"
-                  onClick={stop}
-                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  transition={cardTransition}
-                >
+            {part && (
+              <div
+                className="orb-details orb-morph-detail"
+                key="orb-details-shell"
+                style={{ '--dx': `${originDelta.dx}px`, '--dy': `${originDelta.dy}px` }}
+                onClick={stop}
+              >
+                <div className="orb-bubble-drop orb-bubble-drop--detail">
                   <div className="orb-adjust" role="toolbar" aria-label="Kontrol tampilan 3D">
                     <button
                       type="button"
@@ -694,7 +752,7 @@ export default function MotorcycleAnatomy({
                       initial={{ opacity: 0, x: reducedMotion ? 0 : stepDir * 14 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: reducedMotion ? 0 : -stepDir * 10 }}
-                      transition={reducedMotion ? { duration: 0 } : { duration: 0.2, ease: CARD_EASE }}
+                      transition={reducedMotion ? { duration: 0 } : { duration: 0.3, ease: CARD_EASE }}
                     >
                       <div className="orb-detail-head">
                         <div className="orb-detail-title">
@@ -766,9 +824,9 @@ export default function MotorcycleAnatomy({
                       </p>
                     </motion.article>
                   </AnimatePresence>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                </div>
+              </div>
+            )}
 
             <AnimatePresence>
               {picker && (

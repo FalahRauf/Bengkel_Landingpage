@@ -516,7 +516,7 @@ main .workshop-chapter h3.font-display {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 0;
+  padding: 6.5px 0;
   font-size: 12.5px;
 }
 #cek-oli .oil-summary-row + .oil-summary-row {
@@ -533,6 +533,20 @@ main .workshop-chapter h3.font-display {
   text-align: right;
 }
 #cek-oli .oil-summary-row dd strong {
+  color: #151515;
+  font-weight: 600;
+}
+#cek-oli .oil-summary-row dd[data-urgent='true'] {
+  color: #991b1b;
+  font-weight: 600;
+}
+#cek-oli .oil-summary-pct {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8f8d87;
+}
+#cek-oli .oil-summary-pct[data-limiting='true'] {
   color: #151515;
   font-weight: 600;
 }

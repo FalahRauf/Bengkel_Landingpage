@@ -206,6 +206,14 @@ const STATUS_META = {
   merah: { label: 'Perlu Cek', oilLabel: 'Perlu Ganti' },
 }
 
+function formatFactorPct(current, interval) {
+  if (!Number.isFinite(current) || !Number.isFinite(interval) || interval <= 0 || current <= 0) {
+    return 0
+  }
+  if (current >= interval) return Math.round((current / interval) * 100)
+  return Math.min(99, Math.max(1, Math.round((current / interval) * 100)))
+}
+
 export default function OilCalculatorSection({
   workshop,
   vehicleType,
@@ -429,12 +437,28 @@ export default function OilCalculatorSection({
   const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
   const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
   const wearPercent = activeResult.valid ? activeResult.wearPercent : 0
-  const remainingPct = Math.max(0, Math.min(100, 100 - wearPercent))
-  const isFullRing = statusKey === 'merah' || remainingPct >= 96
-  const activeArcDeg = Math.max(14, (remainingPct / 100) * 360)
+  const isZeroWear = wearPercent === 0 && statusKey !== 'merah'
+  const isFullRing = statusKey === 'merah' || wearPercent >= 96
+  const activeArcDeg = Math.max(12, (wearPercent / 100) * 360)
   const remStartDeg = activeArcDeg + RING_GAP_DEG
   const remEndDeg = 360 - RING_GAP_DEG
-  const showRemainderArc = !isFullRing && remEndDeg > remStartDeg + 4
+  const showRemainderArc = !isZeroWear && !isFullRing && remEndDeg > remStartDeg + 4
+  const ringCaption =
+    statusKey === 'merah'
+      ? activeSlide.isOil
+        ? 'Perlu ganti'
+        : 'Perlu cek'
+      : isZeroWear
+        ? activeSlide.isOil
+          ? 'Baru diganti'
+          : 'Baru dicek'
+        : 'Terpakai'
+  const overdueText =
+    activeResult.overdueKm > 0
+      ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
+      : activeResult.overdueDays > 0
+        ? `Lewat ${activeResult.overdueDays} hari`
+        : 'Batas tercapai'
 
   const formattedRecDate = activeResult.valid
     ? new Intl.DateTimeFormat('id-ID', {
@@ -848,7 +872,14 @@ export default function OilCalculatorSection({
                 <p className="oil-tray-value truncate">
                   {usageMode === 'daily'
                     ? `${Number(dailyKmInput) || 0} km/hari`
-                    : `${Number(weeklyTripsInput) || 0}×${Number(kmPerTripInput) || 0} km/minggu`}
+                    : (() => {
+                        const trips = Number(weeklyTripsInput) || 0
+                        const dist = Number(kmPerTripInput) || 0
+                        const weeklyTotal = trips * dist
+                        if (weeklyTotal <= 0) return '0 km/minggu'
+                        const dailyAvg = (weeklyTotal / 7).toFixed(1).replace('.', ',')
+                        return `${weeklyTotal.toLocaleString('id-ID')} km/minggu (~${dailyAvg} km/hari)`
+                      })()}
                 </p>
               </div>
               <button
@@ -911,7 +942,7 @@ export default function OilCalculatorSection({
                         viewBox="0 0 200 200"
                         className="oil-ring-svg"
                         role="img"
-                        aria-label={`Sisa pakai ${activeSlide.shortLabel} ${remainingPct}%`}
+                        aria-label={`Pemakaian ${activeSlide.shortLabel} ${wearPercent}%`}
                       >
                         <defs>
                           <linearGradient id="oil-grad-hijau" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
@@ -940,7 +971,22 @@ export default function OilCalculatorSection({
                             className={tk.major ? 'oil-ring-tick oil-ring-tick--major' : 'oil-ring-tick'}
                           />
                         ))}
-                        {isFullRing ? (
+                        {isZeroWear ? (
+                          <>
+                            <circle
+                              cx="100"
+                              cy="100"
+                              r={RING_RADIUS}
+                              className="oil-ring-remainder"
+                            />
+                            <circle
+                              cx="100"
+                              cy={100 - RING_RADIUS}
+                              r="5.5"
+                              fill="#166534"
+                            />
+                          </>
+                        ) : isFullRing ? (
                           <circle
                             cx="100"
                             cy="100"
@@ -966,12 +1012,10 @@ export default function OilCalculatorSection({
                       </svg>
                       <div className="oil-ring-center">
                         <span className="oil-ring-num">
-                          {remainingPct}
+                          {wearPercent}
                           <span className="oil-ring-unit">%</span>
                         </span>
-                        <span className="oil-ring-caption">
-                          {statusKey === 'merah' ? (activeSlide.isOil ? 'Perlu ganti' : 'Perlu cek') : 'Sisa pakai'}
-                        </span>
+                        <span className="oil-ring-caption">{ringCaption}</span>
                       </div>
                     </div>
 
@@ -982,14 +1026,48 @@ export default function OilCalculatorSection({
                           <dd>
                             <strong>~{activeResult.estimatedKm.toLocaleString('id-ID')}</strong> /{' '}
                             {activeResult.intervalKm.toLocaleString('id-ID')} km
+                            <span
+                              className="oil-summary-pct"
+                              data-limiting={activeResult.limitingFactor === 'distance' ? 'true' : undefined}
+                            >
+                              {formatFactorPct(activeResult.estimatedKm, activeResult.intervalKm)}%
+                            </span>
                           </dd>
                         </div>
                         <div className="oil-summary-row">
                           <dt>Waktu</dt>
                           <dd>
                             <strong>{activeResult.daysElapsed}</strong> / {activeResult.intervalDays} hari
+                            <span
+                              className="oil-summary-pct"
+                              data-limiting={activeResult.limitingFactor === 'time' ? 'true' : undefined}
+                            >
+                              {formatFactorPct(activeResult.daysElapsed, activeResult.intervalDays)}%
+                            </span>
                           </dd>
                         </div>
+                        {statusKey === 'merah' ? (
+                          <div className="oil-summary-row">
+                            <dt>Status</dt>
+                            <dd data-urgent="true">{overdueText}</dd>
+                          </div>
+                        ) : activeResult.daysElapsed === 0 ? (
+                          <div className="oil-summary-row">
+                            <dt>Siklus</dt>
+                            <dd>
+                              <strong>~{activeResult.cycleDays} hari</strong>{' '}
+                              ({activeResult.limitingFactor === 'distance' ? 'jarak' : 'waktu'})
+                            </dd>
+                          </div>
+                        ) : (
+                          <div className="oil-summary-row">
+                            <dt>Sisa</dt>
+                            <dd>
+                              <strong>~{activeResult.remainingDays} hari</strong> ·{' '}
+                              {activeResult.remainingKm.toLocaleString('id-ID')} km
+                            </dd>
+                          </div>
+                        )}
                       </dl>
 
                       <div ref={detailPopoverRef} className="oil-detail-wrap">
@@ -1074,7 +1152,11 @@ export default function OilCalculatorSection({
                       className="oil-tray-value truncate"
                       data-urgent={activeResult.status === 'merah' ? 'true' : undefined}
                     >
-                      {activeResult.status === 'merah' ? 'Segera cek' : formattedRecDate}
+                      {statusKey === 'merah'
+                        ? activeSlide.isOil
+                          ? 'Segera ganti'
+                          : 'Segera cek'
+                        : formattedRecDate}
                     </p>
                   </div>
                   <div ref={calDropdownRef} className="oil-cal-wrap">

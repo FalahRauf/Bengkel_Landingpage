@@ -87,7 +87,7 @@ export function calculateComponentStatus({
     return { valid: false, error: 'Tanggal terakhir tidak boleh di masa depan.' }
   }
 
-  const daysElapsed = Math.max(0, Math.floor((today - start) / MS_PER_DAY))
+  const daysElapsed = Math.max(0, Math.round((today - start) / MS_PER_DAY))
 
   const safeWeeklyTrips = clampFinite(weeklyTrips, 1, 30, 5)
   const safeKmPerTrip = clampFinite(kmPerTrip, 1, 10000, 10)
@@ -101,18 +101,43 @@ export function calculateComponentStatus({
   const kmRatio = estimatedKm / resolvedKm
   const timeRatio = daysElapsed / resolvedDays
   const wearRatio = Math.max(kmRatio, timeRatio)
+  const wearPercent =
+    wearRatio >= 1
+      ? 100
+      : wearRatio === 0
+        ? 0
+        : Math.min(99, Math.max(1, Math.round(wearRatio * 100)))
 
+  const cycleDaysByKm = Math.ceil(resolvedKm / safeDailyKm)
+  const cycleDays = Math.max(1, Math.min(resolvedDays, cycleDaysByKm))
   const remainingKm = Math.max(0, resolvedKm - estimatedKm)
   const remainingDaysByKm = Math.ceil(remainingKm / safeDailyKm)
   const remainingDaysByTime = Math.max(0, resolvedDays - daysElapsed)
   const remainingDays = Math.min(remainingDaysByKm, remainingDaysByTime)
+  const overdueKm = Math.max(0, estimatedKm - resolvedKm)
+  const overdueDays = Math.max(0, daysElapsed - resolvedDays)
+  const limitingFactor =
+    daysElapsed === 0
+      ? cycleDaysByKm < resolvedDays
+        ? 'distance'
+        : 'time'
+      : kmRatio > timeRatio
+        ? 'distance'
+        : 'time'
 
   const rawRecommendedDate = new Date(today.getTime() + remainingDays * MS_PER_DAY)
   const recommendedDate = Number.isNaN(rawRecommendedDate.getTime()) ? today : rawRecommendedDate
 
   let status = 'hijau'
   let statusLabel = 'Aman'
-  let headline = isOil ? 'Oli mesin masih aman' : `${componentName} masih aman`
+  let headline =
+    daysElapsed === 0
+      ? isOil
+        ? 'Oli mesin baru diganti'
+        : `${componentName} baru dicek`
+      : isOil
+        ? 'Oli mesin masih aman'
+        : `${componentName} masih aman`
   let advice = isOil
     ? 'Tetap pantau suara mesin dan cek ulang secara berkala.'
     : 'Tetap pantau tanda gejala dan cek ulang secara berkala.'
@@ -124,7 +149,7 @@ export function calculateComponentStatus({
     advice = isOil
       ? 'Disarankan segera ganti oli agar pelumasan mesin tetap optimal dan tidak merembet ke komponen lain.'
       : `Disarankan menjadwalkan pemeriksaan ${componentName} agar performa motor tetap aman dan nyaman.`
-  } else if (wearRatio >= 0.8 || remainingDays <= 14) {
+  } else if (wearRatio >= 0.8 || (wearRatio >= 0.5 && remainingDays <= 14)) {
     status = 'kuning'
     statusLabel = isOil ? 'Persiapan Ganti' : 'Persiapan Cek'
     const windowText = remainingDays <= 7 ? 'minggu ini' : '1-2 minggu lagi'
@@ -145,13 +170,17 @@ export function calculateComponentStatus({
     intervalKm: resolvedKm,
     intervalDays: resolvedDays,
     daysElapsed,
+    cycleDays,
     dailyKmEstimate: Number(safeDailyKm.toFixed(1)),
     estimatedKm,
     remainingKm,
     remainingDays,
+    overdueKm,
+    overdueDays,
+    limitingFactor,
     distancePercent: Math.round(kmRatio * 1000) / 10,
     timePercent: Math.round(timeRatio * 100),
-    wearPercent: Math.min(100, Math.round(wearRatio * 100)),
+    wearPercent,
     recommendedDate,
     status,
     statusLabel,

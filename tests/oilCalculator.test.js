@@ -83,3 +83,121 @@ test('a single short weekly trip is not inflated by a daily minimum', () => {
   })
   assert.equal(result.estimatedKm, 4)
 })
+
+test('today date stays at 0% wearPercent and hijau while cycleDays & limitingFactor update', () => {
+  const now = new Date(2026, 11, 29)
+  const cases = [
+    { dailyKm: 15, expectedCycle: 60, expectedLimiting: 'time' },
+    { dailyKm: 100, expectedCycle: 20, expectedLimiting: 'distance' },
+    { dailyKm: 200, expectedCycle: 10, expectedLimiting: 'distance' },
+    { dailyKm: 2000, expectedCycle: 1, expectedLimiting: 'distance' },
+  ]
+  for (const c of cases) {
+    const res = calculateOilStatus({
+      vehicleType: 'matic',
+      modelId: 'beat',
+      lastChangeDate: '2026-12-29',
+      dailyKm: c.dailyKm,
+      now,
+    })
+    assert.equal(res.valid, true)
+    assert.equal(res.daysElapsed, 0)
+    assert.equal(res.wearPercent, 0, `dailyKm=${c.dailyKm}`)
+    assert.equal(res.status, 'hijau', `dailyKm=${c.dailyKm}`)
+    assert.equal(res.cycleDays, c.expectedCycle, `dailyKm=${c.dailyKm}`)
+    assert.equal(res.remainingDays, c.expectedCycle, `dailyKm=${c.dailyKm}`)
+    assert.equal(res.limitingFactor, c.expectedLimiting, `dailyKm=${c.dailyKm}`)
+  }
+})
+
+test('low wear with remainingDays <= 14 does not prematurely trigger kuning', () => {
+  const res = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-12-23',
+    dailyKm: 100,
+    now: new Date(2026, 11, 29),
+  })
+  assert.equal(res.estimatedKm, 600)
+  assert.equal(res.wearPercent, 30)
+  assert.equal(res.remainingDays, 14)
+  assert.equal(res.status, 'hijau')
+})
+
+test('near-limit 99.6% rounds down to 99% while status remains kuning', () => {
+  const res = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-12-21',
+    dailyKm: 249,
+    now: new Date(2026, 11, 29),
+  })
+  assert.equal(res.estimatedKm, 1992)
+  assert.equal(res.wearPercent, 99)
+  assert.equal(res.status, 'kuning')
+})
+
+test('overdue returns 100% wearPercent, merah status, and accurate overdueKm / overdueDays', () => {
+  const byKm = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-11-14',
+    dailyKm: 45,
+    now: new Date(2026, 11, 29),
+  })
+  assert.equal(byKm.estimatedKm, 2025)
+  assert.equal(byKm.wearPercent, 100)
+  assert.equal(byKm.status, 'merah')
+  assert.equal(byKm.overdueKm, 25)
+  assert.equal(byKm.limitingFactor, 'distance')
+
+  const byTime = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-10-25',
+    dailyKm: 10,
+    now: new Date(2026, 11, 29),
+  })
+  assert.equal(byTime.daysElapsed, 65)
+  assert.equal(byTime.wearPercent, 100)
+  assert.equal(byTime.status, 'merah')
+  assert.equal(byTime.overdueDays, 5)
+  assert.equal(byTime.limitingFactor, 'time')
+})
+
+test('user scenario: 20 Dec to 29 Dec at 5 km/day daily and 5x10 km weekly', () => {
+  const now = new Date(2026, 11, 29)
+  const daily = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-12-20',
+    usageMode: 'daily',
+    dailyKm: 5,
+    now,
+  })
+  assert.equal(daily.valid, true)
+  assert.equal(daily.daysElapsed, 9)
+  assert.equal(daily.estimatedKm, 45)
+  assert.equal(daily.wearPercent, 15)
+  assert.equal(daily.limitingFactor, 'time')
+  assert.equal(daily.remainingDays, 51)
+  assert.equal(daily.remainingKm, 1955)
+  assert.equal(daily.status, 'hijau')
+  assert.equal(daily.recommendedDate.getFullYear(), 2027)
+  assert.equal(daily.recommendedDate.getMonth(), 1)
+  assert.equal(daily.recommendedDate.getDate(), 18)
+
+  const weekly = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-12-20',
+    usageMode: 'weekly',
+    weeklyTrips: 5,
+    kmPerTrip: 10,
+    now,
+  })
+  assert.equal(weekly.dailyKmEstimate, 7.1)
+  assert.equal(weekly.estimatedKm, 64)
+  assert.equal(weekly.wearPercent, 15)
+  assert.equal(weekly.status, 'hijau')
+})

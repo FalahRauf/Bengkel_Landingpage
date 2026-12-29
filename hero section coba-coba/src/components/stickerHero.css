@@ -1,0 +1,184 @@
+.tool-hero {
+  height: 207svh;
+  background: #0d0d0c;
+}
+.tool-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #fafafa url('../../stiker/background/bjm-background.png') center / cover;
+}
+.tool-copy {
+  position: absolute;
+  inset: 41% 0 auto;
+  translate: 0 -50%;
+  text-align: center;
+  color: #16191d;
+  pointer-events: none;
+}
+.tool-copy a { pointer-events: auto }
+.tool-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 clamp(10px, .84vw, 13px) "Sometype Mono Variable", monospace;
+  background: white;
+  border: 1px solid #1519241a;
+  box-shadow: 0 3px 5px #15192410;
+  border-radius: 24px;
+  padding: 9px 17px;
+  position: relative;
+}
+.tool-status::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -21px;
+  width: 39px;
+  height: 39px;
+  border: solid #a0a5ac;
+  border-width: 1px 0 0 1px;
+  rotate: 45deg;
+  translate: -50% 0;
+  z-index: -1;
+}
+.tool-status::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #16191d;
+  border-radius: 50%;
+  position: absolute;
+  top: -32px;
+  left: calc(50% - 3px);
+}
+.tool-status span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+  border-right: 1px solid #d7d8da;
+  text-transform: uppercase;
+}
+.tool-status span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #95372c;
+}
+.tool-status[data-open=true] span::before { background: #188548 }
+.tool-copy h1 {
+  font: 650 min(7.2vw, 12svh, 130px)/.98 'Bricolage Grotesque Variable', sans-serif;
+  letter-spacing: -.065em;
+  margin: clamp(22px, 3.6svh, 44px) auto 0;
+  text-wrap: balance;
+}
+.tool-copy p {
+  margin: 20px auto 0;
+  color: #525963;
+  font-size: clamp(15px, 1.24vw, 22px);
+  line-height: 1.5;
+}
+.tool-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(22px, 4svh, 50px);
+}
+.tool-actions a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 23px;
+  font-size: 14px;
+  font-weight: 550;
+  background: white;
+  border-radius: 9px;
+  border: 1px solid #17191d15;
+  transition: translate .2s, box-shadow .2s;
+}
+.tool-actions a:first-child { color: white; background: #191c21 }
+.tool-actions a:hover { translate: 0 -3px; box-shadow: 0 6px 14px #0002 }
+.tool-field { position: absolute; inset: 0; pointer-events: none }
+.tool-piece {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.tool-piece img, .tool-gear img {
+  width: 100%;
+  pointer-events: none;
+  filter: drop-shadow(2px 5px 4px #18191930);
+  transition: scale .24s, filter .24s;
+}
+.tool-piece:is(:hover,:active) img, .tool-gear:hover img {
+  scale: 1.085;
+  filter: drop-shadow(4px 13px 7px #15151740);
+}
+.tool-piece:active { cursor: grabbing; z-index: 1 }
+.tool-gear {
+  position: absolute;
+  left: 50%;
+  top: 96%;
+  translate: -50% -50%;
+  width: clamp(110px, 15vw, 27svh);
+  border-radius: 50%;
+}
+.tool-gear::before {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  scale: var(--iris, 1);
+  z-index: 1;
+  background: #0d0d0c;
+  border-radius: 50%;
+
+  pointer-events: none;
+}
+.tool-gear img { position: relative; rotate: var(--turn, 0deg) }
+body:has(.tool-stage.is-light) .bjm-nav > .bjm-bar { color: #171a1e }
+body:has(.tool-stage.is-light) .bjm-nav > .bjm-bar :is(svg, .bjm-toggle) { filter: none }
+@media (max-width: 700px) {
+  .tool-copy { top: 42% }
+  .tool-copy h1 { font-size: min(14vw, 8.4svh); max-width: 9ch }
+  .tool-copy p { font-size: 13px; max-width: 82vw; margin-top: 16px }
+  .tool-actions { gap: 7px }
+  .tool-actions a { font-size: 12px; gap: 6px; padding: 0 13px }
+  .tool-status { gap: 8px; padding: 8px 10px }
+}
+@media (max-height: 570px) {
+  .tool-copy { top: 50% }
+  .tool-copy h1 { font-size: min(7vw,10svh); max-width: none; margin-top: 12px }
+  .tool-status::before, .tool-status::after { display: none }
+  .tool-copy p { font-size: 12px; margin-top: 8px }
+  .tool-actions { margin-top: 12px }
+  .tool-actions a { min-height: 40px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-hero { height: 100svh }
+  .tool-stage { position: relative }
+  .tool-piece img, .tool-gear img, .tool-actions a { transition: none }
+  html { scroll-behavior: auto }
+}
+.tool-stage { user-select: none }
+@media (max-width: 1023px) {
+  body:has(.tool-stage.is-light) .fixed > button[aria-expanded] {
+    color: #171a1e;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool-hero + #anatomi {
+    margin-top: -100svh;
+    scroll-margin-top: -76px;
+  }
+}
+
+
+body:has(.tool-stage.dark-center) .bjm-nav > .bjm-bar .bjm-home { color: white }
+.tool-hero + #anatomi { border-top-color: transparent }

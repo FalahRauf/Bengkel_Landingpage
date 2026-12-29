@@ -303,9 +303,18 @@ main > #tentang-bengkel {
 }
 
 .bjm-badge-mono {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font: 700 20px / 1 var(--font-sans);
   letter-spacing: -0.05em;
   color: #dedfd9;
+}
+
+.bjm-badge-mark {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
 }
 
 .bjm-badge-brand {
@@ -376,6 +385,11 @@ main > #tentang-bengkel {
 
   .bjm-badge-mono {
     font-size: 18px;
+  }
+
+  .bjm-badge-mark {
+    width: 18px;
+    height: 18px;
   }
 
   .bjm-badge-brand {

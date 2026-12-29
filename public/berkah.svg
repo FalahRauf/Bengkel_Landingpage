@@ -1,15 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 52" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <style>
     .mark { fill: #111110; }
     @media (prefers-color-scheme: dark) {
       .mark { fill: #f8fafc; }
     }
   </style>
-  <!-- Symmetrical tapered motorsport wings -->
-  <path class="mark" d="M18 14.5H1.5L5.8 20H18V14.5ZM18 23.2H6.8L10.4 28.5H18V23.2ZM18 31.8H11.8L14.8 36.8H18V31.8Z" />
-  <path class="mark" d="M62 14.5H78.5L74.2 20H62V14.5ZM62 23.2H73.2L69.6 28.5H62V23.2ZM62 31.8H68.2L65.2 36.8H62V31.8Z" />
-  <!-- Hexagonal workshop nut ring -->
-  <path class="mark" fill-rule="evenodd" clip-rule="evenodd" d="M40 2L60 13.5V38.5L40 50L20 38.5V13.5L40 2ZM40 7.4L24.8 16.2V35.8L40 44.6L55.2 35.8V16.2L40 7.4Z" />
-  <!-- Bold geometric B centered inside the nut -->
-  <path class="mark" fill-rule="evenodd" clip-rule="evenodd" d="M32.4 14.4H42.4C46.5 14.4 49 16.5 49 19.8C49 22.1 47.7 23.9 45.5 24.8C48.3 25.7 49.9 27.8 49.9 30.8C49.9 34.8 46.9 37.6 42.2 37.6H32.4V14.4ZM37 18.3V23.3H41.5C43.3 23.3 44.3 22.4 44.3 20.8C44.3 19.2 43.3 18.3 41.5 18.3H37ZM37 27.2V33.6H41.8C44 33.6 45.1 32.5 45.1 30.4C45.1 28.3 44 27.2 41.8 27.2H37Z" />
+  <g transform="translate(29.2 34.8) rotate(-45)">
+    <path
+      class="mark"
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M-22 -5.8 H3 L11 -14 H23 L27 -7 H16 L11.5 -3.5 V3.5 L16 7 H27 L23 14 H11 L3 5.8 H-22 L-26.8 2 V-2 Z M-21.5 0 L-20 -2.6 H-17 L-15.5 0 L-17 2.6 H-20 Z"
+    />
+    <path
+      class="mark"
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M25.1 0 L22.8 -4 H18.2 L15.9 0 L18.2 4 H22.8 Z M22.2 0 A1.7 1.7 0 1 0 18.8 0 A1.7 1.7 0 1 0 22.2 0 Z"
+    />
+  </g>
 </svg>

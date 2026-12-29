@@ -13,12 +13,15 @@ export default function Workbench({ workshop, status, motion }) {
     layer.removeAttribute('style')
     layer.inert = false
     layer.querySelector('.bench-copy').inert = false
+    const hours = layer.querySelector('.bench-hours')
+    if (hours) hours.inert = false
     if (!motion) return
     const photo = new Image()
     photo.src = '/tur/bench.webp'
     const fallback = () => {
       const travel = -layer.closest('.tour').getBoundingClientRect().top / host.clientHeight
       layer.style.opacity = Math.max(0, 1 - travel / 1.25)
+      layer.style.setProperty('--bench-lift', Math.min(1, Math.max(0, travel / 0.72)).toFixed(4))
       layer.inert = travel > 1
       layer.style.visibility = travel >= 1.25 ? 'hidden' : 'visible'
     }
@@ -37,6 +40,29 @@ export default function Workbench({ workshop, status, motion }) {
       dispose?.()
     }
   }, [motion])
+
+  const handleSignMove = (e) => {
+    if (!motion || e.pointerType === 'touch') return
+    const el = e.currentTarget
+    const rect = el.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    el.style.setProperty('--tilt-rx', `${(-ny * 20).toFixed(2)}deg`)
+    el.style.setProperty('--tilt-ry', `${(nx * 24).toFixed(2)}deg`)
+    el.style.setProperty('--glare-x', `${((nx + 0.5) * 100).toFixed(1)}%`)
+    el.style.setProperty('--glare-y', `${((ny + 0.5) * 100).toFixed(1)}%`)
+    el.style.setProperty('--glare-o', '1')
+    el.dataset.tilting = 'true'
+  }
+
+  const handleSignLeave = (e) => {
+    const el = e.currentTarget
+    el.style.setProperty('--tilt-rx', '0deg')
+    el.style.setProperty('--tilt-ry', '0deg')
+    el.style.setProperty('--glare-o', '0')
+    delete el.dataset.tilting
+  }
 
   return (
     <div className="bench">
@@ -59,10 +85,27 @@ export default function Workbench({ workshop, status, motion }) {
             Cek biaya servis <ArrowUpRight />
           </a>
         </div>
-        <div className="bench-hours">
-          <strong data-open={status.isOpen}>{status.label}</strong>
-          <span>{status.detail}</span>
-        </div>
+      </div>
+      <div className="bench-hours">
+        <a
+          href="#info-bengkel"
+          onClick={handleMorphAnchorClick}
+          onPointerMove={handleSignMove}
+          onPointerLeave={handleSignLeave}
+          onPointerCancel={handleSignLeave}
+          className="bench-sign"
+          data-open={status.isOpen}
+          aria-label={`${status.label}. ${status.detail}. Lihat jam buka dan lokasi bengkel.`}
+        >
+          <span className="bench-sign-face">
+            <span className="bench-sign-rivets" aria-hidden="true" />
+            <strong className="bench-sign-word">
+              <span className="bench-sign-dot" aria-hidden="true" />
+              {status.isOpen ? 'OPEN' : 'CLOSED'}
+            </strong>
+            <span className="bench-sign-detail">{status.detail}</span>
+          </span>
+        </a>
       </div>
     </div>
   )

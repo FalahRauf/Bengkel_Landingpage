@@ -539,6 +539,31 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - Memeriksa kembali bahwa informasi identitas bengkel, kontak, dan catatan `studio.hdr` tetap jujur dan sesuai fakta di repositori.
 
+### [2026-12-29] Penyesuaian Proporsi `#info-bengkel` (`Lokasi & jam buka`) agar Fit di Layar Laptop
+- **Masalah / Target:** Blok `Lokasi & jam buka` terlalu tinggi di layar laptop (~`1366×700`) sehingga iframe peta, kartu alamat gelap, daftar 7 hari jam operasional, pola keramaian, dan catatan pembayaran tidak muat dalam satu viewport serta bagian bawahnya terpotong.
+- **Hasil Teknis:**
+  - `src/components/WorkshopInfoSection.jsx`: merapikan ukuran ikon `lucide-react` dan membungkus bagian `Pembayaran di bengkel` ke dalam blok `.visit-payment` yang ringkas, serta menyesuaikan jarak sebelum `Cara kerja kami` dan `Pertanyaan umum` (`mt-10 lg:mt-12`).
+  - `src/styles/workshop-services.css`: merampingkan padding atas `#info-bengkel`, menyelaraskan radius kartu (`12px` / `8px` / `6px` Grid Edition), menurunkan tinggi iframe peta ke `clamp(210px, 21vw, 265px)`, mengubah jadwal 7 hari menjadi grid 2 kolom di desktop (otomatis 1 kolom di `<= 560px`), memadatkan baris `.crowd-list` dan kartu `.visit-live`, serta memastikan kartu kanan dan kiri seimbang.
+- **Validasi & Koreksi Manusia:**
+  - Menjalankan `node --test tests/*.test.js`, `npm run build`, dan inspeksi visual browser pada `1366×700`, `1440×900`, `390×844`, dan `360×740`.
+
+### [2026-12-29] Desain & Integrasi Brand Logo `Wrench Hex` (Grid Edition Monochrome)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Mengganti sistem tanda merek yang sebelumnya terpisah-pisah (`wheel.svg`, teks `<text>BJM</text>`, `berkah.svg`, dan sproket generik lanyard) dengan satu logo vektor orisinal yang kuat nuansa bengkelnya, selaras dengan tema aktif *Grid Edition* (`#090909` / `#dedfd9` / `#ffffff`, tanpa aksen merah).
+- **Strategi AI / Iterasi Desain:**
+  - Menyusun *Master Brand Sheet* interaktif (`design/brand-sheet.html`) berisi 6 opsi vektor pure `<path>` (3 simbol bengkel non-tipografi: `Wrench Hex`, `Piston Crown`, `Disc Caliper`; plus 3 ligatur `BJM` menyatu: `Cradle Ligature`, `Monolith Block`, `Tubular Ribbon`) dengan uji kontras 4 permukaan *Grid Edition*, tab favicon `16px`, avatar chatbot, navbar dark/light, dan nota berstempel 3 warna tinta.
+  - Memilih **`Wrench Hex`** (kunci pas `45°` mengunci mur heksagonal mengambang + lubang hex di gagang) untuk integrasi penuh monokrom `currentColor`.
+- **Hasil Teknis:**
+  - `src/components/BrandMark.jsx`: mengganti `<text>BJM</text>` dengan komponen SVG `Wrench Hex` murni (`viewBox="0 0 64 64"`) dan mengekspor konstanta path tunggal (`WRENCH_HEX_TRANSFORM`, `WRENCH_HEX_BODY_PATH`, `WRENCH_HEX_NUT_PATH`).
+  - `public/berkah.svg` & `public/404.html`: mengganti ikon dengan `Wrench Hex` adaptif light/dark (`prefers-color-scheme`) dan menyelaraskan favicon `404.html` dari `wheel.svg` ke `berkah.svg`.
+  - `src/components/navbar.css` & `src/components/tour.css`: menyesuaikan rasio `.workshop-emblem` (`1.55em`, `1 / 1`) untuk `Navbar` + `Footer` dan proporsi `.monitor-mark` (`min(22cqw, 40cqh)`).
+  - `src/components/AssistantShell.jsx` & `src/styles/assistant.css`: menampilkan `BrandMark` `20×20px` di dalam `.bjm-ai-mark` (`34×34px`) tanpa mengubah kontrak props `{ workshop, activeContext, onApplySuggestion }`.
+  - `src/components/WorkshopStory.jsx`, `src/components/workshop-story.css`, & `src/components/ui/LanyardBadge.jsx`: menampilkan `Wrench Hex` di sisi belakang kartu ID (`bjm-badge-mono`) dan pada pola sablon tali lanyard melalui `Path2D`.
+  - `src/components/ModularMark.jsx`: mengganti sumber `<text>BJM</text>` dengan path `Wrench Hex` tunggal (`120×120`).
+  - `public/og.png`: merender ulang kartu *Open Graph* `1200×630` selaras dengan estetika *Grid Edition* dan logo `Wrench Hex`.
+- **Validasi & Koreksi Manusia:**
+  - Akan diverifikasi lewat `node --test tests/*.test.js`, `npm run build`, serta uji visual browser desktop (`1440×900`) dan mobile (`390×844`, `360×740`).
+
 ### [2026-12-29] Galeri setelah slogan
 - Mengadaptasi tata letak foto bagian Panitia ardanprem.space melalui REA. Delapan cetakan statis menggantikan animasi roda dan komponen jatuh. Efek kertas kotak-kotak mengikuti kursor pada foto miring.
 - Uji Chrome 360×740, 390×844, 820×900 dan 1440×900 tanpa overflow horizontal. Build terpisah berhasil dan 117 tes lulus.

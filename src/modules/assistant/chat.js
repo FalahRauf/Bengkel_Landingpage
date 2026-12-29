@@ -72,6 +72,14 @@ export function localAnswer(text, workshop, context, history = []) {
     const faq = workshop.faqs?.find(f => /booking/i.test(text) ? /booking/i.test(f.question) : /jenis apa/i.test(f.question))
     return info(faq?.answer || 'Bisa langsung datang pukul 08.00 – 17.00 WIB, buka setiap hari.')
   }
+  if (/bekas|bawa pulang|part lama/i.test(text)) {
+    const faq = workshop.faqs?.find(f => /bekas/i.test(f.question))
+    if (faq) return info(faq.answer)
+  }
+  if (/patokan|akurat|pasti.*anatomi|anatomi.*pasti/i.test(text)) {
+    const faq = workshop.faqs?.find(f => /patokan/i.test(f.question))
+    if (faq) return link(faq.answer, 'Lihat Anatomi motor', 'anatomi')
+  }
   if (/\boli\b/i.test(text))
     return link((context.oilStatus?.valid ? 'Hasil kalkulator: ' + context.oilStatus.statusLabel + '. ' : '') +
       'Cek jadwal berdasarkan model, kilometer dan waktu sejak ganti oli terakhir. Ikuti buku manual motor untuk interval resminya.', 'Cek jadwal oli', 'cek-oli')

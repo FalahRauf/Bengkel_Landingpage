@@ -6,7 +6,7 @@ const FOOTER_SERVICES = [
   ['#anatomi', 'Anatomi motor'],
   ['#cek-oli', 'Perawatan berkala'],
   ['#estimasi', 'Estimasi servis'],
-  ['#info-bengkel', 'Lokasi & jam buka'],
+  ['#info-bengkel', 'Lokasi bengkel'],
 ]
 
 export default function Footer({ workshop }) {

@@ -40,7 +40,6 @@
 .bjm-ai-launcher[data-hidden='true'] {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(6px) scale(0.96);
 }
 
 @media (min-width: 640px) {
@@ -50,22 +49,7 @@
   }
 }
 
-/* Backdrop & Portaled Dialog */
-@keyframes bjm-ai-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes bjm-ai-sheet-up {
-  from { transform: translateY(28px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes bjm-ai-modal-in {
-  from { transform: translateY(14px) scale(0.975); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
-}
-
+/* Backdrop & Portaled Dialog (aperture morph from launcher pill) */
 @keyframes bjm-ai-msg-in {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
@@ -84,10 +68,28 @@
   align-items: flex-end;
   justify-content: center;
   background: rgba(9, 9, 9, 0.48);
-  animation: bjm-ai-fade 0.2s ease both;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.bjm-ai-backdrop[data-state='open'] {
+  opacity: 1;
+  transition: opacity 0.28s ease-out;
+}
+
+.bjm-ai-backdrop[data-state='closing'] {
+  pointer-events: none;
 }
 
 .bjm-ai-dialog {
+  --bjm-ai-fold: inset(
+    calc(100% - var(--btn-h, 46px) - max(16px, env(safe-area-inset-bottom)))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    calc(100% - var(--btn-w, 138px) - max(16px, env(safe-area-inset-right)))
+    round 999px 999px 999px 999px
+  );
+  --bjm-ai-open: inset(0px 0px 0px 0px round 24px 24px 0px 0px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -99,7 +101,36 @@
   color: #090909;
   border-top: 1px solid #d8d8d2;
   box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.35);
-  animation: bjm-ai-sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  clip-path: var(--bjm-ai-fold);
+  opacity: 0;
+  will-change: clip-path, opacity;
+  transition:
+    clip-path 0.36s cubic-bezier(0.57, 0.02, 0.28, 1),
+    opacity 0.12s ease-out 0.24s;
+}
+
+.bjm-ai-dialog[data-state='open'] {
+  clip-path: var(--bjm-ai-open);
+  opacity: 1;
+  transition:
+    clip-path 0.52s cubic-bezier(0.21, 0.76, 0.23, 1),
+    opacity 0.14s ease-out;
+}
+
+.bjm-ai-handle,
+.bjm-ai-header,
+.bjm-ai-thread,
+.bjm-ai-footer {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+
+.bjm-ai-dialog[data-state='open'] .bjm-ai-handle,
+.bjm-ai-dialog[data-state='open'] .bjm-ai-header,
+.bjm-ai-dialog[data-state='open'] .bjm-ai-thread,
+.bjm-ai-dialog[data-state='open'] .bjm-ai-footer {
+  opacity: 1;
+  transition: opacity 0.26s ease-out 0.1s;
 }
 
 .bjm-ai-handle {
@@ -115,17 +146,25 @@
 
 @media (min-width: 640px) {
   .bjm-ai-backdrop {
-    align-items: center;
+    align-items: flex-end;
+    justify-content: flex-end;
     padding: 24px;
   }
 
   .bjm-ai-dialog {
-    width: min(620px, 100%);
-    height: min(610px, calc(100dvh - 64px));
+    --bjm-ai-fold: inset(
+      calc(100% - var(--btn-h, 46px))
+      0px
+      0px
+      calc(100% - var(--btn-w, 138px))
+      round 999px
+    );
+    --bjm-ai-open: inset(0px 0px 0px 0px round 24px);
+    width: min(460px, calc(100vw - 48px));
+    height: min(620px, calc(100dvh - 48px));
     border-radius: 24px;
     border: 1px solid #d8d8d2;
     box-shadow: 0 28px 64px -24px rgba(0, 0, 0, 0.32);
-    animation: bjm-ai-modal-in 0.23s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .bjm-ai-handle {
@@ -386,6 +425,59 @@
 }
 
 .bjm-ai-starter:hover .bjm-ai-starter-arrow {
+  color: #151515;
+  transform: translate(1px, -1px);
+}
+
+/* Pertanyaan umum (FAQ) quick-tap list inside Asisten AI */
+.bjm-ai-faqs {
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #ecece6;
+  text-align: left;
+}
+
+.bjm-ai-faqs-label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #62625b;
+}
+
+.bjm-ai-faqs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bjm-ai-faq-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e2dc;
+  color: #151515;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.bjm-ai-faq-btn:hover {
+  background: #f6f6f2;
+  border-color: #151515;
+}
+
+.bjm-ai-faq-btn:hover .bjm-ai-starter-arrow {
   color: #151515;
   transform: translate(1px, -1px);
 }
@@ -680,6 +772,10 @@
   .bjm-ai-launcher,
   .bjm-ai-backdrop,
   .bjm-ai-dialog,
+  .bjm-ai-handle,
+  .bjm-ai-header,
+  .bjm-ai-thread,
+  .bjm-ai-footer,
   .bjm-ai-msg-user,
   .bjm-ai-msg-bot,
   .bjm-ai-starter,

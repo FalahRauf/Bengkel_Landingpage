@@ -28,28 +28,43 @@ const STARTER_PROMPTS = [
     hint: 'Penyebab CVT & kisaran servis',
   },
   {
-    prompt: 'Kisaran biaya servis kecil dan tambal ban berapa?',
-    title: 'Biaya servis kecil & tambal ban',
-    hint: 'Estimasi harian & waktu tunggu',
-  },
-  {
-    prompt: 'Kapan motor perlu servis besar turun mesin?',
-    title: 'Kapan perlu turun mesin?',
-    hint: 'Tanda servis besar & pengerjaan',
-  },
-  {
-    prompt: 'Bisa bayar transfer bank atau QRIS dan dapat nota?',
-    title: 'Pembayaran & nota berstempel',
-    hint: 'Tunai, transfer & aturan bengkel',
+    prompt: 'Rem mulai berdecit atau kurang pakem',
+    title: 'Rem berdecit / kurang pakem',
+    hint: 'Cek kampas, piringan & minyak rem',
   },
 ]
+
+const CLOSE_DURATION_MS = 380
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+  )
+}
+
+function suggestionForFaq(faq) {
+  const q = String(faq?.question || '').toLowerCase()
+  if (/estimasi|biaya|tambal|servis kecil|servis besar|jenis/.test(q)) {
+    return { label: 'Cek estimasi servis', suggestion: { sectionId: 'estimasi' } }
+  }
+  if (/anatomi|oli/.test(q)) {
+    return { label: 'Lihat Anatomi motor', suggestion: { sectionId: 'anatomi' } }
+  }
+  if (/booking|bayar|nota/.test(q)) {
+    return { label: 'Lihat lokasi bengkel', suggestion: { sectionId: 'info-bengkel' } }
+  }
+  return {}
+}
 
 export default function AssistantShell({
   workshop,
   activeContext = {},
   onApplySuggestion,
 }) {
-  const [open, setOpen] = useState(false)
+  const [phase, setPhase] = useState('closed')
+  const phaseRef = useRef('closed')
+  const [btnMetrics, setBtnMetrics] = useState({ width: 138, height: 46 })
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState([])
   const [pending, setPending] = useState(false)
@@ -59,6 +74,11 @@ export default function AssistantShell({
   const logRef = useRef(null)
   const inputRef = useRef(null)
   const launcherRef = useRef(null)
+  const closeTimerRef = useRef(null)
+  const openRaf1Ref = useRef(null)
+  const openRaf2Ref = useRef(null)
+  const focusRafRef = useRef(null)
+  const closeRef = useRef(null)
   const recognitionRef = useRef(null)
   const speechNetworkFailedRef = useRef(false)
   const mediaRecorderRef = useRef(null)
@@ -69,9 +89,45 @@ export default function AssistantShell({
   const discardRecordingRef = useRef(false)
   const voicePrefixRef = useRef('')
 
+  const mounted = phase !== 'closed'
+  const isOpen = phase === 'opening' || phase === 'open'
   const listening = voiceMode === 'speech' || voiceMode === 'recording'
   const transcribing = voiceMode === 'transcribing'
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+  function clearTransitionTimers() {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    if (openRaf1Ref.current) {
+      cancelAnimationFrame(openRaf1Ref.current)
+      openRaf1Ref.current = null
+    }
+    if (openRaf2Ref.current) {
+      cancelAnimationFrame(openRaf2Ref.current)
+      openRaf2Ref.current = null
+    }
+    if (focusRafRef.current) {
+      cancelAnimationFrame(focusRafRef.current)
+      focusRafRef.current = null
+    }
+  }
+
+  function setDialogPhase(next) {
+    phaseRef.current = next
+    setPhase(next)
+  }
+
+  function measureLauncher() {
+    const rect = launcherRef.current?.getBoundingClientRect()
+    if (rect && rect.width > 0 && rect.height > 0) {
+      setBtnMetrics({
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      })
+    }
+  }
 
   function releaseMediaStream() {
     if (recordTimerRef.current) {
@@ -142,6 +198,7 @@ export default function AssistantShell({
 
   useEffect(() => {
     return () => {
+      clearTransitionTimers()
       const rec = recognitionRef.current
       recognitionRef.current = null
       if (rec) {
@@ -181,39 +238,90 @@ export default function AssistantShell({
   }, [])
 
   useEffect(() => {
-    if (open && logRef.current && messages.length > 0) {
+    if (mounted && logRef.current && messages.length > 0) {
       logRef.current.scrollTop = logRef.current.scrollHeight
     }
-  }, [open, messages, pending])
+  }, [mounted, messages, pending])
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!isOpen) return undefined
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const isTouch =
-      window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 640
-    if (!isTouch) {
-      const id = requestAnimationFrame(() => {
-        inputRef.current?.focus({ preventScroll: true })
-      })
-      return () => {
-        cancelAnimationFrame(id)
-        document.body.style.overflow = prevOverflow
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        closeRef.current?.()
       }
     }
+    window.addEventListener('keydown', onKeyDown)
     return () => {
+      window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = prevOverflow
     }
-  }, [open])
+  }, [isOpen])
+
+  useEffect(() => {
+    if (phase !== 'open') return undefined
+    const isTouch =
+      window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 640
+    if (isTouch) return undefined
+    const id = requestAnimationFrame(() => {
+      inputRef.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [phase])
+
+  function openAssistant() {
+    if (phaseRef.current === 'open' || phaseRef.current === 'opening') return
+    clearTransitionTimers()
+    measureLauncher()
+    const wasClosing = phaseRef.current === 'closing'
+    if (prefersReducedMotion() || wasClosing) {
+      setDialogPhase('open')
+      return
+    }
+    setDialogPhase('opening')
+    openRaf1Ref.current = requestAnimationFrame(() => {
+      openRaf1Ref.current = null
+      openRaf2Ref.current = requestAnimationFrame(() => {
+        openRaf2Ref.current = null
+        setDialogPhase('open')
+      })
+    })
+  }
 
   function close() {
+    if (phaseRef.current === 'closed' || phaseRef.current === 'closing') return
+    clearTransitionTimers()
     stopListening({ discard: true })
     stopSpeaking()
     setVoiceNotice('')
-    setOpen(false)
-    requestAnimationFrame(() => {
-      launcherRef.current?.focus({ preventScroll: true })
+    measureLauncher()
+    if (prefersReducedMotion()) {
+      setDialogPhase('closed')
+    } else {
+      setDialogPhase('closing')
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null
+        setDialogPhase('closed')
+      }, CLOSE_DURATION_MS)
+    }
+    focusRafRef.current = requestAnimationFrame(() => {
+      focusRafRef.current = null
+      if (phaseRef.current === 'closing' || phaseRef.current === 'closed') {
+        launcherRef.current?.focus({ preventScroll: true })
+      }
     })
+  }
+
+  closeRef.current = close
+
+  function toggleOpen() {
+    if (phaseRef.current === 'open' || phaseRef.current === 'opening') {
+      close()
+    } else {
+      openAssistant()
+    }
   }
 
   function resetChat() {
@@ -529,6 +637,24 @@ export default function AssistantShell({
     }
   }
 
+  function askFaq(faq) {
+    if (!faq || pending) return
+    stopListening()
+    stopSpeaking()
+    setVoiceNotice('')
+    const extra = suggestionForFaq(faq)
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', content: faq.question },
+      {
+        role: 'assistant',
+        content: faq.answer,
+        ai: false,
+        ...extra,
+      },
+    ])
+  }
+
   async function send(value) {
     const content = value.trim()
     if (!content || pending) return
@@ -563,31 +689,40 @@ export default function AssistantShell({
       <button
         type="button"
         ref={launcherRef}
-        aria-expanded={open}
-        aria-label="Tanya AI — Asisten Konsultasi Motor"
-        data-hidden={open || undefined}
-        onClick={() => setOpen((v) => !v)}
+        aria-expanded={isOpen}
+        aria-label="Asisten AI — Konsultasi Motor"
+        data-hidden={isOpen || undefined}
+        onClick={toggleOpen}
         className="bjm-ai-launcher"
       >
         <MessageSquare size={16} aria-hidden="true" />
-        <span>Tanya AI</span>
+        <span>Asisten AI</span>
       </button>
 
-      {open &&
+      {mounted &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             className="bjm-ai-backdrop"
+            data-state={phase}
             onClick={close}
           >
             <section
               role="dialog"
               aria-modal="true"
-              aria-label="Asisten Konsultasi Motor"
+              aria-label="Asisten AI — Konsultasi Motor"
               className="bjm-ai-dialog"
+              data-state={phase}
+              style={{
+                '--btn-w': `${btnMetrics.width}px`,
+                '--btn-h': `${btnMetrics.height}px`,
+              }}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') close()
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  close()
+                }
               }}
             >
               <span className="bjm-ai-handle" aria-hidden="true" />
@@ -598,7 +733,7 @@ export default function AssistantShell({
                     <BrandMark className="bjm-ai-mark-svg" />
                   </span>
                   <div className="min-w-0">
-                    <p className="bjm-ai-title">Asisten Bengkel</p>
+                    <p className="bjm-ai-title">Asisten AI</p>
                     <p className="bjm-ai-subtitle">
                       {workshop?.shortName || 'Berkah Jaya Motor'}
                     </p>
@@ -641,7 +776,7 @@ export default function AssistantShell({
                       <span className="bjm-ai-context-pill">Konteks: {contextSummary}</span>
                     )}
 
-                    <div className="bjm-ai-starters" role="group" aria-label="Topik pertanyaan cepat">
+                    <div className="bjm-ai-starters" role="group" aria-label="Keluhan motor cepat">
                       {STARTER_PROMPTS.map((item) => (
                         <button
                           key={item.prompt}
@@ -657,6 +792,25 @@ export default function AssistantShell({
                         </button>
                       ))}
                     </div>
+
+                    {Array.isArray(workshop?.faqs) && workshop.faqs.length > 0 && (
+                      <div className="bjm-ai-faqs" role="group" aria-label="Pertanyaan umum">
+                        <p className="bjm-ai-faqs-label">Pertanyaan umum</p>
+                        <div className="bjm-ai-faqs-list">
+                          {workshop.faqs.map((faq) => (
+                            <button
+                              key={faq.question}
+                              type="button"
+                              className="bjm-ai-faq-btn"
+                              onClick={() => askFaq(faq)}
+                            >
+                              <span>{faq.question}</span>
+                              <ArrowUpRight size={14} className="bjm-ai-starter-arrow" aria-hidden="true" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <>

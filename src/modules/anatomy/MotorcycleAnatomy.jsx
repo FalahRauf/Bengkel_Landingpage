@@ -158,13 +158,15 @@ function ModelPicker({ model, onPick, onDismiss }) {
   )
 }
 
-function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
+function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onSnapshot }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
     current = useRef(null),
-    modelRef = useRef(model)
+    modelRef = useRef(model),
+    onSnapshotRef = useRef(onSnapshot)
   modelRef.current = model
+  onSnapshotRef.current = onSnapshot
   const [status, notify] = useState('idle')
   const [near, wake] = useState(false)
   const [retry, again] = useState(0)
@@ -211,7 +213,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
         rafId = requestAnimationFrame(() => {
           if (!alive) return
           const bootModel = modelRef.current
-          const view = createStudio(host.current, bootModel, notify)
+          const view = createStudio(host.current, bootModel, notify, (url) => {
+            onSnapshotRef.current?.(url)
+          })
           renderer.current = view
           if (modelRef.current.id !== bootModel.id) {
             view.setModel(modelRef.current, true)
@@ -233,6 +237,14 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       renderer.current = null
     }
   }, [near, retry])
+
+  useEffect(() => {
+    const onAnatomyHome = () => {
+      renderer.current?.resetView?.()
+    }
+    window.addEventListener('bjm:anatomy-home', onAnatomyHome)
+    return () => window.removeEventListener('bjm:anatomy-home', onAnatomyHome)
+  }, [])
 
   const ready = status === 'ready'
   const open = active != null
@@ -264,6 +276,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       d.x = e.clientX
       d.y = e.clientY
     },
+    onPointerUp() {
+      if (drag.current?.moved) renderer.current?.captureSnapshot?.()
+    },
     onPointerLeave() {
       renderer.current?.hover(null)
     },
@@ -272,6 +287,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
       if (drag.current?.moved) return
       const hit = renderer.current?.hit(e.clientX, e.clientY)
       if (!hit) {
+        renderer.current?.resetView?.()
         reset()
         return
       }
@@ -388,12 +404,18 @@ export default function MotorcycleAnatomy({
   ref,
   vehicleType,
   onSelectPart,
+  onModelChange,
+  onSnapshotChange,
   selectedPartId,
   selectedMotor,
   includePartInBrief,
   onTogglePartInBrief,
 }) {
   const [model, setModel] = useState(collection[1])
+  useEffect(() => {
+    onModelChange?.(model)
+    onSnapshotChange?.(null)
+  }, [model, onModelChange, onSnapshotChange])
   const [solo, setSolo] = useState(false)
   const [active, setActive] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -478,7 +500,12 @@ export default function MotorcycleAnatomy({
 
   function alignStage() {
     const el = section.current
-    if (el && Math.abs(el.getBoundingClientRect().top) > 6) {
+    if (!el) return
+    const stageRect = stageRef.current?.getBoundingClientRect()
+    const oilEl = document.getElementById('cek-oli')
+    const oilCovers = oilEl ? oilEl.getBoundingClientRect().top < window.innerHeight - 4 : false
+    const stageOff = !stageRect || Math.abs(stageRect.top) > 6
+    if (stageOff || oilCovers) {
       smoothScrollToElement(el)
     }
   }
@@ -509,6 +536,45 @@ export default function MotorcycleAnatomy({
     if (menu) setMenu(false)
     if (active != null) exit(true)
   }
+  const scrollLocked = zone != null || menu
+  useEffect(() => {
+    if (!scrollLocked) return
+    const html = document.documentElement
+    const body = document.body
+    const prevHtmlOverflow = html.style.overflow
+    const prevBodyOverflow = body.style.overflow
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    const allowInnerScroll = (target) =>
+      Boolean(target?.closest?.('.orb-card, .orb-guide-body, .orb-overlay > div, .fleet'))
+    const onWheel = (e) => {
+      if (!allowInnerScroll(e.target)) e.preventDefault()
+    }
+    const onTouchMove = (e) => {
+      if (!allowInnerScroll(e.target)) e.preventDefault()
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchmove', onTouchMove)
+      html.style.overflow = prevHtmlOverflow
+      body.style.overflow = prevBodyOverflow
+    }
+  }, [scrollLocked])
+  useEffect(() => {
+    const onAnatomyHome = () => {
+      setMenu(false)
+      setPicker(false)
+      setGuide(false)
+      setActive(null)
+      setDetail(null)
+      setSolo(false)
+      exit(false)
+    }
+    window.addEventListener('bjm:anatomy-home', onAnatomyHome)
+    return () => window.removeEventListener('bjm:anatomy-home', onAnatomyHome)
+  }, [])
   useEffect(() => {
     if (!leaving) return
     const timer = setTimeout(
@@ -617,6 +683,7 @@ export default function MotorcycleAnatomy({
                 solo,
                 choose,
                 reset,
+                onSnapshot: onSnapshotChange,
               }}
             />
             <button

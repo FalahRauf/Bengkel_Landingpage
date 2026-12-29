@@ -40,7 +40,9 @@ function splitAboutIntoTwo(aboutText) {
 export default function WorkshopStory({ workshop }) {
   const sectionRef = useRef(null)
   const rowRefs = useRef([])
-  const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
+  const [motion, setMotion] = useState(() =>
+    typeof window !== 'undefined' ? matchMedia(motionQuery).matches : true
+  )
 
   const [partOne, partTwo] = useMemo(() => splitAboutIntoTwo(workshop.about), [workshop.about])
   const rowWords = useMemo(

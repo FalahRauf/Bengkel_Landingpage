@@ -1286,6 +1286,247 @@ main > #info-bengkel.workshop-chapter {
   border-color: #ffffff;
   text-decoration: none;
 }
+.visit-actions a.visit-action-secondary {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f4f4f0;
+}
+.visit-actions a.visit-action-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Streamlined Street View + Workshop Details showcase */
+#info-bengkel.workshop-chapter {
+  min-height: 100svh;
+  padding-bottom: clamp(88px, 11svh, 136px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#info-bengkel.workshop-chapter > div {
+  width: 100%;
+}
+.visit-layout--street {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.visit-map-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #d4d3ce;
+  background: #151515;
+  clip-path: inset(0 0 var(--footer-map-clip, 0px) 0 round 14px);
+  -webkit-clip-path: inset(0 0 var(--footer-map-clip, 0px) 0 round 14px);
+}
+.visit-map-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #151515;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.visit-map-badge {
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #d4d3ce;
+}
+.visit-map-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #232321;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.visit-map-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: #b8b8b2;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.visit-map-switch button[aria-pressed='true'] {
+  background: #f06d2e;
+  color: #14110e;
+  font-weight: 650;
+}
+.visit-map-switch button:hover:not([aria-pressed='true']) {
+  color: #ffffff;
+}
+.visit-map-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(310px, 34vw, 430px);
+  min-height: 300px;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background: #151515;
+}
+.visit-map-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.86) contrast(1.04);
+  pointer-events: none;
+  user-select: none;
+}
+.visit-map-card iframe {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+#info-bengkel[data-footer-overlap='on'] .visit-map-card iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  #info-bengkel[data-footer-overlap='on'] .visit-map-card {
+    transform: translate3d(0, calc(-14px * var(--footer-p, 0)), 0)
+      scale(calc(1 - 0.03 * var(--footer-p, 0)));
+    opacity: calc(1 - 0.48 * var(--footer-p, 0));
+    transform-origin: 50% 80%;
+  }
+}
+.visit-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #151515;
+  color: #f4f4f0;
+  min-width: 0;
+}
+.visit-card-live {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #20201e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  color: #c8c8c3;
+}
+.visit-card-live span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.visit-card-live span:first-child::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7c7e85;
+}
+.visit-card-live [data-open='true']::before {
+  background: #12b876;
+  box-shadow: 0 0 0 3px rgba(18, 184, 118, 0.22);
+}
+.visit-card-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.visit-card-body address {
+  font-style: normal;
+  margin: 10px 0 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #f4f4f0;
+}
+.visit-card-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #b8b8b2;
+}
+.visit-card-payment {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #20201e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.visit-card-payment h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.visit-card-methods {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f06d2e;
+}
+.visit-card-payment small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.42;
+  color: #b8b8b2;
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  #info-bengkel .chapter-title,
+  #info-bengkel .visit-card {
+    transform: translate3d(0, calc(-14px * var(--footer-p, 0)), 0)
+      scale(calc(1 - 0.03 * var(--footer-p, 0)));
+    opacity: calc(1 - 0.48 * var(--footer-p, 0));
+    transform-origin: 50% 80%;
+  }
+}
+@media (max-width: 940px) {
+  .visit-layout--street {
+    grid-template-columns: 1fr;
+  }
+  .visit-map-frame {
+    height: 290px;
+    min-height: 260px;
+  }
+}
 .visit-times {
   display: flex;
   flex-direction: column;

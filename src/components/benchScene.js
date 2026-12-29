@@ -133,7 +133,7 @@ function spanner(parent, chrome) {
   part(parent, ridge, 0.012, chrome, 0.009).position.z = 0.074
 }
 
-export function setupBench(host, texture) {
+export function setupBench(host, texture, heroDriver) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -319,6 +319,7 @@ export function setupBench(host, texture) {
     surface.scale.set(w * 2, h * 2, 1)
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(2100000 / (width * height))))
     renderer.setSize(width, height, false)
+    heroDriver?.measure()
     scroll()
   }
   function locate(e) {
@@ -409,6 +410,7 @@ export function setupBench(host, texture) {
     layer.style.visibility = p === 1 ? 'hidden' : 'visible'
     if (p === 1) {
       layer.inert = true
+      heroDriver?.update(1)
       return
     }
     if (layer.inert) layer.inert = false
@@ -417,10 +419,14 @@ export function setupBench(host, texture) {
     const lift = ease(p, 0, 0.46),
       dive = ease(p, 0.40, 1)
     const fade = ease(p, 0.04, 0.32)
-    layer.style.setProperty('--intro', 1 - fade)
     layer.style.setProperty('--bench-lift', lift.toFixed(4))
     layer.style.opacity = 1 - ease(p, 0.89, 1)
-    if (copy.inert !== fade > 0.85) copy.inert = fade > 0.85
+    if (heroDriver) {
+      heroDriver.update(p)
+    } else {
+      layer.style.setProperty('--scrim-o', (1 - fade).toFixed(3))
+      if (copy && copy.inert !== fade > 0.85) copy.inert = fade > 0.85
+    }
     if (hours && hours.inert !== lift > 0.65) hours.inert = lift > 0.65
     const swing = Math.sin(time)
     sunlight.value = swing * 0.018 + mx * 0.035
@@ -479,6 +485,7 @@ export function setupBench(host, texture) {
     observer.disconnect()
     window.removeEventListener('scroll', scroll)
     document.removeEventListener('visibilitychange', wake)
+    heroDriver?.dispose()
     canvas.remove()
     delete host.dataset.ready
     scene.traverse((o) => o.geometry?.dispose())

@@ -26,6 +26,7 @@ export const workshop = {
   landmark: 'Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)',
   mapsUrl: 'https://maps.app.goo.gl/AE18BunEBpW2HaMK8',
   mapEmbedUrl: 'https://www.google.com/maps?q=-7.415301,109.264709&z=17&hl=id&output=embed',
+  streetViewEmbedUrl: 'https://www.google.com/maps/embed?pb=!4v1798558720180!6m8!1m7!1sXOIxHQ5iBB-8Q7gL9RkFCw!2m2!1d-7.415142346623123!2d109.2646876124961!3f179.36490049436736!4f1.513911216614872!5f1.9587109090973311',
   instagramUrl: '',
   timezone: 'Asia/Jakarta',
   // Jadwal 0 = Minggu ... 6 = Sabtu (buka setiap hari 08.00 – 17.00 WIB)

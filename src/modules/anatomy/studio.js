@@ -43,7 +43,7 @@ function contact(scene, x, z, sx, sz, strength) {
   scene.add(shadow)
   return shadow
 }
-export function createStudio(canvas, initialModel, notify) {
+export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   let model = initialModel
   const lite =
     matchMedia('(max-width: 760px)').matches ||
@@ -174,7 +174,8 @@ export function createStudio(canvas, initialModel, notify) {
     inView = false,
     hover = null,
     inspection = null,
-    state = {}
+    state = {},
+    wantSnapshot = false
   let yaw = -0.39,
     pitch = 0.105,
     turn = 0,
@@ -193,9 +194,21 @@ export function createStudio(canvas, initialModel, notify) {
     return [((v.x + 1) * width) / 2, ((1 - v.y) * height) / 2]
   }
   function layout() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    if (width && height) renderer.setSize(width, height, false)
+    const nextW = canvas.clientWidth
+    const nextH = canvas.clientHeight
+    if (!nextW || !nextH) return
+    // Guard against iOS Safari address-bar height-only twitches that reallocate the WebGL buffer and jitter.
+    if (
+      width &&
+      height &&
+      Math.abs(nextW - width) < 2 &&
+      (Math.abs(nextH - height) < 2 || (lite && Math.abs(nextH - height) < 150))
+    ) {
+      return
+    }
+    width = nextW
+    height = nextH
+    renderer.setSize(width, height, false)
     wake()
   }
   const SWAP_OUT_MS = 310
@@ -243,6 +256,7 @@ export function createStudio(canvas, initialModel, notify) {
       swap.dim = 1
       commitSwap(nextModel, 1)
       resetBikeTransform()
+      wantSnapshot = true
       wake()
       return
     }
@@ -319,6 +333,7 @@ export function createStudio(canvas, initialModel, notify) {
           moving = true
         } else {
           swap.pending = null
+          wantSnapshot = true
         }
       } else {
         moving = true
@@ -447,10 +462,56 @@ export function createStudio(canvas, initialModel, notify) {
       pin.style.visibility =
         swap.phase !== 'idle' || (!open && Math.abs(Math.cos(yaw)) < 0.45) ? 'hidden' : ''
       const [px, py] = project(new V(...guidePoints[i].map((v, k) => (k === 2 ? v * Math.cos(yaw) : v))))
-      pin.style.left = px + 'px'
-      pin.style.top = py + 'px'
+      pin.style.left = Math.round(px) + 'px'
+      pin.style.top = Math.round(py) + 'px'
     })
     renderer.render(scene, camera)
+    if (wantSnapshot && onSnapshot && !moving && swap.phase === 'idle') {
+      wantSnapshot = false
+      if (state.selected == null && !inspection) {
+        try {
+          const outW = 480
+          const outH = 270
+          const snap = document.createElement('canvas')
+          snap.width = outW
+          snap.height = outH
+          const sctx = snap.getContext('2d')
+          if (sctx && scale > 0) {
+            const dprX = canvas.width / width
+            const dprY = canvas.height / height
+            const cropW = 1020 * scale
+            const cropH = (cropW * outH) / outW
+            const x0 = width * panX - cropW / 2
+            const y0 = height * panY - cropH / 2
+            const sx0 = Math.max(0, x0)
+            const sy0 = Math.max(0, y0)
+            const sx1 = Math.min(width, x0 + cropW)
+            const sy1 = Math.min(height, y0 + cropH)
+            if (sx1 > sx0 && sy1 > sy0) {
+              const dx = ((sx0 - x0) / cropW) * outW
+              const dy = ((sy0 - y0) / cropH) * outH
+              const dw = ((sx1 - sx0) / cropW) * outW
+              const dh = ((sy1 - sy0) / cropH) * outH
+              sctx.drawImage(
+                canvas,
+                sx0 * dprX,
+                sy0 * dprY,
+                (sx1 - sx0) * dprX,
+                (sy1 - sy0) * dprY,
+                dx,
+                dy,
+                dw,
+                dh,
+              )
+            }
+            const url = snap.toDataURL('image/webp', 0.85)
+            if (url && url.startsWith('data:image/')) onSnapshot(url)
+          }
+        } catch {
+          // Ignore snapshot failures on restricted WebGL contexts
+        }
+      }
+    }
     if (moving) wake()
   }
   function discard() {
@@ -487,6 +548,7 @@ export function createStudio(canvas, initialModel, notify) {
       if (!inspection && wasIsolated) scale = Math.min(scale, width / 490)
     }
     state = next
+    wantSnapshot = true
     wake()
   }
   function hit(x, y) {
@@ -560,6 +622,7 @@ export function createStudio(canvas, initialModel, notify) {
       map.mapping = T.EquirectangularReflectionMapping
       scene.environment = map
       scene.environmentIntensity = 0.87
+      wantSnapshot = true
       wake()
     },
     undefined,
@@ -568,6 +631,17 @@ export function createStudio(canvas, initialModel, notify) {
   return {
     set,
     setModel,
+    resetView() {
+      turn = 0
+      tilt = 0
+      hover = null
+      wantSnapshot = true
+      wake()
+    },
+    captureSnapshot() {
+      wantSnapshot = true
+      wake()
+    },
     hit,
     hover(key) {
       if (key !== hover) {

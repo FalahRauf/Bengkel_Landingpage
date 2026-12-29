@@ -100,7 +100,7 @@
   will-change: auto;
 }
 .story-section .story-copy { font-weight: 420; letter-spacing: -0.024em; line-height: 1.28 }
-.story-section .story-copy span { opacity: clamp(.58, calc(.58 + (var(--revealed, 4) - var(--word)) * .24), 1) }
+.story-section .story-copy span { opacity: clamp(.42, calc(.42 + (var(--revealed, 4) - var(--word)) * .28), 1) }
 .story-section:not(.story-animated) .story-copy span { opacity: 1 }
 main > section.workshop-chapter {
   --color-workshop-accent: #c94c14;

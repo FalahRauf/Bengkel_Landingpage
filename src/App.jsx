@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
-import { extraParts } from './data/anatomyCollection.js'
+import { collection as anatomyCollection, extraParts } from './data/anatomyCollection.js'
 import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
@@ -26,16 +26,15 @@ const AssistantShell = lazy(() => import('./components/AssistantShell.jsx'))
 const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
 
 export default function App() {
-  const mainRef = useRef(null)
   const inspection = useRef(null)
+  const mainRef = useRef(null)
   useChapterTransitions()
 
-  // Pin the last viewport of the page while the footer scrolls over it.
-  // Expanding an FAQ or changing a service can change the page height.
   useEffect(() => {
     const main = mainRef.current
+    if (!main) return
     const observer = new ResizeObserver(([entry]) => {
-      main.style.setProperty('--main-height', entry.contentRect.height + 'px')
+      main.style.setProperty('--page-main-height', entry.contentRect.height + 'px')
     })
     observer.observe(main)
     return () => observer.disconnect()
@@ -61,6 +60,8 @@ export default function App() {
   const [customModelName, setCustomModelName] = useState('')
   const [selectedMotor, setSelectedMotor] = useState(null)
   const [selectedPartId, setSelectedPartId] = useState(null)
+  const [anatomyModel, setAnatomyModel] = useState(() => anatomyCollection[1])
+  const [anatomySnapshot, setAnatomySnapshot] = useState(null)
   const [includePartInBrief, setIncludePartInBrief] = useState(false)
   const [oilResult, setOilResult] = useState(null)
   const [includeOilInBrief, setIncludeOilInBrief] = useState(false)
@@ -220,9 +221,13 @@ export default function App() {
       <main id="main" tabIndex={-1} ref={mainRef} className="workshop-main outline-none">
         <Hero workshop={workshop} liveStatus={liveStatus} />
 
-        <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
+        <WorkshopStory workshop={workshop} />
 
-        <WorkshopGalleryWall workshop={workshop} />
+        <WorkshopGalleryWall
+          workshop={workshop}
+          anatomyModel={anatomyModel}
+          anatomySnapshot={anatomySnapshot}
+        />
 
         <MotorcycleAnatomy
           ref={inspection}
@@ -232,6 +237,8 @@ export default function App() {
           selectedPartId={selectedPartId}
           selectedMotor={selectedMotor}
           onSelectPart={handleSelectPart}
+          onModelChange={setAnatomyModel}
+          onSnapshotChange={setAnatomySnapshot}
           includePartInBrief={includePartInBrief}
           onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
         />

@@ -39,6 +39,23 @@
   inset: 0 0 auto;
   z-index: 40;
 }
+#bjm-menu .bjm-home {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bjm-nav > .bjm-bar .bjm-home {
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+  }
+  .bjm-nav > .bjm-bar .bjm-home:focus-visible {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+  }
+}
 
 .bjm-home, .footer-brand {
   display: inline-flex;
@@ -72,15 +89,29 @@
   gap: 14px;
 }
 .bjm-toggle > span {
+  position: relative;
+  overflow: clip;
   font: 600 11px/2 var(--font-sans);
   letter-spacing: .2em;
   text-transform: uppercase;
+}
+.bjm-toggle span span {
+  display: block;
+  transition: transform .78s cubic-bezier(.5,0,0,1), visibility .78s;
+}
+.bjm-toggle span span:last-child {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translateY(-100%) skewY(3deg);
+  visibility: hidden;
 }
 .bjm-toggle i {
   --gap: 4px;
   width: 16px;
   display: grid;
   align-items: center;
+  transition: transform .78s cubic-bezier(.43,.195,.02,1);
 }
 .bjm-toggle b {
   grid-area: 1 / 1;
@@ -90,9 +121,20 @@
 }
 .bjm-toggle b:first-child { transform: translateY(calc(-1 * var(--gap))) }
 .bjm-toggle b:last-child { transform: translateY(var(--gap)) }
-.bjm-toggle[aria-expanded=true] b:first-child { transform: rotate(-45deg) }
-.bjm-toggle[aria-expanded=true] b:nth-child(2) { transform: scaleX(0) }
-.bjm-toggle[aria-expanded=true] b:last-child { transform: rotate(45deg) }
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) span span:first-child {
+  transform: translateY(100%) skewY(-3deg);
+  visibility: hidden;
+}
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) span span:last-child {
+  transform: none;
+  visibility: visible;
+}
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) i {
+  transform: rotate(180deg);
+}
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) b:first-child { transform: rotate(-45deg) }
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) b:nth-child(2) { transform: scaleX(0) }
+:is(#bjm-menu[open] .bjm-toggle, .bjm-toggle[aria-expanded=true]) b:last-child { transform: rotate(45deg) }
 
 html:has(#bjm-menu[open]) { overflow: hidden }
 #bjm-menu {
@@ -131,18 +173,43 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   align-content: safe center;
   overflow: auto;
   padding-block: 20px;
+  opacity: 0;
+  transform: scale(1.75);
+  filter: blur(8px);
+  transform-origin: center center;
+  transition: opacity .24s ease-out, transform .55s cubic-bezier(.43,.195,.02,1), filter .24s ease-out;
 }
-#bjm-menu nav, #bjm-menu footer {
+#bjm-menu[open] nav {
+  opacity: 1;
+  transform: scale(1);
+  filter: none;
+  transition: opacity .45s cubic-bezier(.43,.195,.02,1) .08s, transform .56s cubic-bezier(.43,.195,.02,1) .06s, filter .45s cubic-bezier(.43,.195,.02,1) .08s;
+}
+#bjm-menu footer {
   opacity: 0;
   transition: opacity .17s ease-out;
 }
-#bjm-menu[open] nav, #bjm-menu[open] footer {
+#bjm-menu[open] footer {
   opacity: 1;
   transition: opacity .28s ease-out .15s;
 }
 @starting-style {
   #bjm-menu[open] { clip-path: var(--fold) }
-  #bjm-menu[open] nav, #bjm-menu[open] footer { opacity: 0 }
+  #bjm-menu[open] nav {
+    opacity: 0;
+    transform: scale(1.75);
+    filter: blur(8px);
+  }
+  #bjm-menu[open] footer { opacity: 0 }
+  #bjm-menu[open] .bjm-toggle span span:first-child {
+    transform: none;
+    visibility: visible;
+  }
+  #bjm-menu[open] .bjm-toggle span span:last-child {
+    transform: translateY(-100%) skewY(3deg);
+    visibility: hidden;
+  }
+  #bjm-menu[open] .bjm-toggle i { transform: none }
   #bjm-menu[open] .bjm-toggle b:first-child { transform: translateY(calc(-1 * var(--gap))) }
   #bjm-menu[open] .bjm-toggle b:nth-child(2) { transform: none }
   #bjm-menu[open] .bjm-toggle b:last-child { transform: translateY(var(--gap)) }
@@ -219,4 +286,13 @@ html:has(#bjm-menu[open]) { overflow: hidden }
 }
 @media (prefers-reduced-motion: reduce) {
   .bjm-nav *, #bjm-menu, #bjm-menu[open], #bjm-menu[open] :is(nav, footer) { transition: none !important }
+  #bjm-menu nav, #bjm-menu[open] nav {
+    transform: none !important;
+    filter: none !important;
+  }
+  .bjm-nav > .bjm-bar .bjm-home {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+  }
 }

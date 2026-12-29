@@ -144,6 +144,7 @@ main > #tentang-bengkel {
   font: 480 clamp(19px, 4.6vw, 28px) / 1.38 var(--font-sans);
   letter-spacing: -0.02em;
   text-wrap: pretty;
+  color: #14161a;
 }
 
 .story-animated .story-copy span {

@@ -1,7 +1,243 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import './workbench.css'
+
+const COPY_LINES = ['Motor susah hidup', 'atau rem mulai berdecit?']
+
+const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
+const lerp = (a, b, t) => a + (b - a) * t
+const fit = (v, inMin, inMax, outMin = 0, outMax = 1) => {
+  if (inMax === inMin) return v >= inMax ? outMax : outMin
+  return lerp(outMin, outMax, clamp((v - inMin) / (inMax - inMin), 0, 1))
+}
+const cubicInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const cubicOut = (t) => 1 - Math.pow(1 - t, 3)
+
+function createOryzoHeroDriver(layer) {
+  const copyEl = layer.querySelector('.bench-copy')
+  const titleEl = layer.querySelector('.bench-brand-title')
+  const eyebrowWords = Array.from(layer.querySelectorAll('.oryzo-word'))
+  const copyLines = Array.from(layer.querySelectorAll('.oryzo-copy-line'))
+  const copyChars = Array.from(layer.querySelectorAll('.oryzo-char'))
+  const ctaWrap = layer.querySelector('.bench-cta-wrap')
+  const finePointerQuery = matchMedia('(pointer: fine)')
+
+  const getNavHome = () => document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
+
+  let metrics = null
+  let isFineDesktop = false
+  let isMobileLayout = false
+  let lastP = null
+  let disposed = false
+
+  function measure() {
+    if (disposed) return
+    const stageRect = layer.getBoundingClientRect()
+    const stageW = stageRect.width || window.innerWidth || 1
+    const stageH = stageRect.height || window.innerHeight || 1
+    isFineDesktop = window.innerWidth >= 768 && finePointerQuery.matches
+    isMobileLayout = window.innerWidth < 768 || stageW / stageH < 0.94
+
+    const navHome = getNavHome()
+    if (titleEl && navHome) {
+      const prevTitleTransform = titleEl.style.transform
+      const prevNavTransform = navHome.style.transform
+      titleEl.style.transform = 'none'
+      navHome.style.transform = 'none'
+
+      const h1Rect = titleEl.getBoundingClientRect()
+      const navRect = navHome.getBoundingClientRect()
+
+      titleEl.style.transform = prevTitleTransform
+      navHome.style.transform = prevNavTransform
+
+      const h1RestLeft = h1Rect.left - stageRect.left
+      const h1RestTop = h1Rect.top - stageRect.top
+      const h1W = Math.max(1, h1Rect.width)
+      const h1H = Math.max(1, h1Rect.height)
+
+      const scaleX = (navRect.width * 0.78) / h1W
+      const scaleY = (navRect.height * 0.85) / h1H
+      const targetScale = clamp(Math.min(scaleX, scaleY), 0.18, 0.62)
+
+      const targetX = navRect.left + Math.min(20, navRect.width * 0.1)
+      const targetY = navRect.top + (navRect.height - h1H * targetScale) * 0.5
+
+      metrics = {
+        dx: targetX - h1RestLeft,
+        dy: targetY - h1RestTop,
+        targetScale,
+      }
+    }
+
+    if (lastP !== null) update(lastP, true)
+  }
+
+  function update(rawP, force = false) {
+    if (disposed) return
+    const p = clamp(rawP, 0, 1)
+    if (!metrics) measure()
+    if (!force && lastP !== null && Math.abs(p - lastP) < 0.00005) return
+    lastP = p
+
+    // Fade only the edge scrim, keeping per-element Oryzo scroll choreography intact.
+    const scrimO = 1 - cubicOut(fit(p, 0.06, 0.36, 0, 1))
+    layer.style.setProperty('--scrim-o', scrimO.toFixed(3))
+
+    const copyInert = p > 0.34
+    if (copyEl && copyEl.inert !== copyInert) copyEl.inert = copyInert
+
+    // 1. Eyebrow words: reverse-staggered (right-to-left) upward slide inside clip mask.
+    const wordCount = eyebrowWords.length
+    for (let i = 0; i < wordCount; i++) {
+      const el = eyebrowWords[i]
+      const inv = 1 - i / Math.max(1, wordCount - 1)
+      const k = cubicOut(fit(p, 0.02 + inv * 0.08, 0.20 + inv * 0.08, 0, 1))
+      if (k <= 0.0001) {
+        if (el.style.transform) el.style.transform = ''
+        if (el.style.opacity) el.style.opacity = ''
+      } else {
+        el.style.transform = `translate3d(0, ${(-k * 1.15).toFixed(3)}em, 0)`
+        el.style.opacity = k > 0.85 ? (1 - fit(k, 0.85, 1, 0, 1)).toFixed(3) : ''
+      }
+    }
+
+    // 2. Right-side copy characters: reverse-staggered opacity + desktop-only blur fade.
+    const charCount = copyChars.length
+    for (let i = 0; i < charCount; i++) {
+      const el = copyChars[i]
+      if (p <= 0.001) {
+        if (el.style.opacity) el.style.opacity = ''
+        if (el.style.filter) el.style.filter = ''
+        continue
+      }
+      const inv = 1 - i / Math.max(1, charCount - 1)
+      const k = fit(p, 0.02 + inv * 0.09, 0.21 + inv * 0.09, 0, 1)
+      el.style.opacity = (1 - k).toFixed(3)
+      if (isFineDesktop && k > 0.2) {
+        el.style.filter = `blur(${((k - 0.2) * 0.34).toFixed(3)}em)`
+      } else if (el.style.filter) {
+        el.style.filter = ''
+      }
+    }
+
+    // 3. Right-side copy lines: reverse-staggered slide right (desktop) or up (mobile).
+    const lineCount = copyLines.length
+    for (let i = 0; i < lineCount; i++) {
+      const el = copyLines[i]
+      const inv = 1 - i / Math.max(1, lineCount - 1)
+      const n = cubicOut(fit(p, 0.02 + inv * 0.06, 0.24 + inv * 0.06, 0, 1))
+      if (n <= 0.0001) {
+        if (el.style.transform) el.style.transform = ''
+      } else if (isMobileLayout) {
+        el.style.transform = `translate3d(0, ${(-n * 1.4).toFixed(3)}em, 0)`
+      } else {
+        el.style.transform = `translate3d(${(n * 2.2).toFixed(3)}em, 0, 0)`
+      }
+    }
+
+    // 4. CTA button: Phase 2 glide right (desktop) or down (mobile) + fade.
+    if (ctaWrap) {
+      if (p <= 0.001) {
+        if (ctaWrap.style.transform) ctaWrap.style.transform = ''
+        if (ctaWrap.style.opacity) ctaWrap.style.opacity = ''
+        if (ctaWrap.style.pointerEvents) ctaWrap.style.pointerEvents = ''
+      } else {
+        const c = cubicOut(fit(p, 0.14, 0.36, 0, 1))
+        ctaWrap.style.transform = isMobileLayout
+          ? `translate3d(0, ${(c * 1.2).toFixed(3)}em, 0)`
+          : `translate3d(${(c * 2.4).toFixed(3)}em, 0, 0)`
+        ctaWrap.style.opacity = (1 - c).toFixed(3)
+        ctaWrap.style.pointerEvents = c > 0.65 ? 'none' : ''
+      }
+    }
+
+    // 5. Hero brand h1 -> top-left Navbar .bjm-home morph.
+    const navHome = getNavHome()
+    const dx = metrics?.dx ?? 0
+    const dy = metrics?.dy ?? 0
+    const targetScale = metrics?.targetScale ?? 0.22
+
+    if (p >= 0.48) {
+      if (titleEl) {
+        titleEl.style.opacity = '0'
+        titleEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${targetScale.toFixed(4)})`
+      }
+      if (navHome) {
+        navHome.style.opacity = '1'
+        navHome.style.transform = 'translate3d(0, 0, 0) scale(1)'
+        navHome.style.pointerEvents = 'auto'
+      }
+      return
+    }
+
+    const m = cubicInOut(fit(p, 0.16, 0.46, 0, 1))
+    if (m <= 0.0001) {
+      if (titleEl) {
+        if (titleEl.style.opacity) titleEl.style.opacity = ''
+        if (titleEl.style.transform) titleEl.style.transform = ''
+      }
+      if (navHome) {
+        navHome.style.opacity = '0'
+        navHome.style.transform = `translate3d(${(-dx * 0.42).toFixed(2)}px, ${(-dy * 0.42).toFixed(2)}px, 0) scale(1.16)`
+        navHome.style.pointerEvents = 'none'
+      }
+      return
+    }
+
+    if (titleEl) {
+      const titleScale = lerp(1, targetScale, m)
+      const titleOpacity = 1 - fit(m, 0.52, 0.90, 0, 1)
+      titleEl.style.transform = `translate3d(${(dx * m).toFixed(2)}px, ${(dy * m).toFixed(2)}px, 0) scale(${titleScale.toFixed(4)})`
+      titleEl.style.opacity = titleOpacity.toFixed(3)
+    }
+
+    if (navHome) {
+      const navOpacity = fit(m, 0.36, 0.88, 0, 1)
+      const navTx = -dx * (1 - m) * 0.42
+      const navTy = -dy * (1 - m) * 0.42
+      const navScale = lerp(1.16, 1, m)
+      navHome.style.transform = `translate3d(${navTx.toFixed(2)}px, ${navTy.toFixed(2)}px, 0) scale(${navScale.toFixed(4)})`
+      navHome.style.opacity = navOpacity.toFixed(3)
+      navHome.style.pointerEvents = m >= 0.6 ? 'auto' : 'none'
+    }
+  }
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    layer.style.removeProperty('--scrim-o')
+    if (titleEl) {
+      titleEl.style.transform = ''
+      titleEl.style.opacity = ''
+    }
+    for (const el of eyebrowWords) {
+      el.style.transform = ''
+      el.style.opacity = ''
+    }
+    for (const el of copyLines) {
+      el.style.transform = ''
+    }
+    for (const el of copyChars) {
+      el.style.opacity = ''
+      el.style.filter = ''
+    }
+    if (ctaWrap) {
+      ctaWrap.style.transform = ''
+      ctaWrap.style.opacity = ''
+      ctaWrap.style.pointerEvents = ''
+    }
+    const navHome = getNavHome()
+    if (navHome) {
+      navHome.style.opacity = ''
+      navHome.style.transform = ''
+      navHome.style.pointerEvents = ''
+    }
+  }
+
+  return { measure, update, dispose }
+}
 
 export default function Workbench({ workshop, status, motion }) {
   const mount = useRef(null)
@@ -12,32 +248,68 @@ export default function Workbench({ workshop, status, motion }) {
       dispose
     layer.removeAttribute('style')
     layer.inert = false
-    layer.querySelector('.bench-copy').inert = false
+    const copy = layer.querySelector('.bench-copy')
+    if (copy) copy.inert = false
     const hours = layer.querySelector('.bench-hours')
     if (hours) hours.inert = false
-    if (!motion) return
+    if (!motion) {
+      const navHome = document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
+      if (navHome) {
+        navHome.style.opacity = ''
+        navHome.style.transform = ''
+        navHome.style.pointerEvents = ''
+      }
+      return
+    }
+
+    const heroDriver = createOryzoHeroDriver(layer)
+    heroDriver.measure()
+
     const photo = new Image()
     photo.src = '/tur/bench.webp'
+
     const fallback = () => {
-      const travel = -layer.closest('.tour').getBoundingClientRect().top / host.clientHeight
-      layer.style.opacity = Math.max(0, 1 - travel / 1.25)
-      layer.style.setProperty('--bench-lift', Math.min(1, Math.max(0, travel / 0.72)).toFixed(4))
-      layer.inert = travel > 1
-      layer.style.visibility = travel >= 1.25 ? 'hidden' : 'visible'
+      const tour = layer.closest('.tour')
+      const h = host.clientHeight || window.innerHeight || 1
+      const travel = tour ? -tour.getBoundingClientRect().top / h : 0
+      const p = clamp(travel / 1.55, 0, 1)
+      const lift = cubicInOut(fit(p, 0, 0.46, 0, 1))
+      const fadeOut = fit(p, 0.72, 1, 0, 1)
+      layer.style.opacity = (1 - fadeOut).toFixed(3)
+      layer.style.setProperty('--bench-lift', lift.toFixed(4))
+      if (hours) hours.inert = lift > 0.65
+      layer.inert = p >= 1
+      layer.style.visibility = p >= 1 ? 'hidden' : 'visible'
+      heroDriver.update(p)
     }
+
+    const onResize = () => {
+      heroDriver.measure()
+      fallback()
+    }
+
     fallback()
-    window.addEventListener('scroll', fallback)
+    window.addEventListener('scroll', fallback, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+    document.fonts?.ready?.then(() => {
+      if (!cancelled) heroDriver.measure()
+    })
+
     Promise.all([import('./benchScene'), photo.decode()])
       .then(([{ setupBench }]) => {
         if (cancelled) return
-        dispose = setupBench(host, photo)
         window.removeEventListener('scroll', fallback)
+        window.removeEventListener('resize', onResize)
+        dispose = setupBench(host, photo, heroDriver)
       })
       .catch((error) => console.warn('WebGL fallback', error))
+
     return () => {
       cancelled = true
       window.removeEventListener('scroll', fallback)
+      window.removeEventListener('resize', onResize)
       dispose?.()
+      heroDriver.dispose()
     }
   }, [motion])
 
@@ -64,26 +336,92 @@ export default function Workbench({ workshop, status, motion }) {
     delete el.dataset.tilting
   }
 
+  const eyebrowText = `${workshop.area}${workshop.isSampleData ? ' / Demo' : ''}`
+  const eyebrowWords = eyebrowText.split(/\s+/).filter(Boolean)
+  const brandWords = workshop.shortName.split(/\s+/).filter(Boolean)
+
+  let charCursor = 0
+  const tokenizedCopyLines = COPY_LINES.map((line) =>
+    line.split(' ').map((word, wordIdx, arr) => ({
+      word,
+      chars: Array.from(word, (ch) => ({ ch, index: charCursor++ })),
+      spaceIndex: wordIdx < arr.length - 1 ? charCursor++ : null,
+    })),
+  )
+
   return (
     <div className="bench">
       <div className="bench-render" ref={mount} aria-hidden="true" />
       <div className="bench-copy">
         <div className="bench-name">
-          <p>
-            {workshop.area}
-            {workshop.isSampleData && ' / Demo'}
+          <p className="bench-eyebrow">
+            <span className="sr-only">{eyebrowText}</span>
+            <span aria-hidden="true">
+              {eyebrowWords.map((word, idx) => (
+                <Fragment key={`${word}-${idx}`}>
+                  <span className="oryzo-word-mask">
+                    <span className="oryzo-word" style={{ '--oryzo-i': idx }}>
+                      {word}
+                    </span>
+                  </span>
+                  {idx < eyebrowWords.length - 1 ? ' ' : ''}
+                </Fragment>
+              ))}
+            </span>
           </p>
-          <h1 aria-label={workshop.shortName}>
-            {workshop.shortName.split(' ').map((word) => (
-              <span key={word}>{word} </span>
+          <h1 className="bench-brand-title" aria-label={workshop.shortName}>
+            {brandWords.map((word, idx) => (
+              <Fragment key={`${word}-${idx}`}>
+                <span
+                  className="bench-word-mask"
+                  data-last={idx === brandWords.length - 1 ? 'true' : undefined}
+                  aria-hidden="true"
+                >
+                  <span className="bench-word-inner" style={{ '--word-i': idx }}>
+                    {word}
+                  </span>
+                </span>
+                {idx < brandWords.length - 1 ? ' ' : ''}
+              </Fragment>
             ))}
           </h1>
         </div>
         <div className="bench-action">
-          <p>Motor susah hidup atau rem mulai berdecit?</p>
-          <a href="#estimasi" onClick={handleMorphAnchorClick}>
-            Cek biaya servis <ArrowUpRight />
-          </a>
+          <p className="bench-copy-lead">
+            <span className="sr-only">{COPY_LINES.join(' ')}</span>
+            {tokenizedCopyLines.map((words, lineIdx) => (
+              <span key={lineIdx} className="oryzo-copy-line" aria-hidden="true">
+                {words.map((token, wordIdx) => (
+                  <Fragment key={wordIdx}>
+                    <span className="oryzo-word-group">
+                      {token.chars.map((item) => (
+                        <span
+                          key={item.index}
+                          className="oryzo-char"
+                          style={{ '--char-i': item.index }}
+                        >
+                          {item.ch}
+                        </span>
+                      ))}
+                    </span>
+                    {token.spaceIndex !== null && (
+                      <span
+                        className="oryzo-char oryzo-space"
+                        style={{ '--char-i': token.spaceIndex }}
+                      >
+                        {' '}
+                      </span>
+                    )}
+                  </Fragment>
+                ))}
+              </span>
+            ))}
+          </p>
+          <div className="bench-cta-wrap">
+            <a href="#estimasi" onClick={handleMorphAnchorClick}>
+              Cek biaya servis <ArrowUpRight />
+            </a>
+          </div>
         </div>
       </div>
       <div className="bench-hours">

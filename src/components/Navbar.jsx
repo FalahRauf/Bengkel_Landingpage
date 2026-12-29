@@ -9,7 +9,7 @@ const links = [
   ['anatomi', 'Anatomi motor'],
   ['cek-oli', 'Perawatan berkala'],
   ['estimasi', 'Estimasi servis'],
-  ['info-bengkel', 'Lokasi & jam buka'],
+  ['info-bengkel', 'Lokasi bengkel'],
 ]
 
 function measureActiveSection() {
@@ -50,7 +50,7 @@ function MenuBar({ workshop, onToggle, onHomeClick, inside = false, expanded }) 
         aria-expanded={expanded}
         onClick={onToggle}
       >
-        <span aria-hidden="true">{expanded ? 'Tutup' : 'Navigasi'}</span>
+        <span aria-hidden="true"><span>Navigasi</span><span>Tutup</span></span>
         <i aria-hidden="true"><b /><b /><b /></i>
       </button>
     </div>

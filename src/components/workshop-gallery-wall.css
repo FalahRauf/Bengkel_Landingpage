@@ -16,6 +16,7 @@
   scroll-margin-top: 0;
   color: #14161a;
   outline: none;
+  pointer-events: none;
 }
 
 /* Desktop interlock: start #galeri-bengkel 100svh earlier so Row 2's right-side photo
@@ -40,15 +41,17 @@
   top: 0;
   width: 100%;
   height: 100svh;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   isolation: isolate;
+  pointer-events: auto;
 }
 
 /* Clean light workshop surface matching Tentang Bengkel & Anatomi motor.
-   Clipped with dynamic evenodd polygon during Slot 8 portal reveal & fullscreen expansion. */
+   Extends past 100svh at bottom so iOS Safari's collapsing URL bar never leaks #anatomi underneath. */
 .galeri-backdrop {
   position: absolute;
-  inset: 0;
+  inset: 0 0 -26vh 0;
   z-index: 0;
   border-top: 1px solid var(--rule, #d5d2c9);
   background:
@@ -460,37 +463,6 @@
   will-change: transform, opacity;
 }
 
-/* Queued right-side thumbnail shows a studio preview photo of the Honda Scoopy before it reveals in 3D. */
-.galeri-thumb-item--portal {
-  background-color: #f3f1eb;
-  background-image:
-    linear-gradient(to right, rgba(20, 22, 26, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 22, 26, 0.04) 1px, transparent 1px),
-    radial-gradient(66% 52% at 50% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 76%),
-    linear-gradient(180deg, #f8f7f3 0%, #f3f1eb 70%, #e6e2d9 79.8%, #e1ddd4 100%);
-  background-size: 22px 22px, 22px 22px, 100% 100%, 100% 100%;
-  padding: 16% 6% 12%;
-  opacity: 0.86;
-}
-
-.galeri-thumb-item--portal::before {
-  content: 'ANATOMI';
-  position: absolute;
-  inset: 7% 6% auto;
-  font-family: var(--font-display);
-  font-size: calc(var(--thumb-width) * 0.16);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-align: center;
-  color: rgba(20, 22, 26, 0.82);
-  pointer-events: none;
-}
-
-.galeri-thumb-item--portal img {
-  object-fit: contain;
-  filter: drop-shadow(0 8px 10px rgba(20, 22, 26, 0.2));
-}
-
 /* Left & Right 35%-scale thumbnail tracks */
 .galeri-thumbs-wrapper {
   position: absolute;
@@ -565,6 +537,77 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Portal thumbnail renders an exact miniature of Slide 09's Magazine Cover + #anatomi studio */
+.galeri-thumb-item--portal {
+  --px: calc(var(--thumb-width) / 850);
+  padding: 0;
+  background-color: #f3f1eb;
+  background-image:
+    linear-gradient(to right, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
+    linear-gradient(
+      180deg,
+      transparent 79.6%,
+      rgba(20, 22, 26, 0.1) 79.85%,
+      rgba(255, 255, 255, 0.58) 80.15%,
+      transparent 80.5%
+    ),
+    radial-gradient(58% 48% at 50% 48%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 74%),
+    linear-gradient(
+      180deg,
+      #f8f7f3 0%,
+      #f3f1eb 66%,
+      #ebe8e0 79.8%,
+      #e5e1d8 80.2%,
+      #eae6de 90%,
+      #e1ddd4 100%
+    );
+  background-size:
+    calc(var(--px) * 96) calc(var(--px) * 96),
+    calc(var(--px) * 96) calc(var(--px) * 96),
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-position: center top, center top, center, center, center;
+  opacity: 0.92;
+}
+
+.galeri-thumb-item--portal .galeri-thumb-portal-bike {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 88%;
+  height: auto;
+  max-height: 54%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 calc(var(--px) * 14) calc(var(--px) * 16) rgba(20, 22, 26, 0.2));
+}
+
+.galeri-thumb-item--portal .galeri-thumb-portal-cover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  visibility: visible;
+  text-align: left;
+  will-change: auto;
+}
+
+.galeri-thumb-portal-cover * {
+  will-change: auto;
+}
+
+.galeri-thumb-portal-cover .galeri-mag-idea-num,
+.galeri-thumb-portal-cover .galeri-mag-idea-txt,
+.galeri-thumb-portal-cover .galeri-mag-main-t1,
+.galeri-thumb-portal-cover .galeri-mag-main-t2,
+.galeri-thumb-portal-cover .galeri-mag-main-desc,
+.galeri-thumb-portal-cover .galeri-mag-corner-title,
+.galeri-thumb-portal-cover .galeri-mag-corner-desc {
+  display: block;
 }
 
 /* Right-edge progress indicator matching BJM copper accent */

@@ -22,14 +22,7 @@ export function computeTargetTop(target, id) {
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     return Math.max(0, Math.round(absTop + (shutterUnderlay ? window.innerHeight : 0)))
   }
-  if (id === 'galeri-bengkel') {
-    const morphIntro =
-      window.innerWidth >= 900 &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const travel = Math.max(0, target.offsetHeight - window.innerHeight)
-    return Math.max(0, Math.round(absTop + (morphIntro ? travel * 0.15 : 0)))
-  }
-  if (id === 'anatomi') {
+  if (id === 'anatomi' || id === 'galeri-bengkel') {
     return Math.max(0, Math.round(absTop))
   }
   const navOffset = document.querySelector('.bjm-nav > .bjm-bar')?.offsetHeight ?? 0
@@ -77,7 +70,8 @@ export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}
     const start = performance.now()
     function step(now) {
       const t = Math.max(0, Math.min(1, (now - start) / totalMs))
-      const progress = t * t * (3 - 2 * t)
+      // C2-continuous smootherstep for gentle acceleration and landing.
+      const progress = t * t * t * (t * (t * 6 - 15) + 10)
       window.scrollTo({ top: Math.round(startY + delta * progress), behavior: 'instant' })
       if (t < 1) frame = requestAnimationFrame(step)
       else finish(true)

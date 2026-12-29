@@ -33,6 +33,9 @@ export default function useChapterTransitions() {
         }
         const anatomy = document.getElementById('anatomi')
         anatomy?.style.removeProperty('--anatomy-recede')
+        const info = document.getElementById('info-bengkel')
+        info?.style.removeProperty('--footer-p')
+        info?.style.removeProperty('--footer-map-clip')
         return
       }
 
@@ -141,11 +144,33 @@ export default function useChapterTransitions() {
           }
         }
 
-        // 3. Footer closing gate progress (drives top crimson rail + fallback recession)
+        // 3. Footer closing gate progress (drives top crimson rail + #info-bengkel recession & iframe clip)
         if (footerEl) {
+          let infoEl = chapterEls.get('info-bengkel')
+          if (!infoEl?.isConnected) infoEl = document.getElementById('info-bengkel')
           const fRect = footerEl.getBoundingClientRect()
+          const mapCard = infoEl?.querySelector('.visit-map-card')
+          const mapBottom = mapCard && fRect.top < vh ? mapCard.getBoundingClientRect().bottom : null
+
           const footerP = clamp((vh - fRect.top) / Math.max(1, Math.min(vh * 0.88, fRect.height)))
-          setVar(footerEl, '--footer-p', footerP.toFixed(4))
+          const footerPStr = footerP.toFixed(4)
+          setVar(footerEl, '--footer-p', footerPStr)
+
+          if (infoEl) {
+            setVar(infoEl, '--footer-p', footerPStr)
+            if (mapBottom !== null) {
+              const coverPx = Math.max(0, Math.ceil(mapBottom - fRect.top + 2))
+              setVar(infoEl, '--footer-map-clip', `${coverPx}px`)
+              if (coverPx > 0) {
+                if (infoEl.dataset.footerOverlap !== 'on') infoEl.dataset.footerOverlap = 'on'
+              } else if (infoEl.dataset.footerOverlap) {
+                delete infoEl.dataset.footerOverlap
+              }
+            } else {
+              setVar(infoEl, '--footer-map-clip', '0px')
+              if (infoEl.dataset.footerOverlap) delete infoEl.dataset.footerOverlap
+            }
+          }
         }
       }
 
@@ -174,6 +199,11 @@ export default function useChapterTransitions() {
         mo?.disconnect()
         window.removeEventListener('scroll', schedule)
         window.removeEventListener('resize', schedule)
+        let infoEl = chapterEls.get('info-bengkel')
+        if (!infoEl?.isConnected) infoEl = document.getElementById('info-bengkel')
+        infoEl?.style.removeProperty('--footer-p')
+        infoEl?.style.removeProperty('--footer-map-clip')
+        if (infoEl?.dataset.footerOverlap) delete infoEl.dataset.footerOverlap
         root.classList.remove('mech-motion-on')
       }
     }

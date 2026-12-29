@@ -54,7 +54,7 @@
   opacity: calc(0.28 * var(--anatomy-recede, 0));
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   #anatomi .orb-stage {
     transform: scale(calc(1 - 0.045 * var(--anatomy-recede, 0))) translate3d(0, calc(-18px * var(--anatomy-recede, 0)), 0);
     transform-origin: 50% 65%;

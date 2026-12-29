@@ -50,6 +50,20 @@ html:has(#anatomi:target) {
 #anatomi .orb-switch {
   transition: opacity 0.34s ease;
 }
+#anatomi[data-portal-active='on'] .orb-scene {
+  transform-origin: 50% 52%;
+  transform: translate3d(var(--portal-tx, 0px), var(--portal-ty, 0px), 0)
+    rotate(var(--portal-rot, 0deg))
+    scale(var(--portal-scale, 1));
+  will-change: transform;
+  pointer-events: none;
+}
+#anatomi[data-portal-active='on'] .orb-image {
+  translate: var(--portal-tx, 0px) var(--portal-ty, 0px);
+  rotate: var(--portal-rot, 0deg);
+  scale: var(--portal-scale, 1);
+  pointer-events: none;
+}
 @media (max-width: 767px) {
   .orb-stage-head {
     top: 78px;

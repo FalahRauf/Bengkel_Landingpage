@@ -5,6 +5,7 @@
 #galeri-bengkel.galeri-oryzo {
   --main-height: clamp(380px, 74svh, 760px);
   --main-width: min(calc(var(--main-height) * 85 / 110), 44vw);
+  --px: calc(var(--main-width) / 850);
   --thumb-scale: 0.35;
   --thumb-width: calc(var(--thumb-scale) * var(--main-width));
   --thumb-height: calc(var(--thumb-scale) * var(--main-height));
@@ -15,6 +16,23 @@
   scroll-margin-top: 0;
   color: #14161a;
   outline: none;
+}
+
+/* Desktop interlock: start #galeri-bengkel 100svh earlier so Row 2's right-side photo
+   hands off in-place and morphs seamlessly into the centered portrait focus frame. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  #galeri-bengkel.galeri-oryzo {
+    margin-top: -100svh;
+    height: 780svh;
+  }
+
+  #galeri-bengkel.galeri-oryzo[data-morph-over='on'] {
+    z-index: 4;
+  }
+
+  #galeri-bengkel.galeri-oryzo .galeri-backdrop {
+    border-top: 0;
+  }
 }
 
 .galeri-stage {
@@ -147,7 +165,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .galeri-track {
@@ -162,17 +180,18 @@
 .galeri-slide {
   position: relative;
   flex: 0 0 auto;
-  width: var(--main-width);
+  width: calc(100% / 9);
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #efede7;
+  background: transparent;
 }
 
 .galeri-slide-inner {
   position: relative;
   width: 100%;
   height: 100%;
+  background: #efede7;
   will-change: transform;
 }
 
@@ -211,50 +230,265 @@
   text-align: right;
 }
 
-/* Final Anatomy card looks like a framed studio photograph first, then dissolves into live 3D #anatomi */
-.galeri-slide--anatomy {
+/* Final slot in the main center track is a transparent window revealing live 3D #anatomi underneath,
+   dressed with Oryzo's editorial magazine-cover typography that parts outward on fullscreen reveal. */
+.galeri-slide--portal {
   background: transparent;
+  cursor: pointer;
 }
 
-.galeri-slide--anatomy .galeri-slide-inner {
-  background-color: #f3f1eb;
-  background-image:
-    linear-gradient(to right, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
-    radial-gradient(66% 52% at 50% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 76%),
-    linear-gradient(180deg, #f8f7f3 0%, #f3f1eb 70%, #e6e2d9 79.8%, #e1ddd4 100%);
-  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
-  display: grid;
-  place-items: center;
-  padding: 12% 4% 18%;
+.galeri-mag-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #14161a;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  visibility: hidden;
+}
+
+.galeri-mag-title {
+  position: absolute;
+  left: calc(var(--px) * 44);
+  right: calc(var(--px) * 44);
+  top: calc(var(--px) * 38);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--px) * 144);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  color: #14161a;
+  overflow: hidden;
+}
+
+.galeri-mag-char {
+  display: inline-block;
   will-change: transform, opacity;
 }
 
-.galeri-slide--anatomy .galeri-slide-inner img {
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 18px 22px rgba(20, 22, 26, 0.22));
+.galeri-mag-issue {
+  position: absolute;
+  right: calc(var(--px) * 46);
+  top: calc(var(--px) * 184);
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: calc(var(--px) * 20);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: right;
+  color: #5a5d66;
+  white-space: nowrap;
+  will-change: transform, opacity;
 }
 
-.galeri-slide--anatomy .galeri-slide-bar {
-  background: linear-gradient(180deg, transparent 0%, rgba(243, 241, 235, 0.95) 65%, #efede7 100%);
-  color: #14161a;
+.galeri-mag-idea {
+  position: absolute;
+  right: calc(var(--px) * 46);
+  top: calc(var(--px) * 224);
+  width: calc(var(--px) * 158);
+  padding: calc(var(--px) * 14) calc(var(--px) * 12) calc(var(--px) * 16);
+  border: max(1px, calc(var(--px) * 2)) solid rgba(20, 22, 26, 0.28);
+  background: rgba(255, 255, 255, 0.45);
+  text-align: center;
+  will-change: transform, opacity;
 }
 
-.galeri-slide--anatomy .galeri-slide-tag {
+.galeri-mag-idea-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--px) * 64);
+  line-height: 1;
   color: var(--brand-copper, #c94c14);
 }
 
-.galeri-thumb-item--anatomy {
-  background:
-    radial-gradient(70% 60% at 50% 50%, #ffffff 0%, #f0ede6 100%);
-  padding: 6px;
+.galeri-mag-idea-num-inner {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1em;
+  line-height: 1em;
 }
 
-.galeri-thumb-item--anatomy img {
+.galeri-mag-idea-spacer {
+  visibility: hidden;
+}
+
+.galeri-mag-idea-roll {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: block;
+  will-change: transform;
+}
+
+.galeri-mag-idea-roll span {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+}
+
+.galeri-mag-idea-txt {
+  margin-top: calc(var(--px) * 8);
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: calc(var(--px) * 15);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: 0.04em;
+  color: #14161a;
+}
+
+.galeri-mag-main {
+  position: absolute;
+  left: calc(var(--px) * 48);
+  top: calc(var(--px) * 788);
+  width: calc(var(--px) * 410);
+  white-space: nowrap;
+}
+
+.galeri-mag-main-t1 {
+  font-family: var(--font-sans);
+  font-size: calc(var(--px) * 32);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #464952;
+  will-change: transform, opacity;
+}
+
+.galeri-mag-main-t2 {
+  margin-top: calc(var(--px) * 2);
+  margin-bottom: calc(var(--px) * 9);
+  font-family: var(--font-display);
+  font-size: calc(var(--px) * 56);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  color: #14161a;
+  will-change: transform, opacity;
+}
+
+.galeri-mag-main-desc {
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: calc(var(--px) * 15);
+  font-weight: 500;
+  line-height: 1.44;
+  letter-spacing: 0.03em;
+  color: #4f525b;
+}
+
+.galeri-mag-main-desc span {
+  display: block;
+  will-change: transform, opacity;
+}
+
+.galeri-mag-num {
+  position: absolute;
+  left: calc(var(--px) * 48);
+  bottom: calc(var(--px) * 34);
+  width: calc(var(--px) * 108);
+  height: calc(var(--px) * 108);
+  border-radius: 50%;
+  border: max(1px, calc(var(--px) * 2)) solid rgba(20, 22, 26, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 2);
+  will-change: transform, opacity;
+}
+
+.galeri-mag-num-label {
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: calc(var(--px) * 13);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--brand-copper, #c94c14);
+}
+
+.galeri-mag-num strong {
+  font-family: var(--font-display);
+  font-size: calc(var(--px) * 44);
+  font-weight: 600;
+  line-height: 0.9;
+  color: #14161a;
+}
+
+.galeri-mag-corner {
+  position: absolute;
+  right: calc(var(--px) * 46);
+  bottom: calc(var(--px) * 36);
+  width: calc(var(--px) * 310);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.galeri-mag-corner-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--px) * 34);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #14161a;
+  will-change: transform, opacity;
+}
+
+.galeri-mag-corner-desc {
+  margin: calc(var(--px) * 10) 0 calc(var(--px) * 18);
+  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-size: calc(var(--px) * 12.5);
+  font-weight: 500;
+  line-height: 1.48;
+  letter-spacing: 0.04em;
+  color: #5a5d66;
+}
+
+.galeri-mag-corner-desc span {
+  display: block;
+  will-change: transform, opacity;
+}
+
+.galeri-mag-barcode {
+  display: block;
+  margin-left: auto;
+  width: calc(var(--px) * 204);
+  height: calc(var(--px) * 42);
+  color: #14161a;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+/* Queued right-side thumbnail shows a studio preview photo of the Honda Scoopy before it reveals in 3D. */
+.galeri-thumb-item--portal {
+  background-color: #f3f1eb;
+  background-image:
+    linear-gradient(to right, rgba(20, 22, 26, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 22, 26, 0.04) 1px, transparent 1px),
+    radial-gradient(66% 52% at 50% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 76%),
+    linear-gradient(180deg, #f8f7f3 0%, #f3f1eb 70%, #e6e2d9 79.8%, #e1ddd4 100%);
+  background-size: 22px 22px, 22px 22px, 100% 100%, 100% 100%;
+  padding: 16% 6% 12%;
+  opacity: 0.86;
+}
+
+.galeri-thumb-item--portal::before {
+  content: 'ANATOMI';
+  position: absolute;
+  inset: 7% 6% auto;
+  font-family: var(--font-display);
+  font-size: calc(var(--thumb-width) * 0.16);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: rgba(20, 22, 26, 0.82);
+  pointer-events: none;
+}
+
+.galeri-thumb-item--portal img {
   object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(20, 22, 26, 0.2));
 }
 
 /* Left & Right 35%-scale thumbnail tracks */

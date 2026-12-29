@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   clamp,
   revealedWords,
-  stepJiggleSpring,
 } from '../utils/storyTimeline'
 import LanyardBadge from './ui/LanyardBadge'
 import BrandMark from './BrandMark'
@@ -12,24 +11,14 @@ const ROW_PAIRS = [
   {
     id: 'left-row',
     side: 'left',
-    photos: [
-      { src: '/tur/story/bjm-1774.webp', alt: 'Papan nama bengkel di Jl. Senopati' },
-      { src: '/tur/story/bjm-1782.webp', alt: 'Mekanik memeriksa kelistrikan di balik setang motor' },
-    ],
   },
   {
     id: 'right-row',
     side: 'right',
-    photos: [
-      {
-        src: '/tur/bjm-trail/02.webp',
-        alt: 'Mas Febri menangani perawatan sepeda motor di depan Bengkel Motor Berkah Jaya',
-      },
-      {
-        src: '/tur/bjm-trail/10.webp',
-        alt: 'Mas Febri memeriksa setang dan sistem pengereman motor secara teliti',
-      },
-    ],
+    photo: {
+      src: '/tur/bjm-trail/10.webp',
+      alt: 'Mas Febri memeriksa setang dan sistem pengereman motor secara teliti',
+    },
   },
 ]
 
@@ -51,7 +40,6 @@ function splitAboutIntoTwo(aboutText) {
 export default function WorkshopStory({ workshop }) {
   const sectionRef = useRef(null)
   const rowRefs = useRef([])
-  const frameRefs = useRef([])
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
 
   const [partOne, partTwo] = useMemo(() => splitAboutIntoTwo(workshop.about), [workshop.about])
@@ -133,16 +121,12 @@ export default function WorkshopStory({ workshop }) {
     let height = window.innerHeight
     let targetRowP = [0, 0]
     let smoothRowP = [0, 0]
-    let jigglePos = 0
-    let jiggleVel = 0
     let initialized = false
     let storyInView = true
     let rafId = 0
     let lastFrame = null
-    let prevScrollY = window.scrollY
 
-    const lastRowVars = [[], []]
-    const lastFrameVars = [[], []]
+    const lastRevealed = ['', '']
 
     const applyVisuals = () => {
       rowRefs.current.forEach((rowEl, idx) => {
@@ -150,29 +134,9 @@ export default function WorkshopStory({ workshop }) {
         const p = smoothRowP[idx]
         const count = rowWords[idx]?.length || 1
         const rev = String(revealedWords(p, count))
-        const pho = clamp((p - 0.16) / 0.68).toFixed(4)
-        if (lastRowVars[idx][0] !== rev) {
-          lastRowVars[idx][0] = rev
+        if (lastRevealed[idx] !== rev) {
+          lastRevealed[idx] = rev
           rowEl.style.setProperty('--revealed', rev)
-        }
-        if (lastRowVars[idx][1] !== pho) {
-          lastRowVars[idx][1] = pho
-          rowEl.style.setProperty('--photo', pho)
-        }
-      })
-
-      frameRefs.current.forEach((frameEl, idx) => {
-        if (!frameEl) return
-        const sign = idx === 0 ? 1 : -1
-        const j = (jigglePos * sign).toFixed(4)
-        const ja = Math.abs(jigglePos).toFixed(4)
-        if (lastFrameVars[idx][0] !== j) {
-          lastFrameVars[idx][0] = j
-          frameEl.style.setProperty('--jiggle', j)
-        }
-        if (lastFrameVars[idx][1] !== ja) {
-          lastFrameVars[idx][1] = ja
-          frameEl.style.setProperty('--jiggle-abs', ja)
         }
       })
     }
@@ -195,13 +159,6 @@ export default function WorkshopStory({ workshop }) {
       smoothRowP[0] = step(smoothRowP[0], targetRowP[0])
       smoothRowP[1] = step(smoothRowP[1], targetRowP[1])
 
-      if (jigglePos !== 0 || jiggleVel !== 0) {
-        const nextJiggle = stepJiggleSpring(jigglePos, jiggleVel, dt / 1000, 185, 16)
-        jigglePos = Math.max(-0.6, Math.min(0.6, nextJiggle.pos))
-        jiggleVel = nextJiggle.vel
-        if (!nextJiggle.settled) keepRunning = true
-      }
-
       applyVisuals()
       if (keepRunning) {
         rafId = requestAnimationFrame(tick)
@@ -217,30 +174,18 @@ export default function WorkshopStory({ workshop }) {
 
     const syncScroll = () => {
       if (!storyInView && initialized) return
-      const y = window.scrollY
-      const deltaY = y - prevScrollY
-      prevScrollY = y
 
-      const sRect = section.getBoundingClientRect()
-
-      // Subtle scroll-velocity jelly spring on photo frames
-      if (initialized && Math.abs(deltaY) > 0.5 && sRect.top < height && sRect.bottom > 0) {
-        const impulse = Math.max(-1, Math.min(1, deltaY / 95))
-        jiggleVel = Math.max(-6, Math.min(6, jiggleVel + impulse * 2.2))
-      }
-
-      const nextRowP = rowRefs.current.map((rowEl) => {
+      const nextRowP = rowRefs.current.map((rowEl, idx) => {
         if (!rowEl) return 0
         const r = rowEl.getBoundingClientRect()
-        return clamp((height * 0.88 - r.top) / Math.max(1, height * 0.62 + r.height * 0.35))
+        const denom = idx === 1 ? Math.max(1, height * 0.58) : Math.max(1, height * 0.62 + r.height * 0.35)
+        return clamp((height * 0.9 - r.top) / denom)
       })
 
       if (
         initialized &&
         nextRowP[0] === targetRowP[0] &&
-        nextRowP[1] === targetRowP[1] &&
-        jigglePos === 0 &&
-        jiggleVel === 0
+        nextRowP[1] === targetRowP[1]
       ) {
         return
       }
@@ -284,11 +229,6 @@ export default function WorkshopStory({ workshop }) {
       cancelAnimationFrame(rafId)
       rowRefs.current.forEach((rowEl) => {
         rowEl?.style.removeProperty('--revealed')
-        rowEl?.style.removeProperty('--photo')
-      })
-      frameRefs.current.forEach((frameEl) => {
-        frameEl?.style.removeProperty('--jiggle')
-        frameEl?.style.removeProperty('--jiggle-abs')
       })
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)
@@ -332,17 +272,10 @@ export default function WorkshopStory({ workshop }) {
                 />
               </div>
             ) : (
-              <div
-                ref={(el) => {
-                  frameRefs.current[rowIdx] = el
-                }}
-                className={`story-photos story-photos--${row.side}`}
-              >
-                {row.photos.map((photo, index) => (
-                  <figure key={photo.src} style={{ '--index': index }}>
-                    <img src={photo.src} alt={photo.alt} loading="lazy" />
-                  </figure>
-                ))}
+              <div className={`story-photos story-photos--${row.side}`}>
+                <figure>
+                  <img src={row.photo.src} alt={row.photo.alt} loading="lazy" />
+                </figure>
               </div>
             )}
 

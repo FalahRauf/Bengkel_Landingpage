@@ -38,6 +38,21 @@ main > #tentang-bengkel {
   }
 }
 
+/* Extend #tentang-bengkel's warm sheet color cleanly beneath the fold during the
+   desktop Row-2-to-Galeri morph so the dark page background never bleeds through. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  main > #tentang-bengkel::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 65svh;
+    background: var(--sheet, #f3f1eb);
+    pointer-events: none;
+  }
+}
+
 .story-heading {
   width: min(1460px, 100%);
   margin: 0 auto;
@@ -85,31 +100,28 @@ main > #tentang-bengkel {
   gap: clamp(24px, 4.5svh, 48px);
 }
 
-/* Rounded flush-edge photo frames with subtle scroll-velocity jelly spring */
+/* Clean rounded flush-edge workshop photograph */
 .story-photos {
   position: relative;
   overflow: hidden;
   width: 90vw;
   height: 46svh;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-  transform:
-    scaleX(calc(1 + var(--jiggle-abs, 0) * 0.015))
-    scaleY(calc(1 - var(--jiggle-abs, 0) * 0.018))
-    skewY(calc(var(--jiggle, 0) * 1.15deg))
-    translate3d(0, calc(var(--jiggle, 0) * 5px), 0);
-  will-change: transform, border-radius;
+  box-shadow: 0 18px 42px rgba(18, 21, 25, 0.18);
 }
 
 .story-photos--left {
   justify-self: start;
-  transform-origin: 0% 50%;
   border-radius: 0 10px 10px 0;
 }
 
 .story-photos--right {
   justify-self: end;
-  transform-origin: 100% 50%;
   border-radius: 10px 0 0 10px;
+}
+
+.story-photos--right[data-morph-handoff='on'] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .story-photos figure {
@@ -119,28 +131,11 @@ main > #tentang-bengkel {
   margin: 0;
 }
 
-.story-photos figure + figure {
-  --edge: clamp(0%, (var(--index) - var(--photo, 0)) * 100%, 100%);
-  clip-path: inset(var(--edge) 0 0);
-}
-
-.story-photos figure + figure::after {
-  content: "";
-  position: absolute;
-  inset: var(--edge) 0 auto;
-  height: 2px;
-  transform: translateY(-1px);
-  background: var(--brand-copper-bright, #f06d2e);
-}
-
 .story-photos img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.story-photos figure:first-child img {
-  object-position: center 52%;
 }
 
 .story-copy {

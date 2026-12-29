@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0;
   z-index: 9;
-  color: #f8f7f3;
+  color: #fff6e7;
   font-family: var(--font-sans);
   --pad: 4vw;
 }
@@ -15,17 +15,7 @@
   height: 100%;
 }
 .bench-render {
-  background: #121519;
-}
-.bench-render::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(16, 19, 24, 0.72) 0%, rgba(16, 19, 24, 0.56) 50%, rgba(16, 19, 24, 0.78) 100%),
-    url(/tur/bench.webp) center/cover;
-  filter: saturate(0.28) brightness(0.72);
-  pointer-events: none;
+  background: #082421 url(/tur/bench.webp) center/cover;
 }
 .bench-render::before {
   content: '';
@@ -37,13 +27,12 @@
   width: min(32.8vw, 55.2svh);
   aspect-ratio: 1;
   background: url(/tur/disc.webp) center/contain no-repeat;
-  filter: drop-shadow(-6px 12px 18px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(-6px 12px 18px rgba(0, 0, 0, 0.58));
 }
 .bench-render[data-ready] {
   background: none;
 }
-.bench-render[data-ready]::before,
-.bench-render[data-ready]::after {
+.bench-render[data-ready]::before {
   display: none;
 }
 .bench-render canvas {
@@ -52,11 +41,11 @@
 .bench-copy {
   pointer-events: none;
   z-index: 2;
-  text-shadow: 0 2px 22px rgba(9, 11, 14, 0.85);
+  text-shadow: 0 2px 20px rgba(4, 18, 16, 0.72);
   opacity: var(--intro, 1);
   transform: translateY(calc((var(--intro, 1) - 1) * 5%));
 }
-/* Edge readability scrims keep hero copy crisp over metallic 3D tools without hiding the center rotor. */
+/* Subtle pine-tinted edge scrims keep hero copy crisp over the green workbench and metallic tools. */
 .bench-copy::before {
   content: '';
   position: absolute;
@@ -64,9 +53,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(13, 16, 20, 0.84) 0%, rgba(13, 16, 20, 0.44) 28%, transparent 46%),
-    linear-gradient(270deg, rgba(13, 16, 20, 0.84) 0%, rgba(13, 16, 20, 0.48) 26%, transparent 44%),
-    linear-gradient(0deg, rgba(13, 16, 20, 0.72) 0%, transparent 24%);
+    linear-gradient(90deg, rgba(5, 22, 20, 0.62) 0%, rgba(5, 22, 20, 0.24) 24%, transparent 40%),
+    linear-gradient(270deg, rgba(5, 22, 20, 0.64) 0%, rgba(5, 22, 20, 0.26) 24%, transparent 40%);
 }
 .bench-name,
 .bench-action,
@@ -285,8 +273,8 @@
   }
   .bench-copy::before {
     background:
-      linear-gradient(180deg, rgba(13, 16, 20, 0.86) 0%, rgba(13, 16, 20, 0.52) 26%, transparent 40%),
-      linear-gradient(0deg, rgba(13, 16, 20, 0.9) 0%, rgba(13, 16, 20, 0.68) 32%, transparent 48%);
+      linear-gradient(180deg, rgba(5, 22, 20, 0.68) 0%, rgba(5, 22, 20, 0.3) 24%, transparent 38%),
+      linear-gradient(0deg, rgba(5, 22, 20, 0.74) 0%, rgba(5, 22, 20, 0.42) 30%, transparent 46%);
   }
   .bench-render::before {
     width: 60vw;

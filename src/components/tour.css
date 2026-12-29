@@ -124,8 +124,8 @@ main > #anatomi {
   /* Pin the anatomy sheet underneath #galeri-bengkel's portal reveal & expansion,
      and keep it pinned while #cek-oli glides up over it. */
   main > #anatomi { margin-bottom: -100svh }
-  .ride-track { margin-top: -280svh }
-  .ride-track::after { content: ""; display: block; height: calc(380svh + var(--reading-distance, 0px)) }
+  .ride-track { margin-top: -340svh }
+  .ride-track::after { content: ""; display: block; height: calc(440svh + var(--reading-distance, 0px)) }
   .anatomy-sheet {
     position: sticky;
     top: 0;

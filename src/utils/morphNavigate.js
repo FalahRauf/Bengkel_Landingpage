@@ -22,7 +22,14 @@ export function computeTargetTop(target, id) {
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     return Math.max(0, Math.round(absTop + (shutterUnderlay ? window.innerHeight : 0)))
   }
-  if (id === 'anatomi' || id === 'galeri-bengkel') {
+  if (id === 'galeri-bengkel') {
+    const morphIntro =
+      window.innerWidth >= 900 &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const travel = Math.max(0, target.offsetHeight - window.innerHeight)
+    return Math.max(0, Math.round(absTop + (morphIntro ? travel * 0.15 : 0)))
+  }
+  if (id === 'anatomi') {
     return Math.max(0, Math.round(absTop))
   }
   const navOffset = document.querySelector('.bjm-nav > .bjm-bar')?.offsetHeight ?? 0

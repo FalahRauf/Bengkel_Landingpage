@@ -7,6 +7,7 @@ const SHUTTER_DESKTOP_URL = '/tur/pintu-desktop.webp'
 import roomUrl from '../assets/tur/ruang.webp'
 import { createSteelLouversClipper } from '../utils/garageTransitions'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
+import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import './tour.css'
 import HangingSign from './HangingSign'
 import BrandMark from './BrandMark'
@@ -16,17 +17,9 @@ const fullScrollQuery = '(min-width: 768px) and (prefers-reduced-motion: no-pref
 const desktopQuery =
   '(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)'
 
-// Skip the scroll-driven tour entirely when jumping to a service.
+// Morph smoothly into any service section when skipping the scroll tour.
 function jumpToService(event) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  const { hash } = event.currentTarget
-  const target = document.getElementById(hash.slice(1))
-  if (!target) return
-  event.preventDefault()
-  if (location.hash !== hash) history.pushState(null, '', hash)
-  target.scrollIntoView({ behavior: 'instant' })
-  if (!target.hasAttribute('tabindex')) target.tabIndex = -1
-  target.focus({ preventScroll: true })
+  handleMorphAnchorClick(event)
 }
 
 const SLOGAN_LINES = ['Motor terawat.', 'Perjalanan tenang.']
@@ -888,7 +881,7 @@ export default function Hero({ workshop, liveStatus }) {
 
         <div className={`tour-head${motion && !isClosed ? ' is-hidden' : ''}`}>
           <p className="tour-eyebrow">
-            {workshop.area}
+            Bengkel motor di {workshop.area}
             {workshop.isSampleData && '  /  Demo'}
           </p>
           <h1 aria-label={workshop.shortName}>
@@ -897,6 +890,15 @@ export default function Hero({ workshop, liveStatus }) {
           <span className="sr-only">
             {liveStatus.label}. {liveStatus.detail}
           </span>
+        </div>
+
+        <div
+          className={`tour-intro${motion && !isClosed ? ' is-away' : ''}`}
+          inert={motion && !isClosed ? '' : undefined}
+        >
+          <p>Motor susah hidup atau rem mulai berdecit?</p>
+          <span>Kami cek penyebabnya dan jelaskan biayanya. Suku cadang hanya diganti kalau kamu setuju.</span>
+          <a href="#estimasi" onClick={jumpToService}>Cek perkiraan biaya servis ↓</a>
         </div>
 
         {motion && fullScroll && (

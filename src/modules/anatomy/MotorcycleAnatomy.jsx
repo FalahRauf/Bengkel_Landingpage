@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Activity,
   AlertTriangle,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import Scooter from '../../components/Scooter'
+import { smoothScrollToElement } from '../../utils/morphNavigate'
 import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
 import { collection, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
@@ -38,67 +40,109 @@ function loadStudio() {
   return studioPromise
 }
 
+const FLEET_SPRING = {
+  type: 'spring',
+  stiffness: 380,
+  damping: 24,
+  mass: 0.68,
+}
+
+const CARD_EASE = [0.22, 1, 0.36, 1]
+
 function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
-  const [leaving, leave] = useState(false)
-  const picked = useRef(null)
   const menu = useRef(null)
+  const reduced = useReducedMotion()
+  const panelTransition = reduced
+    ? { duration: 0 }
+    : { duration: 0.28, ease: CARD_EASE }
+
   useEffect(() => {
-    menu.current.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
+    menu.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
     const close = (e) => {
-      if (e.key === 'Escape') leave(true)
+      if (e.key === 'Escape') onDismiss()
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
-  }, [])
-  useEffect(() => {
-    if (!leaving) return
-    const timer = setTimeout(
-      () => (picked.current ? onPick(picked.current) : onDismiss()),
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200,
-    )
-    return () => clearTimeout(timer)
-  }, [leaving, onDismiss, onPick])
+  }, [onDismiss])
+
   return (
-    <div
+    <motion.div
       className="fleet-shade"
-      data-exit={leaving}
       onClick={(e) => {
         stop(e)
-        leave(true)
+        onDismiss()
       }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.2 }}
     >
-      <div className="fleet" ref={menu} role="group" aria-label="Pilih motor" onClick={stop}>
+      <motion.div
+        className="fleet"
+        ref={menu}
+        role="group"
+        aria-label="Pilih motor"
+        onClick={stop}
+        initial={{ opacity: 0, y: 14, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 10, scale: 0.96 }}
+        transition={panelTransition}
+      >
         <div className="fleet-types glass">
-          {['Matic', 'Manual'].map((name, i) => (
-            <button key={name} aria-pressed={manual === !!i} onClick={() => setManual(!!i)}>
-              {name}
-            </button>
-          ))}
-          <button onClick={() => leave(true)} aria-label="Tutup pilihan">
+          {['Matic', 'Manual'].map((name, i) => {
+            const on = manual === !!i
+            return (
+              <button
+                key={name}
+                type="button"
+                className="fleet-type-btn"
+                aria-pressed={on}
+                onClick={() => setManual(!!i)}
+              >
+                {on && (
+                  <motion.span
+                    layoutId={reduced ? undefined : 'anatomy-fleet-pill'}
+                    transition={reduced ? { duration: 0 } : FLEET_SPRING}
+                    className="fleet-type-pill"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-[1]">{name}</span>
+              </button>
+            )
+          })}
+          <button type="button" onClick={onDismiss} aria-label="Tutup pilihan">
             <X />
           </button>
         </div>
-        <div className="fleet-models" key={Number(manual)}>
-          {collection.slice(manual ? 6 : 0, manual ? 12 : 6).map((m, i) => (
-            <button
-              className="glass"
-              key={m.id}
-              aria-pressed={m.id === model.id}
-              style={{ '--delay': i * 48 + 'ms' }}
-              onClick={() => {
-                picked.current = m
-                leave(true)
-              }}
-            >
-              <img src={asset(m, 480)} alt="" />
-              <span>{m.name}</span>
-              {model === m && <Check />}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            className="fleet-models"
+            key={manual ? 'manual' : 'matic'}
+            initial={{ opacity: 0, y: 8, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.985 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.22, ease: CARD_EASE }}
+          >
+            {collection.slice(manual ? 6 : 0, manual ? 12 : 6).map((m, i) => (
+              <button
+                className="glass"
+                key={m.id}
+                type="button"
+                aria-pressed={m.id === model.id}
+                style={{ '--delay': i * 32 + 'ms' }}
+                onClick={() => onPick(m)}
+              >
+                <img src={asset(m, 480)} alt="" />
+                <span>{m.name}</span>
+                {model === m && <Check />}
+              </button>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
   )
 }
 
@@ -132,10 +176,11 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
           observer.disconnect()
         }
       },
-      // Start mounting right before the bay doors open without competing with LanyardBadge in Row 1.
+      // The sticky scene extends a viewport under the story. Observe the
+      // chapter boundary so it mounts just before the doors reveal it.
       { rootMargin: '0px 0px 120px 0px' },
     )
-    observer.observe(host.current)
+    observer.observe(host.current.closest('#anatomi') ?? host.current)
     return () => observer.disconnect()
   }, [])
   useLayoutEffect(() => {
@@ -347,6 +392,11 @@ export default function MotorcycleAnatomy({
   const included = includePartInBrief && detail === selectedPartId && model.name === selectedMotor
   const [guide, setGuide] = useState(false)
   const [openGuideKey, setOpenGuideKey] = useState('gejala')
+  const [stepDir, setStepDir] = useState(1)
+  const reducedMotion = useReducedMotion()
+  const cardTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.26, ease: CARD_EASE }
   useEffect(() => {
     if (location.hash !== '#anatomi') return
     let alive = true
@@ -368,7 +418,9 @@ export default function MotorcycleAnatomy({
 
   function alignStage() {
     const el = section.current
-    if (el && Math.abs(el.getBoundingClientRect().top) > 4) el.scrollIntoView({ behavior: 'instant' })
+    if (el && Math.abs(el.getBoundingClientRect().top) > 6) {
+      smoothScrollToElement(el)
+    }
   }
   function choose(i, id = null, isolate = false) {
     if (i != null && active == null) alignStage()
@@ -443,7 +495,7 @@ export default function MotorcycleAnatomy({
       setModel(target)
       setMenu(false)
       choose(zoneOf(target, item.id), item.id, true)
-      section.current.scrollIntoView({ behavior: 'instant' })
+      smoothScrollToElement(section.current)
       return true
     },
   }))
@@ -454,6 +506,7 @@ export default function MotorcycleAnatomy({
     trigger.current.focus({ preventScroll: true })
   }
   function step(dir) {
+    setStepDir(dir)
     const ids = zone.parts
     const order = ids.includes(detail) ? ids : parts.map((p) => p.id)
     const id = order[(order.indexOf(detail) + dir + order.length) % order.length]
@@ -502,285 +555,351 @@ export default function MotorcycleAnatomy({
             >
               <Layers />
             </button>
-            {menu && <ModelPicker model={model} onPick={pick} onDismiss={() => setMenu(false)} />}
-            {zone && !part && (
-              <div className="orb-notes" key={model.id + '-' + active} onClick={stop} aria-live="polite">
-                <article className="orb-card">
-                  <div className="orb-card-head">
-                    <div className="orb-card-title">
-                      <span className="orb-card-eyebrow">
-                        {model.name} · {model.engine}
-                      </span>
-                      <h2>{zone.name}</h2>
-                    </div>
-                    <button
-                      type="button"
-                      className="orb-card-close"
-                      aria-label="Pasang kembali"
-                      onClick={reset}
-                    >
-                      <X />
-                    </button>
-                  </div>
+            <AnimatePresence>
+              {menu && <ModelPicker key="fleet-picker" model={model} onPick={pick} onDismiss={() => setMenu(false)} />}
+            </AnimatePresence>
 
-                  <div className="orb-note-blocks">
-                    <div className="orb-note-block">
-                      <span className="orb-note-label">Cara kerja</span>
-                      <p>{zone.role}</p>
-                    </div>
-                    <div className="orb-note-block" data-tone="gejala">
-                      <span className="orb-note-label">Gejala umum</span>
-                      <p>{zone.symptom}</p>
-                    </div>
-                  </div>
-
-                  {zoneParts.length > 0 && (
-                    <div className="orb-part-chips" aria-label="Komponen di zona ini">
-                      {zoneParts.map((zp) => (
-                        <button
-                          key={zp.id}
-                          type="button"
-                          className="orb-part-chip"
-                          onClick={() => choose(active, zp.id)}
-                        >
-                          {zp.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    className="orb-cta-primary"
-                    onClick={() => choose(active, zone.parts[0])}
-                  >
-                    Lihat detail <ArrowUpRight aria-hidden="true" />
-                  </button>
-                </article>
-              </div>
-            )}
-            {part && (
-              <div className="orb-details" onClick={stop}>
-                <div className="orb-adjust" role="toolbar" aria-label="Kontrol tampilan 3D">
-                  <button
-                    type="button"
-                    onClick={() => (solo ? leaveSolo() : choose(active))}
-                    aria-label="Kembali"
-                  >
-                    <ArrowLeft />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={zoom <= 0.55}
-                    onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
-                    aria-label="Perkecil"
-                  >
-                    <Minus />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={zoom >= maxZoom}
-                    onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
-                    aria-label="Perbesar"
-                  >
-                    <Plus />
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={solo}
-                    aria-label="Putar komponen 360 derajat"
-                    onClick={() => {
-                      if (solo) leaveSolo()
-                      else {
-                        setSolo(true)
-                        setZoom(1)
-                      }
-                    }}
-                  >
-                    360°
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPicker(true)}
-                    aria-label="Daftar bagian zona ini"
-                  >
-                    <List />
-                  </button>
-                  <span className="orb-adjust-sep" aria-hidden="true" />
-                  <button type="button" onClick={reset} aria-label="Pasang kembali">
-                    <X />
-                  </button>
-                </div>
-
-                <article className="orb-card" key={detail}>
-                  <div className="orb-detail-head">
-                    <div className="orb-detail-title">
-                      <span className="orb-detail-count">
-                        {String(activePartIndex + 1).padStart(2, '0')} / {String(activePartTotal).padStart(2, '0')}
-                        {zone?.name ? ` · ${zone.name}` : ''}
-                      </span>
-                      <h2 aria-live="polite">{part.label}</h2>
-                    </div>
-                    <div className="orb-detail-nav">
-                      <button
-                        type="button"
-                        className="orb-step-btn"
-                        aria-label="Bagian sebelumnya"
-                        onClick={() => step(-1)}
-                      >
-                        <ChevronLeft />
-                      </button>
-                      <button
-                        type="button"
-                        className="orb-step-btn"
-                        aria-label="Bagian berikutnya"
-                        onClick={() => step(1)}
-                      >
-                        <ChevronRight />
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="orb-detail-copy">{part.overview}</p>
-
-                  <div
-                    className="orb-detail-actions"
-                    data-single={!info}
-                  >
-                    {info && (
-                      <button
-                        type="button"
-                        className="orb-cta-secondary"
-                        onClick={() => setGuide(true)}
-                      >
-                        <Wrench aria-hidden="true" />
-                        Perawatan
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="orb-cta-primary"
-                      data-active={included}
-                      aria-pressed={included}
-                      onClick={brief}
-                    >
-                      {included ? (
-                        <>
-                          <Check aria-hidden="true" />
-                          Di Brief WA
-                        </>
-                      ) : (
-                        <>
-                          <MessageCircle aria-hidden="true" />
-                          Simpan ke WA
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <p className="orb-detail-note">
-                    Ilustrasi edukasi · Diagnosis tetap memerlukan pemeriksaan mekanik
-                  </p>
-                </article>
-              </div>
-            )}
-            {picker && (
-              <aside className="orb-overlay" onClick={() => setPicker(false)}>
-                <div className="glass" onClick={stop}>
-                  <button
-                    aria-label="Tutup"
-                    onClick={() => setPicker(false)}
-                  >
-                    <X />
-                  </button>
-                  <h2>{zone?.name ?? model.name}</h2>
-                  {parts.map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      onClick={() => {
-                        choose(active, p.id, true)
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </aside>
-            )}
-            {guide &&
-              typeof document !== 'undefined' &&
-              createPortal(
-                <aside className="orb-guide-portal" onClick={() => setGuide(false)}>
-                  <div
-                    className="orb-guide-card"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={'Panduan ' + (info?.label || '')}
-                    onClick={stop}
-                  >
-                    <span className="orb-guide-handle" aria-hidden="true" />
-                    <div className="orb-guide-head">
-                      <div className="orb-guide-title">
-                        <span className="orb-guide-eyebrow">
-                          {model.name} · Panduan Komponen
+            <AnimatePresence mode="wait">
+              {zone && !part && !leaving && (
+                <motion.div
+                  className="orb-notes"
+                  key={`zone-${model.id}-${active}`}
+                  onClick={stop}
+                  aria-live="polite"
+                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                  transition={cardTransition}
+                >
+                  <article className="orb-card">
+                    <div className="orb-card-head">
+                      <div className="orb-card-title">
+                        <span className="orb-card-eyebrow">
+                          {model.name} · {model.engine}
                         </span>
-                        <h2>{info?.label}</h2>
+                        <h2>{zone.name}</h2>
                       </div>
                       <button
                         type="button"
-                        className="orb-guide-close"
-                        aria-label="Tutup panduan perawatan"
-                        onClick={() => setGuide(false)}
+                        className="orb-card-close"
+                        aria-label="Pasang kembali"
+                        onClick={reset}
                       >
                         <X />
                       </button>
                     </div>
-                    <div className="orb-guide-body">
-                      {[
-                        ['01', 'gejala', 'Gejala', Activity, info?.commonIssues],
-                        ['02', 'tanda', 'Tanda perlu diperiksa', AlertTriangle, info?.replacementSigns],
-                        ['03', 'rawat', 'Perawatan', Wrench, info?.careTips],
-                      ]
-                        .filter(([, , , , lines]) => Array.isArray(lines) && lines.length > 0)
-                        .map(([num, tone, name, Icon, lines]) => (
-                          <section
-                            key={name}
-                            className="orb-guide-section"
-                            data-tone={tone}
-                            data-open={openGuideKey === tone}
+
+                    <div className="orb-note-blocks">
+                      <div className="orb-note-block">
+                        <span className="orb-note-label">Cara kerja</span>
+                        <p>{zone.role}</p>
+                      </div>
+                      <div className="orb-note-block" data-tone="gejala">
+                        <span className="orb-note-label">Gejala umum</span>
+                        <p>{zone.symptom}</p>
+                      </div>
+                    </div>
+
+                    {zoneParts.length > 0 && (
+                      <div className="orb-part-chips" aria-label="Komponen di zona ini">
+                        {zoneParts.map((zp) => (
+                          <button
+                            key={zp.id}
+                            type="button"
+                            className="orb-part-chip"
+                            onClick={() => choose(active, zp.id)}
                           >
-                            <button
-                              type="button"
-                              className="orb-guide-sec-head"
-                              aria-expanded={openGuideKey === tone}
-                              onClick={() =>
-                                setOpenGuideKey((prev) => (prev === tone ? null : tone))
-                              }
-                            >
-                              <Icon className="orb-guide-sec-icon" aria-hidden="true" />
-                              <span className="orb-guide-sec-num">{num}</span>
-                              <h3>{name}</h3>
-                              <ChevronDown className="orb-guide-sec-chev" aria-hidden="true" />
-                            </button>
-                            <div className="orb-guide-panel" aria-hidden={openGuideKey !== tone}>
-                              <div className="orb-guide-panel-inner">
-                                <ul className="orb-guide-list">
-                                  {lines.map((line) => (
-                                    <li key={line}>{line}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            </div>
-                          </section>
+                            {zp.label}
+                          </button>
                         ))}
-                    </div>
-                    <div className="orb-guide-foot">
-                      <Info className="orb-guide-foot-icon" aria-hidden="true" />
-                      <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
-                    </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="orb-cta-primary"
+                      onClick={() => choose(active, zone.parts[0])}
+                    >
+                      Lihat detail <ArrowUpRight aria-hidden="true" />
+                    </button>
+                  </article>
+                </motion.div>
+              )}
+
+              {part && !leaving && (
+                <motion.div
+                  className="orb-details"
+                  key="orb-details-shell"
+                  onClick={stop}
+                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                  transition={cardTransition}
+                >
+                  <div className="orb-adjust" role="toolbar" aria-label="Kontrol tampilan 3D">
+                    <button
+                      type="button"
+                      onClick={() => (solo ? leaveSolo() : choose(active))}
+                      aria-label="Kembali"
+                    >
+                      <ArrowLeft />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={zoom <= 0.55}
+                      onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
+                      aria-label="Perkecil"
+                    >
+                      <Minus />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={zoom >= maxZoom}
+                      onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
+                      aria-label="Perbesar"
+                    >
+                      <Plus />
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={solo}
+                      aria-label="Putar komponen 360 derajat"
+                      onClick={() => {
+                        if (solo) leaveSolo()
+                        else {
+                          setSolo(true)
+                          setZoom(1)
+                        }
+                      }}
+                    >
+                      360°
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPicker(true)}
+                      aria-label="Daftar bagian zona ini"
+                    >
+                      <List />
+                    </button>
+                    <span className="orb-adjust-sep" aria-hidden="true" />
+                    <button type="button" onClick={reset} aria-label="Pasang kembali">
+                      <X />
+                    </button>
                   </div>
-                </aside>,
+
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.article
+                      className="orb-card"
+                      key={detail}
+                      initial={{ opacity: 0, x: reducedMotion ? 0 : stepDir * 14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: reducedMotion ? 0 : -stepDir * 10 }}
+                      transition={reducedMotion ? { duration: 0 } : { duration: 0.2, ease: CARD_EASE }}
+                    >
+                      <div className="orb-detail-head">
+                        <div className="orb-detail-title">
+                          <span className="orb-detail-count">
+                            {String(activePartIndex + 1).padStart(2, '0')} / {String(activePartTotal).padStart(2, '0')}
+                            {zone?.name ? ` · ${zone.name}` : ''}
+                          </span>
+                          <h2 aria-live="polite">{part.label}</h2>
+                        </div>
+                        <div className="orb-detail-nav">
+                          <button
+                            type="button"
+                            className="orb-step-btn"
+                            aria-label="Bagian sebelumnya"
+                            onClick={() => step(-1)}
+                          >
+                            <ChevronLeft />
+                          </button>
+                          <button
+                            type="button"
+                            className="orb-step-btn"
+                            aria-label="Bagian berikutnya"
+                            onClick={() => step(1)}
+                          >
+                            <ChevronRight />
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="orb-detail-copy">{part.overview}</p>
+
+                      <div
+                        className="orb-detail-actions"
+                        data-single={!info}
+                      >
+                        {info && (
+                          <button
+                            type="button"
+                            className="orb-cta-secondary"
+                            onClick={() => setGuide(true)}
+                          >
+                            <Wrench aria-hidden="true" />
+                            Perawatan
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="orb-cta-primary"
+                          data-active={included}
+                          aria-pressed={included}
+                          onClick={brief}
+                        >
+                          {included ? (
+                            <>
+                              <Check aria-hidden="true" />
+                              Di Brief WA
+                            </>
+                          ) : (
+                            <>
+                              <MessageCircle aria-hidden="true" />
+                              Simpan ke WA
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <p className="orb-detail-note">
+                        Ilustrasi edukasi · Diagnosis tetap memerlukan pemeriksaan mekanik
+                      </p>
+                    </motion.article>
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {picker && (
+                <motion.aside
+                  key="orb-parts-picker"
+                  className="orb-overlay"
+                  onClick={() => setPicker(false)}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
+                >
+                  <motion.div
+                    className="glass"
+                    onClick={stop}
+                    initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                    transition={cardTransition}
+                  >
+                    <button
+                      aria-label="Tutup"
+                      onClick={() => setPicker(false)}
+                    >
+                      <X />
+                    </button>
+                    <h2>{zone?.name ?? model.name}</h2>
+                    {parts.map((p) => (
+                      <button
+                        type="button"
+                        key={p.id}
+                        onClick={() => {
+                          choose(active, p.id, true)
+                        }}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </motion.div>
+                </motion.aside>
+              )}
+            </AnimatePresence>
+
+            {typeof document !== 'undefined' &&
+              createPortal(
+                <AnimatePresence>
+                  {guide && (
+                    <motion.aside
+                      key="orb-guide-backdrop"
+                      className="orb-guide-portal"
+                      onClick={() => setGuide(false)}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
+                    >
+                      <motion.div
+                        className="orb-guide-card"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={'Panduan ' + (info?.label || '')}
+                        onClick={stop}
+                        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                        transition={cardTransition}
+                      >
+                        <span className="orb-guide-handle" aria-hidden="true" />
+                        <div className="orb-guide-head">
+                          <div className="orb-guide-title">
+                            <span className="orb-guide-eyebrow">
+                              {model.name} · Panduan Komponen
+                            </span>
+                            <h2>{info?.label}</h2>
+                          </div>
+                          <button
+                            type="button"
+                            className="orb-guide-close"
+                            aria-label="Tutup panduan perawatan"
+                            onClick={() => setGuide(false)}
+                          >
+                            <X />
+                          </button>
+                        </div>
+                        <div className="orb-guide-body">
+                          {[
+                            ['01', 'gejala', 'Gejala', Activity, info?.commonIssues],
+                            ['02', 'tanda', 'Tanda perlu diperiksa', AlertTriangle, info?.replacementSigns],
+                            ['03', 'rawat', 'Perawatan', Wrench, info?.careTips],
+                          ]
+                            .filter(([, , , , lines]) => Array.isArray(lines) && lines.length > 0)
+                            .map(([num, tone, name, Icon, lines]) => (
+                              <section
+                                key={name}
+                                className="orb-guide-section"
+                                data-tone={tone}
+                                data-open={openGuideKey === tone}
+                              >
+                                <button
+                                  type="button"
+                                  className="orb-guide-sec-head"
+                                  aria-expanded={openGuideKey === tone}
+                                  onClick={() =>
+                                    setOpenGuideKey((prev) => (prev === tone ? null : tone))
+                                  }
+                                >
+                                  <Icon className="orb-guide-sec-icon" aria-hidden="true" />
+                                  <span className="orb-guide-sec-num">{num}</span>
+                                  <h3>{name}</h3>
+                                  <ChevronDown className="orb-guide-sec-chev" aria-hidden="true" />
+                                </button>
+                                <div className="orb-guide-panel" aria-hidden={openGuideKey !== tone}>
+                                  <div className="orb-guide-panel-inner">
+                                    <ul className="orb-guide-list">
+                                      {lines.map((line) => (
+                                        <li key={line}>{line}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+                              </section>
+                            ))}
+                        </div>
+                        <div className="orb-guide-foot">
+                          <Info className="orb-guide-foot-icon" aria-hidden="true" />
+                          <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
+                        </div>
+                      </motion.div>
+                    </motion.aside>
+                  )}
+                </AnimatePresence>,
                 document.body,
               )}
           </div>

@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Bike,
   CalendarPlus,
@@ -554,6 +555,13 @@ export default function OilCalculatorSection({
   }
 
   const totalQueuedCount = (includeOilInBrief ? 1 : 0) + selectedMaintenanceIds.length
+  const reducedMotion = useReducedMotion()
+  const segSpring = reducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 380, damping: 24, mass: 0.68 }
+  const popoverTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
 
   return (
     <section
@@ -613,22 +621,31 @@ export default function OilCalculatorSection({
                 </div>
               </div>
               <div className="oil-seg shrink-0" role="group" aria-label="Jenis motor">
-                <button
-                  type="button"
-                  aria-pressed={activeGroup === 'matic'}
-                  onClick={() => handleChangeGroup('matic')}
-                  className="oil-seg-btn cursor-pointer"
-                >
-                  Matic
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={activeGroup === 'manual'}
-                  onClick={() => handleChangeGroup('manual')}
-                  className="oil-seg-btn cursor-pointer"
-                >
-                  Manual
-                </button>
+                {[
+                  ['matic', 'Matic'],
+                  ['manual', 'Manual'],
+                ].map(([key, label]) => {
+                  const on = activeGroup === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => handleChangeGroup(key)}
+                      className="oil-seg-btn cursor-pointer"
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId={reducedMotion ? undefined : 'oil-group-thumb'}
+                          transition={segSpring}
+                          className="oil-seg-thumb"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-[1]">{label}</span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -671,50 +688,58 @@ export default function OilCalculatorSection({
                     />
                   </button>
 
-                  {modelMenuOpen && (
-                    <div
-                      id="oil-model-listbox"
-                      role="listbox"
-                      aria-label="Pilih merek dan model motor"
-                      className="oil-select-menu"
-                    >
-                      {groupModels.map((m, idx) => {
-                        const isSelected = m.id === activeSelectValue
-                        const isHighlighted = idx === highlightedIdx
-                        return (
-                          <div key={m.id}>
-                            {m.isOther && <div className="oil-select-divider" role="separator" />}
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              data-active={isHighlighted}
-                              onMouseEnter={() => setHighlightedIdx(idx)}
-                              onClick={() => handleSelectModel(m.id)}
-                              className="oil-select-option cursor-pointer"
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                {m.isOther && (
-                                  <PenLine className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
-                                )}
-                                <span className="truncate">{m.label}</span>
-                              </span>
-                              <span className="flex shrink-0 items-center gap-2">
-                                <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
-                                  {m.spec}
-                                </span>
-                                <span className="flex h-4 w-4 items-center justify-center">
-                                  {isSelected && (
-                                    <Check className="h-3.5 w-3.5 text-[#151515]" strokeWidth={2} aria-hidden="true" />
+                  <AnimatePresence initial={false}>
+                    {modelMenuOpen && (
+                      <motion.div
+                        key="oil-model-menu"
+                        id="oil-model-listbox"
+                        role="listbox"
+                        aria-label="Pilih merek dan model motor"
+                        className="oil-select-menu"
+                        initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                        transition={popoverTransition}
+                        style={{ transformOrigin: 'top center' }}
+                      >
+                        {groupModels.map((m, idx) => {
+                          const isSelected = m.id === activeSelectValue
+                          const isHighlighted = idx === highlightedIdx
+                          return (
+                            <div key={m.id}>
+                              {m.isOther && <div className="oil-select-divider" role="separator" />}
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                data-active={isHighlighted}
+                                onMouseEnter={() => setHighlightedIdx(idx)}
+                                onClick={() => handleSelectModel(m.id)}
+                                className="oil-select-option cursor-pointer"
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {m.isOther && (
+                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
                                   )}
+                                  <span className="truncate">{m.label}</span>
                                 </span>
-                              </span>
-                            </button>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
+                                <span className="flex shrink-0 items-center gap-2">
+                                  <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
+                                    {m.spec}
+                                  </span>
+                                  <span className="flex h-4 w-4 items-center justify-center">
+                                    {isSelected && (
+                                      <Check className="h-3.5 w-3.5 text-[#151515]" strokeWidth={2} aria-hidden="true" />
+                                    )}
+                                  </span>
+                                </span>
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {selectedModel?.isOther && (
@@ -756,38 +781,64 @@ export default function OilCalculatorSection({
                 <div className="space-y-1.5">
                   <span className="block text-xs font-medium text-[#5c5b56]">Mode pemakaian</span>
                   <div className="oil-seg oil-seg--full" role="group" aria-label="Mode perkiraan pemakaian">
-                    <button
-                      type="button"
-                      aria-pressed={usageMode === 'daily'}
-                      onClick={() => setUsageMode('daily')}
-                      className="oil-seg-btn cursor-pointer"
-                    >
-                      Harian
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={usageMode === 'weekly'}
-                      onClick={() => setUsageMode('weekly')}
-                      className="oil-seg-btn cursor-pointer"
-                    >
-                      Mingguan
-                    </button>
+                    {[
+                      ['daily', 'Harian'],
+                      ['weekly', 'Mingguan'],
+                    ].map(([key, label]) => {
+                      const on = usageMode === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setUsageMode(key)}
+                          className="oil-seg-btn cursor-pointer"
+                        >
+                          {on && (
+                            <motion.span
+                              layoutId={reducedMotion ? undefined : 'oil-mode-thumb'}
+                              transition={segSpring}
+                              className="oil-seg-thumb"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-[1]">{label}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
 
-              {/* Row 3: Usage Slider(s) */}
-              {usageMode === 'daily' ? (
-                <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
-                  value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm} />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
-                    value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips} />
-                  <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
-                    value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip} />
-                </div>
-              )}
+              {/* Row 3: Usage Slider(s) with smooth mode morph */}
+              <AnimatePresence mode="wait" initial={false}>
+                {usageMode === 'daily' ? (
+                  <motion.div
+                    key="usage-daily"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={popoverTransition}
+                  >
+                    <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
+                      value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm} />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="usage-weekly"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={popoverTransition}
+                    className="grid gap-3 sm:grid-cols-2"
+                  >
+                    <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
+                      value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips} />
+                    <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
+                      value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Footer Tray */}
@@ -942,36 +993,44 @@ export default function OilCalculatorSection({
                       </dl>
 
                       <div ref={detailPopoverRef} className="oil-detail-wrap">
-                        {showDetail && (
-                          <div
-                            role="dialog"
-                            aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
-                            className="oil-detail-popover space-y-2.5 text-xs leading-relaxed text-[#5c5b56]"
-                          >
-                            <div className="flex items-center justify-between gap-2 border-b border-[#e6e5e0] pb-2">
-                              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#151515]">
-                                <Info className="h-3.5 w-3.5 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
-                                Info & tanda cek {activeSlide.shortLabel}
-                              </span>
-                              <button
-                                type="button"
-                                aria-label="Tutup info komponen"
-                                onClick={() => setShowDetail(false)}
-                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#6b6a65] transition hover:bg-[#f5f5f1] hover:text-[#151515]"
-                              >
-                                <X className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-                              </button>
-                            </div>
-                            <p>
-                              <strong className="font-medium text-[#151515]">Acuan:</strong> {activeSlide.intervalLabel}
-                            </p>
-                            <p>{activeSlide.whyItMatters}</p>
-                            <p>
-                              <strong className="font-medium text-[#151515]">Tanda cek:</strong> {activeSlide.warningSign}
-                              {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
-                            </p>
-                          </div>
-                        )}
+                        <AnimatePresence initial={false}>
+                          {showDetail && (
+                            <motion.div
+                              key="oil-detail-popover"
+                              role="dialog"
+                              aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
+                              className="oil-detail-popover space-y-2.5 text-xs leading-relaxed text-[#5c5b56]"
+                              initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                              transition={popoverTransition}
+                              style={{ transformOrigin: 'bottom center' }}
+                            >
+                              <div className="flex items-center justify-between gap-2 border-b border-[#e6e5e0] pb-2">
+                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#151515]">
+                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                                  Info & tanda cek {activeSlide.shortLabel}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label="Tutup info komponen"
+                                  onClick={() => setShowDetail(false)}
+                                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#6b6a65] transition hover:bg-[#f5f5f1] hover:text-[#151515]"
+                                >
+                                  <X className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                                </button>
+                              </div>
+                              <p>
+                                <strong className="font-medium text-[#151515]">Acuan:</strong> {activeSlide.intervalLabel}
+                              </p>
+                              <p>{activeSlide.whyItMatters}</p>
+                              <p>
+                                <strong className="font-medium text-[#151515]">Tanda cek:</strong> {activeSlide.warningSign}
+                                {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
+                              </p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                         <div className="oil-detail-box">
                           <button
                             type="button"
@@ -1019,45 +1078,53 @@ export default function OilCalculatorSection({
                     </p>
                   </div>
                   <div ref={calDropdownRef} className="oil-cal-wrap">
-                    {calMenuOpen && (
-                      <div
-                        role="menu"
-                        aria-label="Pilih aplikasi kalender"
-                        className="oil-cal-menu"
-                      >
-                        <a
-                          href={googleCalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          role="menuitem"
-                          onClick={() => setCalMenuOpen(false)}
-                          className="oil-cal-option"
+                    <AnimatePresence initial={false}>
+                      {calMenuOpen && (
+                        <motion.div
+                          key="oil-cal-menu"
+                          role="menu"
+                          aria-label="Pilih aplikasi kalender"
+                          className="oil-cal-menu"
+                          initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                          transition={popoverTransition}
+                          style={{ transformOrigin: 'bottom right' }}
                         >
-                          <span className="min-w-0">
-                            <span className="block font-medium text-[#151515]">Google Calendar</span>
-                            <span className="block text-[11px] text-[#6b6a65]">
-                              Android & desktop · langsung simpan
+                          <a
+                            href={googleCalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            role="menuitem"
+                            onClick={() => setCalMenuOpen(false)}
+                            className="oil-cal-option"
+                          >
+                            <span className="min-w-0">
+                              <span className="block font-medium text-[#151515]">Google Calendar</span>
+                              <span className="block text-[11px] text-[#6b6a65]">
+                                Android & desktop · langsung simpan
+                              </span>
                             </span>
-                          </span>
-                          <ExternalLink className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
-                        </a>
-                        <div className="mx-2 my-1 h-px bg-[#e6e5e0]" role="separator" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={handleDownloadICS}
-                          className="oil-cal-option cursor-pointer"
-                        >
-                          <span className="min-w-0">
-                            <span className="block font-medium text-[#151515]">Apple / Outlook (.ics)</span>
-                            <span className="block text-[11px] text-[#6b6a65]">
-                              iPhone, Mac & Windows · alarm H-1
+                            <ExternalLink className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                          </a>
+                          <div className="mx-2 my-1 h-px bg-[#e6e5e0]" role="separator" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleDownloadICS}
+                            className="oil-cal-option cursor-pointer"
+                          >
+                            <span className="min-w-0">
+                              <span className="block font-medium text-[#151515]">Apple / Outlook (.ics)</span>
+                              <span className="block text-[11px] text-[#6b6a65]">
+                                iPhone, Mac & Windows · alarm H-1
+                              </span>
                             </span>
-                          </span>
-                          <Download className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
+                            <Download className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     <button
                       type="button"
                       aria-haspopup="menu"

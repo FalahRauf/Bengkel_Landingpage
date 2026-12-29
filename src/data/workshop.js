@@ -25,6 +25,7 @@ export const workshop = {
   address: 'Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113',
   landmark: 'Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)',
   mapsUrl: 'https://maps.app.goo.gl/AE18BunEBpW2HaMK8',
+  mapEmbedUrl: 'https://www.google.com/maps?q=-7.415301,109.264709&z=17&hl=id&output=embed',
   instagramUrl: '',
   timezone: 'Asia/Jakarta',
   // Jadwal 0 = Minggu ... 6 = Sabtu (buka setiap hari 08.00 – 17.00 WIB)

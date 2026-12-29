@@ -7,6 +7,7 @@ import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
 import { getLiveWorkshopStatus } from './utils/liveStatus.js'
 import useChapterTransitions from './utils/useChapterTransitions.js'
+import { morphNavigate } from './utils/morphNavigate.js'
 import './styles/garage-transitions.css'
 import WorkshopCursor from './components/WorkshopCursor.jsx'
 import Navbar from './components/Navbar.jsx'
@@ -198,8 +199,7 @@ export default function App() {
       if (inspection.current?.inspect(suggestion.partId, suggestion.vehicleType ?? vehicleType)) return
     }
     if (suggestion?.sectionId) {
-      const target = document.getElementById(suggestion.sectionId)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      morphNavigate('#' + suggestion.sectionId)
     }
   }
 

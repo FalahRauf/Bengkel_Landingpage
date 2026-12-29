@@ -351,7 +351,7 @@
 /* ---------- HERO HEAD, SKIP, TRACK ---------- */
 .tour-head {
   position:absolute;z-index:4;
-  top:34svh;width:100%;text-align:center;pointer-events:none;
+  top:clamp(20%, calc(65% - 300px), 34%);width:100%;text-align:center;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;
   color:#fff8ee;
   text-shadow:0 2px 24px #00000090;
@@ -470,4 +470,63 @@ main > #anatomi {
     top: 0;
     transform: none;
   }
+}
+
+.tour .tour-eyebrow { max-width: 90%; text-wrap: balance; line-height: 1.6; color: white }
+.tour-intro {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 5svh 20px 6svh;
+  background: linear-gradient(transparent, #0009);
+  color: white;
+  text-wrap: balance;
+  transition: opacity .42s cubic-bezier(.22, 1, .36, 1), transform .52s cubic-bezier(.22, 1, .36, 1);
+}
+.tour-intro.is-away {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  pointer-events: none;
+}
+.tour-intro p { font-size: clamp(21px, 2vw, 34px); letter-spacing: -.03em; line-height: 1.15; font-weight: 600 }
+.tour-intro span { max-width: 52ch; margin: 10px 0 20px; line-height: 1.45; font-size: clamp(15px, 1.16vw, 19px) }
+.tour-intro a {
+  background: white;
+  color: #111;
+  padding: 12px 22px;
+  border-radius: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease;
+}
+.tour-intro a:hover { background: #dedfd9; color: black; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, .35) }
+.tour-intro a:active { transform: scale(.97) }
+@media(max-height: 760px) {
+  .tour-head { top: 20% }
+  .tour-intro { padding-bottom: 4svh }
+}
+@media(max-height: 590px) {
+  .tour-head { top: 18% }
+  .tour .shop-pin { display:none }
+  .tour-intro { padding-block: 10px }
+  .tour-intro span { margin: 6px 0; max-width: 70ch }
+}
+@media(max-width: 600px) {
+  .tour-head { top: clamp(15%, calc(60% - 255px), 31%) }
+  .tour-intro { padding-bottom: 82px }
+  .tour-static .tour-stage { height: max(525px, 100svh) }
+}
+@media(max-height: 660px) {
+  .tour .shop-pin { display: none }
+}
+@media(max-height: 480px) and (orientation: landscape) {
+  .tour-intro span { display: none }
+  .tour-intro p { margin-bottom: 10px }
+  .tour-intro { padding-bottom: 12px }
+}
+@media(prefers-reduced-motion: reduce) {
+  .tour-intro, .tour-intro a { transition: none }
 }

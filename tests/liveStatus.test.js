@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { workshop } from '../src/data/workshop.js'
-import { getLiveWorkshopStatus } from '../src/utils/liveStatus.js'
+import { getLiveWorkshopStatus, getWeeklyHours } from '../src/utils/liveStatus.js'
+
+test('getWeeklyHours returns Monday through Sunday formatted in WIB', () => {
+  const rows = getWeeklyHours(workshop.hours)
+  assert.equal(rows.length, 7)
+  assert.equal(rows[0].name, 'Senin')
+  assert.equal(rows[6].name, 'Minggu')
+  for (const row of rows) {
+    assert.match(row.time, /08\.00 – 17\.00 WIB/)
+  }
+})
 
 test('BJM changes state at the exact WIB 08:00 opening and 17:00 closing boundaries', () => {
   for (const [time, label, isOpen] of [

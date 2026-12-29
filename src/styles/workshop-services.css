@@ -169,21 +169,17 @@
   border: 1px solid rgba(21, 21, 21, 0.1);
   border-radius: 6px;
 }
-.est-seg::before {
-  content: '';
+.est-seg-thumb {
   position: absolute;
-  inset: 2px auto 2px 2px;
-  width: calc(50% - 2px);
+  inset: 0;
   border-radius: 4px;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(21, 21, 21, 0.12);
-  z-index: -1;
-  transition: transform 0.26s cubic-bezier(0.22, 0.75, 0.24, 1);
-}
-.est-seg:has(button:last-child[aria-pressed='true'])::before {
-  transform: translateX(100%);
+  box-shadow: 0 1px 3px rgba(21, 21, 21, 0.14);
+  z-index: 0;
+  pointer-events: none;
 }
 .est-seg-btn {
+  position: relative;
   min-height: 34px;
   padding: 4px 12px;
   border-radius: 4px;
@@ -1314,6 +1310,23 @@
   padding-top: 12px;
   border-top: 1px solid #e6e6e0;
 }
+.est-opt-chip {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.est-opt-chip[aria-pressed='true'] {
+  background: transparent !important;
+  border-color: #151515;
+}
+.est-opt-thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #151515;
+  z-index: 0;
+  pointer-events: none;
+}
 .est-detail-foot {
   display: flex;
   flex-wrap: wrap;
@@ -1483,10 +1496,9 @@
   border-radius: 20px;
   overflow: hidden;
 }
-.visit-shortcut{display:none}
 .visit-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,70px);margin-top:32px}
 .visit-address{display:flex;flex-direction:column}
-.visit-address img{width:100%;height:clamp(195px,19vw,320px);object-fit:cover;object-position:center 48%;filter:grayscale(1);flex-grow:1}
+.visit-address iframe{width:100%;height:clamp(300px,32vw,520px);border:0;flex-grow:1}
 .visit-address>div{padding:clamp(20px,2.2vw,40px)}
 .visit-layout h3{display:flex;gap:10px;align-items:center;font-weight:500;font-size:clamp(21px,1.8vw,30px);letter-spacing:-.035em;line-height:1.2}
 .visit-layout svg{flex-shrink:0}
@@ -1503,7 +1515,10 @@
 .visit-live [data-open=true]::before{background:#087749;box-shadow:0 0 0 4px #107d4920}
 .visit-times h3{margin:28px 0 14px}
 .visit-times dl>div,.crowd-list>div{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid #ccc;padding:13px 0;font-size:15px;font-variant-numeric:tabular-nums}
-.visit-times dd{text-align:right;font-weight:550}
+.visit-times dl>div{padding:10px 0;gap:6px}
+.visit-times [aria-current=date]{font-weight:750}
+.visit-times dt span{font-size:.83em}
+.visit-times dd{text-align:right}
 .crowd-list>div>div{flex:1;background:#ededeb;height:6px}
 .crowd-list i{height:100%;display:block;background:#bb820b}
 .crowd-list [data-level=lengang] i{background:#0a8356}
@@ -1511,13 +1526,10 @@
 .crowd-list span:last-child{text-transform:capitalize;text-align:right;width:68px}
 .visit-times small{color:#555;font-size:14px}
 @media(max-width:940px){
-  .visit-tip{display:none}
-  .visit-shortcut{display:inline-flex;align-items:center;gap:9px;min-height:44px;border-bottom:1px solid}
-  .visit-layout{grid-template-columns:1fr;margin-top:18px}.visit-times{grid-row:1}}
+  .visit-layout{grid-template-columns:1fr;margin-top:18px}
+}
 @media(max-width:600px){
   .visit-actions a{width:100%}
-  .visit-times dl>div{flex-direction:column;align-items:start;gap:3px}
-  .visit-times dd{text-align:left}
   .crowd-list>div{font-size:14px;gap:9px}
 }
 .component-dock,.component-dock button,.component-tools,.component-item{display:flex;align-items:center;gap:10px}

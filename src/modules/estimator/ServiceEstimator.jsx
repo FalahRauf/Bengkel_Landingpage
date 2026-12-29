@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Bike,
   Check,
@@ -112,6 +113,16 @@ export default function ServiceEstimator({
   const partsTimerRef = useRef(null)
   const modelDropdownRef = useRef(null)
   const isWideGrid = useIsWideGrid()
+  const reducedMotion = useReducedMotion()
+  const segSpring = reducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 380, damping: 24, mass: 0.68 }
+  const morphSheetTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+  const morphDropTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
   const [vehicleOpen, setVehicleOpen] = useState(false)
@@ -511,22 +522,31 @@ export default function ServiceEstimator({
                 <div>
                   <span className="est-field-label">Jenis motor</span>
                   <div className="est-seg" role="group" aria-label="Jenis motor">
-                    <button
-                      type="button"
-                      aria-pressed={activeGroup === 'matic'}
-                      onClick={() => handleChangeGroup('matic')}
-                      className="est-seg-btn"
-                    >
-                      Matic
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={activeGroup === 'manual'}
-                      onClick={() => handleChangeGroup('manual')}
-                      className="est-seg-btn"
-                    >
-                      Manual
-                    </button>
+                    {[
+                      ['matic', 'Matic'],
+                      ['manual', 'Manual'],
+                    ].map(([key, label]) => {
+                      const on = activeGroup === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => handleChangeGroup(key)}
+                          className="est-seg-btn"
+                        >
+                          {on && (
+                            <motion.span
+                              layoutId={reducedMotion ? undefined : 'est-group-thumb'}
+                              transition={segSpring}
+                              className="est-seg-thumb"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-[1]">{label}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
                 <div>
@@ -572,60 +592,68 @@ export default function ServiceEstimator({
                       />
                     </button>
 
-                    {modelMenuOpen && (
-                      <div
-                        id="est-model-listbox"
-                        role="listbox"
-                        aria-label="Pilih merek dan model motor"
-                        className="est-select-menu"
-                      >
-                        {groupModels.map((m, idx) => {
-                          const isSelected = m.id === activeSelectValue
-                          const isHighlighted = idx === highlightedIdx
-                          return (
-                            <div key={m.id}>
-                              {m.isOther && (
-                                <div className="est-select-divider" role="separator" />
-                              )}
-                              <button
-                                type="button"
-                                role="option"
-                                aria-selected={isSelected}
-                                data-active={isHighlighted}
-                                onMouseEnter={() => setHighlightedIdx(idx)}
-                                onClick={() => handleSelectModel(m.id)}
-                                className="est-select-option"
-                              >
-                                <span className="flex min-w-0 items-center gap-2">
-                                  {m.isOther && (
-                                    <PenLine
-                                      className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]"
-                                      strokeWidth={1.6}
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  <span className="truncate">{m.label}</span>
-                                </span>
-                                <span className="flex shrink-0 items-center gap-2">
-                                  <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
-                                    {m.spec}
-                                  </span>
-                                  <span className="flex h-4 w-4 items-center justify-center">
-                                    {isSelected && (
-                                      <Check
-                                        className="h-3.5 w-3.5 text-[#151515]"
-                                        strokeWidth={2}
+                    <AnimatePresence initial={false}>
+                      {modelMenuOpen && (
+                        <motion.div
+                          key="est-model-menu"
+                          id="est-model-listbox"
+                          role="listbox"
+                          aria-label="Pilih merek dan model motor"
+                          className="est-select-menu"
+                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                          transition={morphDropTransition}
+                          style={{ transformOrigin: 'top center' }}
+                        >
+                          {groupModels.map((m, idx) => {
+                            const isSelected = m.id === activeSelectValue
+                            const isHighlighted = idx === highlightedIdx
+                            return (
+                              <div key={m.id}>
+                                {m.isOther && (
+                                  <div className="est-select-divider" role="separator" />
+                                )}
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  data-active={isHighlighted}
+                                  onMouseEnter={() => setHighlightedIdx(idx)}
+                                  onClick={() => handleSelectModel(m.id)}
+                                  className="est-select-option"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    {m.isOther && (
+                                      <PenLine
+                                        className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]"
+                                        strokeWidth={1.6}
                                         aria-hidden="true"
                                       />
                                     )}
+                                    <span className="truncate">{m.label}</span>
                                   </span>
-                                </span>
-                              </button>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
+                                  <span className="flex shrink-0 items-center gap-2">
+                                    <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
+                                      {m.spec}
+                                    </span>
+                                    <span className="flex h-4 w-4 items-center justify-center">
+                                      {isSelected && (
+                                        <Check
+                                          className="h-3.5 w-3.5 text-[#151515]"
+                                          strokeWidth={2}
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                    </span>
+                                  </span>
+                                </button>
+                              </div>
+                            )
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </div>
                 {isOtherModel && (
@@ -779,18 +807,31 @@ export default function ServiceEstimator({
         </div>
       </div>
 
-      {/* Portaled Service Detail & Package Sheet (read-only until user explicitly adds/chooses) */}
-      {detailService &&
-        typeof document !== 'undefined' &&
+      {/* Portaled Service Detail & Package Sheet (smooth morph open/close) */}
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
-            className="est-backdrop est-backdrop--center"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Detail ${detailService.shortName || detailService.name}`}
-            onClick={() => setDetailServiceId(null)}
-          >
-            <div className="est-detail-sheet" onClick={(e) => e.stopPropagation()}>
+          <AnimatePresence>
+            {detailService && (
+              <motion.div
+                key="est-detail-backdrop"
+                className="est-backdrop est-backdrop--center"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Detail ${detailService.shortName || detailService.name}`}
+                onClick={() => setDetailServiceId(null)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  className="est-detail-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                  transition={morphSheetTransition}
+                >
               <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
               <header className="est-detail-head">
                 <div>
@@ -846,8 +887,16 @@ export default function ServiceEstimator({
                         aria-pressed={isPicked}
                         onClick={() => onChangePartOption(detailService.id, opt.id)}
                       >
-                        <span>{opt.label}</span>
-                        <small>
+                        {isPicked && (
+                          <motion.span
+                            layoutId={reducedMotion ? undefined : `est-opt-thumb-${detailService.id}`}
+                            transition={segSpring}
+                            className="est-opt-thumb"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-[1]">{opt.label}</span>
+                        <small className="relative z-[1]">
                           {formatServicePrice(optTotalMin, optTotalMax, detailService.isConsultation)}
                         </small>
                       </button>
@@ -900,72 +949,104 @@ export default function ServiceEstimator({
                   </>
                 )}
               </footer>
-            </div>
-          </div>,
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Mobile Slide-Up Nota Bottom Sheet */}
-      {notaSheetOpen &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
-            className="est-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Nota estimasi servis"
-            onClick={() => setNotaSheetOpen(false)}
-          >
-            <div className="est-sheet est-sheet--nota" onClick={(e) => e.stopPropagation()}>
-              <div className="est-sheet-handle" aria-hidden="true" />
-              {renderReceiptBody({ inSheet: true })}
-            </div>
-          </div>,
+          <AnimatePresence>
+            {notaSheetOpen && (
+              <motion.div
+                key="est-nota-backdrop"
+                className="est-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Nota estimasi servis"
+                onClick={() => setNotaSheetOpen(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  className="est-sheet est-sheet--nota"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0, y: 36 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 28 }}
+                  transition={morphSheetTransition}
+                >
+                  <div className="est-sheet-handle" aria-hidden="true" />
+                  {renderReceiptBody({ inSheet: true })}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Spare Part Availability Sheet / Modal */}
-      {partsSheetOpen &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
-            className="est-backdrop est-backdrop--center"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Stok spare part umum"
-            onClick={() => setPartsSheetOpen(false)}
-          >
-            <div className="est-parts-sheet" onClick={(e) => e.stopPropagation()}>
-              <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
-              <header className="est-parts-sheet-head">
-                <div>
-                  <h3>Stok Spare Part Umum</h3>
-                  <p>Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.</p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Tutup daftar spare part"
-                  onClick={() => setPartsSheetOpen(false)}
+          <AnimatePresence>
+            {partsSheetOpen && (
+              <motion.div
+                key="est-parts-backdrop"
+                className="est-backdrop est-backdrop--center"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Stok spare part umum"
+                onClick={() => setPartsSheetOpen(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  className="est-parts-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                  transition={morphSheetTransition}
                 >
-                  <X size={18} />
-                </button>
-              </header>
+                  <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
+                  <header className="est-parts-sheet-head">
+                    <div>
+                      <h3>Stok Spare Part Umum</h3>
+                      <p>Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.</p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Tutup daftar spare part"
+                      onClick={() => setPartsSheetOpen(false)}
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
 
-              <div className="est-parts-grid" aria-busy={partsLoading || undefined}>
-                {partsLoading
-                  ? Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="est-parts-skel" aria-hidden="true" />
-                    ))
-                  : sparePartCatalog.map((part) => (
-                      <div key={part.id} className="est-parts-card">
-                        <span>{part.category}</span>
-                        <strong>{part.name}</strong>
-                        <small>{part.note}</small>
-                      </div>
-                    ))}
-              </div>
-            </div>
-          </div>,
+                  <div className="est-parts-grid" aria-busy={partsLoading || undefined}>
+                    {partsLoading
+                      ? Array.from({ length: 6 }).map((_, i) => (
+                          <div key={i} className="est-parts-skel" aria-hidden="true" />
+                        ))
+                      : sparePartCatalog.map((part) => (
+                          <div key={part.id} className="est-parts-card">
+                            <span>{part.category}</span>
+                            <strong>{part.name}</strong>
+                            <small>{part.note}</small>
+                          </div>
+                        ))}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
     </section>

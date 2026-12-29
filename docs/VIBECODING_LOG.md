@@ -485,3 +485,21 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Filter perpindahan piksel diganti transformasi kartu dan tepi lengkung statis yang bergerak bersama selama 900 ms. Studio 3D tidak lagi dimuat ketika kanvas hanya menyentuh batas atas layar saat masuk langsung ke kalkulator.
 - Ikon kunci inggris dari versi awal menjadi kursor CSS desktop dengan warna terbalik pada kontrol interaktif. Hover tombol komponen dan opsi servis mengikuti warna monokrom.
 - Chrome menguji arah gerak, waktu antar-frame, perubahan warna serta pemuatan dua aset kursor. Kunjungan langsung ke kalkulator tidak meminta modul studio hingga bagian anatomi dibuka. Build berhasil dan 105 tes lulus.
+
+### [2026-12-29] Revisi Masukan Bu Firda (Tanpa OilPour) + Animasi Morph Seleksi ala Ardanprem & Perbaikan Animasi Anatomi
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Menerapkan seluruh revisi tampilan dari masukan Bu Firda di atas pembaruan terbaru `main` (tanpa memasukkan `OilPour` dan tetap mempertahankan `LanyardBadge`, `FilterGrid`, Voice AI, dan pembaruan terbaru), memperbaiki animasi perpindahan seleksi UI agar bermorfosis elastis seperti referensi `ardanprem.space` sambil menjaga animasi buka/tutup asli menu `Navigasi`, serta merapikan animasi di `#anatomi` dan bab layanan lainnya.
+- **Hasil Teknis:**
+  - **Masukan Bu Firda (`public/berkah.svg`, `index.html`, `src/components/Navbar.jsx`, `src/components/navbar.css`, `src/components/Hero.jsx`, `src/components/tour.css`, `src/data/workshop.js`, `src/utils/liveStatus.js`, `src/components/WorkshopInfoSection.jsx`, `src/styles/workshop-services.css`, `src/components/Footer.jsx`, `src/components/footer.css`, `src/styles/grid-edition.css`, `vercel.json`):**
+    - Menambahkan emblem SVG mur bersayap berhuruf **B** (`public/berkah.svg`, `80×52`) untuk favicon, kiri atas Navbar bersama nama bengkel, dan Footer; header menggelap halus saat digulir (`data-scrolled`).
+    - Menambahkan pembuka keluhan pengendara + CTA `Cek perkiraan biaya servis ↓` pada Hero dengan gulir halus berkurva (`src/utils/morphNavigate.js`).
+    - Menyematkan peta Google Maps (`mapEmbedUrl` + `frame-src https://www.google.com` di CSP `vercel.json`) dan jadwal lengkap Senin–Minggu (`getWeeklyHours`) yang menandai hari ini sesuai WIB.
+    - Merapikan Footer berisi tautan layanan, alamat, jam buka, WhatsApp, dan hak cipta bersih (menghapus wordmark raksasa `BJM` dan identitas kelas).
+  - **Animasi Seleksi Spring-Overshoot & Perbaikan `#anatomi` (`Navbar.jsx`, `FilterGrid.jsx`, `OilCalculatorSection.jsx`, `ServiceEstimator.jsx`, `MotorcycleAnatomy.jsx`, `anatomy.css`, `studio.js`, `useChapterTransitions.js`):**
+    - Mempertahankan animasi asli buka/tutup menu `Navigasi` (`data-menu-zoom`) sambil menambahkan sorotan teks baris bermorfosis elastis (`layoutId="bjm-menu-highlight"`, spring overshoot `stiffness: 380, damping: 24, mass: 0.68`).
+    - Menerapkan pil seleksi bermorfosis spring elastis pada `Matic/Manual` & `Harian/Mingguan` di `#cek-oli`, kategori `FilterGrid` + `Matic/Manual` + opsi paket di `#estimasi`, serta `Matic/Manual` di `ModelPicker` `#anatomi`, disertai `AnimatePresence` untuk popover, dropdown, modal, kartu zona ↔ detail, pergantian komponen `< / >`, dan gulir halus `alignStage()` tanpa lompatan mendadak.
+    - Memperbaiki referensi DOM `#cek-oli`/`#estimasi`/`#info-bengkel` pasca-hidrasi `Suspense` di `useChapterTransitions.js` agar judul bab selalu tampil penuh saat lompat navigasi, serta menghentikan render WebGL 3D saat `#anatomi` tertutup cerita (`studio.js`).
+- **Validasi & Koreksi Manusia:**
+  - `npm run build` lulus, `node --test tests/*.test.js` lulus **112/112** (termasuk uji baru `getWeeklyHours`).
+  - Uji Chrome Playwright (`1440×900`, `1366×768`, `390×844`, `360×740`): **0 error konsol/halaman**, **0 px overflow**, peta & jadwal 7 hari tampil rapi, menu `Navigasi`, Hero CTA, `ModelPicker`, `FilterGrid`, dan `OilCalculator` bekerja mulus.
+

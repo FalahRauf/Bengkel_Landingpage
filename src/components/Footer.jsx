@@ -1,7 +1,13 @@
 import { ArrowUpRight } from 'lucide-react'
-import ModularMark from './ModularMark'
-import BrandMark from './BrandMark'
+import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import './footer.css'
+
+const FOOTER_SERVICES = [
+  ['#anatomi', 'Anatomi motor'],
+  ['#cek-oli', 'Perawatan berkala'],
+  ['#estimasi', 'Estimasi servis'],
+  ['#info-bengkel', 'Lokasi & jam buka'],
+]
 
 export default function Footer({ workshop }) {
   return (
@@ -9,8 +15,20 @@ export default function Footer({ workshop }) {
       <div className="footer-panel">
         <div className="footer-columns">
           <div className="footer-intro">
-            <span className="footer-brand-wrap"><BrandMark /></span>
+            <div className="footer-brand">
+              <span className="workshop-emblem" aria-hidden="true" />
+              {workshop.shortName}
+            </div>
             <p>{workshop.tagline}</p>
+            <ul className="footer-services" aria-label="Layanan utama">
+              {FOOTER_SERVICES.map(([href, label]) => (
+                <li key={href}>
+                  <a href={href} onClick={handleMorphAnchorClick}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
             <small>
               Panduan perawatan dan anatomi motor bersifat edukatif. Mekanik akan memastikan
               diagnosis dan biaya akhir setelah memeriksa motor di bengkel.
@@ -34,17 +52,20 @@ export default function Footer({ workshop }) {
           <div className="footer-contact">
             <h2>Hubungi bengkel</h2>
             <p>Ceritakan keluhan motormu atau tanyakan waktu yang pas untuk datang.</p>
-            <a className="footer-chat" href={'https://wa.me/' + workshop.whatsappNumber}
-              target="_blank" rel="noopener noreferrer">
+            <a
+              className="footer-chat"
+              href={'https://wa.me/' + workshop.whatsappNumber}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {workshop.phoneDisplay}
               <span>WhatsApp <ArrowUpRight aria-hidden="true" /></span>
             </a>
           </div>
         </div>
 
-        <div className="footer-signature" aria-hidden="true"><ModularMark /></div>
         <p className="footer-colophon">
-          VIBEIT 2026 · Informatics Expo UII · Tim Zhangg bebas katanya · SMK Telkom Purwokerto (XI PPLG 2)
+          © {new Date().getFullYear()} {workshop.brandName}
         </p>
       </div>
     </footer>

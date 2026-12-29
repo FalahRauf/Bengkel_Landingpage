@@ -8,9 +8,10 @@ import {
   PackageCheck,
   MessagesSquare,
   ChevronDown,
-  ExternalLink,
   Users,
 } from 'lucide-react'
+import { getWeeklyHours } from '../utils/liveStatus'
+import { handleMorphAnchorClick } from '../utils/morphNavigate'
 
 const COMMITMENT_ICONS = {
   'shield-check': ShieldCheck,
@@ -34,16 +35,19 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
             Lokasi & jam buka
           </h2>
           <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            <span className="visit-tip">Cek jam yang lebih lengang sebelum berangkat.</span>
-            <a className="visit-shortcut" href={workshop.mapsUrl} target="_blank" rel="noopener noreferrer">
-              <MapPin size={18} aria-hidden="true"/> Buka Google Maps <ExternalLink size={15} aria-hidden="true"/>
-            </a>
+            Cek jam yang lebih lengang sebelum berangkat.
           </p>
         </div>
 
         <div className="visit-layout">
           <div className="visit-address">
-            <img src="/tur/story/bjm-1774.webp" alt="Papan nama bengkel di Jalan Senopati" loading="lazy" />
+            <iframe
+              title={`Peta lokasi ${workshop.shortName}`}
+              src={workshop.mapEmbedUrl}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
             <div>
               <h3><MapPin size={23}/>{workshop.brandName}</h3>
               <address>{workshop.address}</address>
@@ -54,8 +58,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 </p>
               )}
               <div className="visit-actions">
-                <a href={workshop.mapsUrl} target="_blank" rel="noopener noreferrer">Buka Google Maps <ExternalLink size={16}/></a>
-                <a href="#estimasi">Lihat estimasi servis</a>
+                <a href="#estimasi" onClick={handleMorphAnchorClick}>Lihat estimasi servis</a>
               </div>
             </div>
           </div>
@@ -65,9 +68,14 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               <span>{liveStatus.dayName} · {liveStatus.detail}</span>
             </div>
             <h3><Clock size={21}/> Jam operasional</h3>
-            <dl>{workshop.hoursSummary.map(row=>(
-              <div key={row.days}><dt>{row.days}</dt><dd>{row.time}</dd></div>
-            ))}</dl>
+            <dl>
+              {getWeeklyHours(workshop.hours).map(({ name, time }) => (
+                <div key={name} aria-current={name === liveStatus.dayName ? 'date' : undefined}>
+                  <dt>{name}{name === liveStatus.dayName && <span> · Hari ini</span>}</dt>
+                  <dd>{time}</dd>
+                </div>
+              ))}
+            </dl>
             <h3><Users size={21}/> Pola keramaian</h3>
             <div className="crowd-list">
               {workshop.crowdPattern.map(slot=>(

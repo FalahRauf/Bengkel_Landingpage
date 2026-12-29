@@ -25,11 +25,6 @@
       animation-timeline: --footer-entry;
       animation-range: entry 0% entry 100%;
     }
-    .footer-signature {
-      animation: footer-stamp-rise linear both;
-      animation-timeline: --footer-entry;
-      animation-range: entry 20% entry 88%;
-    }
   }
 }
 
@@ -65,14 +60,31 @@
   gap: 6vw;
 }
 
-.footer-brand-wrap { display: inline-block; width: 84px; height: auto; color: #f8fafc }
-.footer-intro .footer-brand-wrap svg { width: 100%; height: auto; display: block }
-.footer-intro svg { width: 88px; color: #f8fafc }
 .footer-intro p {
   margin-top: 22px;
   font: 540 clamp(22px, 1.8vw, 34px)/1.22 var(--font-sans);
   letter-spacing: -.035em;
   color: #f8fafc;
+}
+
+.footer-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+  font-size: max(.84em, 14px);
+}
+.footer-services a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-underline-offset: 4px;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.footer-services a:hover {
+  transform: translateY(-1px);
 }
 
 .footer-panel small {
@@ -120,14 +132,8 @@
 .footer-chat:hover span { background: #ef4444 }
 .footer-chat:hover svg { transform: translate(2px, -2px) }
 
-.footer-signature {
-  margin: clamp(28px, 3.5vw, 64px) 0 20px;
-  height: clamp(112px, 22vw, 38svh);
-  color: #080808;
-}
-
 .footer-colophon {
-  margin-top: 8px;
+  margin-top: 32px;
   padding-top: 14px;
   border-top: 1px solid rgba(148, 163, 184, 0.14);
   text-align: center;
@@ -150,8 +156,6 @@
   .footer-contact p { display: none }
   .footer-chat { margin-top: 10px }
   .footer-intro p { font-size: 21px }
-  .footer-brand-wrap { width: 62px; height: auto }
-  .footer-intro svg { width: 62px }
   .footer-intro p, .footer-panel small { margin-top: 12px }
   .footer-contact small { padding-top: 6px }
   .footer-visit address { margin-bottom: 6px }
@@ -169,26 +173,8 @@
   }
 }
 
-@keyframes footer-stamp-rise {
-  from {
-    clip-path: inset(100% 0 0 0);
-    transform: translate3d(0, 26px, 0);
-    opacity: 0.2;
-  }
-  to {
-    clip-path: inset(0% 0 0 0);
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .footer-panel::before {
     transform: scaleX(1) !important;
-  }
-  .footer-signature {
-    clip-path: none !important;
-    transform: none !important;
-    opacity: 1 !important;
   }
 }

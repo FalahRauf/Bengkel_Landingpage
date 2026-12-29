@@ -97,6 +97,11 @@ export default function useChapterTransitions() {
         rafId = 0
         const vh = window.innerHeight || 900
 
+        // Re-resolve any node replaced after React.lazy Suspense hydration
+        if (!anatomyEl?.isConnected) anatomyEl = document.getElementById('anatomi')
+        if (!oilEl?.isConnected) oilEl = document.getElementById('cek-oli')
+        if (!footerEl?.isConnected) footerEl = document.querySelector('.workshop-footer')
+
         // 1. #anatomi hydraulic recession as #cek-oli rises over it (Footer-style nimpa)
         if (anatomyEl && oilEl) {
           const oilTop = oilEl.getBoundingClientRect().top
@@ -106,7 +111,18 @@ export default function useChapterTransitions() {
 
         // 2. Chapter caliper rail sweep & departing recession veil
         for (let i = 0; i < CHAPTER_IDS.length; i++) {
-          const el = chapterEls.get(CHAPTER_IDS[i])
+          const id = CHAPTER_IDS[i]
+          let el = chapterEls.get(id)
+          if (!el?.isConnected) {
+            el = document.getElementById(id)
+            if (el) {
+              chapterEls.set(id, el)
+              if (!observed.has(el)) {
+                observed.add(el)
+                io.observe(el)
+              }
+            }
+          }
           if (!el) continue
           const rect = el.getBoundingClientRect()
           const { enterProgress, recedeProgress } = computeChapterDeckMetrics({
@@ -120,7 +136,7 @@ export default function useChapterTransitions() {
           const hasNextChapter = i < CHAPTER_IDS.length - 1
           setVar(el, '--chapter-recede', hasNextChapter ? recedeProgress.toFixed(4) : '0')
 
-          if (rect.top < vh * 0.94) {
+          if (rect.top < vh * 0.96) {
             revealChapter(el)
           }
         }
@@ -145,7 +161,7 @@ export default function useChapterTransitions() {
             schedule()
           })
         : null
-      mo?.observe(mainEl, { childList: true, subtree: false })
+      mo?.observe(mainEl, { childList: true, subtree: true })
 
       attachChapters()
       syncFrame()

@@ -5,7 +5,7 @@
 }
 .bjm-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
   align-items: center;
   position: relative;
   height: 76px;
@@ -23,29 +23,37 @@
   inset: 0 0 auto;
   z-index: 40;
   background: transparent;
-  transition: color 0.18s ease;
+  border-bottom: 1px solid transparent;
+  transition: background-color .22s ease, border-color .22s ease;
 }
-.bjm-nav[data-tone="light"] > .bjm-bar {
-  color: #090909;
+.bjm-nav[data-scrolled] > .bjm-bar {
+  background: rgb(12 13 14 / 90%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom-color: #ffffff26;
 }
-.bjm-nav[data-tone="light"] > .bjm-bar :is(a, button):focus-visible {
-  outline-color: #090909;
-}
-.bjm-nav > .bjm-bar .bjm-toggle { justify-content:center }
-.bjm-home {
-  grid-column: 2;
-  min-width: 44px;
+.bjm-nav > .bjm-bar .bjm-toggle { justify-content: center }
+
+.bjm-home, .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
   min-height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 10px 12px;
+  gap: 10px;
+  font: 650 clamp(17px, 1.5vw, 24px)/1 var(--font-sans);
+  letter-spacing: -.035em;
 }
-.bjm-home svg { width: clamp(60px, 5vw, 82px); height: auto }
-.bjm-contacts { display: flex; justify-self: start; margin-left: -12px }
-.bjm-contacts.lg-nav-capsule { margin-left: 0; padding-inline: 4px }
-.bjm-contacts a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; transition: opacity .22s, background-color .22s, color .22s }
+.workshop-emblem {
+  width: 2.45em;
+  aspect-ratio: 80 / 52;
+  flex-shrink: 0;
+  background: currentColor;
+  mask: url('/berkah.svg') center / contain no-repeat;
+  -webkit-mask: url('/berkah.svg') center / contain no-repeat;
+}
+
 .bjm-toggle {
-  grid-column: 3;
+  grid-column: 2;
   justify-self: end;
   cursor: pointer;
   display: flex;
@@ -171,12 +179,41 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   word-spacing: .09em;
   text-transform: uppercase;
 }
-#bjm-menu li a { display: inline-block; vertical-align: top; overflow: clip; transition: opacity .3s }
-#bjm-menu li span {
+#bjm-menu li a {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  vertical-align: top;
+  overflow: clip;
+  transition: color .24s ease, opacity .24s ease;
+}
+.bjm-row-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #090909;
+  pointer-events: none;
+}
+.bjm-row-letters {
+  display: inline-flex;
+  overflow: clip;
+}
+.bjm-row-letter {
   display: inline-block;
   white-space: pre;
   text-shadow: 0 -1.5em currentColor;
   transition: transform .5s var(--menu-ease);
+}
+.bjm-row-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  margin-right: clamp(12px, 2vw, 24px);
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  opacity: .72;
 }
 #bjm-menu footer {
   position: relative;
@@ -189,23 +226,18 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   font-size: 13px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .bjm-contacts:has(a:hover) a:not(:hover) { opacity: .45 }
   .bjm-nav > .bjm-bar .bjm-toggle:hover b:nth-child(2) { transform: scaleX(.55) translateX(3px) }
-  #bjm-menu ul:has(a:hover) a:not(:hover) { opacity: .2 }
-  #bjm-menu li a:is(:hover, :focus-visible) { color: var(--color-workshop-gold) }
-  #bjm-menu li a:hover span { transform: translateY(1.5em) }
+  #bjm-menu li a:is(:hover, :focus-visible) .bjm-row-letter { transform: translateY(1.5em) }
 }
 @media (max-width: 1023px) {
   .bjm-bar { height: 60px }
-  .bjm-home { padding: 10px 8px }
   .bjm-toggle > span { display: none }
   .bjm-toggle.lg-nav-capsule { padding-inline: 0; justify-content: center; width: 44px; height: 44px }
   .bjm-toggle i { --gap: 6px; width: 24px }
   #bjm-menu li a {
     min-height: 44px;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
   }
   #bjm-menu footer { flex-direction: column; padding-bottom: 22px; text-align: center }
   .bjm-watermark { width: 175%; left: -37.5% }
@@ -220,7 +252,7 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   .bjm-watermark { transform: none }
 }
 
-/* The menu fills the background while the captured viewport passes through its centre. */
+/* Original viewport zoom menu transition (only menu open/close, never morphing full screen on links) */
 html[data-menu-zoom] #bjm-menu { transition: none }
 html[data-menu-zoom] #bjm-menu[open] nav { transition-delay: .12s }
 html[data-menu-zoom] .bjm-nav:not(:has(dialog[open])) > .bjm-bar,

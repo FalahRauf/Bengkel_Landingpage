@@ -18,6 +18,13 @@ function formatSessions(sessions) {
   return `${sessions.map((s) => `${s.open.replace(':', '.')} – ${s.close.replace(':', '.')}`).join(' & ')} WIB`
 }
 
+export function getWeeklyHours(hours) {
+  return [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+    name: DAY_NAMES[day],
+    time: formatSessions(normalizeSessions(hours[day])),
+  }))
+}
+
 /**
  * Menghitung status buka/tutup bengkel saat ini dalam zona waktu WIB (Asia/Jakarta).
  * Mendukung jadwal satu sesi maupun multi-sesi per hari (misal jeda istirahat Jumat).

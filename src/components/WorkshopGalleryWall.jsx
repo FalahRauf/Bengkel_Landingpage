@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { FallingParts, MotorcycleWheel } from './WorkshopParts'
+import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import './workshop-gallery-wall.css'
 
 const chapters = [
@@ -113,7 +114,7 @@ export default function WorkshopGalleryWall({ workshop }) {
       <div className="index-stage">
         <nav className="index-columns" aria-label="Pilih layanan">
           {chapters.map(([id, title, src]) => (
-            <a className="index-entry" href={'#' + id} key={id} aria-label={title}>
+            <a className="index-entry" href={'#' + id} key={id} aria-label={title} onClick={handleMorphAnchorClick}>
               <PaperPhoto src={src} />
             </a>
           ))}

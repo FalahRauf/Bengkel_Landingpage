@@ -165,7 +165,7 @@ export function createStudio(canvas, initialModel, notify) {
     frame = 0,
     last = 0,
     disposed = false,
-    inView = true,
+    inView = false,
     hover = null,
     inspection = null,
     state = {}
@@ -443,11 +443,19 @@ export function createStudio(canvas, initialModel, notify) {
   }
   const resize = new ResizeObserver(layout)
   resize.observe(canvas)
-  const watch = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting
+  // A sticky canvas can still intersect while the story covers the entire scene.
+  const chapter = canvas.closest('#anatomi')
+  const visible = new Set()
+  const watch = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && entry.intersectionRect.height > 0) visible.add(entry.target)
+      else visible.delete(entry.target)
+    }
+    inView = visible.has(canvas) && (!chapter || visible.has(chapter))
     wake()
-  })
+  }, { threshold: [0, 0.001] })
   watch.observe(canvas)
+  if (chapter) watch.observe(chapter)
   const lost = (e) => {
     e.preventDefault()
     notify('error')

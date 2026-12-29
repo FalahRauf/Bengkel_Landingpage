@@ -17,9 +17,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 const CELL = {
   type: 'spring',
-  stiffness: 520,
-  damping: 34,
-  mass: 0.45,
+  stiffness: 380,
+  damping: 24,
+  mass: 0.68,
 }
 const MOVE = {
   type: 'spring',

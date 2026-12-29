@@ -1,5 +1,6 @@
 @import "@fontsource-variable/inter-tight";
 @import "@fontsource-variable/sometype-mono";
+@import "@fontsource/chakra-petch/700.css";
 @import "tailwindcss";
 
 @theme {
@@ -17,6 +18,7 @@
   --color-status-warn: #e5b869;
   --color-status-danger: #ef4444;
   --font-display: var(--font-sans);
+  --font-brand: "Chakra Petch", var(--font-sans);
   --font-sans: "Inter Tight Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -213,476 +215,524 @@ main .workshop-chapter h3.font-display {
    Features: top-right corner cutout, real bike thumbnail, matte obsidian shell,
    pure-SVG circular dial gauge, elevated bottom tray
    ============================================================================ */
+/* ============================================================================
+   Section 02 (#cek-oli) — Compact Grid Edition Split-Surface Cards
+   Left: Light architectural paper input card (#ffffff / #f5f5f1)
+   Right: Matte obsidian instrument wear dial (#141414 / #1a1a19)
+   ============================================================================ */
 #cek-oli .oil-shell {
-  --oil-surface: #141923;
-  --oil-tray-bg: #1b2230;
-  --oil-accent: #3ecf8e;
-  --oil-accent-soft: #1b3a2c;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-width: 0;
   max-width: 100%;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
+  border-radius: 12px;
+  overflow: visible;
 }
-#cek-oli .oil-shell[data-status='hijau'] {
-  --oil-surface: #141923;
-  --oil-tray-bg: #1b2230;
-  --oil-accent: #3ecf8e;
-  --oil-accent-soft: #193b2c;
+#cek-oli .oil-form-card {
+  background: #ffffff;
+  border: 1px solid #d4d3ce;
+  color: #151515;
+  color-scheme: light;
 }
-#cek-oli .oil-shell[data-status='kuning'] {
-  --oil-surface: #141923;
-  --oil-tray-bg: #1b2230;
-  --oil-accent: #e5b869;
-  --oil-accent-soft: #3d311c;
+#cek-oli .oil-result-card {
+  background: #ffffff;
+  border: 1px solid #d4d3ce;
+  color: #151515;
+  color-scheme: light;
 }
-#cek-oli .oil-shell[data-status='merah'] {
-  --oil-surface: #141923;
-  --oil-tray-bg: #1b2230;
-  --oil-accent: #ef4444;
-  --oil-accent-soft: #3d1f1d;
-}
-#cek-oli .oil-top-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 0;
-  min-width: 0;
-  max-width: 100%;
-}
-#cek-oli .oil-ear {
-  flex: 1 1 auto;
-  min-width: 0;
+#cek-oli .oil-card-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px 14px 22px;
-  background: var(--oil-surface);
-  border-radius: 26px 26px 0 0;
+  padding: 16px 20px;
+  border-radius: 12px 12px 0 0;
+  min-width: 0;
 }
-#cek-oli .oil-ear-col {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding-bottom: 12px;
+#cek-oli .oil-form-card .oil-card-head {
+  border-bottom: 1px solid #e6e5e0;
 }
-#cek-oli .oil-ear-col > * {
-  max-width: 100%;
+#cek-oli .oil-result-card .oil-card-head {
+  border-bottom: 1px solid #e6e5e0;
 }
 #cek-oli .oil-moto-thumb {
   flex-shrink: 0;
-  width: 48px;
-  height: 44px;
-  border-radius: 13px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: #f5f5f1;
+  border: 1px solid #e0dfd9;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 3px;
+  padding: 2px;
 }
 #cek-oli .oil-moto-thumb img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-#cek-oli .oil-bay {
-  position: relative;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 2px 10px 12px;
-}
-#cek-oli .oil-bay::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 22px;
-  height: 22px;
-  background: radial-gradient(circle at 100% 0, transparent 21.5px, var(--oil-surface) 22px);
-  pointer-events: none;
-}
 #cek-oli .oil-body {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px 22px 20px;
-  background: var(--oil-surface);
-  border-radius: 0 26px 0 0;
+  padding: 16px 20px;
 }
 #cek-oli .oil-tray {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 22px;
-  background: var(--oil-tray-bg);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 0 26px 26px;
+  padding: 12px 20px;
+  border-radius: 0 0 11px 11px;
+}
+#cek-oli .oil-form-card .oil-tray {
+  background: #f5f5f1;
+  border-top: 1px solid #e6e5e0;
+}
+#cek-oli .oil-result-card .oil-tray {
+  background: #f5f5f1;
+  border-top: 1px solid #e6e5e0;
 }
 #cek-oli .oil-tray-label {
   display: block;
   font-size: 11px;
   font-weight: 500;
-  color: #a3b1c6;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+#cek-oli .oil-form-card .oil-tray-label {
+  color: #76746e;
+}
+#cek-oli .oil-result-card .oil-tray-label {
+  color: #76746e;
 }
 #cek-oli .oil-tray-value {
   margin: 2px 0 0;
-  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: #f2f1ed;
+}
+#cek-oli .oil-form-card .oil-tray-value {
+  color: #151515;
+}
+#cek-oli .oil-result-card .oil-tray-value {
+  color: #151515;
+}
+#cek-oli .oil-result-card .oil-tray-value[data-urgent='true'] {
+  color: #b91c1c;
 }
 #cek-oli .oil-pill-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 0;
-  background: #ededeb;
-  color: #111111;
-  font-size: 13.5px;
-  font-weight: 600;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
-  transition: background-color 0.16s ease, transform 0.12s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-#cek-oli .oil-pill-cta:hover {
-  background: #ffffff;
+#cek-oli .oil-form-card .oil-pill-cta {
+  background: #151515;
+  border-color: #151515;
+  color: #ffffff;
+}
+#cek-oli .oil-form-card .oil-pill-cta:hover {
+  background: #2b2a27;
+  border-color: #2b2a27;
+}
+#cek-oli .oil-form-card .oil-pill-cta[aria-pressed='true'] {
+  background: #154731;
+  border-color: #154731;
+  color: #ffffff;
+}
+#cek-oli .oil-result-card .oil-pill-cta {
+  background: #151515;
+  border-color: #151515;
+  color: #ffffff;
+}
+#cek-oli .oil-result-card .oil-pill-cta:hover {
+  background: #2b2a27;
+  border-color: #2b2a27;
 }
 #cek-oli .oil-pill-cta:active {
-  transform: scale(0.97);
+  transform: scale(0.985);
 }
-#cek-oli .oil-pill-cta[aria-pressed='true'] {
-  background: #dcece2;
-  color: #0e2418;
-}
-#cek-oli .oil-status-pill {
+#cek-oli .oil-status-tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #dcdbd5;
+  color: #151515;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: #f2f1ed;
+  font-weight: 550;
+  letter-spacing: -0.005em;
   white-space: nowrap;
 }
-#cek-oli .oil-status-pill[data-status='hijau'] svg {
-  color: #3ecf8e;
+#cek-oli .oil-status-tag[data-status='merah'] {
+  border-color: #e7c4c4;
+  color: #991b1b;
 }
-#cek-oli .oil-status-pill[data-status='kuning'] svg {
-  color: #e5b869;
+#cek-oli .oil-status-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 11px;
+  flex-shrink: 0;
 }
-#cek-oli .oil-status-pill[data-status='merah'] svg {
-  color: #e05c55;
+#cek-oli .oil-status-bar {
+  width: 3px;
+  border-radius: 1px;
+  background: #e3e2dc;
+  transition: background-color 0.2s ease;
 }
-/* Circular dial gauge & meta rail inside Section 02 result card */
+#cek-oli .oil-status-bar:nth-child(1) {
+  height: 6px;
+}
+#cek-oli .oil-status-bar:nth-child(2) {
+  height: 8.5px;
+}
+#cek-oli .oil-status-bar:nth-child(3) {
+  height: 11px;
+}
+#cek-oli .oil-status-tag[data-status='hijau'] .oil-status-bar[data-lit='true'] {
+  background: #166534;
+}
+#cek-oli .oil-status-tag[data-status='kuning'] .oil-status-bar[data-lit='true'] {
+  background: #b45309;
+}
+#cek-oli .oil-status-tag[data-status='merah'] .oil-status-bar[data-lit='true'] {
+  background: #b91c1c;
+}
+/* Split-gap radial progress ring inside light right card */
 #cek-oli .oil-result-card .oil-body {
   justify-content: center;
 }
-#cek-oli .oil-dial-stage {
+#cek-oli .oil-ring-stage {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-columns: 164px minmax(0, 1fr);
   align-items: center;
-  gap: 20px;
+  gap: 22px;
+  width: 100%;
 }
-#cek-oli .oil-dial-wrap {
+#cek-oli .oil-ring-wrap {
   position: relative;
-  width: 184px;
-  height: 184px;
+  width: 164px;
+  height: 164px;
   flex-shrink: 0;
 }
-#cek-oli .oil-dial-svg {
+#cek-oli .oil-ring-svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-#cek-oli .oil-dial-track {
+#cek-oli .oil-ring-tick {
+  stroke: #cbcac3;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+#cek-oli .oil-ring-tick--major {
+  stroke: #8f8d87;
+  stroke-width: 1.45;
+}
+#cek-oli .oil-ring-arc {
   fill: none;
-  stroke: #0b0b0b;
-  stroke-width: 26;
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: opacity 0.2s ease;
 }
-#cek-oli .oil-dial-rim {
+#cek-oli .oil-ring-remainder {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 1;
-}
-#cek-oli .oil-dial-tick {
-  fill: rgba(255, 255, 255, 0.24);
-}
-#cek-oli .oil-dial-arc {
-  fill: none;
-  stroke-width: 22;
-  transition: stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease, opacity 0.2s ease;
-}
-#cek-oli .oil-dial-arc[data-status='hijau'] {
-  stroke: #3ecf8e;
-}
-#cek-oli .oil-dial-arc[data-status='kuning'] {
-  stroke: #e5b869;
-}
-#cek-oli .oil-dial-arc[data-status='merah'] {
-  stroke: #e05c55;
+  stroke: #e6e5df;
+  stroke-width: 11;
+  stroke-linecap: round;
 }
 @media (prefers-reduced-motion: reduce) {
-  #cek-oli .oil-dial-arc {
+  #cek-oli .oil-ring-arc,
+  #cek-oli .oil-status-bar {
     transition: none;
   }
 }
-#cek-oli .oil-dial-hub {
-  fill: #171716;
-}
-#cek-oli .oil-dial-center {
+#cek-oli .oil-ring-center {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 24px;
   text-align: center;
   pointer-events: none;
 }
-#cek-oli .oil-dial-pct {
+#cek-oli .oil-ring-num {
   font-family: var(--font-sans);
-  font-size: 32px;
-  font-weight: 600;
+  font-size: 36px;
+  font-weight: 650;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  color: #f2f1ed;
+  color: #151515;
 }
-#cek-oli .oil-dial-pct-sign {
-  margin-left: 2px;
+#cek-oli .oil-ring-unit {
   font-size: 15px;
+  font-weight: 550;
+  color: #76746e;
+  margin-left: 1px;
+}
+#cek-oli .oil-ring-caption {
+  margin-top: 5px;
+  font-size: 11.5px;
   font-weight: 500;
-  color: #8f8d88;
+  color: #76746e;
 }
-#cek-oli .oil-dial-km {
-  margin-top: 6px;
-  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  font-size: 10.5px;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  color: #9ca3af;
-}
-#cek-oli .oil-dial-km strong {
-  font-weight: 500;
-  color: #e6e4df;
-}
-#cek-oli .oil-dial-meta {
+#cek-oli .oil-ring-meta {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   width: 100%;
 }
-#cek-oli .oil-stat-list {
+#cek-oli .oil-summary-list {
   display: flex;
   flex-direction: column;
   margin: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid #e6e5e0;
+  border-bottom: 1px solid #e6e5e0;
 }
-#cek-oli .oil-stat-row {
+#cek-oli .oil-summary-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   padding: 8px 0;
-  font-size: 12px;
+  font-size: 12.5px;
 }
-#cek-oli .oil-stat-row + .oil-stat-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+#cek-oli .oil-summary-row + .oil-summary-row {
+  border-top: 1px solid #efeee9;
 }
-#cek-oli .oil-stat-label {
-  color: #a3b1c6;
-}
-#cek-oli .oil-stat-value {
-  margin: 0;
-  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+#cek-oli .oil-summary-row dt {
+  color: #76746e;
   font-weight: 500;
+}
+#cek-oli .oil-summary-row dd {
+  margin: 0;
   font-variant-numeric: tabular-nums;
-  color: #f8fafc;
+  color: #76746e;
+  text-align: right;
 }
-#cek-oli .oil-dial-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
+#cek-oli .oil-summary-row dd strong {
+  color: #151515;
+  font-weight: 600;
+}
+#cek-oli .oil-meter-note {
+  margin: -4px 0 0;
+  font-size: 11.5px;
   line-height: 1.45;
-  color: #9ca3af;
-}
-#cek-oli .oil-dial-matic-note {
-  color: #cbd5e1;
+  color: #76746e;
 }
 @media (max-width: 639px) {
-  #cek-oli .oil-ear {
-    padding: 14px 12px 12px 16px;
-  }
-  #cek-oli .oil-bay {
-    padding: 0 0 8px 10px;
+  #cek-oli .oil-card-head {
+    padding: 14px 16px;
   }
   #cek-oli .oil-body {
     padding: 16px;
   }
   #cek-oli .oil-tray {
-    padding: 14px 16px;
+    padding: 12px 16px;
   }
-  #cek-oli .oil-tray-value {
-    font-size: 16px;
+  #cek-oli .oil-pill-cta {
+    min-height: 44px;
   }
-  #cek-oli .oil-dial-stage {
+  #cek-oli .oil-ring-stage {
     grid-template-columns: 1fr;
     justify-items: center;
     gap: 16px;
   }
-  #cek-oli .oil-dial-wrap {
-    width: 176px;
-    height: 176px;
+  #cek-oli .oil-ring-wrap {
+    width: 156px;
+    height: 156px;
   }
 }
-/* Scoped obsidian controls for Section 02 (#cek-oli) */
+/* Light-surface segmented controls & inputs for #cek-oli .oil-form-card */
 #cek-oli .oil-form-card .oil-seg {
-  display:inline-grid;
-  grid-template-columns:repeat(2,1fr);
-  isolation:isolate;
-  position:relative;
-  padding:3px;
-  background:#0c0c0c;
-  border:1px solid #ffffff26;
-  border-radius:999px;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  isolation: isolate;
+  position: relative;
+  padding: 2px;
+  background: #f1f1ec;
+  border: 1px solid rgba(21, 21, 21, 0.1);
+  border-radius: 6px;
+}
+#cek-oli .oil-form-card .oil-seg--full {
+  width: 100%;
+  height: 40px;
 }
 .oil-seg::before {
-  content:"";
-  position:absolute;
-  inset:3px auto 3px 3px;
-  width:calc(50% - 3px);
-  border-radius:inherit;
-  background:#f5f5f3;
-  z-index:-1;
-  transition:transform .42s cubic-bezier(.22,.75,.24,1);
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc(50% - 2px);
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(21, 21, 21, 0.12);
+  z-index: -1;
+  transition: transform 0.28s cubic-bezier(0.22, 0.75, 0.24, 1);
 }
-.oil-seg:has(button:last-child[aria-pressed=true])::before { transform:translateX(100%) }
+.oil-seg:has(button:last-child[aria-pressed=true])::before {
+  transform: translateX(100%);
+}
 #cek-oli .oil-seg-btn {
-  min-height:32px;
-  padding:4px 10px;
-  border-radius:999px;
-  color:#bbb;
-  font:500 12px/1 var(--font-sans);
-  transition:color .26s ease;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: #5c5b56;
+  font: 500 12px/1 var(--font-sans);
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
-#cek-oli .oil-seg-btn[aria-pressed=true] { color:#111 }
-#cek-oli .oil-seg-btn:focus-visible { outline-color:#aaa }
-.usage-slider { min-width:0; font-size:13px; color:#eaeae8; font-variant-numeric:tabular-nums }
-.usage-line,.usage-ends { display:flex; align-items:center; justify-content:space-between; gap:4px }
-.usage-line { flex-wrap:wrap }
-.usage-line span { color:#ccc; font-size:12px }
+#cek-oli .oil-seg--full .oil-seg-btn {
+  min-height: 34px;
+}
+#cek-oli .oil-seg-btn[aria-pressed=true] {
+  color: #151515;
+}
+#cek-oli .oil-seg-btn:focus-visible {
+  outline-color: #151515;
+}
+.usage-slider {
+  min-width: 0;
+  font-size: 12px;
+  color: #151515;
+  font-variant-numeric: tabular-nums;
+}
+.usage-line,
+.usage-ends {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.usage-line {
+  flex-wrap: wrap;
+}
+.usage-line label {
+  font-weight: 500;
+  color: #5c5b56;
+}
+.usage-line span {
+  color: #5c5b56;
+  font-size: 12px;
+}
 #cek-oli .usage-line input {
-  width:4.6ch;
-  min-height:32px;
-  padding:0;
-  margin-right:5px;
-  font:500 20px/1 var(--font-sans);
-
-  min-width:2ch;
-  max-width:7ch;
-  color:white;
-  background:none;
-  text-align:right;
-  appearance:textfield;
+  width: 4.6ch;
+  min-height: 28px;
+  padding: 0;
+  margin-right: 4px;
+  font: 600 18px/1 var(--font-sans);
+  min-width: 2ch;
+  max-width: 7ch;
+  color: #151515;
+  background: none;
+  text-align: right;
+  appearance: textfield;
 }
-.usage-line input::-webkit-inner-spin-button,.usage-line input::-webkit-outer-spin-button { appearance:none }
+.usage-line input::-webkit-inner-spin-button,
+.usage-line input::-webkit-outer-spin-button {
+  appearance: none;
+}
 #cek-oli .usage-slider input[type=range] {
-  display:block;
-  appearance:none;
-  width:100%;
-  height:40px;
-  min-height:40px;
-  cursor:pointer;
-  margin:0;
-  background:linear-gradient(to right,#f5f5f3 var(--fill),#484848 var(--fill)) center/100% 4px no-repeat;
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  cursor: pointer;
+  margin: 0;
+  background: linear-gradient(to right, #151515 var(--fill), #dcdcd6 var(--fill)) center/100% 3px no-repeat;
 }
 .usage-slider input::-webkit-slider-thumb {
-  appearance:none;
-  width:19px;
-  height:19px;
-  background:white;
-  border-radius:50%;
-  box-shadow:0 0 0 4px #ffffff1a;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #151515;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(21, 21, 21, 0.28);
 }
 .usage-slider input::-moz-range-thumb {
-  width:19px;
-  height:19px;
-  background:white;
-  border:0;
-  border-radius:50%;
+  width: 16px;
+  height: 16px;
+  background: #151515;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
 }
-.usage-ends { margin-top:-5px; color:#aaa; font-size:11px }
-.oil-distance-label { font-size:11px; color:#bbb; margin-bottom:4px }
-@media(max-width:420px) {
-  #cek-oli .oil-seg-btn { padding-inline:7px; font-size:11px }
+.usage-ends {
+  margin-top: -2px;
+  color: #76746e;
+  font-size: 11px;
 }
-@media(prefers-reduced-motion:reduce) {
-  .oil-seg::before,#cek-oli .oil-seg-btn { transition:none }
+@media (max-width: 420px) {
+  #cek-oli .oil-seg-btn {
+    padding-inline: 8px;
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oil-seg::before,
+  #cek-oli .oil-seg-btn {
+    transition: none;
+  }
 }
 #cek-oli .oil-form-card .oil-field {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 14px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: #f5f5f1;
+  border: 1px solid #d4d3ce;
+  border-radius: 6px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 #cek-oli .oil-form-card .oil-field:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: #151515;
+  background: #ffffff;
 }
 #cek-oli .oil-form-card .oil-field:focus-within {
-  border-color: #f8fafc;
-  outline: 2px solid #f8fafc;
+  border-color: #151515;
+  outline: 2px solid #151515;
   outline-offset: 2px;
-  background: #101520;
+  background: #ffffff;
 }
 #cek-oli .oil-form-card .oil-field :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 46px;
+  min-height: 38px;
   padding: 0;
   border: 0;
   outline: none;
   background: transparent;
-  color: #f8fafc;
-  font-size: 14px;
+  color: #151515;
+  font-size: 13.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   box-shadow: none;
 }
 #cek-oli .oil-form-card .oil-field :is(input, select):focus-visible {
-  outline: 2px solid #f8fafc;
-  outline-offset: -2px;
-  border-radius: 6px;
+  outline: none;
 }
 #cek-oli .oil-form-card .oil-select-wrap {
   position: relative;
@@ -692,26 +742,24 @@ main .workshop-chapter h3.font-display {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  color: #f8fafc;
-  font-size: 14px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: #f5f5f1;
+  border: 1px solid #d4d3ce;
+  border-radius: 6px;
+  color: #151515;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 #cek-oli .oil-form-card .oil-select-trigger:hover {
-  border-color: #ef4444;
-  background: #1a2130;
-  transform: translateY(-1.5px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+  border-color: #151515;
+  background: #ffffff;
 }
 #cek-oli .oil-form-card .oil-select-trigger[aria-expanded='true'] {
-  border-color: rgba(242, 241, 237, 0.48);
-  background: #101010;
+  border-color: #151515;
+  background: #ffffff;
 }
 #cek-oli .oil-form-card .oil-select-menu {
   position: absolute;
@@ -719,16 +767,16 @@ main .workshop-chapter h3.font-display {
   right: 0;
   top: calc(100% + 6px);
   z-index: 30;
-  background: #161616;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 6px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
-  max-height: 288px;
+  background: #ffffff;
+  border: 1px solid #d4d3ce;
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 12px 32px rgba(21, 21, 21, 0.12);
+  max-height: 280px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: rgba(21, 21, 21, 0.2) transparent;
 }
 #cek-oli .oil-form-card .oil-select-option {
   display: flex;
@@ -736,34 +784,58 @@ main .workshop-chapter h3.font-display {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border-radius: 9px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
   border: 0;
   background: transparent;
-  color: #d4d2cd;
-  font-size: 13.5px;
+  color: #2b2a27;
+  font-size: 13px;
   font-weight: 500;
   text-align: left;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 #cek-oli .oil-form-card .oil-select-option:hover,
 #cek-oli .oil-form-card .oil-select-option[data-active='true'] {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f2f1ed;
+  background: #f5f5f1;
+  color: #151515;
 }
 #cek-oli .oil-form-card .oil-select-option[aria-selected='true'] {
-  background: #232322;
-  color: #f2f1ed;
+  background: #ededeb;
+  color: #151515;
 }
 #cek-oli .oil-form-card .oil-select-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: #e6e5e0;
   margin: 4px 6px;
 }
 #cek-oli .oil-form-card .oil-field input::placeholder {
-  color: #7c7a75;
+  color: #76746e;
   font-weight: 400;
+}
+#cek-oli .oil-form-card .odp-trigger-light {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: #f5f5f1;
+  border: 1px solid #d4d3ce;
+  color: #151515;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+#cek-oli .oil-form-card .odp-trigger-light:hover,
+#cek-oli .oil-form-card .odp-trigger-light[aria-expanded='true'] {
+  border-color: #151515;
+  background: #ffffff;
+}
+@media (max-width: 639px) {
+  #cek-oli .oil-form-card .odp-trigger-light,
+  #cek-oli .oil-form-card .oil-select-trigger,
+  #cek-oli .oil-form-card .oil-field,
+  #cek-oli .oil-form-card .oil-seg--full {
+    min-height: 44px;
+    height: auto;
+  }
 }
 #cek-oli .oil-form-card .oil-field input[type='number'] {
   appearance: textfield;
@@ -809,18 +881,17 @@ main .workshop-chapter h3.font-display {
 #cek-oli .oil-form-card .oil-cta[aria-pressed='true']:hover {
   background: #d5e6da;
 }
-/* Matching dark obsidian result card inside Section 02 (#cek-oli) */
-#cek-oli .oil-result-card {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-}
+/* Matching light Grid Edition detail & calendar popovers inside Section 02 (#cek-oli) */
 #cek-oli .oil-result-card .oil-detail-box {
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  background: #f5f5f1;
+  border: 1px solid #d4d3ce;
+  border-radius: 6px;
   overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+#cek-oli .oil-result-card .oil-detail-box:hover {
+  border-color: #151515;
+  background: #ffffff;
 }
 #cek-oli .oil-result-card .oil-detail-wrap {
   position: relative;
@@ -832,11 +903,11 @@ main .workshop-chapter h3.font-display {
   bottom: calc(100% + 8px);
   z-index: 30;
   width: min(320px, calc(100vw - 48px));
-  background: #161616;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #d4d3ce;
+  border-radius: 10px;
   padding: 14px 16px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+  box-shadow: 0 16px 38px rgba(15, 15, 14, 0.14);
 }
 @media (max-width: 639px) {
   #cek-oli .oil-result-card .oil-detail-popover {
@@ -855,14 +926,14 @@ main .workshop-chapter h3.font-display {
   padding: 0 20px;
   border-radius: 14px;
   border: 0;
-  background: #ededeb;
-  color: #111111;
+  background: #151515;
+  color: #ffffff;
   font-size: 14px;
   font-weight: 600;
   transition: background-color 0.16s ease, transform 0.12s ease;
 }
 #cek-oli .oil-result-card .oil-cta:hover {
-  background: #ffffff;
+  background: #2b2a27;
 }
 #cek-oli .oil-result-card .oil-cta:active {
   transform: scale(0.99);
@@ -876,11 +947,11 @@ main .workshop-chapter h3.font-display {
   bottom: calc(100% + 10px);
   z-index: 30;
   min-width: 248px;
-  background: #161616;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 6px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
+  background: #ffffff;
+  border: 1px solid #d4d3ce;
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 16px 38px rgba(15, 15, 14, 0.14);
 }
 #cek-oli .oil-result-card .oil-cal-option {
   display: flex;
@@ -888,19 +959,19 @@ main .workshop-chapter h3.font-display {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 9px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
   border: 0;
   background: transparent;
-  color: #f2f1ed;
-  font-size: 13.5px;
+  color: #151515;
+  font-size: 13px;
   font-weight: 500;
   text-align: left;
   transition: background-color 0.14s ease;
 }
 #cek-oli .oil-result-card .oil-cal-option:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: #f5f5f1;
 }
 /* ============================================================================
    Obsidian Custom Date Picker (matches reference calendar, BJM palette)

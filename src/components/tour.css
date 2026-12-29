@@ -454,16 +454,17 @@ main > #anatomi {
 }
 .anatomy-sheet {
   min-height: 100svh;
-  background: #0b0d11;
+  background: #e2e2db;
 }
 .ride-scooter { display: none !important; visibility: hidden; pointer-events: none }
 @media (max-width: 1023px) {
   main > #anatomi { scroll-margin-top: -64px }
 }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  /* Pin the anatomy sheet underneath #tentang-bengkel's 100svh scalloped dome exit on desktop/tablet. */
+  /* Pin the anatomy sheet underneath #tentang-bengkel's exit and while #cek-oli glides up over it. */
+  main > #anatomi { margin-bottom: -100svh }
   .ride-track { margin-top: -100svh }
-  .ride-track::after { content: ""; display: block; height: calc(100svh + var(--reading-distance, 0px)) }
+  .ride-track::after { content: ""; display: block; height: calc(200svh + var(--reading-distance, 0px)) }
   .anatomy-sheet {
     position: sticky;
     top: 0;

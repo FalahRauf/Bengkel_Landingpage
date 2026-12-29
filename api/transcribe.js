@@ -1,0 +1,188 @@
+const RATE_WINDOW_MS = 60_000
+const RATE_LIMIT = 12
+const MAX_RATE_ENTRIES = 1000
+const MAX_AUDIO_BASE64_LEN = 2_000_000
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/aac',
+])
+const BASE64_RE = /^[A-Za-z0-9+/=]+$/
+const rateMap = new Map()
+
+export function normalizeAudioMime(raw) {
+  if (typeof raw !== 'string') return null
+  const base = raw.split(';')[0].trim().toLowerCase()
+  return ALLOWED_AUDIO_MIMES.has(base) ? base : null
+}
+
+function clientIp(req) {
+  return (
+    req.headers?.['x-vercel-forwarded-for']?.split(',')[0]?.trim() ||
+    req.headers?.['x-real-ip']?.trim() ||
+    req.socket?.remoteAddress ||
+    ''
+  )
+}
+
+function isRateLimited(ip, now = Date.now()) {
+  if (!ip) return false
+  if (rateMap.size >= MAX_RATE_ENTRIES) {
+    for (const [key, entry] of rateMap) {
+      if (now >= entry.resetAt) rateMap.delete(key)
+    }
+  }
+  const current = rateMap.get(ip)
+  if (!current || now >= current.resetAt) {
+    if (rateMap.size >= MAX_RATE_ENTRIES) return true
+    rateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    return false
+  }
+  current.count += 1
+  return current.count > RATE_LIMIT
+}
+
+function configuredKeys() {
+  const keyNumber = (name) => Number(name.match(/\d+$/)?.[0] || 0)
+  const names = Object.keys(process.env)
+    .filter((name) => /^GEMINI_API_KEY(?:_?[1-9]\d*)?$/.test(name))
+    .sort((a, b) => keyNumber(a) - keyNumber(b))
+  return [...new Set(names.map((name) => process.env[name].trim()).filter(Boolean))]
+}
+
+function cleanTranscript(raw) {
+  if (typeof raw !== 'string') return ''
+  return raw
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*_`#]+/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
+    .slice(0, 600)
+}
+
+async function requestGeminiTranscribe(keys, model, body) {
+  const signal = AbortSignal.timeout(15000)
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`
+
+  const send = (key) =>
+    fetch(endpoint, {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key,
+      },
+      body,
+    })
+
+  for (const key of keys) {
+    let response = await send(key)
+    if (response.status === 429) {
+      const delay = Number(response.headers?.get?.('retry-after'))
+      if (delay > 0 && delay <= 2) {
+        await new Promise((resolve) => setTimeout(resolve, delay * 1000))
+        response = await send(key)
+      }
+    }
+    if ([401, 403].includes(response.status)) continue
+    if (response.status === 400) {
+      const errText = await response.text()
+      if (/API_KEY_(INVALID|EXPIRED)|api key (not valid|expired|is invalid)/i.test(errText)) {
+        continue
+      }
+      return { ok: false, status: 400 }
+    }
+    return response
+  }
+  return null
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') return res.status(405).end()
+  if (isRateLimited(clientIp(req))) {
+    res.setHeader('Retry-After', '60')
+    return res.status(429).end()
+  }
+  if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).end()
+  if (req.headers?.origin) {
+    const host = req.headers['x-forwarded-host'] || req.headers.host
+    if (host) {
+      let originHost = ''
+      try {
+        originHost = new URL(req.headers.origin).host
+      } catch {
+        return res.status(403).end()
+      }
+      if (originHost !== host) return res.status(403).end()
+    }
+  }
+  if (!req.headers?.['content-type']?.startsWith('application/json')) {
+    return res.status(415).end()
+  }
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).end()
+  }
+
+  const { audioBase64, mimeType } = req.body
+  const cleanMime = normalizeAudioMime(mimeType)
+  if (!cleanMime) return res.status(400).json({ error: 'Format audio tidak didukung.' })
+  if (typeof audioBase64 !== 'string') return res.status(400).json({ error: 'Data audio kosong.' })
+
+  const compact = audioBase64.replace(/\s+/g, '')
+  if (!compact) return res.status(400).json({ error: 'Data audio kosong.' })
+  if (compact.length > MAX_AUDIO_BASE64_LEN) {
+    return res.status(413).json({ error: 'Ukuran rekaman audio terlalu besar.' })
+  }
+  if (!BASE64_RE.test(compact)) {
+    return res.status(400).json({ error: 'Format base64 audio tidak valid.' })
+  }
+
+  const keys = configuredKeys()
+  if (!keys.length) return res.status(503).end()
+
+  const model = process.env.GEMINI_AUDIO_MODEL || 'gemini-2.5-flash'
+  const body = JSON.stringify({
+    contents: [
+      {
+        parts: [
+          {
+            text:
+              'Transkripsikan ucapan berikut ke teks bahasa Indonesia biasa yang rapi dan ringkas. Pertahankan istilah bengkel motor seperti gredek, CVT, komstir, injeksi, oli gardan, turun mesin, tambal ban tubeless, dan merek motor. Jangan tambah komentar, tanda kutip, atau Markdown. Jika tidak ada ucapan jelas, kembalikan string kosong.',
+          },
+          {
+            inline_data: {
+              mime_type: cleanMime,
+              data: compact,
+            },
+          },
+        ],
+      },
+    ],
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: 256,
+    },
+  })
+
+  try {
+    const response = await requestGeminiTranscribe(keys, model, body)
+    if (!response?.ok) return res.status(502).end()
+    const payload = await response.json()
+    const parts = payload?.candidates?.[0]?.content?.parts
+    const rawText = Array.isArray(parts)
+      ? parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join(' ')
+      : ''
+    const transcript = cleanTranscript(rawText)
+    return res.status(200).json({ transcript })
+  } catch {
+    return res.status(502).end()
+  }
+}

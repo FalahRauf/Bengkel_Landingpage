@@ -5,7 +5,10 @@ import {
   ArrowUp,
   ArrowUpRight,
   MessageSquare,
+  Mic,
   RotateCcw,
+  Square,
+  Volume2,
   Wrench,
   X,
 } from 'lucide-react'
@@ -49,9 +52,132 @@ export default function AssistantShell({
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState([])
   const [pending, setPending] = useState(false)
+  const [voiceMode, setVoiceMode] = useState('idle')
+  const [voiceNotice, setVoiceNotice] = useState('')
+  const [speakingIndex, setSpeakingIndex] = useState(null)
   const logRef = useRef(null)
   const inputRef = useRef(null)
   const launcherRef = useRef(null)
+  const recognitionRef = useRef(null)
+  const speechNetworkFailedRef = useRef(false)
+  const mediaRecorderRef = useRef(null)
+  const mediaStreamRef = useRef(null)
+  const mediaChunksRef = useRef([])
+  const recordTimerRef = useRef(null)
+  const transcribeAbortRef = useRef(null)
+  const discardRecordingRef = useRef(false)
+  const voicePrefixRef = useRef('')
+
+  const listening = voiceMode === 'speech' || voiceMode === 'recording'
+  const transcribing = voiceMode === 'transcribing'
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+  function releaseMediaStream() {
+    if (recordTimerRef.current) {
+      clearTimeout(recordTimerRef.current)
+      recordTimerRef.current = null
+    }
+    const stream = mediaStreamRef.current
+    mediaStreamRef.current = null
+    if (stream) {
+      for (const track of stream.getTracks()) {
+        try {
+          track.stop()
+        } catch {
+          // Ignore track stop errors
+        }
+      }
+    }
+  }
+
+  function stopListening({ discard = false } = {}) {
+    const rec = recognitionRef.current
+    recognitionRef.current = null
+    if (rec) {
+      try {
+        rec.stop()
+      } catch {
+        // Ignore if already stopped
+      }
+    }
+    if (transcribeAbortRef.current) {
+      try {
+        transcribeAbortRef.current.abort()
+      } catch {
+        // Ignore abort errors
+      }
+      transcribeAbortRef.current = null
+    }
+    const recorder = mediaRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      discardRecordingRef.current = discard
+      try {
+        recorder.stop()
+      } catch {
+        // Ignore stop errors
+      }
+    }
+    if (discard) {
+      mediaRecorderRef.current = null
+      releaseMediaStream()
+      setVoiceMode('idle')
+    } else if (!recorder || recorder.state === 'inactive') {
+      mediaRecorderRef.current = null
+      releaseMediaStream()
+      setVoiceMode('idle')
+    }
+  }
+
+  function stopSpeaking() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel()
+      } catch {
+        // Ignore synthesis cancel errors
+      }
+    }
+    setSpeakingIndex(null)
+  }
+
+  useEffect(() => {
+    return () => {
+      const rec = recognitionRef.current
+      recognitionRef.current = null
+      if (rec) {
+        try {
+          rec.stop()
+        } catch {
+          // Ignore unmount stop errors
+        }
+      }
+      discardRecordingRef.current = true
+      const recorder = mediaRecorderRef.current
+      mediaRecorderRef.current = null
+      if (recorder && recorder.state !== 'inactive') {
+        try {
+          recorder.stop()
+        } catch {
+          // Ignore unmount stop errors
+        }
+      }
+      if (transcribeAbortRef.current) {
+        try {
+          transcribeAbortRef.current.abort()
+        } catch {
+          // Ignore unmount abort errors
+        }
+        transcribeAbortRef.current = null
+      }
+      releaseMediaStream()
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel()
+        } catch {
+          // Ignore unmount cancel errors
+        }
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (open && logRef.current && messages.length > 0) {
@@ -80,6 +206,9 @@ export default function AssistantShell({
   }, [open])
 
   function close() {
+    stopListening({ discard: true })
+    stopSpeaking()
+    setVoiceNotice('')
     setOpen(false)
     requestAnimationFrame(() => {
       launcherRef.current?.focus({ preventScroll: true })
@@ -88,14 +217,323 @@ export default function AssistantShell({
 
   function resetChat() {
     if (pending) return
+    stopListening({ discard: true })
+    stopSpeaking()
+    setVoiceNotice('')
     setMessages([])
     setDraft('')
     inputRef.current?.focus({ preventScroll: true })
   }
 
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const result = typeof reader.result === 'string' ? reader.result : ''
+        const commaIdx = result.indexOf(',')
+        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : '')
+      }
+      reader.onerror = () => reject(new Error('Gagal membaca rekaman audio'))
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  async function transcribeAudioBlob(blob, mimeType) {
+    if (!blob || blob.size < 400) {
+      setVoiceMode('idle')
+      setVoiceNotice('Suara terlalu singkat. Coba tekan mikrofon lalu bicara 1–2 detik.')
+      return
+    }
+    setVoiceMode('transcribing')
+    setVoiceNotice('')
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 15000)
+    transcribeAbortRef.current = controller
+    try {
+      const audioBase64 = await blobToBase64(blob)
+      const res = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ audioBase64, mimeType }),
+      })
+      if (res.status === 404 || res.status === 503) {
+        setVoiceNotice(
+          'Transkripsi suara lintas browser aktif saat dijalankan via Vercel / vercel dev (atau buka di Chrome/Edge untuk live voice lokal).'
+        )
+        return
+      }
+      if (!res.ok) {
+        setVoiceNotice(
+          'Gagal mengubah suara menjadi teks. Silakan coba lagi atau ketik langsung.'
+        )
+        return
+      }
+      const data = await res.json()
+      const cleaned = typeof data?.transcript === 'string' ? data.transcript.trim() : ''
+      if (!cleaned) {
+        setVoiceNotice(
+          'Suara belum terdengar jelas. Coba bicara lebih dekat atau ketik langsung.'
+        )
+        return
+      }
+      const combined = [voicePrefixRef.current, cleaned]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 600)
+      setDraft(combined)
+      inputRef.current?.focus({ preventScroll: true })
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setVoiceNotice(
+          'Gagal mengubah suara menjadi teks. Silakan coba lagi atau ketik langsung.'
+        )
+      }
+    } finally {
+      clearTimeout(timeoutId)
+      if (transcribeAbortRef.current === controller) {
+        transcribeAbortRef.current = null
+      }
+      setVoiceMode('idle')
+    }
+  }
+
+  async function startAudioFallbackRecording() {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setVoiceMode('idle')
+      setVoiceNotice('Perangkat atau browser ini belum mendukung perekaman mikrofon.')
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaStreamRef.current = stream
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ]
+      const supportedMime =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? candidates.find((type) => MediaRecorder.isTypeSupported(type))
+          : ''
+      const recorder = supportedMime
+        ? new MediaRecorder(stream, { mimeType: supportedMime })
+        : new MediaRecorder(stream)
+      const effectiveMime = recorder.mimeType || supportedMime || 'audio/webm'
+
+      mediaChunksRef.current = []
+      discardRecordingRef.current = false
+      voicePrefixRef.current = draft.trim()
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          mediaChunksRef.current.push(event.data)
+        }
+      }
+
+      recorder.onerror = () => {
+        mediaRecorderRef.current = null
+        releaseMediaStream()
+        setVoiceMode('idle')
+        setVoiceNotice('Perekaman mikrofon terganggu. Silakan coba lagi atau ketik langsung.')
+      }
+
+      recorder.onstop = () => {
+        const shouldDiscard = discardRecordingRef.current
+        discardRecordingRef.current = false
+        mediaRecorderRef.current = null
+        const chunks = mediaChunksRef.current
+        mediaChunksRef.current = []
+        releaseMediaStream()
+        if (shouldDiscard) {
+          setVoiceMode('idle')
+          return
+        }
+        const blob = new Blob(chunks, { type: effectiveMime })
+        transcribeAudioBlob(blob, effectiveMime)
+      }
+
+      mediaRecorderRef.current = recorder
+      recorder.start()
+      setVoiceNotice('')
+      setVoiceMode('recording')
+      recordTimerRef.current = setTimeout(() => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          try {
+            mediaRecorderRef.current.stop()
+          } catch {
+            // Ignore auto-stop errors
+          }
+        }
+      }, 20000)
+    } catch (err) {
+      releaseMediaStream()
+      setVoiceMode('idle')
+      const name = err?.name
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setVoiceNotice(
+          'Izin mikrofon ditolak. Aktifkan izin mikrofon di browser untuk memakai input suara.'
+        )
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        setVoiceNotice('Mikrofon tidak ditemukan di perangkat ini.')
+      } else {
+        setVoiceNotice('Mikrofon tidak bisa diakses. Silakan coba lagi atau ketik langsung.')
+      }
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (pending || transcribing) return
+    if (voiceMode === 'speech') {
+      stopListening({ discard: true })
+      inputRef.current?.focus({ preventScroll: true })
+      return
+    }
+    if (voiceMode === 'recording') {
+      stopListening({ discard: false })
+      return
+    }
+
+    setVoiceNotice('')
+    stopSpeaking()
+
+    const SpeechRecognition =
+      typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition
+        : null
+
+    if (!SpeechRecognition || speechNetworkFailedRef.current) {
+      startAudioFallbackRecording()
+      return
+    }
+
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'id-ID'
+    recognition.interimResults = true
+    recognition.continuous = false
+    recognition.maxAlternatives = 1
+
+    voicePrefixRef.current = draft.trim()
+    let fallingBack = false
+
+    recognition.onstart = () => {
+      setVoiceMode('speech')
+      setVoiceNotice('')
+    }
+
+    recognition.onresult = (event) => {
+      let transcript = ''
+      for (let i = 0; i < event.results.length; i += 1) {
+        const piece = event.results[i]?.[0]?.transcript || ''
+        transcript += piece
+      }
+      const cleaned = transcript.trim()
+      const combined = [voicePrefixRef.current, cleaned]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 600)
+      setDraft(combined)
+    }
+
+    recognition.onerror = (event) => {
+      const code = event?.error
+      recognitionRef.current = null
+      if (code === 'network' || code === 'service-not-allowed') {
+        speechNetworkFailedRef.current = true
+        fallingBack = true
+        startAudioFallbackRecording()
+        return
+      }
+      if (code === 'not-allowed') {
+        setVoiceNotice(
+          'Izin mikrofon ditolak. Aktifkan izin mikrofon di browser untuk memakai input suara.'
+        )
+      } else if (code === 'no-speech') {
+        setVoiceNotice(
+          'Suara belum terdengar. Coba klik mikrofon lalu bicara lebih dekat.'
+        )
+      } else if (code === 'audio-capture') {
+        setVoiceNotice('Mikrofon tidak ditemukan di perangkat ini.')
+      } else if (code !== 'aborted') {
+        setVoiceNotice(
+          'Input suara gagal diproses. Silakan coba lagi atau ketik langsung.'
+        )
+      }
+      setVoiceMode('idle')
+    }
+
+    recognition.onend = () => {
+      recognitionRef.current = null
+      if (!fallingBack) {
+        setVoiceMode((cur) => (cur === 'speech' ? 'idle' : cur))
+        inputRef.current?.focus({ preventScroll: true })
+      }
+    }
+
+    recognitionRef.current = recognition
+    try {
+      recognition.start()
+    } catch {
+      recognitionRef.current = null
+      startAudioFallbackRecording()
+    }
+  }
+
+  function toggleSpeak(index, text) {
+    if (!canSpeak) return
+    if (speakingIndex === index) {
+      stopSpeaking()
+      return
+    }
+    stopListening()
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      // Ignore cancel errors
+    }
+    const cleanText = String(text || '')
+      .replace(/[*_`#]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!cleanText) return
+
+    const utterance = new SpeechSynthesisUtterance(cleanText)
+    utterance.lang = 'id-ID'
+    utterance.rate = 1.02
+    try {
+      const idVoice = window.speechSynthesis
+        .getVoices()
+        .find((v) => v.lang?.toLowerCase().startsWith('id'))
+      if (idVoice) utterance.voice = idVoice
+    } catch {
+      // Use browser default voice
+    }
+    utterance.onend = () => {
+      setSpeakingIndex((cur) => (cur === index ? null : cur))
+    }
+    utterance.onerror = () => {
+      setSpeakingIndex((cur) => (cur === index ? null : cur))
+    }
+    setSpeakingIndex(index)
+    try {
+      window.speechSynthesis.speak(utterance)
+    } catch {
+      setSpeakingIndex(null)
+    }
+  }
+
   async function send(value) {
     const content = value.trim()
     if (!content || pending) return
+    stopListening()
+    stopSpeaking()
+    setVoiceNotice('')
     const next = [...messages, { role: 'user', content }]
     setMessages(next)
     setDraft('')
@@ -226,9 +664,36 @@ export default function AssistantShell({
                         </p>
                       ) : (
                         <div key={index} className="bjm-ai-msg-bot">
-                          <span className="bjm-ai-msg-label">
-                            {message.ai ? 'Asisten AI' : 'Panduan Bengkel'}
-                          </span>
+                          <div className="bjm-ai-msg-head">
+                            <span className="bjm-ai-msg-label">
+                              {message.ai ? 'Asisten AI' : 'Panduan Bengkel'}
+                            </span>
+                            {canSpeak && (
+                              <button
+                                type="button"
+                                className="bjm-ai-speak"
+                                data-speaking={speakingIndex === index || undefined}
+                                aria-pressed={speakingIndex === index}
+                                aria-label={
+                                  speakingIndex === index
+                                    ? 'Hentikan pembacaan suara'
+                                    : 'Bacakan jawaban'
+                                }
+                                title={
+                                  speakingIndex === index
+                                    ? 'Hentikan suara'
+                                    : 'Bacakan jawaban'
+                                }
+                                onClick={() => toggleSpeak(index, message.content)}
+                              >
+                                {speakingIndex === index ? (
+                                  <Square size={11} fill="currentColor" aria-hidden="true" />
+                                ) : (
+                                  <Volume2 size={14} aria-hidden="true" />
+                                )}
+                              </button>
+                            )}
+                          </div>
                           <p className="whitespace-pre-line">{message.content}</p>
                           {message.label && (
                             <button
@@ -259,8 +724,28 @@ export default function AssistantShell({
               </div>
 
               <footer className="bjm-ai-footer">
+                {voiceMode === 'speech' ? (
+                  <p className="bjm-ai-voice-status" role="status" aria-live="polite">
+                    <span className="bjm-ai-voice-dot" aria-hidden="true" />
+                    Mendengarkan suara (Bahasa Indonesia)… hasil masuk ke kolom teks.
+                  </p>
+                ) : voiceMode === 'recording' ? (
+                  <p className="bjm-ai-voice-status" role="status" aria-live="polite">
+                    <span className="bjm-ai-voice-dot" aria-hidden="true" />
+                    Merekam suara… klik tombol merah setelah selesai bicara.
+                  </p>
+                ) : transcribing ? (
+                  <p className="bjm-ai-voice-error" role="status" aria-live="polite">
+                    Mengubah suara menjadi teks…
+                  </p>
+                ) : voiceNotice ? (
+                  <p className="bjm-ai-voice-error" role="status" aria-live="polite">
+                    {voiceNotice}
+                  </p>
+                ) : null}
                 <form
                   className="bjm-ai-composer"
+                  data-listening={listening || undefined}
                   onSubmit={(e) => {
                     e.preventDefault()
                     send(draft)
@@ -271,12 +756,43 @@ export default function AssistantShell({
                     aria-label="Keluhan motor"
                     maxLength={600}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Tulis keluhan atau pertanyaan seputar motor..."
+                    onChange={(e) => {
+                      setDraft(e.target.value)
+                      if (voiceNotice) setVoiceNotice('')
+                    }}
+                    placeholder={
+                      voiceMode === 'recording'
+                        ? 'Sedang merekam… klik merah untuk selesai'
+                        : voiceMode === 'speech'
+                          ? 'Bicara sekarang…'
+                          : transcribing
+                            ? 'Memproses suara…'
+                            : 'Tulis atau ucapkan keluhan motor...'
+                    }
                   />
                   <button
+                    type="button"
+                    disabled={pending || transcribing}
+                    aria-pressed={listening}
+                    aria-label={
+                      listening
+                        ? 'Hentikan rekaman suara'
+                        : 'Input suara (bicara ke teks)'
+                    }
+                    title={listening ? 'Hentikan suara' : 'Bicara ke teks'}
+                    data-listening={listening || undefined}
+                    onClick={toggleVoiceInput}
+                    className="bjm-ai-mic"
+                  >
+                    {listening ? (
+                      <Square size={13} fill="currentColor" aria-hidden="true" />
+                    ) : (
+                      <Mic size={17} strokeWidth={1.9} aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
                     type="submit"
-                    disabled={pending || !draft.trim()}
+                    disabled={pending || transcribing || !draft.trim()}
                     aria-label="Kirim pesan"
                     className="bjm-ai-send"
                   >

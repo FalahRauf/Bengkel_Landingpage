@@ -179,24 +179,10 @@
   text-shadow: none;
 }
 
-#anatomi .orb-stage .orb-actions button:hover,
-#anatomi .orb-stage .orb-adjust button:hover,
-#anatomi .orb-stage .orb-overlay button:hover {
+#anatomi .orb-stage .orb-actions button:hover {
   background: #ef4444;
   color: #ffffff;
   text-shadow: none;
-}
-
-#anatomi .orb-stage .orb-overlay > div {
-  color: #f8fafc;
-  background: #131720;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  text-shadow: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 48px rgba(0, 0, 0, 0.65);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* ============================================================================

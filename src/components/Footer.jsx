@@ -9,7 +9,7 @@ export default function Footer({ workshop }) {
       <div className="footer-panel">
         <div className="footer-columns">
           <div className="footer-intro">
-            <BrandMark />
+            <span className="footer-brand-wrap"><BrandMark /></span>
             <p>{workshop.tagline}</p>
             <small>
               Panduan perawatan dan anatomi motor bersifat edukatif. Mekanik akan memastikan

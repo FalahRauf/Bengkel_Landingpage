@@ -529,10 +529,7 @@ export default function MotorcycleAnatomy({
                       <p>{zone.role}</p>
                     </div>
                     <div className="orb-note-block" data-tone="gejala">
-                      <span className="orb-note-label">
-                        <Activity aria-hidden="true" />
-                        Gejala umum
-                      </span>
+                      <span className="orb-note-label">Gejala umum</span>
                       <p>{zone.symptom}</p>
                     </div>
                   </div>
@@ -617,28 +614,31 @@ export default function MotorcycleAnatomy({
 
                 <article className="orb-card" key={detail}>
                   <div className="orb-detail-head">
-                    <button
-                      type="button"
-                      className="orb-step-btn"
-                      aria-label="Bagian sebelumnya"
-                      onClick={() => step(-1)}
-                    >
-                      <ChevronLeft />
-                    </button>
                     <div className="orb-detail-title">
-                      <h2 aria-live="polite">{part.label}</h2>
                       <span className="orb-detail-count">
-                        {activePartIndex + 1}/{activePartTotal}
+                        {String(activePartIndex + 1).padStart(2, '0')} / {String(activePartTotal).padStart(2, '0')}
+                        {zone?.name ? ` · ${zone.name}` : ''}
                       </span>
+                      <h2 aria-live="polite">{part.label}</h2>
                     </div>
-                    <button
-                      type="button"
-                      className="orb-step-btn"
-                      aria-label="Bagian berikutnya"
-                      onClick={() => step(1)}
-                    >
-                      <ChevronRight />
-                    </button>
+                    <div className="orb-detail-nav">
+                      <button
+                        type="button"
+                        className="orb-step-btn"
+                        aria-label="Bagian sebelumnya"
+                        onClick={() => step(-1)}
+                      >
+                        <ChevronLeft />
+                      </button>
+                      <button
+                        type="button"
+                        className="orb-step-btn"
+                        aria-label="Bagian berikutnya"
+                        onClick={() => step(1)}
+                      >
+                        <ChevronRight />
+                      </button>
+                    </div>
                   </div>
 
                   <p className="orb-detail-copy">{part.overview}</p>
@@ -679,7 +679,7 @@ export default function MotorcycleAnatomy({
                   </div>
 
                   <p className="orb-detail-note">
-                    Ilustrasi edukasi. Diagnosis memerlukan pemeriksaan mekanik.
+                    Ilustrasi edukasi · Diagnosis tetap memerlukan pemeriksaan mekanik
                   </p>
                 </article>
               </div>

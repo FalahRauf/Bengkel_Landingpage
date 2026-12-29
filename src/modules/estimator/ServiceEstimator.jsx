@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  Bike,
   Check,
   ChevronDown,
   ChevronUp,
   Clock,
   MessageCircle,
   Package,
+  PenLine,
   Plus,
   ReceiptText,
   SlidersHorizontal,
@@ -20,12 +22,16 @@ import {
   sparePartCatalog,
   formatRupiahRange,
 } from '../../data/services.js'
-import { oilSchedules, resolveVehicleModelLabel } from '../../data/oilSchedule.js'
+import { resolveVehicleModelLabel } from '../../data/oilSchedule.js'
+import {
+  VEHICLE_MODELS,
+  resolveVehicleModel,
+  formatActiveVehicleLabel,
+} from '../../data/vehicleCatalog.js'
 
 const CUSTOM_PLACEHOLDERS = {
-  matic: 'Misal: Vespa Sprint, Burgman',
-  bebek: 'Contoh: Honda Astrea, Suzuki Shogun...',
-  sport: 'Contoh: Kawasaki W175, Honda Tiger...',
+  matic: 'Tulis merek & model, mis. Vespa Sprint',
+  manual: 'Tulis merek & model, mis. Kawasaki W175',
 }
 
 function formatDuration(minutes) {
@@ -104,10 +110,13 @@ export default function ServiceEstimator({
   const sectionRef = useRef(null)
   const receiptRef = useRef(null)
   const partsTimerRef = useRef(null)
+  const modelDropdownRef = useRef(null)
   const isWideGrid = useIsWideGrid()
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
   const [vehicleOpen, setVehicleOpen] = useState(false)
+  const [modelMenuOpen, setModelMenuOpen] = useState(false)
+  const [highlightedIdx, setHighlightedIdx] = useState(0)
   const [activeCategory, setActiveCategory] = useState('harian')
   const [detailServiceId, setDetailServiceId] = useState(null)
   const [notaSheetOpen, setNotaSheetOpen] = useState(false)
@@ -141,11 +150,90 @@ export default function ServiceEstimator({
     }
   }, [])
 
-  const currentSchedule = oilSchedules[vehicleType] || oilSchedules.matic
-  const selectedModel = currentSchedule.models.find((m) => m.id === modelId) || currentSchedule.models[0]
-  const isOtherModel = Boolean(selectedModel?.isOther)
-  const activeVehicleLabel = resolveVehicleModelLabel(vehicleType, modelId, customModelName)
-  const customPlaceholder = CUSTOM_PLACEHOLDERS[vehicleType] || 'Contoh: Tulis merek & tipe motor...'
+  const { activeGroup, groupModels, activeSelectValue, activeModelMeta } = useMemo(
+    () => resolveVehicleModel(vehicleType, modelId),
+    [vehicleType, modelId]
+  )
+  const isOtherModel = Boolean(activeModelMeta?.isOther)
+  const activeVehicleLabel = formatActiveVehicleLabel(
+    activeModelMeta,
+    customModelName,
+    resolveVehicleModelLabel(vehicleType, modelId, customModelName)
+  )
+  const customPlaceholder = CUSTOM_PLACEHOLDERS[activeGroup] || 'Tulis merek & model motor...'
+
+  useEffect(() => {
+    if (!vehicleOpen && modelMenuOpen) setModelMenuOpen(false)
+  }, [vehicleOpen, modelMenuOpen])
+
+  useEffect(() => {
+    if (!modelMenuOpen) return undefined
+    const onPointerDown = (e) => {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target)) {
+        setModelMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        setModelMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [modelMenuOpen])
+
+  const handleChangeGroup = (group) => {
+    if (group === activeGroup) return
+    setModelMenuOpen(false)
+    setDetailServiceId(null)
+    const first = VEHICLE_MODELS[group][0]
+    onChangeVehicleType?.(first.type)
+    onChangeModelId?.(first.id)
+  }
+
+  const handleSelectModel = (nextId) => {
+    const found = groupModels.find((m) => m.id === nextId)
+    if (!found) return
+    setDetailServiceId(null)
+    if (found.type !== vehicleType) onChangeVehicleType?.(found.type)
+    onChangeModelId?.(found.id)
+    setModelMenuOpen(false)
+  }
+
+  const handleModelTriggerKeyDown = (e) => {
+    const currentIdx = Math.max(
+      0,
+      groupModels.findIndex((m) => m.id === activeSelectValue)
+    )
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (!modelMenuOpen) {
+        setHighlightedIdx(currentIdx)
+        setModelMenuOpen(true)
+      } else {
+        setHighlightedIdx((prev) => (prev + 1) % groupModels.length)
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!modelMenuOpen) {
+        setHighlightedIdx(currentIdx)
+        setModelMenuOpen(true)
+      } else {
+        setHighlightedIdx((prev) => (prev - 1 + groupModels.length) % groupModels.length)
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if (modelMenuOpen) {
+        e.preventDefault()
+        handleSelectModel(groupModels[highlightedIdx]?.id || activeSelectValue)
+      }
+    }
+  }
 
   const availableServices = useMemo(
     () => services.filter((svc) => isServiceAvailableForVehicle(svc, vehicleType, modelId)),
@@ -419,50 +507,147 @@ export default function ServiceEstimator({
         <div className="est-vehicle-drawer" data-open={vehicleOpen || undefined}>
           <div className="est-vehicle-drawer-inner">
             <div className="est-vehicle-panel">
-              <div className={`grid gap-3 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
+              <div className={`grid gap-3.5 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
                 <div>
-                  <label htmlFor="estimator-vehicle-type">Jenis motor</label>
-                  <select
-                    id="estimator-vehicle-type"
-                    value={vehicleType}
-                    onChange={(e) => {
-                      setDetailServiceId(null)
-                      onChangeVehicleType?.(e.target.value)
-                    }}
-                  >
-                    <option value="matic">Matic</option>
-                    <option value="bebek">Manual / Bebek (Gigi Tanpa Kopling)</option>
-                    <option value="sport">Sport / Manual Kopling</option>
-                  </select>
+                  <span className="est-field-label">Jenis motor</span>
+                  <div className="est-seg" role="group" aria-label="Jenis motor">
+                    <button
+                      type="button"
+                      aria-pressed={activeGroup === 'matic'}
+                      onClick={() => handleChangeGroup('matic')}
+                      className="est-seg-btn"
+                    >
+                      Matic
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={activeGroup === 'manual'}
+                      onClick={() => handleChangeGroup('manual')}
+                      className="est-seg-btn"
+                    >
+                      Manual
+                    </button>
+                  </div>
                 </div>
                 <div>
-                  <label htmlFor="estimator-vehicle-model">Merek dan model</label>
-                  <select
-                    id="estimator-vehicle-model"
-                    value={selectedModel?.id || ''}
-                    onChange={(e) => {
-                      setDetailServiceId(null)
-                      onChangeModelId?.(e.target.value)
-                    }}
+                  <label htmlFor="est-model-trigger" className="est-field-label">
+                    Merek dan model
+                  </label>
+                  <div
+                    ref={modelDropdownRef}
+                    className="est-select-wrap"
+                    onKeyDown={handleModelTriggerKeyDown}
                   >
-                    {currentSchedule.models.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+                    <button
+                      id="est-model-trigger"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={modelMenuOpen}
+                      aria-controls="est-model-listbox"
+                      onClick={() => {
+                        const idx = Math.max(
+                          0,
+                          groupModels.findIndex((m) => m.id === activeSelectValue)
+                        )
+                        setHighlightedIdx(idx)
+                        setModelMenuOpen((v) => !v)
+                      }}
+                      className="est-select-trigger"
+                    >
+                      <Bike
+                        className="h-4 w-4 shrink-0 text-[#5c5b56]"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
+                      <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#76746e] sm:inline">
+                        {activeModelMeta.spec}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[#5c5b56] transition-transform duration-200 ${
+                          modelMenuOpen ? 'rotate-180 text-[#151515]' : ''
+                        }`}
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {modelMenuOpen && (
+                      <div
+                        id="est-model-listbox"
+                        role="listbox"
+                        aria-label="Pilih merek dan model motor"
+                        className="est-select-menu"
+                      >
+                        {groupModels.map((m, idx) => {
+                          const isSelected = m.id === activeSelectValue
+                          const isHighlighted = idx === highlightedIdx
+                          return (
+                            <div key={m.id}>
+                              {m.isOther && (
+                                <div className="est-select-divider" role="separator" />
+                              )}
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                data-active={isHighlighted}
+                                onMouseEnter={() => setHighlightedIdx(idx)}
+                                onClick={() => handleSelectModel(m.id)}
+                                className="est-select-option"
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {m.isOther && (
+                                    <PenLine
+                                      className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]"
+                                      strokeWidth={1.6}
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span className="truncate">{m.label}</span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-2">
+                                  <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
+                                    {m.spec}
+                                  </span>
+                                  <span className="flex h-4 w-4 items-center justify-center">
+                                    {isSelected && (
+                                      <Check
+                                        className="h-3.5 w-3.5 text-[#151515]"
+                                        strokeWidth={2}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                </span>
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {isOtherModel && (
                   <div className="sm:col-span-2 lg:col-span-1">
-                    <label htmlFor="estimator-custom-model">Tulis merek / model lainnya</label>
-                    <input
-                      id="estimator-custom-model"
-                      type="text"
-                      maxLength={60}
-                      value={customModelName}
-                      onChange={(e) => onChangeCustomModelName?.(e.target.value)}
-                      placeholder={customPlaceholder}
-                    />
+                    <label htmlFor="estimator-custom-model" className="est-field-label">
+                      Tulis merek / model lainnya
+                    </label>
+                    <div className="est-field">
+                      <PenLine
+                        className="h-4 w-4 shrink-0 text-[#5c5b56]"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="estimator-custom-model"
+                        type="text"
+                        maxLength={60}
+                        value={customModelName}
+                        onChange={(e) => onChangeCustomModelName?.(e.target.value)}
+                        placeholder={customPlaceholder}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

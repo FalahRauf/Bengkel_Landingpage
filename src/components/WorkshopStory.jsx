@@ -22,8 +22,14 @@ const ROW_PAIRS = [
     id: 'right-row',
     side: 'right',
     photos: [
-      { src: '/tur/story/bjm-1777.webp', alt: 'Kunci pas dan perkakas di bengkel' },
-      { src: '/tur/story/bjm-1784.webp', alt: 'Pemeriksaan kabel di bagian depan motor' },
+      {
+        src: '/tur/story/bjm-story-service.webp',
+        alt: 'Mekanik memeriksa CVT, rem, dan shockbreaker motor matic harian di bengkel',
+      },
+      {
+        src: '/tur/story/bjm-story-parts.webp',
+        alt: 'Pemeriksaan kondisi suku cadang seperti V-belt, kampas rem, busi, dan oli sebelum pemasangan',
+      },
     ],
   },
 ]

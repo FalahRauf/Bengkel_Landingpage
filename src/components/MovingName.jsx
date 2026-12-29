@@ -13,6 +13,7 @@ export default function MovingName({ workshop }) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const tour = head.closest('.tour')
     let frame, layout, scale, doorMotion
+    let disposed = false
     let progress = Number(scrollY > innerHeight)
     let returningAt = null, start = 0
     let lastT = -1
@@ -74,6 +75,9 @@ export default function MovingName({ workshop }) {
     observer.observe(title)
     observer.observe(el)
     measure()
+    document.fonts?.ready?.then(() => {
+      if (!disposed) measure()
+    })
     function onScroll() {
       if (reduce.matches || tour.classList.contains('tour-static') || progress < 1 || !tour.classList.contains('is-open')) {
         queue()
@@ -83,6 +87,7 @@ export default function MovingName({ workshop }) {
     window.addEventListener('resize',measure)
     reduce.addEventListener('change',queue)
     return ()=>{
+      disposed = true
       state.disconnect()
       observer.disconnect()
       cancelAnimationFrame(frame)
@@ -96,7 +101,7 @@ export default function MovingName({ workshop }) {
   return (
     <a ref={link} className="moving-home" href="#beranda" aria-label={'BJM – ' + workshop.brandName}>
       {workshop.shortName.split(' ').map(word=>(
-        <span key={word} aria-hidden="true">{word[0]}<span>{word.slice(1)}</span></span>
+        <span key={word} className="moving-home-letter" aria-hidden="true">{word[0]}<span>{word.slice(1)}</span></span>
       ))}
     </a>
   )

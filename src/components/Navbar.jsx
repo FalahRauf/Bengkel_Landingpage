@@ -71,36 +71,18 @@ export default function Navbar({ workshop, liveStatus }) {
     let rafId = 0
     let lastTone = 'dark'
     let beranda = document.getElementById('beranda')
-    let story = document.getElementById('tentang-bengkel')
-    let anatomi = document.getElementById('anatomi')
-    let cekOli = document.getElementById('cek-oli')
 
     const syncTone = () => {
       rafId = 0
       if (!beranda?.isConnected) beranda = document.getElementById('beranda')
-      if (!story?.isConnected) story = document.getElementById('tentang-bengkel')
-      if (!anatomi?.isConnected) anatomi = document.getElementById('anatomi')
-      if (!cekOli?.isConnected) cekOli = document.getElementById('cek-oli')
 
       const probeY = 38
-      let tone = 'light'
-      if (
+      const tone =
         beranda &&
         beranda.getBoundingClientRect().bottom > probeY &&
         beranda.dataset.shutterClear !== 'yes'
-      ) {
-        tone = 'dark'
-      } else if (anatomi) {
-        const aRect = anatomi.getBoundingClientRect()
-        const storyCleared =
-          !story ||
-          story.dataset.bayOpen === 'yes' ||
-          story.getBoundingClientRect().bottom <= probeY
-        const oilBelow = !cekOli || cekOli.getBoundingClientRect().top > probeY
-        if (aRect.top <= probeY && aRect.bottom > probeY && storyCleared && oilBelow) {
-          tone = 'dark'
-        }
-      }
+          ? 'dark'
+          : 'light'
 
       if (tone !== lastTone) {
         lastTone = tone
@@ -114,7 +96,6 @@ export default function Navbar({ workshop, liveStatus }) {
 
     const mo = new MutationObserver(schedule)
     if (beranda) mo.observe(beranda, { attributes: true, attributeFilter: ['data-shutter-clear'] })
-    if (story) mo.observe(story, { attributes: true, attributeFilter: ['data-bay-open'] })
 
     syncTone()
     window.addEventListener('scroll', schedule, { passive: true })

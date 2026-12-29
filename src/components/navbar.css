@@ -40,7 +40,7 @@
   place-items: center;
   padding: 10px 12px;
 }
-.bjm-home svg { width: clamp(54px, 5vw, 78px) }
+.bjm-home svg { width: clamp(60px, 5vw, 82px); height: auto }
 .bjm-contacts { display: flex; justify-self: start; margin-left: -12px }
 .bjm-contacts.lg-nav-capsule { margin-left: 0; padding-inline: 4px }
 .bjm-contacts a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; transition: opacity .22s, background-color .22s, color .22s }

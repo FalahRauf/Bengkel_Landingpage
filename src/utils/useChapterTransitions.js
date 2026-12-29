@@ -97,10 +97,10 @@ export default function useChapterTransitions() {
         rafId = 0
         const vh = window.innerHeight || 900
 
-        // 1. #anatomi hydraulic recession as #cek-oli rises underneath
+        // 1. #anatomi hydraulic recession as #cek-oli rises over it (Footer-style nimpa)
         if (anatomyEl && oilEl) {
           const oilTop = oilEl.getBoundingClientRect().top
-          const recede = easeHydraulic(clamp((vh - oilTop) / (vh * 0.85)))
+          const recede = easeHydraulic(clamp((vh - oilTop) / Math.max(1, vh)))
           setVar(anatomyEl, '--anatomy-recede', recede.toFixed(4))
         }
 

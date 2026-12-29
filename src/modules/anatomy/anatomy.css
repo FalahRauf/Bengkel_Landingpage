@@ -11,8 +11,8 @@ html:has(#anatomi:target) {
   overflow: clip;
   height: 100svh;
   min-height: 510px;
-  color: #fff;
-  background: #10100f;
+  color: #151515;
+  background: #ecece7;
   --floor: 80%;
   --size: min(100vw, 132svh);
   --ease: cubic-bezier(0.2, 0.8, 0.18, 1);
@@ -20,11 +20,41 @@ html:has(#anatomi:target) {
 .orb-room {
   position: absolute;
   inset: 0;
-  background: url(/anatomy/collection/room.webp) center center/cover;
-  transition: filter 0.55s;
+  background-color: #ecece7;
+  background-image:
+    linear-gradient(to right, rgba(21, 21, 21, 0.036) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(21, 21, 21, 0.036) 1px, transparent 1px),
+    linear-gradient(
+      180deg,
+      transparent 79.6%,
+      rgba(21, 21, 21, 0.1) 79.85%,
+      rgba(255, 255, 255, 0.55) 80.15%,
+      transparent 80.5%
+    ),
+    radial-gradient(58% 48% at 50% 48%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 74%),
+    linear-gradient(
+      180deg,
+      #f5f5f1 0%,
+      #efefea 66%,
+      #e6e6df 79.8%,
+      #dfdfd8 80.2%,
+      #e4e4dd 90%,
+      #dadad2 100%
+    );
+  background-size: 64px 64px, 64px 64px, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center top, center top, center, center, center;
 }
-.orb-stage[data-open='true'] .orb-room {
-  filter: brightness(0.46);
+.orb-room::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(21, 21, 21, 0.08);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.orb-stage[data-open='true'] .orb-room::after {
+  opacity: 1;
 }
 .orb-stage button {
   touch-action: manipulation;
@@ -37,7 +67,7 @@ html:has(#anatomi:target) {
   gap: 7px;
 }
 .orb-stage button:focus-visible {
-  outline: 2px solid #ededeb;
+  outline: 2px solid #151515;
   outline-offset: 3px;
 }
 .orb-stage button:disabled {
@@ -490,23 +520,25 @@ html:has(#anatomi:target) {
   justify-content: center;
   align-items: center;
   padding: 5vh 20px;
-  background: rgba(0, 0, 0, 0.74);
+  background: rgba(15, 15, 14, 0.45);
   animation: soft-in 0.22s both;
 }
 .orb-guide-portal > .orb-guide-card {
   width: min(100%, 580px);
   max-height: min(84svh, 84dvh);
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f2f1ed;
+  background: #ffffff;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  color: #151515;
   font-family: var(--font-sans);
   text-shadow: none;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    0 24px 56px rgba(21, 21, 21, 0.18),
+    0 2px 6px rgba(21, 21, 21, 0.06);
 }
 .orb-guide-handle {
   display: none;
@@ -516,7 +548,7 @@ html:has(#anatomi:target) {
   height: 4px;
   margin-top: 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(21, 21, 21, 0.18);
 }
 .orb-guide-head {
   flex-shrink: 0;
@@ -525,26 +557,27 @@ html:has(#anatomi:target) {
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
 }
 .orb-guide-title {
   min-width: 0;
 }
 .orb-guide-eyebrow {
   display: block;
-  font-size: 11.5px;
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: #8f8d88;
+  letter-spacing: 0.01em;
+  color: #76746e;
 }
 .orb-guide-portal .orb-guide-card h2 {
   font-family: var(--font-sans);
-  font-weight: 500;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   margin: 4px 0 0;
-  color: #f2f1ed;
+  color: #151515;
   text-shadow: none;
 }
 .orb-guide-portal .orb-guide-close {
@@ -554,29 +587,29 @@ html:has(#anatomi:target) {
   cursor: pointer;
   touch-action: manipulation;
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #0d0d0d;
-  color: #d4d2cd;
+  border-radius: 6px;
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  background: #f5f5f1;
+  color: #151515;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 .orb-guide-portal .orb-guide-close svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.8;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
 }
 .orb-guide-portal .orb-guide-close:hover {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: #151515;
+  border-color: #151515;
+  color: #ffffff;
 }
 .orb-guide-portal .orb-guide-close:focus-visible {
-  outline: 2px solid #ededeb;
+  outline: 2px solid #151515;
   outline-offset: 2px;
 }
 .orb-guide-body {
@@ -585,12 +618,12 @@ html:has(#anatomi:target) {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 24px 20px;
+  padding: 4px 24px 8px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgba(21, 21, 21, 0.2) transparent;
 }
 .orb-guide-body::-webkit-scrollbar {
   width: 6px;
@@ -599,47 +632,50 @@ html:has(#anatomi:target) {
   background: transparent;
 }
 .orb-guide-body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(21, 21, 21, 0.2);
   border-radius: 999px;
 }
 .orb-guide-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(21, 21, 21, 0.34);
 }
 .orb-guide-section {
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+  border-radius: 0;
   padding: 0;
   overflow: hidden;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: background-color 0.16s ease;
+}
+.orb-guide-section:last-child {
+  border-bottom: 0;
 }
 .orb-guide-section[data-open='false']:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: #111111;
+  background: transparent;
 }
 .orb-guide-sec-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 13px 16px;
+  padding: 16px 0;
   margin: 0;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
   pointer-events: auto;
-  transition: border-bottom-color 0.2s ease;
+  color: #151515;
+  transition: color 0.16s ease;
 }
-.orb-guide-section[data-open='false'] .orb-guide-sec-head {
-  border-bottom-color: transparent;
+.orb-guide-sec-head:hover {
+  color: #000000;
 }
 .orb-guide-sec-head:focus-visible {
-  outline: 2px solid #ededeb;
+  outline: 2px solid #151515;
   outline-offset: -2px;
-  border-radius: 15px;
+  border-radius: 4px;
 }
 .orb-guide-sec-chev {
   display: block;
@@ -647,12 +683,13 @@ html:has(#anatomi:target) {
   height: 16px;
   margin-left: auto;
   flex-shrink: 0;
-  color: #8f8d88;
+  color: #76746e;
+  stroke-width: 1.6;
   transition: transform 0.18s ease, color 0.18s ease;
 }
 .orb-guide-section[data-open='true'] .orb-guide-sec-chev {
   transform: rotate(180deg);
-  color: #f2f1ed;
+  color: #151515;
 }
 .orb-guide-panel {
   display: grid;
@@ -678,40 +715,38 @@ html:has(#anatomi:target) {
   min-height: 0;
 }
 .orb-guide-sec-icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  stroke-width: 2;
+  stroke-width: 1.6;
+  color: #5c5b56;
 }
-.orb-guide-section[data-tone='gejala'] .orb-guide-sec-icon {
-  color: #e5b869;
-}
-.orb-guide-section[data-tone='tanda'] .orb-guide-sec-icon {
-  color: #e05c55;
-}
+.orb-guide-section[data-tone='gejala'] .orb-guide-sec-icon,
+.orb-guide-section[data-tone='tanda'] .orb-guide-sec-icon,
 .orb-guide-section[data-tone='rawat'] .orb-guide-sec-icon {
-  color: #3ecf8e;
+  color: #5c5b56;
 }
 .orb-guide-sec-num {
   font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #7c7a75;
+  color: #76746e;
+  min-width: 18px;
 }
 .orb-guide-portal .orb-guide-sec-head h3 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: -0.01em;
-  color: #f2f1ed;
+  color: #151515;
 }
 .orb-guide-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 11px 16px 14px;
+  padding: 0 0 16px 28px;
   list-style: none;
   transform: translateY(-4px);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -723,28 +758,24 @@ html:has(#anatomi:target) {
   position: relative;
   padding-left: 16px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
-  color: #c9c6bf;
+  color: #3f3e3a;
 }
 .orb-guide-list li::before {
   content: '';
   position: absolute;
-  top: 0.62em;
+  top: 0.68em;
   left: 2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.34);
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgba(21, 21, 21, 0.35);
 }
-.orb-guide-section[data-tone='gejala'] .orb-guide-list li::before {
-  background: rgba(229, 184, 105, 0.72);
-}
-.orb-guide-section[data-tone='tanda'] .orb-guide-list li::before {
-  background: rgba(224, 92, 85, 0.72);
-}
+.orb-guide-section[data-tone='gejala'] .orb-guide-list li::before,
+.orb-guide-section[data-tone='tanda'] .orb-guide-list li::before,
 .orb-guide-section[data-tone='rawat'] .orb-guide-list li::before {
-  background: rgba(62, 207, 142, 0.72);
+  background: rgba(21, 21, 21, 0.35);
 }
 .orb-guide-foot {
   flex-shrink: 0;
@@ -752,21 +783,22 @@ html:has(#anatomi:target) {
   align-items: flex-start;
   gap: 8px;
   padding: 12px 24px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #101010;
+  border-top: 1px solid rgba(21, 21, 21, 0.1);
+  background: #f5f5f1;
 }
 .orb-guide-foot-icon {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
   margin-top: 2px;
-  color: #7c7a75;
+  stroke-width: 1.6;
+  color: #5c5b56;
 }
 .orb-guide-portal .orb-guide-foot p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.45;
-  color: #8f8d88;
+  color: #5c5b56;
 }
 @media (max-width: 639px) {
   .orb-guide-portal {
@@ -776,38 +808,40 @@ html:has(#anatomi:target) {
   .orb-guide-portal > .orb-guide-card {
     width: 100%;
     max-height: 68dvh;
-    border-radius: 22px 22px 0 0;
+    border-radius: 12px 12px 0 0;
   }
   .orb-guide-handle {
     display: block;
     margin-top: 8px;
   }
   .orb-guide-head {
-    padding: 10px 18px 10px;
+    padding: 12px 20px 12px;
+  }
+  .orb-guide-portal .orb-guide-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .orb-guide-portal .orb-guide-card h2 {
-    font-size: 22px;
+    font-size: 20px;
   }
   .orb-guide-body {
-    padding: 12px 16px 12px;
-    gap: 8px;
-  }
-  .orb-guide-section {
-    border-radius: 14px;
+    padding: 0 20px 8px;
   }
   .orb-guide-sec-head {
     min-height: 44px;
-    padding: 11px 14px;
+    padding: 12px 0;
   }
   .orb-guide-list {
-    padding: 10px 14px 12px;
+    padding: 0 0 16px 24px;
   }
   .orb-guide-portal .orb-guide-list li {
     font-size: 13px;
-    line-height: 1.48;
+    line-height: 1.5;
   }
   .orb-guide-foot {
-    padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1268,17 +1302,17 @@ html:has(#anatomi:target) {
   transition: opacity 0.3s ease 0.2s;
 }
 #anatomi .orb-stage .orb-line {
-  stroke: rgba(255, 255, 255, 0.42);
-  stroke-width: 1;
+  stroke: rgba(21, 21, 21, 0.44);
+  stroke-width: 1.15;
   stroke-dasharray: 3 4;
 }
 #anatomi .orb-stage .orb-anchor-ring {
-  fill: rgba(20, 20, 20, 0.45);
-  stroke: rgba(255, 255, 255, 0.65);
-  stroke-width: 1.25;
+  fill: rgba(245, 245, 241, 0.9);
+  stroke: #151515;
+  stroke-width: 1.5;
 }
 #anatomi .orb-stage .orb-anchor-dot {
-  fill: #ededeb;
+  fill: #151515;
 }
 #anatomi .orb-stage .orb-notes,
 #anatomi .orb-stage .orb-details {
@@ -1288,6 +1322,7 @@ html:has(#anatomi:target) {
   bottom: auto;
   translate: 0 -50%;
   width: min(370px, 34vw);
+  max-height: calc(100% - 112px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1297,17 +1332,22 @@ html:has(#anatomi:target) {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 20px;
-  background: rgba(20, 20, 20, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f2f1ed;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  color: #151515;
   font-family: var(--font-sans);
   text-shadow: none;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 22px 52px rgba(0, 0, 0, 0.56);
+    0 12px 32px rgba(21, 21, 21, 0.1),
+    0 1px 2px rgba(21, 21, 21, 0.06);
   animation: orb-card-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 #anatomi .orb-stage .orb-card-head {
@@ -1316,7 +1356,7 @@ html:has(#anatomi:target) {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
 }
 #anatomi .orb-stage .orb-card-title {
   min-width: 0;
@@ -1326,238 +1366,257 @@ html:has(#anatomi:target) {
   font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
   font-weight: 500;
-  color: #8f8d88;
+  color: #76746e;
   letter-spacing: 0.01em;
 }
 #anatomi .orb-stage .orb-card-head h2 {
   margin: 4px 0 0;
   font-family: var(--font-sans);
-  font-size: clamp(23px, 2vw, 28px);
-  font-weight: 650;
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-  color: #f2f1ed;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #151515;
 }
 #anatomi .orb-stage .orb-card-close {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #0d0d0d;
-  color: #d4d2cd;
+  border-radius: 6px;
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  background: #f5f5f1;
+  color: #151515;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 #anatomi .orb-stage .orb-card-close svg {
   width: 16px;
   height: 16px;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-card-close:hover {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: #151515;
+  border-color: #151515;
+  color: #ffffff;
 }
 #anatomi .orb-stage .orb-note-blocks {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 #anatomi .orb-stage .orb-note-block {
-  padding: 11px 13px;
-  border-radius: 13px;
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+}
+#anatomi .orb-stage .orb-note-block + .orb-note-block {
+  padding-top: 12px;
+  border-top: 1px solid rgba(21, 21, 21, 0.08);
 }
 #anatomi .orb-stage .orb-note-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #a8a6a1;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #76746e;
   margin-bottom: 4px;
 }
 #anatomi .orb-stage .orb-note-block[data-tone='gejala'] .orb-note-label {
-  color: #e5b869;
-}
-#anatomi .orb-stage .orb-note-label svg {
-  width: 13px;
-  height: 13px;
-  stroke-width: 2;
+  color: #76746e;
 }
 #anatomi .orb-stage .orb-note-block p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
-  color: #d8d5cf;
+  color: #3f3e3a;
 }
 #anatomi .orb-stage .orb-part-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 #anatomi .orb-stage .orb-part-chip {
-  min-height: 30px;
+  min-height: 32px;
   min-width: 0;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0d0d0d;
-  color: #c9c6bf;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  background: #f5f5f1;
+  color: #2b2a27;
   font-size: 12px;
   font-weight: 500;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 #anatomi .orb-stage .orb-part-chip:hover {
-  border-color: rgba(255, 255, 255, 0.34);
-  background: #1c1c1c;
-  color: #f2f1ed;
+  border-color: #151515;
+  background: #151515;
+  color: #ffffff;
 }
 #anatomi .orb-stage .orb-cta-primary,
 #anatomi .orb-stage .orb-cta-secondary {
-  min-height: 44px;
+  min-height: 40px;
   min-width: 0;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 #anatomi .orb-stage .orb-cta-primary {
   width: 100%;
-  border: 1px solid #ededeb;
-  background: #ededeb;
-  color: #111111;
+  border: 1px solid #151515;
+  background: #151515;
+  color: #ffffff;
 }
 #anatomi .orb-stage .orb-cta-primary:hover {
-  background: #ffffff;
-  border-color: #ffffff;
+  background: #2b2a27;
+  border-color: #2b2a27;
+}
+#anatomi .orb-stage .orb-cta-primary:active,
+#anatomi .orb-stage .orb-cta-secondary:active {
+  transform: scale(0.985);
 }
 #anatomi .orb-stage .orb-cta-primary[data-active='true'] {
-  background: #172b21;
-  border-color: rgba(62, 207, 142, 0.45);
-  color: #9be8c2;
+  background: #154731;
+  border-color: #154731;
+  color: #ffffff;
 }
 #anatomi .orb-stage .orb-cta-secondary {
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #0d0d0d;
-  color: #f2f1ed;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  background: #f5f5f1;
+  color: #151515;
 }
 #anatomi .orb-stage .orb-cta-secondary:hover {
-  background: #1c1c1c;
-  border-color: rgba(255, 255, 255, 0.28);
+  background: #e8e8e2;
+  border-color: rgba(21, 21, 21, 0.28);
 }
 #anatomi .orb-stage .orb-cta-primary svg,
 #anatomi .orb-stage .orb-cta-secondary svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 1.9;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-adjust {
   pointer-events: auto;
-  align-self: center;
-  display: inline-flex;
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
   align-items: center;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 4px;
   padding: 4px;
-  border-radius: 999px;
-  background: rgba(20, 20, 20, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 12px 28px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  box-shadow: 0 6px 20px rgba(21, 21, 21, 0.08);
 }
 #anatomi .orb-stage .orb-adjust button {
-  min-width: 38px;
+  min-width: 36px;
   min-height: 36px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 500;
-  color: #d4d2cd;
+  font-variant-numeric: tabular-nums;
+  color: #2b2a27;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+#anatomi .orb-stage .orb-adjust button[aria-pressed='true'] {
+  background: #151515;
+  color: #ffffff;
 }
 #anatomi .orb-stage .orb-adjust button svg {
   width: 16px;
   height: 16px;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-adjust button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #f1f1ec;
+  color: #151515;
+  border-radius: 6px;
+}
+#anatomi .orb-stage .orb-adjust button[aria-pressed='true']:hover {
+  background: #2b2a27;
   color: #ffffff;
 }
 #anatomi .orb-stage .orb-adjust-sep {
   width: 1px;
-  height: 18px;
-  margin: 0 3px;
-  background: rgba(255, 255, 255, 0.14);
+  height: 16px;
+  margin: 0 2px;
+  background: rgba(21, 21, 21, 0.12);
 }
 #anatomi .orb-stage .orb-detail-head {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 38px;
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+}
+#anatomi .orb-stage .orb-detail-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 #anatomi .orb-stage .orb-step-btn {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  min-height: 38px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0d0d0d;
-  color: #d4d2cd;
+  border-radius: 6px;
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  background: #f5f5f1;
+  color: #151515;
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 #anatomi .orb-stage .orb-step-btn svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-step-btn:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: #1d1d1d;
+  border-color: #151515;
+  background: #151515;
   color: #ffffff;
 }
 #anatomi .orb-stage .orb-detail-title {
-  text-align: center;
+  text-align: left;
   min-width: 0;
+}
+#anatomi .orb-stage .orb-detail-count {
+  display: block;
+  margin: 0 0 4px;
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #76746e;
 }
 #anatomi .orb-stage .orb-detail-title h2 {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 25px;
-  font-weight: 500;
-  line-height: 1.08;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #f2f1ed;
-}
-#anatomi .orb-stage .orb-detail-count {
-  display: block;
-  margin-top: 2px;
-  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: #8f8d88;
+  color: #151515;
 }
 #anatomi .orb-stage .orb-detail-copy {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: #d4d2cd;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #3f3e3a;
 }
 #anatomi .orb-stage .orb-detail-actions {
   display: grid;
@@ -1569,18 +1628,20 @@ html:has(#anatomi:target) {
 }
 #anatomi .orb-stage .orb-detail-note {
   margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(21, 21, 21, 0.08);
   font-size: 11px;
-  line-height: 1.4;
-  color: #7c7a75;
-  text-align: center;
+  line-height: 1.45;
+  color: #76746e;
+  text-align: left;
 }
 @media (max-width: 1010px) and (min-width: 760px) {
   #anatomi .orb-stage .orb-notes,
   #anatomi .orb-stage .orb-details {
-    width: min(330px, 38vw);
+    width: min(336px, 38vw);
   }
   #anatomi .orb-stage .orb-card {
-    padding: 15px;
+    padding: 16px;
   }
 }
 @media (max-width: 759px), (max-aspect-ratio: 25/28) {
@@ -1588,37 +1649,101 @@ html:has(#anatomi:target) {
   #anatomi .orb-stage .orb-details {
     left: 50%;
     top: auto;
-    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 58px);
     translate: -50% 0;
-    width: min(calc(100% - 24px), 420px);
-    gap: 8px;
+    width: min(calc(100% - 20px), 400px);
+    max-height: min(52%, calc(100% - 140px));
+    gap: 6px;
   }
   #anatomi .orb-stage .orb-card {
-    padding: 14px 15px;
-    gap: 11px;
-    border-radius: 18px;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding: 12px 14px;
+    gap: 8px;
+    border-radius: 10px;
   }
-  #anatomi .orb-stage .orb-card-head {
-    padding-bottom: 10px;
+  #anatomi .orb-stage .orb-card-head,
+  #anatomi .orb-stage .orb-detail-head {
+    padding-bottom: 8px;
+    gap: 8px;
   }
-  #anatomi .orb-stage .orb-card-head h2 {
-    font-size: 22px;
+  #anatomi .orb-stage .orb-card-eyebrow,
+  #anatomi .orb-stage .orb-detail-count {
+    font-size: 10px;
   }
-  #anatomi .orb-stage .orb-note-block {
-    padding: 9px 11px;
+  #anatomi .orb-stage .orb-card-head h2,
+  #anatomi .orb-stage .orb-detail-title h2 {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  #anatomi .orb-stage .orb-card-close,
+  #anatomi .orb-stage .orb-step-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  #anatomi .orb-stage .orb-note-blocks {
+    gap: 6px;
+  }
+  #anatomi .orb-stage .orb-note-block + .orb-note-block {
+    padding-top: 6px;
+  }
+  #anatomi .orb-stage .orb-note-label {
+    font-size: 10.5px;
+    margin-bottom: 2px;
   }
   #anatomi .orb-stage .orb-note-block p,
   #anatomi .orb-stage .orb-detail-copy {
     font-size: 12.5px;
-    line-height: 1.46;
+    line-height: 1.42;
+  }
+  #anatomi .orb-stage .orb-part-chips {
+    gap: 5px;
+  }
+  #anatomi .orb-stage .orb-part-chip {
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  #anatomi .orb-stage .orb-cta-primary,
+  #anatomi .orb-stage .orb-cta-secondary {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  #anatomi .orb-stage .orb-detail-actions {
+    gap: 6px;
+  }
+  #anatomi .orb-stage .orb-detail-note {
+    padding-top: 8px;
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+  #anatomi .orb-stage .orb-adjust {
+    flex-shrink: 0;
+    padding: 3px;
+    gap: 2px;
+  }
+  #anatomi .orb-stage .orb-adjust button {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    font-size: 11.5px;
   }
   #anatomi .orb-stage .orb-leader {
     display: none;
   }
-  #anatomi .orb-stage .orb-cta-primary,
-  #anatomi .orb-stage .orb-cta-secondary {
-    min-height: 42px;
-    font-size: 12.5px;
+}
+@media (max-height: 699px) and (orientation: portrait) {
+  #anatomi .orb-stage {
+    min-height: 510px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1638,7 +1763,7 @@ html:has(#anatomi:target) {
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 16px 38px rgba(0, 0, 0, 0.5);
+    0 12px 28px rgba(0, 0, 0, 0.24);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -1656,7 +1781,7 @@ html:has(#anatomi:target) {
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 8px 22px rgba(0, 0, 0, 0.48);
+    0 8px 20px rgba(0, 0, 0, 0.22);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   transition:
@@ -1687,7 +1812,7 @@ html:has(#anatomi:target) {
 /* Model Picker Overlay (Matic / Manual + 6 Motorcycle Photo Cards) */
 #anatomi .orb-stage .fleet-shade,
 #anatomi .orb-stage .orb-overlay {
-  background: rgba(8, 8, 8, 0.72);
+  background: rgba(12, 12, 11, 0.56);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -1836,7 +1961,7 @@ html:has(#anatomi:target) {
   background: rgba(18, 18, 17, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #f2f1ed;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -1848,28 +1973,48 @@ html:has(#anatomi:target) {
 }
 
 #anatomi .orb-stage .orb-adjust.glass {
-  background: rgba(20, 20, 20, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #ffffff;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  color: #151515;
+  text-shadow: none;
+  box-shadow: 0 6px 20px rgba(21, 21, 21, 0.08);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-/* Legacy Overlay Fallback (unified to matte obsidian, zero maroon hover) */
+/* Part List Overlay (Grid Edition warm-stone paper) */
 #anatomi .orb-stage .orb-overlay > div {
-  background: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
-  color: #f2f1ed;
+  background: #ffffff;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+  border-radius: 10px;
+  color: #151515;
+  text-shadow: none;
+  box-shadow: 0 16px 40px rgba(21, 21, 21, 0.16);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-#anatomi .orb-stage .orb-actions button:hover,
+#anatomi .orb-stage .orb-overlay button {
+  border-radius: 6px;
+  color: #2b2a27;
+}
+
+#anatomi .orb-stage .orb-actions button:hover {
+  background: #151515;
+  color: #ffffff;
+  border-radius: 6px;
+}
+
 #anatomi .orb-stage .orb-adjust button:hover,
 #anatomi .orb-stage .orb-overlay button:hover {
-  background: #ededeb;
-  color: #111111;
-  border-radius: 999px;
+  background: #f1f1ec;
+  color: #151515;
+  border-radius: 6px;
+}
+
+#anatomi .orb-stage .orb-adjust button[aria-pressed='true']:hover {
+  background: #2b2a27;
+  color: #ffffff;
 }
 
 @media (max-width: 850px) and (orientation: portrait), (max-width: 650px) {
@@ -1909,6 +2054,9 @@ html:has(#anatomi:target) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #anatomi .orb-room::after {
+    transition: none;
+  }
   #anatomi .orb-stage .orb-scene {
     transition: none;
   }

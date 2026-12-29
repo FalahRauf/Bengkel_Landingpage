@@ -517,4 +517,24 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - `npm.cmd run build` lulus, `node --test tests/*.test.js` lulus **112/112**.
   - Uji Chrome CDP (`1440×900`, `1920×1080`, `390×844`): **0 px** celah garis penghubung ke kartu di desktop standar & lebar, **0 px** overflow/scrollbar flash pada `ModelPicker`, morph tutup pas pilih motor bersih di desktop & mobile, dan **0 error** konsol/halaman.
 
+### [2026-12-29] Redesign `#estimasi` & Penyelarasan Skala Tipografi Lintas Seksi
+- **Masalah / Target:** Judul `h2` di seksi utama (`#cek-oli`, `#estimasi`, `#info-bengkel`) terlalu besar (`clamp(38px, 6vw, 106px)`), kartu gelap `Nota estimasi` terasa kopong karena lebar `lg:col-span-5` + tinggi paksa `502px`, ada ruang kosong putih di atas kartu Nota, scrollbar sempit terjepit di `Semua (12)`, box kosong raksasa di `Servis Besar (2)`, radius sudut campur-aduk, tombol `Detail & opsi` terlalu berat di tiap kartu, judul kartu tidak bisa diklik, dan referensi `selectedModel` tidak terdefinisi pada modal `Overheat & Radiator`.
+- **Hasil Teknis:**
+  - `src/index.css`, `src/styles/grid-edition.css`, `src/components/workshop-story.css`, `src/components/footer.css`, `src/modules/anatomy/anatomy.css`, dan `src/styles/workshop-services.css`: menurunkan skala `h2.font-display` dan `.chapter-title h2` ke `clamp(28px, 3.1vw, 44px)` (`font-weight: 500`), subjudul `h2 + p` ke `clamp(14px, 1.02vw, 16px)`, serta merapikan proporsi `.story-copy`, `.footer-panel`, `.footer-intro p`, `.drop-surface h2`, dan `.visit-layout h3`.
+  - `src/components/ui/FilterGrid.jsx`: mengekspor `FilterGridChips` agar tab kategori dapat duduk di toolbar penuh bersama pill motor, mengganti bentuk tab menjadi `rounded-[8px]` selaras Grid Edition, serta menambah prop `hideChips`, `gridId`, dan `autoHeight` (menghapus tinggi paksa dan scrollbar internal bersarang).
+  - `src/modules/estimator/ServiceEstimator.jsx` & `src/styles/workshop-services.css`: menyatukan toolbar 1 baris (tab kategori kiri + pill motor kanan), menghapus teks jargon *"Kotak centang masuk nota · Detail & opsi baca-saja"*, mengubah split menjadi `lg:col-span-8` + `lg:col-span-4` (`lg:items-start`) dengan kartu Nota sticky matte obsidian tanpa efek glow kursor, merangkum motor & durasi menjadi 1 strip 2 kolom kompak, meratakan harga item di kanan sejajar tombol hapus, mengganti total kosong `'—'` menjadi `'Belum ada layanan'`, menjadikan seluruh baris atas kartu (judul + checkbox) dapat diklik, mengubah `Detail & opsi` menjadi link ghost bersih, menyamakan radius sudut (`8px`/`10px`/`12px`), menghapus ~300 baris CSS lama tak terpakai, mengganti panah teks `→` dengan `ChevronRight`, dan memperbaiki bug `selectedModel` pada layanan `Overheat & Radiator`.
+- **Validasi & Koreksi Manusia:**
+  - Digabungkan bersih dengan pembaruan `origin/main` (`3f1f4de`), mempertahankan seluruh animasi spring morph `motion/react` dan embed Google Maps + jadwal 7 hari.
 
+
+### [2026-12-29] Audit Hak Cipta & Kepatuhan E-Guidebook VIBEIT 2026
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Memastikan seluruh kode, aset media, font, dependensi, dan dokumentasi publik memenuhi ketentuan hak cipta serta transparansi aset pada E-Guidebook VIBEIT 2026 sebelum publikasi repositori.
+- **Hasil Teknis:**
+  - Menghapus kode mati `paaspopTransition.js` beserta unit test dan komentar sisa terkait.
+  - Mengganti foto trail dan lanyard dengan foto asli Berkah Jaya Motor dari `foto-bengkel-tambahan/` tanpa menyertakan foto toko tetangga.
+  - Mengecualikan folder referensi, aset mentah, dan file usang ke `.gitignore` agar repositori publik tetap bersih.
+  - Menambahkan [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) yang merangkum lisensi MIT (kode adaptasi UI & utilitas), `OFL-1.1` (font aktif maupun tidak terpakai), paket NPM, asal-usul aset foto asli vs ilustrasi AI vs mesh prosedural/SVG, status verifikasi `studio.hdr`, dan disclaimer merek dagang.
+  - Memperbarui [README.md](../README.md) agar selaras dengan kondisi situs Berkah Jaya Motor Purwokerto saat ini (Arcawinangun, Purwokerto Timur; hero pintu garasi & live status WIB; galeri interaktif; Tentang + `LanyardBadge`; Anatomi Motor 3D 12 model; kalkulator oli & perawatan berkala + `.ics`; estimasi servis + nota + Brief WA; peta Google Maps embed, jadwal 7 hari, pola keramaian, FAQ; Asisten Tanya Motor) serta menambah tautan ke `THIRD_PARTY_NOTICES.md`.
+- **Validasi & Koreksi Manusia:**
+  - Memeriksa kembali bahwa informasi identitas bengkel, kontak, dan catatan `studio.hdr` tetap jujur dan sesuai fakta di repositori.

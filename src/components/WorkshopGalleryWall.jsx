@@ -4,8 +4,8 @@ import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import './workshop-gallery-wall.css'
 
 const chapters = [
-  ['anatomi', 'Anatomi motor', '/tur/trail/02.webp'],
-  ['cek-oli', 'Jadwal ganti oli', '/tur/trail/04.webp'],
+  ['anatomi', 'Anatomi motor', '/tur/story/bjm-1784.webp'],
+  ['cek-oli', 'Jadwal ganti oli', '/tur/story/bjm-1777.webp'],
   ['estimasi', 'Estimasi servis', '/tur/story/bjm-1782.webp'],
   ['info-bengkel', 'Jam & lokasi', '/tur/story/bjm-1774.webp'],
 ]

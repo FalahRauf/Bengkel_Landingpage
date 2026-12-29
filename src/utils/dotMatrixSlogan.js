@@ -1,7 +1,6 @@
 /**
- * Reverse-engineered dot-matrix-to-solid slogan reveal from jjettas.com
- * (`1354.3f425002671a0ae1.js`, `tP` offscreen glyph rasterizer + slanted
- * diagonal `clip-path` wipe).
+ * Dot-matrix-to-solid slogan reveal using an offscreen Canvas 2D glyph
+ * rasterizer and slanted diagonal `clip-path` wipe.
  *
  * Progression (`progress` in [0, 1]):
  * 1. [0.00 -> dotEnd]: Offscreen-rasterized Canvas 2D circular dots emerge from
@@ -35,7 +34,7 @@ const easeOutQuad = (t) => {
   return 1 - (1 - c) * (1 - c)
 }
 
-/** Deterministic pseudo-random scatter matching jjettas.com's hash. */
+/** Deterministic pseudo-random scatter hash for organic dot reveal timing. */
 export function dotHash(x, y, lineIndex) {
   const raw = 43758.5453 * Math.sin(12.9898 * x + 78.233 * y + 37 * lineIndex)
   return ((raw % 1) + 1) % 1

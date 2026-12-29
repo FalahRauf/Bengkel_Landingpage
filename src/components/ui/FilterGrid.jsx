@@ -82,72 +82,36 @@ export function useFilterGrid({
   }
 }
 
-export function FilterGrid({
-  items,
+export function FilterGridChips({
   filters,
-  getKey,
-  renderItem,
-  getItemClassName,
+  active,
+  counts,
+  total,
   label,
-  value,
-  defaultValue,
-  onValueChange,
-  columns = 2,
-  rowHeight = 118,
-  maxRows = 4,
-  gap = 10,
-  emptyLabel = 'Tidak ada layanan yang cocok.',
+  gridId,
+  onSelect,
   className = '',
-  gridFooter = null,
 }) {
   const uid = useId()
-  const gridId = `${uid}-grid`
   const reduced = useReducedMotion()
-
-  const { active, activeLabel, select, visible, counts, total } = useFilterGrid({
-    items,
-    filters,
-    value,
-    defaultValue,
-    onValueChange,
-  })
-
-  const gridRef = useRef(null)
   const chips = useRef([])
-  const heldFocus = useRef(false)
-
-  const cols = Math.max(1, Math.floor(columns))
-  const rows = Math.min(Math.max(1, Math.ceil(total / cols)), Math.max(1, maxRows))
-  const box = rows * rowHeight + (rows - 1) * gap
 
   const index = Math.max(
     0,
     filters.findIndex((f) => f.id === active)
   )
 
-  const choose = useCallback(
+  const handleSelect = useCallback(
     (id, chipEl) => {
-      const grid = gridRef.current
-      heldFocus.current =
-        Boolean(grid) &&
-        grid.contains(document.activeElement) &&
-        grid !== document.activeElement
-      select(id)
+      onSelect?.(id, chipEl)
       chipEl?.scrollIntoView({
         behavior: reduced ? 'auto' : 'smooth',
         inline: 'nearest',
         block: 'nearest',
       })
     },
-    [select, reduced]
+    [onSelect, reduced]
   )
-
-  const settle = useCallback(() => {
-    if (!heldFocus.current) return
-    heldFocus.current = false
-    const grid = gridRef.current
-    if (grid && !grid.contains(document.activeElement)) grid.focus()
-  }, [])
 
   const go = useCallback(
     (i) => {
@@ -156,9 +120,9 @@ export function FilterGrid({
       if (!next) return
       const chipEl = chips.current[targetIdx]
       chipEl?.focus()
-      choose(next.id, chipEl)
+      handleSelect(next.id, chipEl)
     },
-    [filters, choose]
+    [filters, handleSelect]
   )
 
   const onKeyDown = (e, i) => {
@@ -178,102 +142,184 @@ export function FilterGrid({
   }
 
   const swap = reduced ? INSTANT : CELL
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      aria-controls={gridId}
+      className={`est-fg-chips ${className}`}
+    >
+      {filters.map((filter, i) => {
+        const on = i === index
+        return (
+          <button
+            key={filter.id}
+            ref={(node) => {
+              chips.current[i] = node
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            onClick={(e) => handleSelect(filter.id, e.currentTarget)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className="est-fg-chip group relative inline-grid h-9 select-none place-items-center rounded-[8px] px-3 outline-none"
+            style={{ touchAction: 'manipulation' }}
+          >
+            {on ? (
+              <motion.span
+                aria-hidden="true"
+                layoutId={reduced ? undefined : `${uid}-thumb`}
+                transition={CELL}
+                className="absolute inset-0 rounded-[8px] bg-[#151515]"
+              />
+            ) : null}
+
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 rounded-[8px] border transition-colors ${
+                on
+                  ? 'border-transparent'
+                  : 'border-[#d4d3ce] bg-[#f5f5f1] group-hover:border-[#9c9b94] group-hover:bg-[#ffffff]'
+              }`}
+            />
+
+            <span className="relative z-[1] col-start-1 row-start-1 inline-grid">
+              <motion.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ opacity: on ? 0 : 1 }}
+                transition={swap}
+                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#2b2a27]"
+              >
+                {filter.label}
+                <span className="font-mono text-[11px] tabular-nums text-[#5c5c57]">
+                  {counts[filter.id]}
+                </span>
+              </motion.span>
+              <motion.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ opacity: on ? 1 : 0 }}
+                transition={swap}
+                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#f4f4f0]"
+              >
+                {filter.label}
+                <span className="font-mono text-[11px] tabular-nums text-[#c4c4be]">
+                  {counts[filter.id]}
+                </span>
+              </motion.span>
+              <span className="sr-only">
+                {filter.label}, {counts[filter.id]} dari {total}
+              </span>
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function FilterGrid({
+  items,
+  filters,
+  getKey,
+  renderItem,
+  getItemClassName,
+  label,
+  value,
+  defaultValue,
+  onValueChange,
+  columns = 2,
+  rowHeight = 118,
+  maxRows = 4,
+  gap = 10,
+  emptyLabel = 'Tidak ada layanan yang cocok.',
+  className = '',
+  gridFooter = null,
+  hideChips = false,
+  gridId: externalGridId,
+  autoHeight = false,
+}) {
+  const uid = useId()
+  const gridId = externalGridId || `${uid}-grid`
+  const reduced = useReducedMotion()
+
+  const { active, activeLabel, select, visible, counts, total } = useFilterGrid({
+    items,
+    filters,
+    value,
+    defaultValue,
+    onValueChange,
+  })
+
+  const gridRef = useRef(null)
+  const heldFocus = useRef(false)
+
+  const cols = Math.max(1, Math.floor(columns))
+  const rows = Math.min(Math.max(1, Math.ceil(total / cols)), Math.max(1, maxRows))
+  const box = rows * rowHeight + (rows - 1) * gap
+
+  const choose = useCallback(
+    (id) => {
+      const grid = gridRef.current
+      heldFocus.current =
+        Boolean(grid) &&
+        grid.contains(document.activeElement) &&
+        grid !== document.activeElement
+      select(id)
+    },
+    [select]
+  )
+
+  const settle = useCallback(() => {
+    if (!heldFocus.current) return
+    heldFocus.current = false
+    const grid = gridRef.current
+    if (grid && !grid.contains(document.activeElement)) grid.focus()
+  }, [])
+
   const step = reduced ? INSTANT : { layout: MOVE, duration: 0.22, ease: EASE }
   const leave = reduced ? INSTANT : LEAVE
 
-  const capped = Math.ceil(visible.length / cols) > Math.max(1, maxRows)
+  const capped = !autoHeight && Math.ceil(visible.length / cols) > Math.max(1, maxRows)
 
   return (
     <div className={`w-full min-w-0 max-w-full ${className}`}>
+      {!hideChips && (
+        <FilterGridChips
+          filters={filters}
+          active={active}
+          counts={counts}
+          total={total}
+          label={label}
+          gridId={gridId}
+          onSelect={(id) => choose(id)}
+        />
+      )}
+
       <div
-        role="radiogroup"
-        aria-label={label}
-        aria-controls={gridId}
-        className="est-fg-chips"
+        className={`est-fg-viewport relative ${hideChips ? '' : 'mt-3'}`}
+        data-scrollable={capped || undefined}
       >
-        {filters.map((filter, i) => {
-          const on = i === index
-          return (
-            <button
-              key={filter.id}
-              ref={(node) => {
-                chips.current[i] = node
-              }}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              onClick={(e) => choose(filter.id, e.currentTarget)}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className="est-fg-chip group relative inline-grid h-9 select-none place-items-center rounded-full px-3.5 outline-none"
-              style={{ touchAction: 'manipulation' }}
-            >
-              {on ? (
-                <motion.span
-                  aria-hidden="true"
-                  layoutId={reduced ? undefined : `${uid}-thumb`}
-                  transition={CELL}
-                  className="absolute inset-0 rounded-full bg-[#151515]"
-                />
-              ) : null}
-
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 rounded-full border transition-colors ${
-                  on
-                    ? 'border-transparent'
-                    : 'border-[#d6d6d0] bg-[#ededeb] group-hover:bg-[#e1e1db]'
-                }`}
-              />
-
-              <span className="relative z-[1] col-start-1 row-start-1 inline-grid">
-                <motion.span
-                  aria-hidden="true"
-                  initial={false}
-                  animate={{ opacity: on ? 0 : 1 }}
-                  transition={swap}
-                  className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#1d1d1b]"
-                >
-                  {filter.label}
-                  <span className="text-[11px] tabular-nums text-[#5c5c57]">
-                    {counts[filter.id]}
-                  </span>
-                </motion.span>
-                <motion.span
-                  aria-hidden="true"
-                  initial={false}
-                  animate={{ opacity: on ? 1 : 0 }}
-                  transition={swap}
-                  className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#f4f4f0]"
-                >
-                  {filter.label}
-                  <span className="text-[11px] tabular-nums opacity-75">
-                    {counts[filter.id]}
-                  </span>
-                </motion.span>
-                <span className="sr-only">
-                  {filter.label}, {counts[filter.id]} dari {total}
-                </span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="est-fg-viewport relative mt-3" data-scrollable={capped || undefined}>
         <ul
           id={gridId}
           ref={gridRef}
           tabIndex={-1}
           className={`est-fg-grid relative outline-none ${
-            capped ? 'overflow-y-auto overscroll-auto est-fg-grid--capped' : 'overflow-y-hidden'
+            autoHeight
+              ? ''
+              : capped
+                ? 'overflow-y-auto overscroll-auto est-fg-grid--capped'
+                : 'overflow-y-hidden'
           }`}
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-            gridAutoRows: `${rowHeight}px`,
+            gridAutoRows: autoHeight ? 'auto' : `${rowHeight}px`,
             gap: `${gap}px`,
-            height: `${box}px`,
+            ...(autoHeight ? {} : { height: `${box}px` }),
           }}
         >
           <AnimatePresence
@@ -308,7 +354,11 @@ export function FilterGrid({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: leave }}
               transition={reduced ? INSTANT : { duration: 0.2, ease: EASE }}
-              className="pointer-events-none absolute inset-0 grid place-items-center"
+              className={
+                autoHeight
+                  ? 'grid min-h-[140px] place-items-center rounded-[10px] border border-dashed border-[#d4d3ce] bg-[#fafaf7] px-4 text-center'
+                  : 'pointer-events-none absolute inset-0 grid place-items-center'
+              }
             >
               <span className="text-[13px] text-[#5c5c57]">{emptyLabel}</span>
             </motion.div>

@@ -52,8 +52,8 @@ const GLASS_SKEW_DEG = 1.3
 const GLASS_SKEW_TAN = Math.tan((GLASS_SKEW_DEG * Math.PI) / 180)
 
 const TRAIL_PHOTOS = Array.from(
-  { length: 16 },
-  (_, index) => `/tur/trail/${String(index + 1).padStart(2, '0')}.webp`
+  { length: 12 },
+  (_, index) => `/tur/bjm-trail/${String(index + 1).padStart(2, '0')}.webp`
 )
 const TRAIL_MAX_CARDS = 14
 
@@ -317,7 +317,7 @@ export default function Hero({ workshop, liveStatus }) {
       // Smoothly transition monitor glass into deep carbon canvas (#0B0D11) as camera dives into screen
       const screenBright = smoothstep((p - 0.59) / 0.11)
 
-      // JJettas dot-matrix fades in strictly AFTER entering full screen (p >= SLOGAN_START > DIVE_END)
+      // Dot-matrix slogan fades in strictly AFTER entering full screen (p >= SLOGAN_START > DIVE_END)
       const sloganP = clamp((p - SLOGAN_START) / (SLOGAN_END - SLOGAN_START))
       const sloganState = computeDotSloganState(sloganP, lineEls.length)
 
@@ -372,7 +372,7 @@ export default function Hero({ workshop, liveStatus }) {
         }
       }
 
-      // Apply JJettas scale + per-line slanted diagonal clip-path to solid DOM slogan
+      // Apply scale + per-line slanted diagonal clip-path to solid DOM slogan
       const nextHeadingVis = sloganState.showDomText ? 'visible' : 'hidden'
       if (lastHeadingVis !== nextHeadingVis) {
         lastHeadingVis = nextHeadingVis
@@ -832,11 +832,11 @@ export default function Hero({ workshop, liveStatus }) {
                   <pre className="monitor-boot" ref={bootPreRef} aria-hidden="true" />
                 </div>
 
-                {/* Full-screen 1:1 stage for post-dive JJettas dot-matrix slogan & cursor trail */}
+                {/* Full-screen 1:1 stage for post-dive dot-matrix slogan & cursor trail */}
                 <div className="monitor-safe" ref={safeRef}>
                   <div className="slogan-trail" ref={trailRef} aria-hidden="true" />
 
-                  {/* JJettas-inspired Canvas 2D dot-matrix + diagonal solid text reveal */}
+                  {/* Canvas 2D dot-matrix + diagonal solid text reveal */}
                   <div className="slogan-stage" inert={activeSlide !== 2}>
                     <canvas
                       ref={sloganCanvasRef}
@@ -861,7 +861,7 @@ export default function Hero({ workshop, liveStatus }) {
                   )}
                 </div>
 
-                {/* Subtle Paaspop shutter-shade darkening as scalloped domes wipe upward */}
+                {/* Subtle shutter-shade darkening as the shutter wipes upward */}
                 <div className="hero-shutter-shade" aria-hidden="true" />
               </div>
             </>

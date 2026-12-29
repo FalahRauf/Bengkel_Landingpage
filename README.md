@@ -1,31 +1,30 @@
-# Landing Page Interaktif UMKM Bengkel Motor — VIBEIT 2026
+# Landing Page Interaktif Berkah Jaya Motor Purwokerto
 
-Proyek landing page interaktif berbasis **100% frontend** untuk membantu UMKM bengkel motor independen membangun identitas digital profesional sekaligus mengedukasi pelanggan awam sebelum datang ke bengkel.
+Proyek landing page interaktif berbasis **100% frontend** untuk **Berkah Jaya Motor Purwokerto** (Arcawinangun, Purwokerto Timur). Dirancang untuk memperkuat identitas digital bengkel sekaligus membantu pelanggan memahami kondisi motor dan perkiraan biaya servis sebelum datang langsung.
 
-Dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto) untuk kompetisi **VIBEIT 2026: Vibe Coding Landing Page UMKM — Informatics Expo Universitas Islam Indonesia (UII)**.
+Dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto) untuk kompetisi **VIBEIT 2026: Vibe Coding Landing Page UMKM - Informatics Expo Universitas Islam Indonesia (UII)**.
 
 > Panduan workflow AI & tim: baca [AGENTS.md](AGENTS.md), [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan [docs/VIBECODING_LOG.md](docs/VIBECODING_LOG.md).  
 > Ringkasan spesifikasi fitur (format PDF ramah HP): [docs/Spesifikasi-Fitur-Landing-Page-Bengkel.pdf](docs/Spesifikasi-Fitur-Landing-Page-Bengkel.pdf).
 
-## Status Saat Ini
+## Ringkasan Situs & Fitur Utama
 
-* **Tahap:** `Tahap 1 — Fondasi Repo, Workflow VibeCoding, & Skema Data` (sedang menunggu konfirmasi final identitas, tarif asli, & foto dari pemilik bengkel).
-* **Status Data Bengkel:** `MENUNGGU_KONFIRMASI` — seluruh informasi spesifik toko dipusatkan di `src/data/workshop.js` dan `src/data/services.js` tanpa data fiktif.
-
-## Rencana Fitur Utama
-
-1. **Anatomi Motor 2D Interaktif (*Side-View Zoom-In*):** Pilih tipe motor (*Matic, Bebek, Sport*), klik 6 komponen (*Rem, Ban, Lampu, Oli Mesin, Penggerak, Aki*), lihat *zoom-in* & garis penunjuk beserta kerusakan umum, tanda ganti, dan cara perawatan.
-2. **Kalkulator Cek Jadwal Ganti Oli (Hijau / Kuning / Merah):** Hitung perkiraan pemakaian dari model motor, tanggal ganti terakhir, dan intensitas pemakaian → lengkap dengan unduhan pengingat kalender `.ics`.
-3. **Estimasi Servis & Katalog Spare Part Transparan:** Rincian layanan, durasi, dan opsi komponen dengan konfirmasi harga akhir sebelum pengerjaan.
-4. **Asisten / Chatbot Konsultasi Motor:** Kerangka *plug-and-play* (`src/components/AssistantShell.jsx`) siap diintegrasikan rekan tim di `src/modules/assistant/`.
-5. **Branding Bengkel, Live Status WIB & Unified WhatsApp Brief:** Status buka/tutup otomatis, pola jam ramai/lengang, lokasi Google Maps, FAQ, dan generator pesan WhatsApp terstruktur.
+1. **Hero Pintu Garasi & Live Status WIB:** Animasi pintu garasi interaktif dengan papan status operasional real-time zona WIB (`Asia/Jakarta`), pembuka keluhan pengendara, dan navigasi cepat ke layanan utama.
+2. **Galeri Interaktif:** Dokumentasi visual aktivitas bengkel dengan efek fisika ringan berbasis `matter-js` (mendukung fallback statis untuk mode pengurangan gerak).
+3. **Tentang Bengkel & LanyardBadge:** Profil singkat Berkah Jaya Motor Purwokerto dilengkapi kartu identitas interaktif (`LanyardBadge`) yang dapat dibalik dan digerakkan.
+4. **Anatomi Motor 3D (12 Model):** Eksplorasi 3D interaktif untuk 12 model motor (matic dan manual/sport/trail) lengkap dengan pembongkaran 4 zona fisik, inspeksi komponen 360 derajat, serta panduan gejala dan perawatan.
+5. **Kalkulator Jadwal Oli & Perawatan Berkala + `.ics`:** Perhitungan perkiraan interval oli dan komponen perawatan berkala sesuai tipe motor, sistem pendingin, serta intensitas pemakaian (harian/mingguan), lengkap dengan unduhan pengingat kalender lokal `.ics`.
+6. **Estimasi Servis, Nota & Brief WA:** Katalog layanan dan perbaikan terkelompok dengan filter kategori, pilihan opsi suku cadang, panel nota estimasi real-time, serta generator pesan WhatsApp terstruktur.
+7. **Lokasi, Jadwal 7 Hari & Informasi Kunjungan:** Peta Google Maps embed (`Arcawinangun, Purwokerto Timur`), jadwal operasional Senin sampai Minggu dengan penanda hari aktif WIB, pola keramaian, komitmen bengkel, dan FAQ.
+8. **Asisten Tanya Motor:** Chatbot konsultasi perawatan motor (`src/components/AssistantShell.jsx` & `src/modules/assistant/`) dengan dukungan `/api/chat` berbasis Gemini dan fallback panduan lokal otomatis.
 
 ## Tech Stack
 
 * **React 19** + **Vite 6**
 * **Tailwind CSS v4** (`@tailwindcss/vite`)
+* **Three.js** (visualisasi 3D Anatomi Motor), **Matter.js** (fisika galeri), **Motion** (animasi UI)
 * **Lucide React** (ikon berlisensi ISC)
-* Target Deploy: **Vercel** (statis `dist/`)
+* Target Deploy: **Vercel** (statis `dist/` + serverless function `/api/chat.js`)
 
 ## Menjalankan Secara Lokal
 
@@ -39,6 +38,12 @@ npm run preview  # pratinjau hasil build produksi
 ## Disclaimer Keselamatan & Data
 
 Seluruh panduan teknis, tanda kerusakan, dan interval ganti oli di website bersifat **edukasi & estimasi awal**, bukan pengganti diagnosa fisik oleh mekanik profesional.
+
+## Lisensi, Hak Cipta & Disclaimer Merek Dagang
+
+Daftar lengkap atribusi kode pihak ketiga (MIT), lisensi font (`OFL-1.1`), paket NPM (MIT/ISC), asal-usul foto asli maupun aset visual berbantuan AI, serta catatan verifikasi file HDR tersedia di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Merek dagang sepeda motor seperti Honda, Yamaha, Suzuki, Kawasaki, serta nama model yang tercantum di situs ini merupakan milik masing-masing pemegang merek dan hanya digunakan untuk keperluan edukasi perawatan motor.
 
 ## Tanya Motor di Vercel
 

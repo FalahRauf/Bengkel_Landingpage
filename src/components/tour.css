@@ -122,7 +122,7 @@
 
 /* ============================================================================
    REALISTIC MONITOR DISPLAY LOCKED INSIDE THE BLACK BEZEL (monitor.webp 1920x1080)
-   Brightens into warm sunlit ivory for the JJettas dot-matrix slogan reveal.
+   Transitions into the deep carbon canvas for the dot-matrix slogan reveal.
    ============================================================================ */
 .monitor-desk-glow {
   position:absolute;z-index:3;pointer-events:none;
@@ -197,7 +197,7 @@
   transform:scaleY(calc(.04 + var(--power,0) * 1.4));
 }
 
-/* Subtle Paaspop shutter-shade tint as scalloped domes rise over the slogan */
+/* Subtle shutter-shade tint as the shutter wipes upward over the slogan */
 .hero-shutter-shade {
   position:absolute;inset:0;z-index:7;pointer-events:none;
   background:#050608;
@@ -273,7 +273,7 @@
 @keyframes cmd-cursor {to {opacity:0}}
 
 /* ============================================================================
-   JJETTAS DOT-MATRIX -> SLANTED DIAGONAL WIPE SLOGAN STAGE
+   DOT-MATRIX -> SLANTED DIAGONAL WIPE SLOGAN STAGE
    ============================================================================ */
 .slogan-stage {
   position:absolute;

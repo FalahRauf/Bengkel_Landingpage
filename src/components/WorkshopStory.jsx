@@ -74,8 +74,8 @@ export default function WorkshopStory({ workshop }) {
         </div>
         <div className="bjm-badge-photo">
           <img
-            src="/tur/story/bjm-lanyard-engine.webp"
-            alt="Mekanik Berkah Jaya Motor menyetel dan mengerjakan mesin motor"
+            src="/tur/story/bjm-lanyard-real.webp"
+            alt="Mas Febri menyetel setang dan kelistrikan motor di Berkah Jaya Motor"
             loading="lazy"
             draggable={false}
           />

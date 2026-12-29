@@ -1,12 +1,15 @@
 /* Shared typographic grid. Keep the moving door and 3D studio as dark plates. */
 :root {
-  --paper: #fff;
-  --sheet: #dedfd9;
-  --ink: #090909;
-  --rule: #a4a49e;
-  --color-workshop-gold: #e2e2dd;
+  --paper: #ffffff;
+  --sheet: #f3f1eb;
+  --ink: #14161a;
+  --rule: #d5d2c9;
+  --brand-copper: #c94c14;
+  --brand-copper-bright: #f06d2e;
+  --brand-copper-soft: #fdf1ea;
+  --color-workshop-gold: #c94c14;
 }
-::selection { color: white; background: #262626 }
+::selection { color: white; background: #c94c14 }
 .moving-home {
   grid-column:2;
   display:flex;
@@ -40,9 +43,9 @@
 }
 .tour-head .shop-pin { left: 59.5%; bottom: -0.03em }
 .tour .track::after, .hero-louver-lip, .story-photos figure + figure::after {
-  background:var(--sheet); box-shadow:none
+  background: var(--brand-copper-bright); box-shadow: none
 }
-.tour .monitor-bright-wash { background:#101010 }
+.tour .monitor-bright-wash { background: #121519 }
 .tour .monitor-slogan { font: 400 min(9.2vw,14svh)/1 var(--font-sans); letter-spacing:-.039em }
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
 .lg-bubble:hover { color:white; background:#222; border-color:white }
@@ -84,38 +87,41 @@
   .tour .tour-head h1 { font-size:min(9vw,10svh) }
 }
 
-/* Editorial spread on a flat sheet */
+/* Editorial spread on a warm modern sheet */
 .story-section {
-  background:var(--sheet);
-  color:var(--ink);
-  border-top:1px solid;
+  background: var(--sheet);
+  color: var(--ink);
+  border-top: 1px solid var(--rule);
 }
 .story-section .story-photos {
-  border-radius:0;
-  box-shadow:none;
-  filter:grayscale(1);
-  will-change:auto;
+  border-radius: 14px;
+  box-shadow: 0 20px 44px -20px rgba(18, 21, 25, 0.24);
+  filter: none;
+  will-change: auto;
 }
-.story-animated .story-photos { clip-path:inset(calc(19% * (1 - var(--photo,0)))) }
-.story-section .story-copy { font-weight:400; letter-spacing:-.032em; line-height:1.14 }
-.story-section .story-copy span { opacity:clamp(.56,calc(.56 + (var(--revealed, 4) - var(--word)) * .24),1) }
-.story-section:not(.story-animated) .story-copy span { opacity:1 }
+.story-animated .story-photos { clip-path: inset(calc(16% * (1 - var(--photo, 0))) round 14px) }
+.story-section .story-copy { font-weight: 420; letter-spacing: -0.024em; line-height: 1.28 }
+.story-section .story-copy span { opacity: clamp(.58, calc(.58 + (var(--revealed, 4) - var(--word)) * .24), 1) }
+.story-section:not(.story-animated) .story-copy span { opacity: 1 }
 main > section.workshop-chapter {
-  --color-workshop-accent:#161616;
-  --color-workshop-bg:#fff;
-  --color-workshop-surface:#ededeb;
-  --color-workshop-ink:#080808;
-  --color-workshop-muted:#464641;
-  --color-workshop-steel:#171716;
-  --color-workshop-gold:#171716;
-  --color-workshop-line:#b6b7b0;
-  --color-workshop-tint:#dedfd9;
-  background:var(--paper);
-  color:var(--ink);
-  color-scheme:light;
-  box-shadow:none;
+  --color-workshop-accent: #c94c14;
+  --color-workshop-bg: #ffffff;
+  --color-workshop-surface: #f3f1eb;
+  --color-workshop-ink: #14161a;
+  --color-workshop-muted: #4b4e54;
+  --color-workshop-steel: #1c2026;
+  --color-workshop-gold: #c94c14;
+  --color-workshop-line: #d4d1c7;
+  --color-workshop-tint: #f3f1eb;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow: none;
 }
-main > section.workshop-chapter::before { background:black; height:1px }
+main > section.workshop-chapter::before {
+  background: linear-gradient(90deg, var(--brand-copper) 0%, var(--brand-copper-bright) 34%, rgba(20, 22, 26, 0.14) 100%);
+  height: 2px;
+}
 main > section.workshop-chapter::after { display:none }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   main > #cek-oli {
@@ -150,13 +156,26 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:#333; bo
   color:var(--ink);
   padding-top:max(92px,6vw);
 }
-.footer-panel::before { background:black; height:1px }
+.footer-panel::before {
+  background: linear-gradient(90deg, var(--brand-copper) 0%, var(--brand-copper-bright) 50%, var(--brand-copper) 100%);
+  height: 2px;
+}
 .footer-panel :is(.footer-colophon,.footer-intro p,h2,small,.footer-brand,.footer-services a) { color:var(--ink) }
-.footer-panel .footer-chat { background:none; color:black; border:1px solid black; border-radius:0 }
-.footer-chat span { background:black; border-radius:0 }
-.footer-chat:hover span { background:#343434 }
-.footer-panel a:hover { color:black; text-decoration:underline }
-.footer-panel a:focus-visible {outline-color:black}
+.footer-panel .footer-chat {
+  background: #14161a;
+  color: #ffffff;
+  border: 1px solid #14161a;
+  border-radius: 999px;
+}
+.footer-chat span {
+  background: var(--brand-copper);
+  color: #ffffff;
+  border-radius: 999px;
+}
+.footer-chat:hover span { background: var(--brand-copper-bright); color: #14110e }
+.footer-panel a:hover { color: var(--brand-copper); text-decoration: underline }
+.footer-panel a.footer-chat:hover { color: #ffffff; text-decoration: none }
+.footer-panel a:focus-visible { outline-color: var(--brand-copper) }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes index-rise { from { translate:0 110% } to { translate:0 0 } }
   .chapter-title .squish-word { overflow:clip; vertical-align:bottom; padding-bottom:.15em; margin-bottom:-.15em }

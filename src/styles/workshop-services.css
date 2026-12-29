@@ -673,14 +673,14 @@
   min-height: 44px;
   margin-top: 12px;
   border-radius: 8px;
-  background: #ffffff;
-  color: #111110;
+  background: #f06d2e;
+  color: #14110e;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 650;
   transition: background-color 0.16s ease;
 }
 .est-receipt-cta:hover {
-  background: #ededeb;
+  background: #ffffff;
 }
 .est-receipt-note {
   margin-top: 10px;
@@ -1212,7 +1212,8 @@
 .visit-actions,.visit-actions a,.visit-live,.visit-live span:first-child{display:flex;align-items:center;gap:10px}
 .visit-actions{margin-top:22px;flex-wrap:wrap}
 .visit-actions a{border-radius:40px;min-height:46px;border:1px solid #888;padding:0 18px;font-size:14px;justify-content:center}
-.visit-actions a:first-child{background:white;color:black;border-color:white}
+.visit-actions a:first-child{background:#f06d2e;color:#14110e;border-color:#f06d2e;font-weight:620;transition:background-color .2s,border-color .2s}
+.visit-actions a:first-child:hover{background:#ffffff;border-color:#ffffff;text-decoration:none}
 .visit-actions a:hover{text-decoration:underline}
 .visit-live{justify-content:space-between;flex-wrap:wrap;font-size:15px;padding:16px 20px;background:#efefec;border-radius:14px}
 .visit-live span:first-child{font-size:16px;font-weight:550}

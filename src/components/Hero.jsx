@@ -6,7 +6,7 @@ import Workbench from './Workbench'
 const motionQuery = '(prefers-reduced-motion: no-preference)'
 const SLOGAN_LINES = ['Motor terawat.', 'Perjalanan tenang.']
 const TRAIL_PHOTOS = Array.from(
-  { length: 12 },
+  { length: 11 },
   (_, index) => `/tur/bjm-trail/${String(index + 1).padStart(2, '0')}.webp`,
 )
 const TRAIL_MAX_CARDS = 14
@@ -22,7 +22,6 @@ export default function Hero({ workshop, liveStatus }) {
   const louverRimsWrapRef = useRef(null)
   const louverRimRefs = useRef([])
   const [motion, setMotion] = useState(() => matchMedia(motionQuery).matches)
-  const [trailHintVisible, setTrailHintVisible] = useState(true)
 
   const trailActiveRef = useRef(false)
   const trailPreloadedRef = useRef(false)
@@ -56,7 +55,7 @@ export default function Hero({ workshop, liveStatus }) {
     const trailTimers = []
     const lineEls = Array.from(heading.querySelectorAll('[data-slogan-line]'))
     const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
-      color: 'rgb(222, 223, 217)',
+      color: 'rgb(240, 109, 46)',
     })
 
     const measure = () => {
@@ -225,7 +224,6 @@ export default function Hero({ workshop, liveStatus }) {
     let lastY = null
     let photoIndex = 0
     let zCounter = 1
-    let spawnCount = 0
 
     const spawnCard = (x, y, dx, dy) => {
       const container = trailRef.current
@@ -285,11 +283,6 @@ export default function Hero({ workshop, liveStatus }) {
         anim.onfinish = () => card.remove()
       } else {
         setTimeout(() => card.remove(), 1100)
-      }
-
-      spawnCount += 1
-      if (spawnCount === 3) {
-        setTrailHintVisible(false)
       }
     }
 
@@ -370,15 +363,6 @@ export default function Hero({ workshop, liveStatus }) {
                   ))}
                 </h2>
               </div>
-
-              {trailHintVisible && (
-                <p className="trail-hint" aria-hidden="true">
-                  <span className="trail-hint-desktop">
-                    Gerakkan kursor untuk melihat galeri bengkel
-                  </span>
-                  <span className="trail-hint-touch">Sentuh layar untuk melihat galeri bengkel</span>
-                </p>
-              )}
             </div>
 
             <div className="hero-louver-rims" ref={louverRimsWrapRef} aria-hidden="true">

@@ -188,11 +188,11 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts }) {
           observer.disconnect()
         }
       },
-      // The sticky scene extends a viewport under the story. Observe the
-      // chapter boundary so it mounts just before the doors reveal it.
-      { rootMargin: '0px 0px 120px 0px' },
+      // The sticky scene sits under #galeri-bengkel's final portal window.
+      // Observe .ride-track early so the 3D bike is ready before Slot 8 slides in.
+      { rootMargin: '0px 0px 450px 0px' },
     )
-    observer.observe(host.current.closest('#anatomi') ?? host.current)
+    observer.observe(host.current.closest('.ride-track') ?? host.current)
     return () => observer.disconnect()
   }, [])
   useLayoutEffect(() => {
@@ -588,7 +588,7 @@ export default function MotorcycleAnatomy({
     if (included || !includePartInBrief) onTogglePartInBrief()
   }
   return (
-    <section id="anatomi" tabIndex={-1} ref={section} aria-label="Anatomi motor">
+    <section id="anatomi" tabIndex={-1} ref={section} aria-labelledby="anatomi-title">
       <div className="ride-track">
         <div className="anatomy-sheet">
           <Scooter />
@@ -603,6 +603,10 @@ export default function MotorcycleAnatomy({
             onClick={reset}
           >
             <div className="orb-room" />
+            <div className="orb-stage-head">
+              <h2 id="anatomi-title">Anatomi motor</h2>
+              <span>{model.name} · {model.engine}</span>
+            </div>
             <Workshop
               {...{
                 model,

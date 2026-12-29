@@ -561,10 +561,10 @@ export default function OilCalculatorSection({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="chapter-title">
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Jadwal ganti oli
+            Perawatan berkala
           </h2>
           <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Pilih motor dan isi jarak tempuh untuk melihat jadwal perawatan.
+            Pilih motor dan isi jarak tempuh untuk melihat jadwal ganti oli &amp; perawatan.
           </p>
         </div>
 

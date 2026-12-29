@@ -220,9 +220,9 @@ export default function App() {
       <main id="main" tabIndex={-1} ref={mainRef} className="workshop-main outline-none">
         <Hero workshop={workshop} liveStatus={liveStatus} />
 
-        <WorkshopGalleryWall workshop={workshop} />
-
         <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
+
+        <WorkshopGalleryWall workshop={workshop} />
 
         <MotorcycleAnatomy
           ref={inspection}

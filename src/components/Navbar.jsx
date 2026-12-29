@@ -4,15 +4,24 @@ import './navbar.css'
 
 const links = [
   ['beranda', 'Beranda'],
-  ['tentang-bengkel', 'Tentang bengkel'],
+  ['tentang-bengkel', 'Tentang Bengkel'],
+  ['galeri-bengkel', 'Galeri Bengkel'],
   ['anatomi', 'Anatomi motor'],
   ['cek-oli', 'Perawatan berkala'],
   ['estimasi', 'Estimasi servis'],
-  ['info-bengkel', 'Info bengkel'],
+  ['info-bengkel', 'Lokasi & jam buka'],
 ]
 
 function measureActiveSection() {
   if (window.scrollY <= 24) return 'beranda'
+  const hero = document.getElementById('beranda')
+  if (
+    hero &&
+    hero.dataset.shutterClear !== 'yes' &&
+    hero.getBoundingClientRect().bottom > window.innerHeight * 1.05
+  ) {
+    return 'beranda'
+  }
   const probeY = Math.min(window.innerHeight * 0.36, 280)
   let current = 'beranda'
   for (const [id] of links) {

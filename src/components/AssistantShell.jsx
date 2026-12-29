@@ -597,7 +597,7 @@ export default function AssistantShell({
                   <div className="min-w-0">
                     <p className="bjm-ai-title">Asisten Bengkel</p>
                     <p className="bjm-ai-subtitle">
-                      {workshop?.shortName || 'Berkah Jaya Motor'} · 08.00–17.00 WIB
+                      {workshop?.shortName || 'Berkah Jaya Motor'}
                     </p>
                   </div>
                 </div>

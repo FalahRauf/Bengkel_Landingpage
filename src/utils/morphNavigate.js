@@ -16,7 +16,13 @@ export function computeTargetTop(target, id) {
   if (id === 'beranda') return 0
   const rect = target.getBoundingClientRect()
   const absTop = rect.top + window.scrollY
-  if (id === 'anatomi' || id === 'galeri-bengkel' || id === 'tentang-bengkel') {
+  if (id === 'tentang-bengkel') {
+    const shutterUnderlay =
+      window.innerWidth >= 768 &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    return Math.max(0, Math.round(absTop + (shutterUnderlay ? window.innerHeight : 0)))
+  }
+  if (id === 'anatomi' || id === 'galeri-bengkel') {
     return Math.max(0, Math.round(absTop))
   }
   const navOffset = document.querySelector('.bjm-nav > .bjm-bar')?.offsetHeight ?? 0

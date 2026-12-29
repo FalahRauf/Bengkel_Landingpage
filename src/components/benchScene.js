@@ -150,16 +150,16 @@ export function setupBench(host, texture) {
   scene.environmentIntensity = 1.05
 
   const metal = (color, roughness) => new T.MeshStandardMaterial({ color, metalness: 0.89, roughness })
-  const steel = metal(0xe4ded4, 0.32)
+  const steel = metal(0xdedbd4, 0.34)
   const orange = new T.MeshPhysicalMaterial({
-    color: 0xed5809,
-    metalness: 0.84,
-    roughness: 0.34,
-    clearcoat: 0.4,
+    color: 0xd9581e,
+    metalness: 0.78,
+    roughness: 0.32,
+    clearcoat: 0.45,
     clearcoatRoughness: 0.22,
   })
-  const black = metal(0x353231, 0.34),
-    chrome = metal(0x979593, 0.19)
+  const black = metal(0x282b30, 0.36),
+    chrome = metal(0x90949a, 0.22)
   const items = []
   function item(x, y, angle) {
     const obj = new T.Group()
@@ -235,15 +235,15 @@ export function setupBench(host, texture) {
     new T.MeshStandardMaterial({
       map,
       envMap: lightMap.texture,
-      envMapIntensity: 0.17,
+      envMapIntensity: 0.14,
       transparent: true,
-      roughness: 1,
+      roughness: 0.96,
       bumpMap: map,
-      bumpScale: 0.007,
-      color: 0x9ca9ab,
+      bumpScale: 0.006,
+      color: 0x3b4048,
     }),
   )
-  // A diagonal stripe of window light sweeps across the worn paint.
+  // A subtle warm workshop key beam sweeps across the dark graphite tabletop.
   const sunlight = { value: 0 }
   surface.material.onBeforeCompile = (shader) => {
     shader.uniforms.sunlight = sunlight
@@ -252,23 +252,25 @@ export function setupBench(host, texture) {
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
+      float luma = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+      vec3 graphite = mix(outgoingLight, vec3(luma), 0.72);
       float windowX = vMapUv.x - .43*vMapUv.y + sunlight;
       float beam = smoothstep(.195,.232,windowX)*(1.-smoothstep(.30,.33,windowX));
-      outgoingLight *= vec3(.45,.56,.56) + beam*vec3(1.14,.82,.46);
+      outgoingLight = graphite * (vec3(.30,.32,.36) + beam*vec3(.34,.24,.17));
       #include <opaque_fragment>
       `,
       )
   }
   surface.receiveShadow = true
   scene.add(surface)
-  const key = new T.DirectionalLight(0xffdfad, 5.3)
+  const key = new T.DirectionalLight(0xffead2, 4.1)
   key.castShadow = true
   key.shadow.mapSize.setScalar(1024)
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.1, far: 24 })
   key.shadow.normalBias = 0.006
   key.shadow.bias = -0.00025
   scene.add(key)
-  const lamp = new T.PointLight(0xffe6c3, 9)
+  const lamp = new T.PointLight(0xfff0dc, 6.2)
   scene.add(lamp)
 
   const layer = host.parentElement

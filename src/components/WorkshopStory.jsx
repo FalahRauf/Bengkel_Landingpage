@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RotateCw } from 'lucide-react'
 import {
   clamp,
   revealedWords,
@@ -22,12 +21,12 @@ const ROW_PAIRS = [
     side: 'right',
     photos: [
       {
-        src: '/tur/story/bjm-story-service.webp',
-        alt: 'Mekanik memeriksa CVT, rem, dan shockbreaker motor matic harian di bengkel',
+        src: '/tur/bjm-trail/02.webp',
+        alt: 'Mas Febri menangani perawatan sepeda motor di depan Bengkel Motor Berkah Jaya',
       },
       {
-        src: '/tur/story/bjm-story-parts.webp',
-        alt: 'Pemeriksaan kondisi suku cadang seperti V-belt, kampas rem, busi, dan oli sebelum pemasangan',
+        src: '/tur/bjm-trail/10.webp',
+        alt: 'Mas Febri memeriksa setang dan sistem pengereman motor secara teliti',
       },
     ],
   },
@@ -77,10 +76,6 @@ export default function WorkshopStory({ workshop }) {
         </div>
         <div className="bjm-badge-foot">
           <span className="bjm-badge-caption">Servis &amp; Diagnosa</span>
-          <span className="bjm-badge-flip-cue" aria-hidden="true">
-            <RotateCw size={11} strokeWidth={2} />
-            Balik
-          </span>
         </div>
       </div>
     ),
@@ -301,9 +296,13 @@ export default function WorkshopStory({ workshop }) {
       id="tentang-bengkel"
       ref={sectionRef}
       className={`story-section${motion ? ' story-animated' : ''}`}
-      aria-label={`Tentang ${workshop.brandName}`}
+      aria-labelledby="tentang-title"
     >
       <div className="story-stage">
+        <header className="story-heading">
+          <h2 id="tentang-title">Tentang Bengkel</h2>
+          <p>{workshop.shortName} · Sejak {workshop.establishedYear || 2020}</p>
+        </header>
         {ROW_PAIRS.map((row, rowIdx) => (
           <div
             key={row.id}
@@ -319,9 +318,9 @@ export default function WorkshopStory({ workshop }) {
                   back={badgeBack}
                   strapText={workshop.shortName.toLowerCase()}
                   strapLabel="ARCAWINANGUN · BJM"
-                  strapColor="#111110"
-                  inkColor="#dedfd9"
-                  cardColor="#f4f4f0"
+                  strapColor="#15181c"
+                  inkColor="#f3f1eb"
+                  cardColor="#ffffff"
                   flipButton={false}
                   cardWidth={256}
                   height="100%"

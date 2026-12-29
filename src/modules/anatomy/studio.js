@@ -504,8 +504,8 @@ export function createStudio(canvas, initialModel, notify) {
   }
   const resize = new ResizeObserver(layout)
   resize.observe(canvas)
-  // A sticky canvas can still intersect while the story covers the entire scene.
-  const chapter = canvas.closest('#anatomi')
+  // Observe .ride-track so WebGL renders as soon as #galeri-bengkel's portal window opens over #anatomi.
+  const chapter = canvas.closest('.ride-track') ?? canvas.closest('#anatomi')
   const visible = new Set()
   const watch = new IntersectionObserver((entries) => {
     for (const entry of entries) {

@@ -16,7 +16,7 @@ export const workshop = {
   experienceSummary: '5 tahun pengalaman mekanik sepeda motor (termasuk 2–3 tahun di bengkel resmi Yamaha)',
   mostHandledNote: 'Menerima semua jenis motor (matic, bebek, maupun sport), dengan mayoritas servis harian motor matic.',
   get about() {
-    return `${this.shortName} hadir sejak ${this.establishedYear} di ${this.area}, dan ditangani langsung oleh ${this.ownerName}. Berbekal 5 tahun pengalaman mekanik, termasuk di bengkel resmi Yamaha, setiap motor dirawat secara teliti dan terbuka. Kami melayani semua jenis motor matic maupun manual, mulai dari servis rutin seperti ganti oli, rem, CVT, shockbreaker, kelistrikan, dan tambal ban hingga turun mesin. Sebelum dikerjakan, kondisi motor dan harga suku cadang selalu dijelaskan sejak awal, dan part baru hanya diganti setelah kamu setuju.`
+    return `${this.shortName} hadir sejak ${this.establishedYear} di ${this.area}, dengan pengalaman dan keahlian ${this.ownerName} di bidang mekanik. Berbekal pengalaman lebih dari 5 tahun, termasuk sebagai mekanik bengkel resmi Yamaha, kami siap memberikan layanan servis dan perawatan motor yang teliti, transparan, dan terpercaya. Kepuasan pelanggan serta kondisi motor Anda selalu menjadi prioritas kami.`
   },
   tagline: 'Servis kecil, tambal ban, hingga servis besar turun mesin untuk matic & manual — dikelola mekanik berpengalaman sejak 2020.',
   area: 'Arcawinangun, Purwokerto Timur',

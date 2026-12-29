@@ -12,7 +12,8 @@ import './hero-loader.css'
 const PROGRESS_RADIUS = 1.07
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS
 const SPIN_PERIOD_SEC = 2.8
-const MIN_SHOWCASE_MS = 750
+const MIN_SHOWCASE_MS = 900
+const MIN_POST_MOUNT_MS = 450
 const SAFETY_TIMEOUT_MS = 4200
 const LOCK_DURATION_MS = 420
 const REVEAL_DURATION_MS = 480
@@ -34,7 +35,6 @@ function removeBootShell() {
 function shouldSkipLoader() {
   if (typeof window === 'undefined') return true
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true
-  if (window.scrollY > 40) return true
   if (window.location.hash && window.location.hash !== '#beranda') return true
   return false
 }
@@ -69,6 +69,11 @@ export default function HeroLoader() {
     const root = rootRef.current
     const rotorGroup = rotorGroupRef.current
     if (!root || !rotorGroup) return
+
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+    window.scrollTo(0, 0)
 
     const measure = () => {
       const stage = document.querySelector('#beranda .tour-stage')
@@ -184,11 +189,14 @@ export default function HeroLoader() {
     const checkReady = () => {
       syncProgress()
       if (locked || !benchReady || !fontsReady) return
-      const elapsed = performance.now() - startTime
-      if (elapsed >= MIN_SHOWCASE_MS) {
+      const now = performance.now()
+      const waitBoot = MIN_SHOWCASE_MS - (now - startTime)
+      const waitMount = MIN_POST_MOUNT_MS - (now - nowInit)
+      const remaining = Math.max(waitBoot, waitMount)
+      if (remaining <= 0) {
         beginLock()
       } else if (!showcaseTimer) {
-        showcaseTimer = window.setTimeout(beginLock, MIN_SHOWCASE_MS - elapsed)
+        showcaseTimer = window.setTimeout(beginLock, remaining)
       }
     }
 

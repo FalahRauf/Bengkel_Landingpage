@@ -13,11 +13,11 @@ import {
   Package,
   PenLine,
   Plus,
-  ReceiptText,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
 import { FilterGrid, FilterGridChips, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
+import RollingNumber from '../../components/ui/RollingNumber.jsx'
 import {
   serviceCategories,
   services,
@@ -31,6 +31,8 @@ import {
   resolveVehicleModel,
   formatActiveVehicleLabel,
 } from '../../data/vehicleCatalog.js'
+import { lockPageScroll } from '../../utils/scrollLock.js'
+import { getBayDurationMetrics, getSymptomPresets } from '../../utils/workshopExperience.js'
 
 const CUSTOM_PLACEHOLDERS = {
   matic: 'Tulis merek & model, mis. Vespa Sprint',
@@ -285,12 +287,11 @@ export default function ServiceEstimator({
     [detailServiceId, availableServices]
   )
 
-  // Lock body scroll & close any active sheet on Escape
+  // Sticky-safe scroll lock & Escape handler (never sets overflow: hidden on body/html)
   useEffect(() => {
     const anyOpen = notaSheetOpen || partsSheetOpen || Boolean(detailService)
     if (!anyOpen) return undefined
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockPageScroll('.est-detail-sheet, .est-sheet, .est-parts-sheet')
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setNotaSheetOpen(false)
@@ -300,7 +301,7 @@ export default function ServiceEstimator({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = prevOverflow
+      unlock()
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [notaSheetOpen, partsSheetOpen, detailService])
@@ -356,22 +357,70 @@ export default function ServiceEstimator({
     ? 'Cek di bengkel'
     : formatCompactRupiahRange(totals.min, totals.max, false)
 
+  const bayMetrics = getBayDurationMetrics({
+    sameDayMinutes: totals.sameDayMinutes,
+    hasMultiDay,
+    itemCount: selectedEntries.length,
+  })
+
+  const symptomPresets = useMemo(
+    () => getSymptomPresets(vehicleType, modelId, availableServices),
+    [vehicleType, modelId, availableServices]
+  )
+
+  const handleToggleSymptomPreset = (preset) => {
+    const matched = preset.serviceIds
+      .map((id) => availableServices.find((s) => s.id === id))
+      .filter(Boolean)
+    if (matched.length === 0) return
+
+    const allSelected = matched.every((svc) => Boolean(selectedServices[svc.id]))
+    if (allSelected) {
+      matched.forEach((svc) => onToggleService(svc.id, selectedServices[svc.id]))
+      return
+    }
+
+    matched.forEach((svc) => {
+      if (!selectedServices[svc.id]) {
+        onToggleService(svc.id, svc.partOptions[0]?.id)
+      }
+    })
+
+    if (activeFilter !== 'all' && !matched.some((svc) => svc.category === activeFilter)) {
+      selectFilter(matched[0].category || 'all')
+    }
+  }
+
+  const handleCardPointerMove = (e) => {
+    if (e.pointerType !== 'mouse') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--spot-x', `${Math.round(e.clientX - rect.left)}px`)
+    e.currentTarget.style.setProperty('--spot-y', `${Math.round(e.clientY - rect.top)}px`)
+  }
+
   const clearAllSelected = () => {
     selectedEntries.forEach(({ svc, opt }) => onToggleService(svc.id, opt?.id))
   }
 
+  const paddedCount = String(selectedEntries.length).padStart(2, '0')
+  const stampSpring = reducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 420, damping: 24, mass: 0.7 }
+
   const renderReceiptBody = ({ inSheet }) => (
     <>
-      <header className="est-receipt-head">
-        <span className="est-receipt-title">
-          <ReceiptText size={16} aria-hidden="true" />
-          Nota estimasi
-          <span className="est-receipt-count">{selectedEntries.length}</span>
-        </span>
+      <header className="est-nota-head">
+        <div className="est-nota-brand">
+          <span className="est-nota-brand-name">BERKAH JAYA MOTOR</span>
+          <span className="est-nota-brand-sub">NOTA ESTIMASI · JL. SENOPATI</span>
+        </div>
         <span className="est-receipt-actions">
+          <span className="est-receipt-count" aria-label={`${selectedEntries.length} layanan`}>
+            {paddedCount}
+          </span>
           {selectedEntries.length > 0 && (
             <button type="button" className="est-receipt-reset" onClick={clearAllSelected}>
-              Hapus semua
+              Reset
             </button>
           )}
           {inSheet && (
@@ -387,8 +436,8 @@ export default function ServiceEstimator({
         </span>
       </header>
 
-      <div className="est-receipt-meta-bar">
-        <div className="est-receipt-meta-col">
+      <div className="est-nota-bay">
+        <div className="est-nota-motor-row">
           <span className="est-receipt-meta-label">Motor</span>
           <div className="est-receipt-meta-motor">
             <strong>{activeVehicleLabel}</strong>
@@ -408,17 +457,22 @@ export default function ServiceEstimator({
             </button>
           </div>
         </div>
-        <div className="est-receipt-meta-col est-receipt-meta-col--right">
-          <span className="est-receipt-meta-label">
-            {selectedEntries.length > 0
-              ? hasMultiDay
-                ? 'Rata-rata ditinggal'
-                : 'Bisa ditunggu'
-              : 'Estimasi waktu'}
-          </span>
-          <strong className={selectedEntries.length > 0 ? '' : 'est-receipt-meta-muted'}>
-            {selectedEntries.length > 0 ? totalDurationLabel : 'Belum dihitung'}
-          </strong>
+
+        <div className="est-bay-meter" data-tone={bayMetrics.tone}>
+          <div className="est-bay-meter-head">
+            <span className="est-bay-badge" data-tone={bayMetrics.tone}>
+              {bayMetrics.badge}
+            </span>
+            <strong className={selectedEntries.length > 0 ? '' : 'est-receipt-meta-muted'}>
+              {selectedEntries.length > 0 ? totalDurationLabel : 'Belum dihitung'}
+            </strong>
+          </div>
+          <div className="est-bay-track" aria-hidden="true">
+            <span
+              className="est-bay-fill"
+              style={{ width: `${bayMetrics.fillPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -426,54 +480,88 @@ export default function ServiceEstimator({
         <div className="est-receipt-empty">
           Belum ada layanan dipilih.{' '}
           {inSheet
-            ? 'Centang kartu layanan untuk menghitung perkiraan biaya.'
-            : 'Centang kartu layanan di kiri untuk menghitung perkiraan biaya.'}
+            ? 'Centang kartu layanan atau pilih keluhan cepat untuk mencetak nota estimasi.'
+            : 'Pilih keluhan cepat di atas atau centang layanan di kiri untuk mencetak nota.'}
         </div>
       ) : (
         <ul className="est-receipt-items">
-          {selectedEntries.map(({ svc, opt }) => (
-            <li key={svc.id}>
-              <div className="est-receipt-item-info">
-                <strong>{svc.shortName || svc.name}</strong>
-                {opt?.label && <small>{opt.label}</small>}
-              </div>
-              <div className="est-receipt-item-right">
-                <span className="est-receipt-item-price">
-                  {formatCompactRupiahRange(
-                    (svc.serviceFeeMin || 0) + (opt?.priceMin || 0),
-                    (svc.serviceFeeMax || 0) + (opt?.priceMax || 0),
-                    svc.isConsultation
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="est-receipt-item-remove"
-                  aria-label={`Hapus ${svc.shortName || svc.name}`}
-                  onClick={() => onToggleService(svc.id, opt?.id)}
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </div>
-            </li>
-          ))}
+          <AnimatePresence initial={false}>
+            {selectedEntries.map(({ svc, opt }) => (
+              <motion.li
+                key={svc.id}
+                layout={!reducedMotion}
+                initial={reducedMotion ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 14, transition: { duration: 0.16 } }}
+                transition={morphDropTransition}
+              >
+                <div className="est-receipt-item-info">
+                  <strong>{svc.shortName || svc.name}</strong>
+                  {opt?.label && <small>{opt.label}</small>}
+                </div>
+                <div className="est-receipt-item-right">
+                  <span className="est-receipt-item-price">
+                    {formatCompactRupiahRange(
+                      (svc.serviceFeeMin || 0) + (opt?.priceMin || 0),
+                      (svc.serviceFeeMax || 0) + (opt?.priceMax || 0),
+                      svc.isConsultation
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="est-receipt-item-remove"
+                    aria-label={`Hapus ${svc.shortName || svc.name}`}
+                    onClick={() => onToggleService(svc.id, opt?.id)}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       )}
 
       <div className="est-receipt-footer">
-        <div className="est-receipt-total" aria-live="polite">
-          <div className="est-receipt-total-head">
-            <span>Estimasi total</span>
-            {selectedEntries.length > 0 && (
-              <span>{selectedEntries.length} layanan</span>
-            )}
+        <div className="est-receipt-total-wrap">
+          <div className="est-receipt-total" aria-live="polite">
+            <div className="est-receipt-total-head">
+              <span>
+                Estimasi total
+                {selectedEntries.length > 0 ? ` · ${selectedEntries.length} item` : ''}
+              </span>
+            </div>
+            <strong className={selectedEntries.length ? '' : 'est-receipt-total-empty'}>
+              {selectedEntries.length ? (
+                allZeroTotal ? (
+                  'Dicek di bengkel'
+                ) : (
+                  <RollingNumber value={formatRupiahRange(totals.min, totals.max)} />
+                )
+              ) : (
+                'Belum ada layanan'
+              )}
+            </strong>
           </div>
-          <strong className={selectedEntries.length ? '' : 'est-receipt-total-empty'}>
-            {selectedEntries.length
-              ? allZeroTotal
-                ? 'Dicek di bengkel'
-                : formatRupiahRange(totals.min, totals.max)
-              : 'Belum ada layanan'}
-          </strong>
+
+          <AnimatePresence>
+            {selectedEntries.length > 0 && (
+              <motion.div
+                key="est-bjm-stamp"
+                className="est-nota-stamp"
+                aria-hidden="true"
+                initial={reducedMotion ? { opacity: 0.88, scale: 1, rotate: -7 } : { opacity: 0, scale: 1.55, rotate: -14 }}
+                animate={{ opacity: 0.88, scale: 1, rotate: -7 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotate: -5, transition: { duration: 0.14 } }}
+                transition={stampSpring}
+              >
+                <span className="est-nota-stamp-inner">
+                  <strong>BERKAH JAYA MOTOR</strong>
+                  <small>ESTIMASI RESMI · BJM</small>
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {selectedEntries.length > 0 && (
@@ -520,8 +608,34 @@ export default function ServiceEstimator({
           </p>
         </div>
 
+        {/* Quick Symptom Presets ("Keluhan cepat") */}
+        {symptomPresets.length > 0 && (
+          <div className="est-symptom-strip est-reveal" style={{ '--row-i': 1 }}>
+            <span className="est-symptom-label">Keluhan cepat:</span>
+            <div className="est-symptom-list" role="group" aria-label="Pilih keluhan cepat motor">
+              {symptomPresets.map((preset) => {
+                const isActive =
+                  preset.serviceIds.length > 0 &&
+                  preset.serviceIds.every((id) => Boolean(selectedServices[id]))
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className="est-symptom-chip"
+                    onClick={() => handleToggleSymptomPreset(preset)}
+                  >
+                    {isActive && <Check size={13} strokeWidth={2.6} aria-hidden="true" />}
+                    <span>{preset.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill (right) */}
-        <div className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
+        <div className="est-toolbar-row est-reveal" style={{ '--row-i': 2 }}>
           <FilterGridChips
             label="Kategori servis"
             filters={filterDefinitions}
@@ -715,12 +829,15 @@ export default function ServiceEstimator({
           </div>
         </div>
 
-        {/* Mobile Sticky Nota Bar */}
+        {/* Mobile Static Receipt Stub Bar */}
         <div className="est-mobile-bar lg:hidden" data-has-items={selectedEntries.length > 0 || undefined}>
           {selectedEntries.length > 0 ? (
             <>
               <div className="est-mobile-bar-info">
-                <span>{selectedEntries.length} layanan</span>
+                <span className="est-mobile-stub-meta">
+                  <em className="est-mobile-stub-stamp">SIAP</em>
+                  {selectedEntries.length} layanan
+                </span>
                 <strong>{totalCompact}</strong>
               </div>
               <button
@@ -733,7 +850,7 @@ export default function ServiceEstimator({
             </>
           ) : (
             <>
-              <span className="est-mobile-bar-hint">Centang layanan untuk cek biaya</span>
+              <span className="est-mobile-bar-hint">Centang layanan untuk cetak nota</span>
               <button type="button" className="est-mobile-bar-parts" onClick={openPartsSheet}>
                 <Package size={14} aria-hidden="true" /> Stok part ({sparePartCatalog.length})
               </button>
@@ -771,7 +888,7 @@ export default function ServiceEstimator({
                   isSelected && activeOpt && svc.partOptions[0] && activeOpt.id !== svc.partOptions[0].id
 
                 return (
-                  <div className="est-card">
+                  <div className="est-card" onPointerMove={handleCardPointerMove}>
                     <button
                       type="button"
                       role="checkbox"

@@ -19,39 +19,56 @@ import {
 } from 'lucide-react'
 import ComponentPicker from './ComponentPicker'
 import ObsidianDatePicker from '../../components/ObsidianDatePicker.jsx'
+import RollingNumber from '../../components/ui/RollingNumber.jsx'
 import { oilSchedules } from '../../data/oilSchedule.js'
 import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.js'
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
 import { getWearRingColors } from '../../utils/oilGaugeColor.js'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
+import {
+  GAUGE_END_DEG,
+  GAUGE_START_DEG,
+  OIL_DAILY_PRESETS,
+  OIL_WEEKLY_PRESETS,
+  computeGaugeNeedleAngle,
+  describeGaugeArc,
+  getComponentVisualMode,
+  getFluidSightState,
+} from '../../utils/workshopExperience.js'
 
-const RING_RADIUS = 78
-const RING_GAP_DEG = 20
-const RING_TICKS = Array.from({ length: 8 }, (_, i) => {
-  const rad = ((i * 45 - 90) * Math.PI) / 180
-  const major = i % 2 === 0
-  const r1 = major ? 57 : 60
-  const r2 = 66
+const DIAL_CX = 110
+const DIAL_CY = 110
+const DIAL_RADIUS = 82
+const DIAL_TICK_COUNT = 21
+const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
+  const frac = i / (DIAL_TICK_COUNT - 1)
+  const deg = GAUGE_START_DEG + frac * (GAUGE_END_DEG - GAUGE_START_DEG)
+  const rad = ((deg - 90) * Math.PI) / 180
+  const major = i % 5 === 0
+  const redline = i >= 17
+  const r1 = major ? 61 : 65
+  const r2 = 71
   return {
     major,
-    x1: Number((100 + Math.cos(rad) * r1).toFixed(2)),
-    y1: Number((100 + Math.sin(rad) * r1).toFixed(2)),
-    x2: Number((100 + Math.cos(rad) * r2).toFixed(2)),
-    y2: Number((100 + Math.sin(rad) * r2).toFixed(2)),
+    redline,
+    x1: Number((DIAL_CX + Math.cos(rad) * r1).toFixed(2)),
+    y1: Number((DIAL_CY + Math.sin(rad) * r1).toFixed(2)),
+    x2: Number((DIAL_CX + Math.cos(rad) * r2).toFixed(2)),
+    y2: Number((DIAL_CY + Math.sin(rad) * r2).toFixed(2)),
   }
 })
+const DIAL_TRACK_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, GAUGE_END_DEG)
+const DIAL_REDLINE_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, 75.6, GAUGE_END_DEG)
+const CALIPER_TICKS = Array.from({ length: 11 }, (_, i) => i)
 
-function describeRingArc(startDeg, endDeg, r = RING_RADIUS) {
-  const toXY = (deg) => {
-    const rad = ((deg - 90) * Math.PI) / 180
-    return [100 + Math.cos(rad) * r, 100 + Math.sin(rad) * r]
-  }
-  const [x1, y1] = toXY(startDeg)
-  const [x2, y2] = toXY(endDeg)
-  const largeArc = endDeg - startDeg > 180 ? 1 : 0
-  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`
-}
+const QUICK_JUMP_MATCHERS = [
+  (s) => s.id === 'oli-mesin',
+  (s) => s.id === 'cvt-vbelt' || s.id.startsWith('rantai-gir'),
+  (s) => s.id.startsWith('kampas-rem'),
+  (s) => s.id.startsWith('busi'),
+  (s) => s.id.startsWith('ban-'),
+]
 
 const STORAGE_KEY = 'bengkel_oil_draft_v1'
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -138,6 +155,9 @@ function UsageSlider({ id, label, unit, value, raw, setRaw, setValue, max, limit
           setValue(e.target.valueAsNumber)
           setRaw(e.target.value)
         }} />
+      <div className="usage-ticks" aria-hidden="true">
+        <span /><span /><span /><span /><span />
+      </div>
       <div className="usage-ends" aria-hidden="true"><span>1</span><span>{end.toLocaleString('id-ID')}</span></div>
     </div>
   )
@@ -396,6 +416,57 @@ export default function OilCalculatorSection({
     kmPerTrip,
   ])
 
+  const slideStatusMap = useMemo(() => {
+    const map = {}
+    for (const s of slides) {
+      if (s.isOil) {
+        map[s.id] = oilResult.valid ? oilResult.status : 'hijau'
+        continue
+      }
+      const d = datesByComponent[s.id] || defaultDateAgo(s.defaultDaysAgo)
+      const res = calculateComponentStatus({
+        vehicleType,
+        modelId,
+        customModelName,
+        componentName: s.name,
+        intervalKm: s.intervalKm,
+        intervalDays: s.intervalDays,
+        note: s.whyItMatters,
+        lastChangeDate: d,
+        usageMode,
+        dailyKm,
+        weeklyTrips,
+        kmPerTrip,
+      })
+      map[s.id] = res.valid ? res.status : 'hijau'
+    }
+    return map
+  }, [
+    slides,
+    oilResult,
+    datesByComponent,
+    vehicleType,
+    modelId,
+    customModelName,
+    usageMode,
+    dailyKm,
+    weeklyTrips,
+    kmPerTrip,
+  ])
+
+  const quickSlides = useMemo(() => {
+    const picked = []
+    const seen = new Set()
+    for (const match of QUICK_JUMP_MATCHERS) {
+      const found = slides.find((s) => !seen.has(s.id) && match(s))
+      if (found) {
+        seen.add(found.id)
+        picked.push(found)
+      }
+    }
+    return picked
+  }, [slides])
+
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -440,11 +511,21 @@ export default function OilCalculatorSection({
     : 0
   const ringColors = getWearRingColors(statusKey === 'merah' ? 1 : continuousWear)
   const isZeroWear = wearPercent === 0 && statusKey !== 'merah'
-  const isFullRing = statusKey === 'merah' || wearPercent >= 96
-  const activeArcDeg = Math.max(12, (wearPercent / 100) * 360)
-  const remStartDeg = activeArcDeg + RING_GAP_DEG
-  const remEndDeg = 360 - RING_GAP_DEG
-  const showRemainderArc = !isZeroWear && !isFullRing && remEndDeg > remStartDeg + 4
+  const dialRatio = statusKey === 'merah' ? 1 : continuousWear
+  const needleDeg = computeGaugeNeedleAngle(dialRatio)
+  const activeArcPath =
+    wearPercent > 0 || statusKey === 'merah'
+      ? describeGaugeArc(
+          DIAL_CX,
+          DIAL_CY,
+          DIAL_RADIUS,
+          GAUGE_START_DEG,
+          Math.max(GAUGE_START_DEG + 4, needleDeg)
+        )
+      : ''
+  const visualMode = getComponentVisualMode(activeSlide.id)
+  const fluidState = getFluidSightState(dialRatio, visualMode === 'coolant' ? 'coolant' : 'oil')
+  const remainingPct = Math.max(0, Math.min(100, 100 - wearPercent))
   const ringCaption =
     statusKey === 'merah'
       ? activeSlide.isOil
@@ -583,19 +664,45 @@ export default function OilCalculatorSection({
         </div>
 
         <div className="component-dock">
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(true)}>
-            <LayoutGrid size={18}/> Komponen berkala <span>{activeIndex+1}/{slides.length}</span><ChevronDown size={16}/>
-          </button>
-          <button type="button" onClick={()=>handleStepSlide(-1)} aria-label="Komponen sebelumnya"><ChevronLeft size={18}/></button>
-          <button type="button" onClick={()=>handleStepSlide(1)} aria-label="Komponen berikutnya"><ChevronRight size={18}/></button>
-          {totalQueuedCount>0 && <small>{totalQueuedCount} di brief WA</small>}
+          <div className="component-dock-main">
+            <button type="button" aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={() => setPickerOpen(true)}>
+              <LayoutGrid size={18} /> Komponen berkala <span>{activeIndex + 1}/{slides.length}</span><ChevronDown size={16} />
+            </button>
+            <button type="button" onClick={() => handleStepSlide(-1)} aria-label="Komponen sebelumnya"><ChevronLeft size={18} /></button>
+            <button type="button" onClick={() => handleStepSlide(1)} aria-label="Komponen berikutnya"><ChevronRight size={18} /></button>
+            {totalQueuedCount > 0 && <small>{totalQueuedCount} di brief WA</small>}
+          </div>
+          {quickSlides.length > 0 && (
+            <div className="component-quick-pills" role="group" aria-label="Pintasan komponen umum">
+              {quickSlides.map((slide) => {
+                const isActive = slide.id === activeSlide.id
+                const dotStatus = slideStatusMap[slide.id] || 'hijau'
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className="component-quick-pill"
+                    onClick={() => changeComponent(slides.findIndex((s) => s.id === slide.id))}
+                  >
+                    <i className="component-status-dot" data-status={dotStatus} aria-hidden="true" />
+                    <span>{slide.shortLabel}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
-        {pickerOpen && <ComponentPicker
-          slides={slides} active={activeSlide.id}
-          saved={s=>s.isOil ? includeOilInBrief : selectedMaintenanceIds.includes(s.id)}
-          onDismiss={()=>setPickerOpen(false)}
-          onPick={id=>changeComponent(slides.findIndex(s => s.id === id))}
-        />}
+        {pickerOpen && (
+          <ComponentPicker
+            slides={slides}
+            active={activeSlide.id}
+            statusById={slideStatusMap}
+            saved={(s) => (s.isOil ? includeOilInBrief : selectedMaintenanceIds.includes(s.id))}
+            onDismiss={() => setPickerOpen(false)}
+            onPick={(id) => changeComponent(slides.findIndex((s) => s.id === id))}
+          />
+        )}
 
         <div className="component-window relative mt-4">
         <div
@@ -814,7 +921,7 @@ export default function OilCalculatorSection({
                 </div>
               </div>
 
-              {/* Row 3: Usage Slider(s) with smooth mode morph */}
+              {/* Row 3: Usage Slider(s) + Rider Presets with smooth mode morph */}
               <AnimatePresence mode="wait" initial={false}>
                 {usageMode === 'daily' ? (
                   <motion.div
@@ -823,9 +930,33 @@ export default function OilCalculatorSection({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={popoverTransition}
+                    className="space-y-3"
                   >
                     <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
                       value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm} />
+                    <div className="oil-preset-wrap">
+                      <span className="oil-preset-label">Profil pakai</span>
+                      <div className="oil-preset-row" role="group" aria-label="Preset jarak harian">
+                        {OIL_DAILY_PRESETS.map((preset) => {
+                          const on = Number(dailyKmInput) === preset.km
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={on}
+                              className="oil-preset-chip"
+                              onClick={() => {
+                                setDailyKm(preset.km)
+                                setDailyKmInput(String(preset.km))
+                              }}
+                            >
+                              <span>{preset.label}</span>
+                              <small>{preset.km} km</small>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -834,12 +965,41 @@ export default function OilCalculatorSection({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={popoverTransition}
-                    className="grid gap-3 sm:grid-cols-2"
+                    className="space-y-3"
                   >
-                    <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
-                      value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips} />
-                    <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
-                      value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip} />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
+                        value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips} />
+                      <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
+                        value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip} />
+                    </div>
+                    <div className="oil-preset-wrap">
+                      <span className="oil-preset-label">Profil pakai</span>
+                      <div className="oil-preset-row" role="group" aria-label="Preset perjalanan mingguan">
+                        {OIL_WEEKLY_PRESETS.map((preset) => {
+                          const on =
+                            Number(weeklyTripsInput) === preset.trips &&
+                            Number(kmPerTripInput) === preset.kmPerTrip
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={on}
+                              className="oil-preset-chip"
+                              onClick={() => {
+                                setWeeklyTrips(preset.trips)
+                                setWeeklyTripsInput(String(preset.trips))
+                                setKmPerTrip(preset.kmPerTrip)
+                                setKmPerTripInput(String(preset.kmPerTrip))
+                              }}
+                            >
+                              <span>{preset.label}</span>
+                              <small>{preset.trips}×{preset.kmPerTrip} km</small>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -888,16 +1048,16 @@ export default function OilCalculatorSection({
             </div>
           </div>
 
-          {/* Right Card — Minimal Light Grid Edition Radial Ring Status Card */}
+          {/* Right Card — Dark Matte Motorcycle Cockpit Instrument Cluster */}
           <div ref={resultCardRef} className="flex min-w-0 lg:col-span-6">
             {activeResult.valid && isUsageReady ? (
-              <div className="oil-shell oil-result-card w-full" data-status={statusKey}>
+              <div className="oil-shell oil-result-card oil-cockpit-card w-full" data-status={statusKey}>
                 <div className="oil-card-head">
                   <div className="min-w-0">
-                    <span className="block max-w-full truncate text-[12px] font-medium text-[#76746e]">
+                    <span className="oil-cockpit-eyebrow block max-w-full truncate">
                       {(activeModelMeta.isOther ? activeResult.modelName : activeModelMeta.label)} · {activeSlide.shortLabel}
                     </span>
-                    <h3 className="mt-0.5 max-w-full text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#151515] sm:truncate sm:text-[22px]">
+                    <h3 className="oil-cockpit-title mt-0.5 max-w-full">
                       {activeResult.headline}
                     </h3>
                   </div>
@@ -916,80 +1076,138 @@ export default function OilCalculatorSection({
                 </div>
 
                 <div className="oil-body">
-                  <div className="oil-ring-stage">
-                    <div className="oil-ring-wrap">
+                  <div className="oil-cockpit-stage">
+                    {/* Speedometer 252deg Arc Dial + Spring Needle + Rolling Odometer */}
+                    <div className="oil-dial-wrap">
                       <svg
-                        viewBox="0 0 200 200"
-                        className="oil-ring-svg"
+                        viewBox="0 0 220 205"
+                        className="oil-dial-svg"
                         role="img"
                         aria-label={`Pemakaian ${activeSlide.shortLabel} ${wearPercent}%`}
                       >
                         <defs>
-                          <linearGradient id="oil-ring-grad" x1="100" y1="22" x2="100" y2="178" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor={ringColors.top} />
-                            <stop offset="58%" stopColor={ringColors.mid} />
-                            <stop offset="100%" stopColor={ringColors.tail} />
+                          <linearGradient id="oil-cockpit-grad" x1="28" y1="165" x2="192" y2="55" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor={ringColors.tail} />
+                            <stop offset="52%" stopColor={ringColors.mid} />
+                            <stop offset="100%" stopColor={ringColors.top} />
                           </linearGradient>
                         </defs>
-                        {RING_TICKS.map((tk, idx) => (
+                        {/* Outer bezel groove */}
+                        <path d={DIAL_TRACK_PATH} className="oil-dial-track" />
+                        <path d={DIAL_REDLINE_PATH} className="oil-dial-redline" />
+                        {activeArcPath && (
+                          <path
+                            d={activeArcPath}
+                            className="oil-dial-arc"
+                            stroke="url(#oil-cockpit-grad)"
+                          />
+                        )}
+                        {DIAL_TICKS.map((tk, idx) => (
                           <line
                             key={idx}
                             x1={tk.x1}
                             y1={tk.y1}
                             x2={tk.x2}
                             y2={tk.y2}
-                            className={tk.major ? 'oil-ring-tick oil-ring-tick--major' : 'oil-ring-tick'}
+                            className={[
+                              'oil-dial-tick',
+                              tk.major ? 'oil-dial-tick--major' : '',
+                              tk.redline ? 'oil-dial-tick--red' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
                           />
                         ))}
-                        {isZeroWear ? (
-                          <>
-                            <circle
-                              cx="100"
-                              cy="100"
-                              r={RING_RADIUS}
-                              className="oil-ring-remainder"
-                            />
-                            <circle
-                              cx="100"
-                              cy={100 - RING_RADIUS}
-                              r="5.5"
-                              fill={ringColors.top}
-                            />
-                          </>
-                        ) : isFullRing ? (
-                          <circle
-                            cx="100"
-                            cy="100"
-                            r={RING_RADIUS}
-                            className="oil-ring-arc"
-                            stroke="url(#oil-ring-grad)"
+                        <text x="48" y="169" className="oil-dial-scale">0</text>
+                        <text x="110" y="59" textAnchor="middle" className="oil-dial-scale">50</text>
+                        <text x="172" y="169" textAnchor="end" className="oil-dial-scale">100</text>
+
+                        {/* Sweeping instrument needle */}
+                        <g className="oil-needle-pivot" style={{ '--needle-deg': `${needleDeg}deg` }}>
+                          <polygon
+                            points="107.6,114 110,43 112.4,114"
+                            fill={statusKey === 'merah' ? '#ef4444' : '#f06d2e'}
                           />
-                        ) : (
-                          <>
-                            <path
-                              d={describeRingArc(0, activeArcDeg)}
-                              className="oil-ring-arc"
-                              stroke="url(#oil-ring-grad)"
-                            />
-                            {showRemainderArc && (
-                              <path
-                                d={describeRingArc(remStartDeg, remEndDeg)}
-                                className="oil-ring-remainder"
-                              />
-                            )}
-                          </>
-                        )}
+                          <circle cx="110" cy="110" r="9.5" className="oil-needle-hub" />
+                          <circle cx="110" cy="110" r="4" className="oil-needle-pin" />
+                        </g>
                       </svg>
-                      <div className="oil-ring-center">
-                        <span className="oil-ring-num">
-                          {wearPercent}
-                          <span className="oil-ring-unit">%</span>
-                        </span>
-                        <span className="oil-ring-caption">{ringCaption}</span>
+                      <div className="oil-dial-readout">
+                        <RollingNumber value={wearPercent} suffix="%" className="oil-dial-num" />
+                        <span className="oil-dial-caption">{ringCaption}</span>
                       </div>
                     </div>
 
-                    <div className="oil-ring-meta">
+                    {/* Right Telemetry: Sight Glass / Wear Caliper + Metrics + Info */}
+                    <div className="oil-cockpit-meta">
+                      {visualMode === 'oil' || visualMode === 'coolant' ? (
+                        <div className="oil-inspect-box" data-mode={visualMode}>
+                          <div
+                            className="oil-sight-glass"
+                            data-tone={fluidState.conditionTone}
+                            aria-hidden="true"
+                          >
+                            <div
+                              className="oil-sight-fluid"
+                              style={{
+                                height: `${fluidState.levelPct}%`,
+                                '--fluid-top': fluidState.colorTop,
+                                '--fluid-bottom': fluidState.colorBottom,
+                                '--fluid-meniscus': fluidState.meniscusColor,
+                              }}
+                            >
+                              <span className="oil-sight-wave" />
+                            </div>
+                            <span className="oil-sight-mark oil-sight-mark--max">MAX</span>
+                            <span className="oil-sight-mark oil-sight-mark--min">MIN</span>
+                            <span className="oil-sight-glare" />
+                          </div>
+                          <div className="oil-inspect-copy">
+                            <span className="oil-inspect-label">
+                              {visualMode === 'coolant' ? 'RESERVOIR COOLANT' : 'KACA INTIP OLI'}
+                            </span>
+                            <strong className="oil-inspect-value">{fluidState.clarityLabel}</strong>
+                            <span className="oil-odo-pill">
+                              <span>ODO</span>
+                              <RollingNumber value={activeResult.estimatedKm.toLocaleString('id-ID')} />
+                              <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="oil-caliper-box">
+                          <div className="oil-caliper-head">
+                            <span className="oil-inspect-label">INDIKATOR SIKLUS</span>
+                            <span className="oil-caliper-pct">Sisa {remainingPct}%</span>
+                          </div>
+                          <div className="oil-caliper-track" aria-hidden="true">
+                            <div
+                              className="oil-caliper-fill"
+                              style={{
+                                width: `${Math.max(4, wearPercent)}%`,
+                                '--caliper-color': ringColors.mid,
+                              }}
+                            />
+                            <span
+                              className="oil-caliper-jaw"
+                              style={{ left: `${Math.min(98, Math.max(2, wearPercent))}%` }}
+                            />
+                          </div>
+                          <div className="oil-caliper-ticks" aria-hidden="true">
+                            {CALIPER_TICKS.map((t) => (
+                              <i key={t} data-major={t % 5 === 0 ? 'true' : undefined} />
+                            ))}
+                          </div>
+                          <div className="oil-caliper-foot">
+                            <span className="oil-odo-pill">
+                              <span>ODO</span>
+                              <RollingNumber value={activeResult.estimatedKm.toLocaleString('id-ID')} />
+                              <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       <dl className="oil-summary-list">
                         <div className="oil-summary-row">
                           <dt>Jarak</dt>
@@ -1047,33 +1265,33 @@ export default function OilCalculatorSection({
                               key="oil-detail-popover"
                               role="dialog"
                               aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
-                              className="oil-detail-popover space-y-2.5 text-xs leading-relaxed text-[#5c5b56]"
+                              className="oil-detail-popover space-y-2.5 text-xs leading-relaxed"
                               initial={{ opacity: 0, y: 8, scale: 0.97 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: 6, scale: 0.97 }}
                               transition={popoverTransition}
                               style={{ transformOrigin: 'bottom center' }}
                             >
-                              <div className="flex items-center justify-between gap-2 border-b border-[#e6e5e0] pb-2">
-                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#151515]">
-                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                              <div className="oil-popover-head flex items-center justify-between gap-2 pb-2">
+                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#f4f4f0]">
+                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#f06d2e]" strokeWidth={1.6} aria-hidden="true" />
                                   Info & tanda cek {activeSlide.shortLabel}
                                 </span>
                                 <button
                                   type="button"
                                   aria-label="Tutup info komponen"
                                   onClick={() => setShowDetail(false)}
-                                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#6b6a65] transition hover:bg-[#f5f5f1] hover:text-[#151515]"
+                                  className="oil-popover-close inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition"
                                 >
                                   <X className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                                 </button>
                               </div>
                               <p>
-                                <strong className="font-medium text-[#151515]">Acuan:</strong> {activeSlide.intervalLabel}
+                                <strong className="font-medium text-[#ffffff]">Acuan:</strong> {activeSlide.intervalLabel}
                               </p>
                               <p>{activeSlide.whyItMatters}</p>
                               <p>
-                                <strong className="font-medium text-[#151515]">Tanda cek:</strong> {activeSlide.warningSign}
+                                <strong className="font-medium text-[#ffffff]">Tanda cek:</strong> {activeSlide.warningSign}
                                 {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
                               </p>
                             </motion.div>
@@ -1088,17 +1306,17 @@ export default function OilCalculatorSection({
                               setCalMenuOpen(false)
                               setShowDetail((v) => !v)
                             }}
-                            className="flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium text-[#2b2a27] transition-colors hover:text-[#151515]"
+                            className="oil-detail-trigger flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium transition-colors"
                           >
                             <span className="inline-flex min-w-0 items-center gap-2">
-                              <Info className="h-3.5 w-3.5 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                              <Info className="h-3.5 w-3.5 shrink-0 text-[#f06d2e]" strokeWidth={1.6} aria-hidden="true" />
                               <span className="truncate">Info & tanda cek {activeSlide.shortLabel}</span>
                             </span>
                             <ChevronDown
                               strokeWidth={1.6}
                               aria-hidden="true"
-                              className={`h-4 w-4 shrink-0 text-[#6b6a65] transition-transform duration-200 ${
-                                showDetail ? 'rotate-180 text-[#151515]' : ''
+                              className={`h-4 w-4 shrink-0 text-[#9ca3af] transition-transform duration-200 ${
+                                showDetail ? 'rotate-180 text-[#f4f4f0]' : ''
                               }`}
                             />
                           </button>
@@ -1114,7 +1332,7 @@ export default function OilCalculatorSection({
                   </div>
                 </div>
 
-                {/* Footer Tray */}
+                {/* Dark Cockpit Footer Tray */}
                 <div className="oil-tray">
                   <div className="min-w-0">
                     <span className="oil-tray-label">Jadwal berikut</span>
@@ -1152,14 +1370,14 @@ export default function OilCalculatorSection({
                             className="oil-cal-option"
                           >
                             <span className="min-w-0">
-                              <span className="block font-medium text-[#151515]">Google Calendar</span>
-                              <span className="block text-[11px] text-[#6b6a65]">
+                              <span className="block font-medium text-[#ffffff]">Google Calendar</span>
+                              <span className="block text-[11px] text-[#9ca3af]">
                                 Android & desktop · langsung simpan
                               </span>
                             </span>
-                            <ExternalLink className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                            <ExternalLink className="h-4 w-4 shrink-0 text-[#9ca3af]" strokeWidth={1.6} aria-hidden="true" />
                           </a>
-                          <div className="mx-2 my-1 h-px bg-[#e6e5e0]" role="separator" />
+                          <div className="oil-cal-divider mx-2 my-1 h-px" role="separator" />
                           <button
                             type="button"
                             role="menuitem"
@@ -1167,12 +1385,12 @@ export default function OilCalculatorSection({
                             className="oil-cal-option cursor-pointer"
                           >
                             <span className="min-w-0">
-                              <span className="block font-medium text-[#151515]">Apple / Outlook (.ics)</span>
-                              <span className="block text-[11px] text-[#6b6a65]">
+                              <span className="block font-medium text-[#ffffff]">Apple / Outlook (.ics)</span>
+                              <span className="block text-[11px] text-[#9ca3af]">
                                 iPhone, Mac & Windows · alarm H-1
                               </span>
                             </span>
-                            <Download className="h-4 w-4 shrink-0 text-[#6b6a65]" strokeWidth={1.6} aria-hidden="true" />
+                            <Download className="h-4 w-4 shrink-0 text-[#9ca3af]" strokeWidth={1.6} aria-hidden="true" />
                           </button>
                         </motion.div>
                       )}
@@ -1210,8 +1428,8 @@ export default function OilCalculatorSection({
                 </div>
               </div>
             ) : (
-              <div className="oil-shell oil-result-card w-full">
-                <div className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[#6b6a65]">
+              <div className="oil-shell oil-result-card oil-cockpit-card w-full">
+                <div className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[#a6aab2]">
                   {!activeResult.valid
                     ? `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
                     : `Masukkan perkiraan pemakaian (minimal 1) untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`}

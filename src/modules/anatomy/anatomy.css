@@ -2,10 +2,6 @@
 html:has(#anatomi:target) {
   scroll-behavior: auto;
 }
-html:has(#anatomi .orb-stage[data-open='true']),
-html:has(#anatomi .orb-stage[data-menu='true']) {
-  overflow: hidden;
-}
 #anatomi {
   overflow-anchor: none;
 }

@@ -536,15 +536,12 @@ export default function MotorcycleAnatomy({
     if (menu) setMenu(false)
     if (active != null) exit(true)
   }
-  const scrollLocked = zone != null || menu
+  const scrollLocked = zone != null || menu || guide
   useEffect(() => {
     if (!scrollLocked) return
     const html = document.documentElement
-    const body = document.body
-    const prevHtmlOverflow = html.style.overflow
-    const prevBodyOverflow = body.style.overflow
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
+    const prevOverscroll = html.style.overscrollBehavior
+    html.style.overscrollBehavior = 'none'
     const allowInnerScroll = (target) =>
       Boolean(target?.closest?.('.orb-card, .orb-guide-body, .orb-overlay > div, .fleet'))
     const onWheel = (e) => {
@@ -553,13 +550,29 @@ export default function MotorcycleAnatomy({
     const onTouchMove = (e) => {
       if (!allowInnerScroll(e.target)) e.preventDefault()
     }
+    const onKeyDown = (e) => {
+      const blocked =
+        e.key === ' ' ||
+        e.key === 'PageUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown'
+      if (!blocked) return
+      const target = e.target
+      if (target?.closest?.('input, textarea, select')) return
+      if (allowInnerScroll(target)) return
+      e.preventDefault()
+    }
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('touchmove', onTouchMove)
-      html.style.overflow = prevHtmlOverflow
-      body.style.overflow = prevBodyOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      html.style.overscrollBehavior = prevOverscroll
     }
   }, [scrollLocked])
   useEffect(() => {
@@ -593,11 +606,6 @@ export default function MotorcycleAnatomy({
   useEffect(() => {
     if (!guide) return
     setOpenGuideKey('gejala')
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prevOverflow
-    }
   }, [guide])
   useEffect(() => {
     if (!zone || menu) return

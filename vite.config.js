@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   preview: {
     headers: {
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store',
     },
   },
 })

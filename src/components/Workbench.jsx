@@ -247,12 +247,14 @@ export default function Workbench({ workshop, status, motion }) {
     let cancelled = false,
       dispose
     layer.removeAttribute('style')
+    delete host.dataset.fallback
     layer.inert = false
     const copy = layer.querySelector('.bench-copy')
     if (copy) copy.inert = false
     const hours = layer.querySelector('.bench-hours')
     if (hours) hours.inert = false
     if (!motion) {
+      host.dataset.fallback = 'true'
       const navHome = document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
       if (navHome) {
         navHome.style.opacity = ''
@@ -307,7 +309,10 @@ export default function Workbench({ workshop, status, motion }) {
       })
       .catch((error) => {
         console.warn('WebGL fallback', error)
-        if (!cancelled) window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+        if (!cancelled) {
+          host.dataset.fallback = 'true'
+          window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+        }
       })
 
     return () => {

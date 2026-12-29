@@ -15,10 +15,11 @@
   height: 100%;
 }
 .bench-render {
-  background: #082421 url(/tur/bench.webp) center/cover;
+  background: #050e07;
 }
 .bench-render::before {
   content: '';
+  display: none;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -28,6 +29,12 @@
   aspect-ratio: 1;
   background: url(/tur/disc.webp) center/contain no-repeat;
   filter: drop-shadow(-6px 12px 18px rgba(0, 0, 0, 0.58));
+}
+.bench-render[data-fallback='true'] {
+  background: #082421 url(/tur/bench.webp) center/cover;
+}
+.bench-render[data-fallback='true']::before {
+  display: block;
 }
 .bench-render[data-ready] {
   background: none;
@@ -413,6 +420,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bench-render {
+    background: #082421 url(/tur/bench.webp) center/cover;
+  }
+  .bench-render::before {
+    display: block;
+  }
   .bench-brand-title,
   .bench-word-inner,
   .oryzo-word,

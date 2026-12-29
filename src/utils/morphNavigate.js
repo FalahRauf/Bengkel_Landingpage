@@ -14,8 +14,15 @@ export function cancelSmoothScroll() {
 
 export function computeTargetTop(target, id) {
   if (id === 'beranda') return 0
-  const rect = target.getBoundingClientRect()
-  const absTop = rect.top + window.scrollY
+  const main = target.closest('main')
+  const mainTop = main ? main.getBoundingClientRect().top : -window.scrollY
+  let absTop = target.getBoundingClientRect().top - mainTop
+  if (id === 'cek-oli') {
+    const est = document.getElementById('estimasi')
+    if (est) {
+      absTop = est.getBoundingClientRect().top - mainTop - target.offsetHeight
+    }
+  }
   if (id === 'tentang-bengkel') {
     const shutterUnderlay =
       window.innerWidth >= 768 &&

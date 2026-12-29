@@ -15,6 +15,8 @@ import {
   Zap,
 } from 'lucide-react'
 
+import { lockPageScroll } from '../../utils/scrollLock.js'
+
 const icons = {
   'Mesin & Pelumas': Droplets,
   Transmisi: Cog,
@@ -25,7 +27,7 @@ const icons = {
   'Kaki-Kaki & Kemudi': Wrench,
 }
 
-export default function ComponentPicker({ slides, active, saved, onPick, onDismiss }) {
+export default function ComponentPicker({ slides, active, saved, statusById = {}, onPick, onDismiss }) {
   const ref = useRef(null)
   const filterRef = useRef(null)
   const triggerRef = useRef(null)
@@ -52,8 +54,12 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
   useEffect(() => {
     const panel = ref.current
     panel.showModal()
+    const unlock = lockPageScroll('.component-picker')
     triggerRef.current?.focus({ preventScroll: true })
-    return () => panel.close()
+    return () => {
+      unlock()
+      panel.close()
+    }
   }, [])
 
   useEffect(() => {
@@ -236,6 +242,7 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
                   : slide.id.startsWith('oli-') || slide.id.startsWith('minyak-')
                     ? Droplets
                     : icons[slide.system] || Wrench
+            const statusKey = statusById[slide.id]
             return (
               <button
                 className="component-item"
@@ -247,7 +254,16 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
               >
                 <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  {slide.shortLabel}
+                  <span className="component-item-title-row">
+                    {slide.shortLabel}
+                    {statusKey ? (
+                      <i
+                        className="component-status-dot"
+                        data-status={statusKey}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </span>
                   <small>
                     {slide.intervalKm.toLocaleString('id-ID')} km
                     {saved(slide) && ' · Di brief'}

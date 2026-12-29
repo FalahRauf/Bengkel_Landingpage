@@ -33,6 +33,9 @@ export default function useChapterTransitions() {
         }
         const anatomy = document.getElementById('anatomi')
         anatomy?.style.removeProperty('--anatomy-recede')
+        const oil = document.getElementById('cek-oli')
+        oil?.style.removeProperty('--oil-recede')
+        oil?.style.removeProperty('--oil-section-height')
         const info = document.getElementById('info-bengkel')
         info?.style.removeProperty('--footer-p')
         info?.style.removeProperty('--footer-map-clip')
@@ -46,7 +49,24 @@ export default function useChapterTransitions() {
       const lastVars = new Map()
       let anatomyEl = document.getElementById('anatomi')
       let oilEl = document.getElementById('cek-oli')
+      let estEl = document.getElementById('estimasi')
       let footerEl = document.querySelector('.workshop-footer')
+      let observedOilEl = null
+
+      const syncOilHeight = (el) => {
+        if (!el) return
+        const h = Math.ceil(el.getBoundingClientRect().height || el.offsetHeight || window.innerHeight || 900)
+        el.style.setProperty('--oil-section-height', `${h}px`)
+      }
+
+      const oilResizeObserver =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(([entry]) => {
+              if (!entry?.target) return
+              const h = Math.ceil(entry.target.getBoundingClientRect().height || entry.contentRect.height)
+              entry.target.style.setProperty('--oil-section-height', `${h}px`)
+            })
+          : null
 
       const setVar = (el, key, value) => {
         if (!el) return
@@ -80,7 +100,14 @@ export default function useChapterTransitions() {
       const attachChapters = () => {
         anatomyEl = document.getElementById('anatomi')
         oilEl = document.getElementById('cek-oli')
+        estEl = document.getElementById('estimasi')
         footerEl = document.querySelector('.workshop-footer')
+        if (oilEl && oilEl !== observedOilEl) {
+          if (observedOilEl) oilResizeObserver?.unobserve(observedOilEl)
+          observedOilEl = oilEl
+          syncOilHeight(oilEl)
+          oilResizeObserver?.observe(oilEl)
+        }
         for (const id of CHAPTER_IDS) {
           const el = document.getElementById(id)
           if (!el) continue
@@ -102,7 +129,16 @@ export default function useChapterTransitions() {
 
         // Re-resolve any node replaced after React.lazy Suspense hydration
         if (!anatomyEl?.isConnected) anatomyEl = document.getElementById('anatomi')
-        if (!oilEl?.isConnected) oilEl = document.getElementById('cek-oli')
+        if (!oilEl?.isConnected) {
+          oilEl = document.getElementById('cek-oli')
+          if (oilEl && oilEl !== observedOilEl) {
+            if (observedOilEl) oilResizeObserver?.unobserve(observedOilEl)
+            observedOilEl = oilEl
+            syncOilHeight(oilEl)
+            oilResizeObserver?.observe(oilEl)
+          }
+        }
+        if (!estEl?.isConnected) estEl = document.getElementById('estimasi')
         if (!footerEl?.isConnected) footerEl = document.querySelector('.workshop-footer')
 
         // 1. #anatomi hydraulic recession as #cek-oli rises over it (Footer-style nimpa)
@@ -110,6 +146,15 @@ export default function useChapterTransitions() {
           const oilTop = oilEl.getBoundingClientRect().top
           const recede = easeHydraulic(clamp((vh - oilTop) / Math.max(1, vh)))
           setVar(anatomyEl, '--anatomy-recede', recede.toFixed(4))
+        }
+
+        // 1b. #cek-oli curtain recession as #estimasi glides up over it (Footer-style nimpa)
+        if (oilEl && estEl) {
+          const estTop = estEl.getBoundingClientRect().top
+          const oilRecede = easeHydraulic(clamp((vh - estTop) / Math.max(1, vh)))
+          setVar(oilEl, '--oil-recede', oilRecede.toFixed(4))
+        } else if (oilEl) {
+          setVar(oilEl, '--oil-recede', '0')
         }
 
         // 2. Chapter caliper rail sweep & departing recession veil
@@ -197,8 +242,13 @@ export default function useChapterTransitions() {
         cancelAnimationFrame(rafId)
         io.disconnect()
         mo?.disconnect()
+        oilResizeObserver?.disconnect()
         window.removeEventListener('scroll', schedule)
         window.removeEventListener('resize', schedule)
+        if (observedOilEl) {
+          observedOilEl.style.removeProperty('--oil-recede')
+          observedOilEl.style.removeProperty('--oil-section-height')
+        }
         let infoEl = chapterEls.get('info-bengkel')
         if (!infoEl?.isConnected) infoEl = document.getElementById('info-bengkel')
         infoEl?.style.removeProperty('--footer-p')

@@ -2,7 +2,7 @@
 
 Proyek landing page interaktif berbasis **100% frontend** untuk membantu UMKM bengkel motor independen membangun identitas digital profesional sekaligus mengedukasi pelanggan awam sebelum datang ke bengkel.
 
-Dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto, XI PPLG 2) untuk kompetisi **VIBEIT 2026: Vibe Coding Landing Page UMKM — Informatics Expo Universitas Islam Indonesia (UII)**.
+Dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto) untuk kompetisi **VIBEIT 2026: Vibe Coding Landing Page UMKM — Informatics Expo Universitas Islam Indonesia (UII)**.
 
 > Panduan workflow AI & tim: baca [AGENTS.md](AGENTS.md), [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan [docs/VIBECODING_LOG.md](docs/VIBECODING_LOG.md).  
 > Ringkasan spesifikasi fitur (format PDF ramah HP): [docs/Spesifikasi-Fitur-Landing-Page-Bengkel.pdf](docs/Spesifikasi-Fitur-Landing-Page-Bengkel.pdf).

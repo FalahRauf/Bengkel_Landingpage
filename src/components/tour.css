@@ -259,7 +259,7 @@
   position:absolute;inset:0;display:grid;place-items:center;
   opacity:calc(1 - var(--logo-exit,0));
 }
-.tour .monitor-mark {width:min(34cqw,60cqh);height:auto;color:#f8fafc}
+.tour .monitor-mark {width:min(22cqw,40cqh);height:auto;color:#f8fafc}
 .monitor-boot {
   position:absolute;inset:0;margin:0;padding:8cqh 7cqw;
   font:500 min(3.7cqw,6.6cqh)/1.65 "Sometype Mono Variable",monospace;

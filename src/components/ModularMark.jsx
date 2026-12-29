@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef } from 'react'
+import {
+  WRENCH_HEX_BODY_PATH,
+  WRENCH_HEX_NUT_PATH,
+  WRENCH_HEX_TRANSFORM,
+} from './BrandMark'
 
-const VIEW_W = 220
-const VIEW_H = 84
+const VIEW_W = 120
+const VIEW_H = 120
 const STRIPS = 16
 const STRIP_W = VIEW_W / STRIPS
 
@@ -14,7 +19,7 @@ export default function ModularMark({ className = '', interactive = true }) {
   const svg = useRef(null)
   const stripRefs = useRef([])
   const uid = useId().replace(/:/g, '')
-  const textId = `${uid}-bjm-text`
+  const markId = `${uid}-wrench-hex`
   const clipPrefix = `${uid}-bjm-clip`
 
   useEffect(() => {
@@ -120,25 +125,19 @@ export default function ModularMark({ className = '', interactive = true }) {
       fill="currentColor"
     >
       <defs>
-        <text
-          id={textId}
-          x={VIEW_W / 2}
-          y="75"
-          textAnchor="middle"
-          fontSize="98"
-          fontWeight="700"
-          letterSpacing="-2"
-          style={{ fontFamily: 'var(--font-brand)' }}
-        >
-          BJM
-        </text>
+        <g id={markId} transform="scale(1.875)">
+          <g transform={WRENCH_HEX_TRANSFORM}>
+            <path fillRule="evenodd" clipRule="evenodd" d={WRENCH_HEX_BODY_PATH} />
+            <path fillRule="evenodd" clipRule="evenodd" d={WRENCH_HEX_NUT_PATH} />
+          </g>
+        </g>
         {Array.from({ length: STRIPS }, (_, i) => (
           <clipPath key={i} id={`${clipPrefix}-${i}`}>
             <rect
               x={(i * STRIP_W - 0.45).toFixed(2)}
               y="-12"
               width={(STRIP_W + 0.9).toFixed(2)}
-              height="108"
+              height={VIEW_H + 24}
             />
           </clipPath>
         ))}
@@ -151,7 +150,7 @@ export default function ModularMark({ className = '', interactive = true }) {
           }}
         >
           <g clipPath={`url(#${clipPrefix}-${i})`}>
-            <use href={`#${textId}`} />
+            <use href={`#${markId}`} />
           </g>
         </g>
       ))}

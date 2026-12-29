@@ -173,6 +173,12 @@
   flex-shrink: 0;
 }
 
+.bjm-ai-mark-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
 .bjm-ai-title {
   font-size: 14px;
   font-weight: 600;

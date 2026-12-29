@@ -49,11 +49,11 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               allowFullScreen
             />
             <div>
-              <h3><MapPin size={23}/>{workshop.brandName}</h3>
+              <h3><MapPin size={17} aria-hidden="true" />{workshop.brandName}</h3>
               <address>{workshop.address}</address>
               <p>{workshop.landmark}</p>
               {workshop.ownerName && (
-                <p className="mt-2">
+                <p className="mt-1.5">
                   {workshop.ownerName} · Berdiri sejak {workshop.establishedYear} · {workshop.experienceSummary}.
                 </p>
               )}
@@ -67,7 +67,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
               <span data-open={liveStatus.isOpen}>{liveStatus.label}</span>
               <span>{liveStatus.dayName} · {liveStatus.detail}</span>
             </div>
-            <h3><Clock size={21}/> Jam operasional</h3>
+            <h3><Clock size={16} aria-hidden="true" /> Jam operasional</h3>
             <dl>
               {getWeeklyHours(workshop.hours).map(({ name, time }) => (
                 <div key={name} aria-current={name === liveStatus.dayName ? 'date' : undefined}>
@@ -76,7 +76,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 </div>
               ))}
             </dl>
-            <h3><Users size={21}/> Pola keramaian</h3>
+            <h3><Users size={16} aria-hidden="true" /> Pola keramaian</h3>
             <div className="crowd-list">
               {workshop.crowdPattern.map(slot=>(
                 <div key={slot.window} data-level={slot.level}>
@@ -86,13 +86,17 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                 </div>
               ))}
             </div>
-            <h3><CreditCard size={21}/> Pembayaran di bengkel</h3>
-            <p>{workshop.paymentMethods.join('  ·  ')}</p>
-            <small>{workshop.paymentNote || 'Bayar setelah pengerjaan selesai dan disetujui.'}</small>
+            <div className="visit-payment">
+              <div className="visit-payment-head">
+                <h3><CreditCard size={16} aria-hidden="true" /> Pembayaran di bengkel</h3>
+                <span className="visit-payment-methods">{workshop.paymentMethods.join(' · ')}</span>
+              </div>
+              <small>{workshop.paymentNote || 'Bayar setelah pengerjaan selesai dan disetujui.'}</small>
+            </div>
           </div>
         </div>
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-12">
+        <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-12">
           <h3 className="font-display lg:col-span-4">Cara kerja kami</h3>
           <ul className="grid gap-7 sm:grid-cols-2 lg:col-span-8">
             {workshop.commitments.map(item => {
@@ -111,7 +115,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
         </div>
 
         {/* FAQ */}
-        <div className="mt-14 grid gap-8 lg:grid-cols-12">
+        <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <h3 className="mt-2 font-display text-2xl font-bold text-[var(--color-workshop-ink)]">
               Pertanyaan umum

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ask, localAnswer } from '../modules/assistant/chat.js'
+import BrandMark from './BrandMark.jsx'
 import {
   ArrowUp,
   ArrowUpRight,
@@ -593,7 +594,9 @@ export default function AssistantShell({
 
               <header className="bjm-ai-header">
                 <div className="bjm-ai-brand">
-                  <span className="bjm-ai-mark" aria-hidden="true">BJM</span>
+                  <span className="bjm-ai-mark" aria-hidden="true">
+                    <BrandMark className="bjm-ai-mark-svg" />
+                  </span>
                   <div className="min-w-0">
                     <p className="bjm-ai-title">Asisten Bengkel</p>
                     <p className="bjm-ai-subtitle">

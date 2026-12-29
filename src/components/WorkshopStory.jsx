@@ -7,6 +7,7 @@ import {
   stepJiggleSpring,
 } from '../utils/storyTimeline'
 import LanyardBadge from './ui/LanyardBadge'
+import BrandMark from './BrandMark'
 import './workshop-story.css'
 
 const ROW_PAIRS = [
@@ -96,7 +97,10 @@ export default function WorkshopStory({ workshop }) {
     () => (
       <div className="bjm-badge-back">
         <div className="bjm-badge-back-top">
-          <div className="bjm-badge-mono">BJM</div>
+          <div className="bjm-badge-mono">
+            <BrandMark className="bjm-badge-mark" />
+            <span>BJM</span>
+          </div>
           <p className="bjm-badge-brand">{workshop.shortName}</p>
           <p className="bjm-badge-role">Sejak {workshop.establishedYear || 2020} · Matic &amp; Manual</p>
         </div>

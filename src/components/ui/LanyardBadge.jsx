@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { WRENCH_HEX_BODY_PATH, WRENCH_HEX_NUT_PATH } from '../BrandMark'
 
 /**
  * LanyardBadge — interactive hanging ID badge with Verlet rope physics & CSS 3D flip.
@@ -56,32 +57,29 @@ export function swingAngle(top, bottom) {
 const MONO_FONT = '"Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace'
 const SANS_FONT = '"Inter Tight Variable", "Inter Tight", "Geist Variable", system-ui, sans-serif'
 
-/** Minimal geometric workshop emblem (sprocket ring + crosshair) for the woven strap. */
+let wrenchBodyPath2D = null
+let wrenchNutPath2D = null
+
+/** Canonical Wrench Hex brand mark for the woven lanyard strap. */
 function drawWorkshopEmblem(ctx, cx, cy, r) {
   ctx.save()
   ctx.translate(cx, cy)
-  ctx.lineWidth = Math.max(0.85, r * 0.08)
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2)
-  ctx.stroke()
+  const scale = r / 26
+  ctx.scale(scale, scale)
+  ctx.translate(-2.8, 2.8)
+  ctx.rotate(-Math.PI / 4)
 
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2)
-  ctx.stroke()
-
-  for (let i = 0; i < 8; i++) {
-    ctx.save()
-    ctx.rotate((i / 8) * Math.PI * 2)
+  if (typeof Path2D !== 'undefined') {
+    if (!wrenchBodyPath2D) wrenchBodyPath2D = new Path2D(WRENCH_HEX_BODY_PATH)
+    if (!wrenchNutPath2D) wrenchNutPath2D = new Path2D(WRENCH_HEX_NUT_PATH)
+    ctx.fill(wrenchBodyPath2D, 'evenodd')
+    ctx.fill(wrenchNutPath2D, 'evenodd')
+  } else {
+    ctx.lineWidth = 3.2
     ctx.beginPath()
-    ctx.moveTo(0, -r * 0.86)
-    ctx.lineTo(0, -r * 1.1)
+    ctx.arc(0, 0, 18, 0, Math.PI * 2)
     ctx.stroke()
-    ctx.restore()
   }
-
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2)
-  ctx.fill()
   ctx.restore()
 }
 

@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { selectionSpring } from '../../utils/motion'
 
 /**
  * FilterGrid — adapted from 21st.dev `filter-grid` for Berkah Jaya Motor (Grid Edition monochrome).
@@ -15,12 +16,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
  * - Respects `prefers-reduced-motion`
  */
 
-const CELL = {
-  type: 'spring',
-  stiffness: 380,
-  damping: 24,
-  mass: 0.68,
-}
 const MOVE = {
   type: 'spring',
   stiffness: 260,
@@ -141,7 +136,7 @@ export function FilterGridChips({
     }
   }
 
-  const swap = reduced ? INSTANT : CELL
+  const swap = reduced ? INSTANT : selectionSpring
 
   return (
     <div
@@ -171,8 +166,8 @@ export function FilterGridChips({
               <motion.span
                 aria-hidden="true"
                 layoutId={reduced ? undefined : `${uid}-thumb`}
-                transition={CELL}
-                className="absolute inset-0 rounded-[8px] bg-[#151515]"
+                transition={selectionSpring}
+                className="pointer-events-none absolute inset-0 z-[1] rounded-[8px] bg-[#151515]"
               />
             ) : null}
 
@@ -185,7 +180,7 @@ export function FilterGridChips({
               }`}
             />
 
-            <span className="relative z-[1] col-start-1 row-start-1 inline-grid">
+            <span className="relative z-[2] col-start-1 row-start-1 inline-grid">
               <motion.span
                 aria-hidden="true"
                 initial={false}

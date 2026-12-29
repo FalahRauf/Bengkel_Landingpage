@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { selectionSpring, panelEase } from '../../utils/motion'
 import {
   Bike,
   Check,
@@ -117,13 +118,13 @@ export default function ServiceEstimator({
   const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
     ? { duration: 0 }
-    : { type: 'spring', stiffness: 380, damping: 24, mass: 0.68 }
+    : selectionSpring
   const morphSheetTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+    : { duration: 0.28, ease: panelEase }
   const morphDropTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+    : { duration: 0.22, ease: panelEase }
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
   const [vehicleOpen, setVehicleOpen] = useState(false)
@@ -546,7 +547,7 @@ export default function ServiceEstimator({
           </button>
         </div>
 
-        <div className="est-vehicle-drawer" data-open={vehicleOpen || undefined}>
+        <div className="est-vehicle-drawer" inert={!vehicleOpen} data-open={vehicleOpen || undefined}>
           <div className="est-vehicle-drawer-inner">
             <div className="est-vehicle-panel">
               <div className={`grid gap-3.5 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>

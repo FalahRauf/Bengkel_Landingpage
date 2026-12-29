@@ -1304,7 +1304,7 @@ html:has(#anatomi:target) {
 }
 #anatomi .orb-stage[data-open='true']:not([data-solo='true']) .orb-leader {
   opacity: 1;
-  transition: opacity 0.48s ease 0.72s;
+  transition: opacity 0.22s ease 0.34s;
 }
 #anatomi .orb-stage .orb-line {
   stroke: rgba(21, 21, 21, 0.44);
@@ -1377,109 +1377,25 @@ html:has(#anatomi:target) {
   pointer-events: none;
 }
 .orb-bubble-drop--detail {
-  animation: orb-detail-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.orb-morph-from-pin .orb-card {
-  will-change: transform, border-radius, background-color, opacity;
-  transform-origin: center center;
-  animation: orb-pin-morph-in 0.74s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: orb-detail-pop .24s cubic-bezier(.2,.78,.24,1) backwards;
 }
 .orb-morph-from-pin .orb-card > * {
-  animation: soft-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
+  animation: soft-in .21s ease .14s backwards;
 }
-
-@keyframes orb-pin-morph-in {
-  0% {
-    opacity: 0.92;
-    border-radius: 180px;
-    background: #181817;
-    border-color: rgba(255, 255, 255, 0.38);
-    transform: translate3d(var(--dx, 240px), var(--dy, 0px), 0) scale(0.14, 0.15);
-  }
-  22% {
-    opacity: 1;
-    border-radius: 78px;
-    background: #ecece8;
-    border-color: rgba(21, 21, 21, 0.14);
-    transform: translate3d(calc(var(--dx, 240px) * 0.52), calc(var(--dy, 0px) * 0.52), 0) scale(0.52, 0.54);
-  }
-  56% {
-    opacity: 1;
-    border-radius: 36px;
-    background: #ffffff;
-    border-color: rgba(21, 21, 21, 0.12);
-    transform: translate3d(calc(var(--dx, 240px) * 0.12), calc(var(--dy, 0px) * 0.12), 0) scale(0.88, 0.9);
-  }
-  84% {
-    opacity: 1;
-    border-radius: 29px;
-    background: #ffffff;
-    transform: translate3d(0, 0, 0) scale(1.01, 0.996);
-  }
-  100% {
-    opacity: 1;
-    border-radius: 28px;
-    background: #ffffff;
-    border-color: rgba(21, 21, 21, 0.12);
-    transform: none;
-  }
-}
-
 @keyframes orb-detail-pop {
-  0% {
-    opacity: 0.72;
-    transform: scale(0.96, 0.975);
-  }
-  68% {
-    opacity: 1;
-    transform: scale(1.008, 0.996);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes orb-pin-morph-out {
-  0% {
-    opacity: 1;
-    border-radius: 28px;
-    background: #ffffff;
-    transform: none;
-  }
-  36% {
-    opacity: 1;
-    border-radius: 68px;
-    background: #f0f0ec;
-    transform: translate3d(calc(var(--dx, 240px) * 0.28), calc(var(--dy, 0px) * 0.28), 0) scale(0.68, 0.7);
-  }
-  74% {
-    opacity: 0.92;
-    border-radius: 999px;
-    background: #242422;
-    transform: translate3d(calc(var(--dx, 240px) * 0.78), calc(var(--dy, 0px) * 0.78), 0) scale(0.24, 0.26);
-  }
-  100% {
-    opacity: 0;
-    border-radius: 999px;
-    background: #141414;
-    transform: translate3d(var(--dx, 240px), var(--dy, 0px), 0) scale(0.08, 0.09);
-  }
+  from { opacity: .45; transform: translateY(5px) scale(.985) }
 }
 
 #anatomi .orb-stage[data-leaving='true'] .orb-bubble-drop {
   pointer-events: none;
 }
 #anatomi .orb-stage[data-leaving='true'] .orb-card {
-  will-change: transform, border-radius, background-color, opacity;
-  transform-origin: center center;
-  animation: orb-pin-morph-out 0.56s cubic-bezier(0.32, 0, 0.2, 1) both;
   pointer-events: none;
 }
 #anatomi .orb-stage[data-leaving='true'] .orb-card > * {
+  animation: none;
   opacity: 0;
-  transition: opacity 0.16s ease;
+  transition: opacity .1s ease;
 }
 #anatomi .orb-stage[data-leaving='true'] .orb-adjust {
   opacity: 0;
@@ -1968,7 +1884,7 @@ html:has(#anatomi:target) {
   background: rgba(12, 12, 11, 0.56);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  animation: soft-in 0.38s ease both;
+  animation: soft-in .22s ease both;
 }
 
 #anatomi .orb-stage .fleet {
@@ -1981,7 +1897,7 @@ html:has(#anatomi:target) {
   scrollbar-width: none;
   transform-origin: left center;
   will-change: transform, opacity;
-  animation: fleet-morph-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fleet-morph-in .34s cubic-bezier(.2,.78,.24,1) backwards;
 }
 #anatomi .orb-stage .fleet::-webkit-scrollbar {
   display: none;
@@ -2074,7 +1990,7 @@ html:has(#anatomi:target) {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  animation: fleet-card-settle 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
+  animation: fleet-card-settle .26s cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
   transition:
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.16s ease,
@@ -2114,70 +2030,13 @@ html:has(#anatomi:target) {
 }
 
 @keyframes fleet-morph-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(-44px, 0, 0) scale(0.76);
-  }
-  28% {
-    opacity: 1;
-    transform: translate3d(-14px, 0, 0) scale(0.92);
-  }
-  76% {
-    opacity: 1;
-    transform: translate3d(2px, 0, 0) scale(1.008);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translate(var(--entry-x, -16px), var(--entry-y, 0)) scale(.94) }
 }
-
 @keyframes fleet-card-settle {
-  0% {
-    opacity: 0;
-    transform: translate3d(-12px, 4px, 0) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(6px) }
 }
-
 @keyframes fleet-morph-out {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-44px, 0, 0) scale(0.76);
-  }
-}
-
-@keyframes fleet-morph-in-mobile {
-  0% {
-    opacity: 0;
-    transform: translate3d(-14px, -28px, 0) scale(0.78);
-  }
-  30% {
-    opacity: 1;
-    transform: translate3d(-4px, -9px, 0) scale(0.93);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes fleet-morph-out-mobile {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-14px, -28px, 0) scale(0.78);
-  }
+  to { opacity: 0; transform: translate(var(--entry-x, -16px), var(--entry-y, 0)) scale(.96) }
 }
 
 /* 3D Part Hover/Focus Labels & Toolbar */
@@ -2252,10 +2111,8 @@ html:has(#anatomi:target) {
     overflow-y: auto;
     overflow-x: hidden;
     transform-origin: top left;
-    animation: fleet-morph-in-mobile 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  #anatomi .orb-stage .fleet-shade[data-exit='true'] .fleet {
-    animation: fleet-morph-out-mobile 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
+    --entry-x: 0px;
+    --entry-y: -12px;
   }
   #anatomi .orb-stage .fleet-types {
     justify-self: center;
@@ -2282,10 +2139,10 @@ html:has(#anatomi:target) {
   opacity: 1;
 }
 #anatomi .orb-stage .fleet-shade[data-exit='true'] {
-  animation: fade-away 0.44s ease both;
+  animation: fade-away .24s ease both;
 }
 #anatomi .orb-stage .fleet-shade[data-exit='true'] .fleet {
-  animation: fleet-morph-out 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
+  animation: fleet-morph-out .24s cubic-bezier(.4,0,.65,1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2295,6 +2152,7 @@ html:has(#anatomi:target) {
   #anatomi .orb-stage .orb-scene {
     transition: none;
   }
+  #anatomi .orb-stage .fleet-shade,
   #anatomi .orb-stage .fleet,
   #anatomi .orb-stage .fleet-types,
   #anatomi .orb-stage .fleet-models button,

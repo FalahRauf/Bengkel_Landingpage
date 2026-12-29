@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { selectionSpring, panelEase } from '../../utils/motion'
 import {
   Bike,
   CalendarPlus,
@@ -23,19 +24,6 @@ import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.j
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
-
-// Subtract the linear skew from an S curve. Only the narrow margins
-// need clipping, so the middle of each panel stays on a single layer.
-function curveMask(side, direction) {
-  const left = side === 'left'
-  const base = left ? '0%' : '100%'
-  const curve = Array.from({ length: 25 }, (_, i) => {
-    const y = i / 24
-    const x = direction * (.5 * Math.tanh(5 * (y - .5)) - (y - .5))
-    return (50 + 250 * x).toFixed(2) + '% ' + y * 100 + '%'
-  })
-  return 'polygon(' + base + ' 0%,' + curve.join(',') + ',' + base + ' 100%)'
-}
 
 const RING_RADIUS = 78
 const RING_GAP_DEG = 20
@@ -519,42 +507,20 @@ export default function OilCalculatorSection({
     flushSync(() => setActiveSlideId(id))
     viewport.classList.add('is-sliding')
 
-    const width = viewport.clientWidth
-    const travel = direction * (width + 24)
-    const timing = { duration: 900, easing: 'cubic-bezier(.36, 0, .27, 1)', fill: 'both' }
-    // Move both views on the same timeline. Skew carries the contents, while
-    // the edges supply the inflection without filtering the text and images.
-    const bend = direction * Math.min(62, width * .13)
-    const strength = Array.from({ length: 17 }, (_, i) => Math.sin(Math.PI * i / 16))
-    const animations = []
-    const edges = []
-    const heights = [...cards.children].map(panel => panel.offsetHeight)
-    for (const [view, start] of [[outgoing, 0], [cards, -travel]]) {
-      animations.push(view.animate({
-        transform: [start, start + travel].map(x => 'translate3d(' + x + 'px,0,0)'),
-      }, timing))
-      Array.from(view.children).forEach((panel, i) => {
-        const angle = Math.atan(bend / Math.max(1, heights[i]))
-        animations.push(panel.animate({
-          transform: strength.map(s => 'skewX(' + angle * s + 'rad)'),
-        }, timing))
-        // Paint each curved margin once. Only transforms change during playback.
-        for (const side of ['left', 'right']) {
-          const edge = document.createElement('span')
-          edge.className = 'component-curve'
-          edge.style[side] = '-1px'
-          edge.style.transformOrigin = side
-          edge.style.width = Math.abs(bend) * .38 + 1 + 'px'
-          edge.style.clipPath = curveMask(side, direction)
-          panel.appendChild(edge)
-          edges.push(edge)
-          animations.push(edge.animate({transform: strength.map(s => 'scaleX(' + s + ')')}, timing))
-        }
-      })
-    }
+    const travel = direction * Math.min(48, viewport.clientWidth * .08)
+    const timing = { duration: 320, easing: 'cubic-bezier(.2,.78,.24,1)', fill: 'both' }
+    const animations = [
+      cards.animate([
+        { transform: `translateX(${travel}px)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ], timing),
+      outgoing.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: `translateX(${-travel}px)`, opacity: 0 },
+      ], { ...timing, duration: 210 }),
+    ]
     function cancel() {
       for (const animation of animations) animation.cancel()
-      for (const edge of edges) edge.remove()
       outgoing.remove()
       viewport.classList.remove('is-sliding')
       motionRef.current = null
@@ -582,10 +548,10 @@ export default function OilCalculatorSection({
   const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
     ? { duration: 0 }
-    : { type: 'spring', stiffness: 380, damping: 24, mass: 0.68 }
+    : selectionSpring
   const popoverTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+    : { duration: 0.22, ease: panelEase }
 
   return (
     <section

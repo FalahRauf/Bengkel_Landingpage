@@ -93,6 +93,12 @@
 .est-vehicle-drawer[data-open='true'] .est-vehicle-drawer-inner {
   overflow: visible;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .est-vehicle-drawer[data-open='true'] .est-vehicle-drawer-inner {
+    transition: overflow .28s allow-discrete;
+    transition-timing-function: step-end;
+  }
+}
 .est-vehicle-panel {
   margin-top: 12px;
   padding: 16px;
@@ -1080,13 +1086,13 @@
 }
 .est-opt-chip {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
+  overflow: visible;
 }
 .est-opt-chip[aria-pressed='true'] {
   background: transparent !important;
   border-color: #151515;
 }
+.est-options { isolation: isolate }
 .est-opt-thumb {
   position: absolute;
   inset: 0;
@@ -1451,8 +1457,6 @@ main > #info-bengkel.workshop-chapter {
 .component-picker::-webkit-scrollbar{display:none}
 .component-window.is-sliding{overflow:clip;pointer-events:none}
 .component-window.is-sliding>div{will-change:transform}
-.component-window.is-sliding>div>div{position:relative;will-change:transform}
-.component-curve{position:absolute;top:0;bottom:0;z-index:100;background:var(--paper);will-change:transform;pointer-events:none}
 .component-window>[inert]{position:absolute;inset:0 0 auto}
 .component-picker::backdrop{background:rgba(15,15,14,0.52)}
 html:has(.component-picker[open]){overflow:hidden}

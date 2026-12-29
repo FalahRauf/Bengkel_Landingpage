@@ -1,35 +1,15 @@
-/**
- * Smooth Eased Navigation Engine (Ardanprem-inspired) for Berkah Jaya Motor.
- *
- * Replaces abrupt `scrollIntoView({ behavior: 'instant' })` jumps with silky
- * quintic/cubic eased vertical scrolling (~0.7s–1.2s scaled by distance),
- * coordinating with the Navbar scrollspy so the active pill springs cleanly
- * straight to the selected destination without intermediate flicker.
- */
+let cancelActive = null
 
-let activeScrollRaf = 0
-let programmaticUntil = 0
-let activeScrollListeners = new Set()
-
-export function isProgrammaticScroll() {
-  return performance.now() < programmaticUntil
+function interruptOnInput(cancel) {
+  const events = new AbortController()
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    window.addEventListener(type, cancel, { passive: true, signal: events.signal })
+  }
+  return () => events.abort()
 }
 
 export function cancelSmoothScroll() {
-  if (activeScrollRaf) {
-    cancelAnimationFrame(activeScrollRaf)
-    activeScrollRaf = 0
-  }
-  programmaticUntil = 0
-}
-
-export function onMorphNavigate(listener) {
-  activeScrollListeners.add(listener)
-  return () => activeScrollListeners.delete(listener)
-}
-
-function easeInOutQuint(t) {
-  return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2
+  cancelActive?.()
 }
 
 export function computeTargetTop(target, id) {
@@ -39,7 +19,7 @@ export function computeTargetTop(target, id) {
   if (id === 'anatomi' || id === 'galeri-bengkel' || id === 'tentang-bengkel') {
     return Math.max(0, Math.round(absTop))
   }
-  const navOffset = window.innerWidth < 1024 ? 58 : 72
+  const navOffset = document.querySelector('.bjm-nav > .bjm-bar')?.offsetHeight ?? 0
   return Math.max(0, Math.round(absTop - navOffset))
 }
 
@@ -62,63 +42,46 @@ export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}
   )
   const delta = clampedTarget - startY
 
-  if (reduced || Math.abs(delta) < 3) {
+  if (reduced || duration === 0 || Math.abs(delta) < 3) {
     window.scrollTo({ top: clampedTarget, behavior: 'instant' })
     onDone?.()
     return Promise.resolve()
   }
 
-  // Distance-adaptive duration (680ms for nearby sections up to 1180ms for full-page sweeps)
-  const dist = Math.abs(delta)
-  const totalMs =
-    duration ?? Math.round(Math.min(1180, Math.max(660, 560 + dist * 0.085)))
-
-  programmaticUntil = performance.now() + totalMs + 120
-
-  const abortOnUserInput = () => {
-    cancelSmoothScroll()
-    cleanupInput()
-  }
-  const cleanupInput = () => {
-    window.removeEventListener('wheel', abortOnUserInput)
-    window.removeEventListener('touchstart', abortOnUserInput)
-  }
-  window.addEventListener('wheel', abortOnUserInput, { passive: true, once: true })
-  window.addEventListener('touchstart', abortOnUserInput, { passive: true, once: true })
-
+  const totalMs = duration ?? Math.min(950, 290 + 7 * Math.sqrt(Math.abs(delta)))
   return new Promise((resolve) => {
-    const start = performance.now()
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / totalMs)
-      const eased = easeInOutQuint(t)
-      window.scrollTo({ top: Math.round(startY + delta * eased), behavior: 'instant' })
-      if (t < 1 && activeScrollRaf) {
-        activeScrollRaf = requestAnimationFrame(step)
-      } else {
-        activeScrollRaf = 0
-        programmaticUntil = 0
-        cleanupInput()
-        onDone?.()
-        resolve()
-      }
+    let frame
+    function finish(completed) {
+      cancelAnimationFrame(frame)
+      cleanup()
+      cancelActive = null
+      if (completed) onDone?.()
+      resolve()
     }
-    activeScrollRaf = requestAnimationFrame(step)
+    const cancel = () => finish(false)
+    cancelActive = cancel
+    const cleanup = interruptOnInput(cancel)
+    const start = performance.now()
+    function step(now) {
+      const t = Math.max(0, Math.min(1, (now - start) / totalMs))
+      const progress = t * t * (3 - 2 * t)
+      window.scrollTo({ top: Math.round(startY + delta * progress), behavior: 'instant' })
+      if (t < 1) frame = requestAnimationFrame(step)
+      else finish(true)
+    }
+    frame = requestAnimationFrame(step)
   })
 }
 
 export function smoothScrollToElement(el, offsetPx = 0) {
   if (!el) return Promise.resolve()
   const targetY = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - offsetPx))
-  return smoothScrollToY(targetY, { duration: 540 })
+  return smoothScrollToY(targetY, { duration: 360 })
 }
 
-/**
- * Smoothly glide to the destination section while notifying Navbar to spring
- * its active pill directly onto the chosen link.
- */
 export function morphNavigate(
   rawHash,
-  { onBeforeCommit = null, onAfterCommit = null, updateHash = false } = {}
+  { onBeforeCommit = null, onAfterCommit = null, updateHash = false, duration = null } = {}
 ) {
   if (!rawHash) return false
   const hash = rawHash.startsWith('#') ? rawHash : '#' + rawHash
@@ -132,29 +95,54 @@ export function morphNavigate(
 
   onBeforeCommit?.()
 
-  // Notify Navbar pill to immediately spring to destination link
-  for (const fn of activeScrollListeners) {
-    try {
-      fn(id)
-    } catch {}
+  // Suspense replaces each placeholder with a section. Earlier placeholders
+  // also change the destination's position, even when the target is ready.
+  cancelSmoothScroll()
+  const main = target.closest('main')
+  function pending() {
+    const current = document.getElementById(id)
+    return main && current && [...main.querySelectorAll(':scope > div:is(#cek-oli, #estimasi, #info-bengkel)')].some(
+      el => el === current || (el.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING)
+    )
+  }
+  function navigate() {
+    const section = document.getElementById(id)
+    if (!section) return
+    if (section.classList.contains('workshop-chapter')) section.dataset.entered = 'true'
+    smoothScrollToY(computeTargetTop(section, id), {
+      duration,
+      onDone: () => {
+        const liveTarget = document.getElementById(id)
+        if (!liveTarget) return
+        const top = computeTargetTop(liveTarget, id)
+        if (Math.abs(top - window.scrollY) > 1) window.scrollTo({ top, behavior: 'instant' })
+        focusTarget(liveTarget)
+        onAfterCommit?.()
+      },
+    })
+  }
+  if (!pending()) {
+    navigate()
+    return true
   }
 
-  // Ensure lazy chapter header is revealed cleanly upon arrival
-  if (target.classList.contains('workshop-chapter')) {
-    target.dataset.entered = 'true'
-  }
-
-  const targetTop = computeTargetTop(target, id)
-  smoothScrollToY(targetTop, {
-    onDone: () => {
-      const liveTarget = document.getElementById(id) || target
-      if (liveTarget.classList.contains('workshop-chapter')) {
-        liveTarget.dataset.entered = 'true'
-      }
-      focusTarget(liveTarget)
-      onAfterCommit?.()
-    },
+  const observer = new MutationObserver(() => {
+    if (!pending()) resume()
   })
+  const cleanup = interruptOnInput(cancel)
+  const timeout = setTimeout(resume, 2500)
+  function cancel() {
+    observer.disconnect()
+    clearTimeout(timeout)
+    cleanup()
+    cancelActive = null
+  }
+  function resume() {
+    cancel()
+    navigate()
+  }
+  cancelActive = cancel
+  observer.observe(main, { childList: true })
   return true
 }
 

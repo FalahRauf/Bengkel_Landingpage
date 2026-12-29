@@ -39,20 +39,15 @@
   will-change:transform;
 }
 .tour-head .shop-pin { left: 59.5%; bottom: -0.03em }
-.tour .track::after, .hero-louver-lip, .story-bay-rail, .story-photos figure + figure::after {
+.tour .track::after, .hero-louver-lip, .story-photos figure + figure::after {
   background:var(--sheet); box-shadow:none
 }
 .tour .monitor-bright-wash { background:#101010 }
 .tour .monitor-slogan { font: 400 min(9.2vw,14svh)/1 var(--font-sans); letter-spacing:-.039em }
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
-#bjm-menu .bjm-toggle:hover,
 .lg-bubble:hover { color:white; background:#222; border-color:white }
 .lg-bubble > svg { color:white }
 .bjm-nav #bjm-menu { background:var(--sheet); color:var(--ink) }
-#bjm-menu .lg-nav-capsule { background:#111; color:white; box-shadow:none; text-shadow:none }
-#bjm-menu .bjm-bar .bjm-home { color:black }
-#bjm-menu .bjm-home svg { filter:none }
-#bjm-menu .bjm-art { display:none }
 #bjm-menu ul {
   width:94%;
   font: 400 min(5.3vw,8.6svh)/1.05 var(--font-sans);
@@ -76,9 +71,6 @@
   padding-left:1vw;
 }
 #bjm-menu li:nth-child(even) a::before { width:33.33% }
-#bjm-menu li a:is(:hover,:focus-visible),
-#bjm-menu li a[data-highlighted="true"] { background:transparent; color:white }
-#bjm-menu ul:has(a:hover) a:not(:hover) { opacity:.82 }
 #bjm-menu footer { color:var(--ink) }
 
 

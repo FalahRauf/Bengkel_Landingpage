@@ -65,7 +65,7 @@ export default function Footer({ workshop }) {
         </div>
 
         <p className="footer-colophon">
-          © {new Date().getFullYear()} {workshop.brandName}
+          VIBEIT 2026 · Informatics Expo UII · Tim Zhangg bebas katanya · SMK Telkom Purwokerto
         </p>
       </div>
     </footer>

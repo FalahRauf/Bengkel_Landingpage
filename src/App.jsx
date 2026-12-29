@@ -10,6 +10,7 @@ import useChapterTransitions from './utils/useChapterTransitions.js'
 import { morphNavigate } from './utils/morphNavigate.js'
 import './styles/garage-transitions.css'
 import WorkshopCursor from './components/WorkshopCursor.jsx'
+import HeroLoader from './components/HeroLoader.jsx'
 import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
@@ -212,6 +213,7 @@ export default function App() {
 
   return (
     <div className="workshop-page min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+      <HeroLoader />
       <a href="#main" className="skip-link">
         Lewati ke konten utama
       </a>

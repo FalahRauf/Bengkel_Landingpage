@@ -1,0 +1,215 @@
+.bjm-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 91;
+  overflow: hidden;
+  contain: layout style paint;
+  --rotor-cx: 50vw;
+  --rotor-cy: 50svh;
+  --rotor-r: min(16.4vw, 27.6svh);
+  --rotor-svg-size: calc(var(--rotor-r) * 2 * 1.14);
+}
+
+.bjm-loader[data-phase='revealing'] {
+  pointer-events: none;
+}
+
+.bjm-loader-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy), #101d12 0%, #07130a 48%, #050e07 100%);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bjm-loader[data-phase='revealing'] .bjm-loader-backdrop {
+  opacity: 0;
+}
+
+.bjm-loader-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 246, 231, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 246, 231, 0.024) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy), #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+  -webkit-mask-image: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy), #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+}
+
+.bjm-loader-crosshair {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.24s ease;
+}
+
+.bjm-loader-crosshair::before,
+.bjm-loader-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 246, 231, 0.06);
+}
+
+.bjm-loader-crosshair::before {
+  left: 0;
+  right: 0;
+  top: var(--rotor-cy);
+  height: 1px;
+}
+
+.bjm-loader-crosshair::after {
+  top: 0;
+  bottom: 0;
+  left: var(--rotor-cx);
+  width: 1px;
+}
+
+.bjm-loader-stage {
+  position: absolute;
+  left: var(--rotor-cx);
+  top: var(--rotor-cy);
+  width: var(--rotor-svg-size);
+  height: var(--rotor-svg-size);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.32s ease-out 0.13s;
+}
+
+.bjm-loader[data-phase='revealing'] .bjm-loader-stage {
+  opacity: 0;
+}
+
+.bjm-loader-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bjm-loader-calibration {
+  transition: opacity 0.24s ease;
+}
+
+.bjm-loader-rotor {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: filter 0.22s ease;
+}
+
+.bjm-loader[data-phase='spinning'] .bjm-loader-rotor {
+  animation: bjm-rotor-spin 2.8s linear infinite;
+}
+
+@keyframes bjm-rotor-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bjm-loader-vents {
+  animation: bjm-vents-in 0.22s ease-out both;
+}
+
+@keyframes bjm-vents-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bjm-stroke-calibration-track {
+  stroke: rgba(255, 246, 231, 0.12);
+  stroke-width: 0.005;
+}
+
+.bjm-stroke-progress {
+  stroke: #f06d2e;
+  stroke-width: 0.009;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bjm-tick-major {
+  stroke: rgba(255, 246, 231, 0.45);
+  stroke-width: 0.0065;
+}
+
+.bjm-tick-minor {
+  stroke: rgba(255, 246, 231, 0.22);
+  stroke-width: 0.004;
+}
+
+.bjm-stroke-outer {
+  stroke: rgba(255, 246, 231, 0.9);
+  stroke-width: 0.011;
+}
+
+.bjm-stroke-outer-inner {
+  stroke: rgba(255, 246, 231, 0.72);
+  stroke-width: 0.0065;
+}
+
+.bjm-stroke-lathe {
+  stroke: rgba(255, 246, 231, 0.22);
+  stroke-width: 0.0035;
+  stroke-dasharray: 0.05 0.045;
+}
+
+.bjm-stroke-vent {
+  stroke: rgba(255, 246, 231, 0.78);
+  stroke-width: 0.0048;
+}
+
+.bjm-stroke-carrier {
+  stroke: #f06d2e;
+  stroke-width: 0.0075;
+  stroke-linejoin: round;
+}
+
+.bjm-stroke-bobbin {
+  stroke: rgba(255, 246, 231, 0.92);
+  stroke-width: 0.0072;
+}
+
+.bjm-stroke-bobbin-mid {
+  stroke: rgba(255, 246, 231, 0.58);
+  stroke-width: 0.004;
+}
+
+.bjm-stroke-bobbin-in {
+  stroke: #f06d2e;
+  stroke-width: 0.0052;
+}
+
+.bjm-stroke-center {
+  stroke: rgba(255, 246, 231, 0.36);
+  stroke-width: 0.004;
+}
+
+.bjm-loader[data-phase='locking'] .bjm-loader-calibration,
+.bjm-loader[data-phase='revealing'] .bjm-loader-calibration,
+.bjm-loader[data-phase='locking'] .bjm-loader-crosshair,
+.bjm-loader[data-phase='revealing'] .bjm-loader-crosshair {
+  opacity: 0;
+}
+
+.bjm-loader[data-phase='locking'] .bjm-loader-rotor {
+  filter: drop-shadow(0 0 8px rgba(240, 109, 46, 0.25));
+}
+
+.bjm-loader[data-phase='locking'] .bjm-stroke-outer,
+.bjm-loader[data-phase='locking'] .bjm-stroke-bobbin,
+.bjm-loader[data-phase='locking'] .bjm-stroke-vent {
+  stroke: rgba(255, 246, 231, 0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bjm-loader {
+    display: none !important;
+  }
+}

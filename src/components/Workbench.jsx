@@ -295,14 +295,20 @@ export default function Workbench({ workshop, status, motion }) {
       if (!cancelled) heroDriver.measure()
     })
 
-    Promise.all([import('./benchScene'), photo.decode()])
+    const decoded = photo.decode().then(() => {
+      if (!cancelled) window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
+    })
+    Promise.all([import('./benchScene'), decoded])
       .then(([{ setupBench }]) => {
         if (cancelled) return
         window.removeEventListener('scroll', fallback)
         window.removeEventListener('resize', onResize)
         dispose = setupBench(host, photo, heroDriver)
       })
-      .catch((error) => console.warn('WebGL fallback', error))
+      .catch((error) => {
+        console.warn('WebGL fallback', error)
+        if (!cancelled) window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+      })
 
     return () => {
       cancelled = true

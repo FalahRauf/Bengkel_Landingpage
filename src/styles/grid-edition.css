@@ -153,13 +153,13 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:#333; bo
   box-shadow:none;
   background:var(--sheet);
   color:var(--ink);
-  padding-top:max(92px,6vw);
+  padding-top:clamp(56px, 5.5vw, 84px);
 }
 .footer-panel::before {
   background: linear-gradient(90deg, var(--brand-copper) 0%, var(--brand-copper-bright) 50%, var(--brand-copper) 100%);
   height: 2px;
 }
-.footer-panel :is(.footer-colophon,.footer-intro p,h2,small,.footer-brand,.footer-services a) { color:var(--ink) }
+.footer-panel .footer-brand { color:var(--ink) }
 .footer-panel .footer-chat {
   background: #14161a;
   color: #ffffff;
@@ -172,7 +172,9 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:#333; bo
   border-radius: 999px;
 }
 .footer-chat:hover span { background: var(--brand-copper-bright); color: #14110e }
-.footer-panel a:hover { color: var(--brand-copper); text-decoration: underline }
+.footer-panel .footer-address a:hover,
+.footer-panel .footer-top-link:hover { color: var(--brand-copper); text-decoration: underline }
+.footer-panel .footer-nav-list a:hover { color: var(--brand-copper); text-decoration: none }
 .footer-panel a.footer-chat:hover { color: #ffffff; text-decoration: none }
 .footer-panel a:focus-visible { outline-color: var(--brand-copper) }
 @media (prefers-reduced-motion:no-preference) {

@@ -42,15 +42,23 @@ function makeRotor(group, steel, orange, black) {
   }
   const disc = part(group, track, 0.038, steel, 0.004, 96)
   // Lathe marks follow the surface as it turns.
+  const texSize =
+    typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600
+      ? 512
+      : 1024
   const pixels = document.createElement('canvas')
-  pixels.width = pixels.height = 1024
+  pixels.width = pixels.height = texSize
   const pen = pixels.getContext('2d')
   pen.fillStyle = '#ccc'
-  pen.fillRect(0, 0, 1024, 1024)
-  for (let i = 340; i < 512; i += 0.55) {
+  pen.fillRect(0, 0, texSize, texSize)
+  const center = texSize / 2
+  const rStart = texSize * 0.332
+  const rEnd = texSize * 0.5
+  const rStep = texSize === 512 ? 0.65 : 0.55
+  for (let i = rStart; i < rEnd; i += rStep) {
     pen.strokeStyle = 'rgba(0,0,0,' + (0.03 + Math.random() * 0.22) + ')'
     pen.beginPath()
-    pen.arc(512, 512, i, 0, tau)
+    pen.arc(center, center, i, 0, tau)
     pen.stroke()
   }
   const grain = new T.CanvasTexture(pixels)
@@ -275,6 +283,7 @@ export function setupBench(host, texture, heroDriver) {
   const copy = layer.querySelector('.bench-copy')
   const hours = layer.querySelector('.bench-hours')
   const canvas = renderer.domElement
+  const suppressIntroTwist = document.documentElement.dataset.bjmLoading === 'true'
   host.append(canvas)
   const pointer = new T.Vector2(),
     ray = new T.Raycaster()
@@ -284,6 +293,8 @@ export function setupBench(host, texture, heroDriver) {
     held,
     previous,
     frame,
+    readyFrame = 0,
+    disposed = false,
     time = 0,
     last = 0,
     p = 0,
@@ -448,8 +459,9 @@ export function setupBench(host, texture, heroDriver) {
         obj.rotation.set(
           (my * 0.33 * z + lift * 0.27) * (1 - dive),
           (-mx * 0.35 * z + lift * 0.52) * (1 - dive),
-          entry.angle - 0.46 * Math.exp(-time * 5) + lift * 1.85 + dive * 2,
+          entry.angle - (suppressIntroTwist ? 0 : 0.46 * Math.exp(-time * 5)) + lift * 1.85 + dive * 2,
         )
+        if (p < 0.08) window.__bjmRotorAngle = obj.rotation.z
         obj.scale.setScalar(1 + lift * 0.22 + Math.pow(dive, 3) * Math.hypot(w, h) * 4.2)
       } else {
         obj.position.set(x * w * (1 + lift * 2), y * h * (1 + lift * 2), 0.024 + z * 0.32)
@@ -464,7 +476,13 @@ export function setupBench(host, texture, heroDriver) {
     surface.material.opacity = 1 - ease(p, 0.60, 0.81)
     surface.visible = p < 0.84
     renderer.render(scene, camera)
-    if (!host.dataset.ready) host.dataset.ready = 'true'
+    if (!host.dataset.ready) {
+      host.dataset.ready = 'true'
+      readyFrame = requestAnimationFrame(() => {
+        readyFrame = 0
+        if (!disposed) window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+      })
+    }
     wake()
   }
   const observer = new ResizeObserver(resize)
@@ -481,13 +499,16 @@ export function setupBench(host, texture, heroDriver) {
   document.addEventListener('visibilitychange', wake)
   resize()
   return () => {
+    disposed = true
     cancelAnimationFrame(frame)
+    cancelAnimationFrame(readyFrame)
     observer.disconnect()
     window.removeEventListener('scroll', scroll)
     document.removeEventListener('visibilitychange', wake)
     heroDriver?.dispose()
     canvas.remove()
     delete host.dataset.ready
+    delete window.__bjmRotorAngle
     scene.traverse((o) => o.geometry?.dispose())
     shadeMap.dispose()
     mask.dispose()

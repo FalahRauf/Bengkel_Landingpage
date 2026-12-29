@@ -436,6 +436,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root[data-bjm-loading='true'] {
+    overflow: hidden;
+  }
+  :root[data-bjm-loading='true'] .bench-render {
+    background-image: none;
+    background-color: #050e07;
+  }
+  :root[data-bjm-loading='true'] .bench-render::before {
+    opacity: 0;
+  }
+  :root[data-bjm-loading='true'] .oryzo-word,
+  :root[data-bjm-loading='true'] .bench-word-inner,
+  :root[data-bjm-loading='true'] .oryzo-char,
+  :root[data-bjm-loading='true'] .bench-cta-wrap,
+  :root[data-bjm-loading='true'] .bench-hours {
+    opacity: 0;
+    animation: none;
+  }
   .oryzo-word {
     animation: oryzo-eyebrow-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--oryzo-i, 0) * 0.06s) backwards;
   }

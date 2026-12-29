@@ -2,11 +2,130 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="theme-color" content="#0b0d11" />
+    <meta name="theme-color" content="#050e07" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/berkah.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://bengkel-landingpage.vercel.app/" />
     <link rel="preload" as="image" href="/tur/bench.webp" fetchpriority="high" />
+    <style id="bjm-boot-style">
+      html,
+      body {
+        background-color: #050e07;
+      }
+      html[data-bjm-loading='true'] {
+        overflow: hidden;
+      }
+      html[data-bjm-skip-boot='true'] #bjm-boot-loader {
+        display: none !important;
+      }
+      #bjm-boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        overflow: hidden;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 50svh, #101d12 0%, #07130a 48%, #050e07 100%);
+      }
+      .bjm-boot-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 246, 231, 0.024) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 246, 231, 0.024) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(circle at 50% 50svh, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+        -webkit-mask-image: radial-gradient(circle at 50% 50svh, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
+      }
+      .bjm-boot-crosshair {
+        position: absolute;
+        inset: 0;
+      }
+      .bjm-boot-crosshair::before,
+      .bjm-boot-crosshair::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 246, 231, 0.06);
+      }
+      .bjm-boot-crosshair::before {
+        left: 0;
+        right: 0;
+        top: 50svh;
+        height: 1px;
+      }
+      .bjm-boot-crosshair::after {
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+      }
+      .bjm-boot-svg {
+        position: absolute;
+        left: 50%;
+        top: 50svh;
+        width: var(--rotor-svg-size, calc(min(32.8vw, 55.2svh) * 1.158));
+        height: var(--rotor-svg-size, calc(min(32.8vw, 55.2svh) * 1.158));
+        transform: translate(-50%, -50%);
+        overflow: visible;
+      }
+      @media (max-aspect-ratio: 94/100) {
+        .bjm-boot-svg {
+          width: var(--rotor-svg-size, calc(min(64vw, 55.2svh) * 1.158));
+          height: var(--rotor-svg-size, calc(min(64vw, 55.2svh) * 1.158));
+        }
+      }
+      .bjm-boot-rotor {
+        transform-box: view-box;
+        transform-origin: 0 0;
+        will-change: transform;
+        animation: bjm-boot-spin 2.8s linear infinite;
+      }
+      @keyframes bjm-boot-spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #bjm-boot-loader {
+          display: none !important;
+        }
+      }
+    </style>
+    <noscript><style>#bjm-boot-loader{display:none!important}</style></noscript>
+    <script>
+      ;(function () {
+        try {
+          var reduced =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          var hasOtherHash = window.location.hash && window.location.hash !== '#beranda'
+          if (reduced || hasOtherHash) {
+            document.documentElement.dataset.bjmSkipBoot = 'true'
+            return
+          }
+          if ('scrollRestoration' in window.history) {
+            window.history.scrollRestoration = 'manual'
+          }
+          window.scrollTo(0, 0)
+          var w = Math.max(1, window.innerWidth || 1440)
+          var h = Math.max(1, window.innerHeight || 900)
+          var mobile = w / h < 0.94
+          var factor = 1.004 * (8 / (8 - 0.095))
+          var r = Math.min(w * (mobile ? 0.32 : 0.164), h * 0.276) * factor
+          var root = document.documentElement
+          root.dataset.bjmLoading = 'true'
+          root.style.setProperty('--rotor-r', r.toFixed(2) + 'px')
+          root.style.setProperty('--rotor-svg-size', (r * 2 * 1.14).toFixed(2) + 'px')
+          window.__bjmBootStart = performance.now()
+          window.__bjmBootFailsafe = window.setTimeout(function () {
+            var el = document.getElementById('bjm-boot-loader')
+            if (el) el.remove()
+            delete root.dataset.bjmLoading
+          }, 5500)
+        } catch (e) {}
+      })()
+    </script>
     <title>Berkah Jaya Motor | Servis Kecil, Turun Mesin, Tambal Ban &amp; Anatomi 3D</title>
     <meta
       name="description"
@@ -65,26 +184,63 @@
       }
     </script>
   </head>
-  <body class="bg-[#0b0d11] text-[#f8fafc] antialiased">
+  <body class="bg-[#050e07] text-[#f8fafc] antialiased">
+    <div id="bjm-boot-loader" aria-hidden="true">
+      <div class="bjm-boot-grid"></div>
+      <div class="bjm-boot-crosshair"></div>
+      <svg class="bjm-boot-svg" viewBox="-1.14 -1.14 2.28 2.28" fill="none">
+        <circle cx="0" cy="0" r="1.07" stroke="rgba(255,246,231,0.12)" stroke-width="0.005" />
+        <g class="bjm-boot-rotor">
+          <circle cx="0" cy="0" r="1" stroke="rgba(255,246,231,0.9)" stroke-width="0.011" />
+          <circle cx="0" cy="0" r="0.857" stroke="rgba(255,246,231,0.22)" stroke-width="0.0035" stroke-dasharray="0.05 0.045" />
+          <circle cx="0" cy="0" r="0.704" stroke="rgba(255,246,231,0.72)" stroke-width="0.0065" />
+          <circle cx="0" cy="0" r="0.731" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="0" cy="0" r="0.26" stroke="#f06d2e" stroke-width="0.0075" />
+          <g stroke="#f06d2e" stroke-width="0.0075" stroke-linejoin="round">
+            <path d="M 0.39 -0.103 Q 0.42 -0.064 0.61 -0.12 Q 0.676 -0.138 0.61 -0.29 Q 0.55 -0.423 0.43 -0.468 Q 0.39 -0.487 0.294 -0.293 Q 0.27 -0.25 0.39 -0.103 Z" />
+            <path d="M 0.1058 -0.38925 Q 0.15457 -0.39573 0.20108 -0.58828 Q 0.21849 -0.65443 0.05385 -0.67328 Q -0.09133 -0.68781 -0.1903 -0.60639 Q -0.22675 -0.58125 -0.10675 -0.40111 Q -0.08151 -0.35883 0.1058 -0.38925 Z" />
+            <path d="M -0.2842 -0.28625 Q -0.26543 -0.33173 -0.40892 -0.46828 Q -0.45751 -0.51643 -0.55615 -0.38328 Q -0.64133 -0.26481 -0.6203 -0.13839 Q -0.61675 -0.09425 -0.40075 -0.10811 Q -0.35151 -0.10883 -0.2842 -0.28625 Z" />
+            <path d="M -0.39 0.103 Q -0.42 0.064 -0.61 0.12 Q -0.676 0.138 -0.61 0.29 Q -0.55 0.423 -0.43 0.468 Q -0.39 0.487 -0.294 0.293 Q -0.27 0.25 -0.39 0.103 Z" />
+            <path d="M -0.1058 0.38925 Q -0.15457 0.39573 -0.20108 0.58828 Q -0.21849 0.65443 -0.05385 0.67328 Q 0.09133 0.68781 0.1903 0.60639 Q 0.22675 0.58125 0.10675 0.40111 Q 0.08151 0.35883 -0.1058 0.38925 Z" />
+            <path d="M 0.2842 0.28625 Q 0.26543 0.33173 0.40892 0.46828 Q 0.45751 0.51643 0.55615 0.38328 Q 0.64133 0.26481 0.6203 0.13839 Q 0.61675 0.09425 0.40075 0.10811 Q 0.35151 0.10883 0.2842 0.28625 Z" />
+          </g>
+          <circle cx="0.334" cy="0" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="0.167" cy="-0.28925" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="-0.167" cy="-0.28925" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="-0.334" cy="0" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="-0.167" cy="0.28925" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <circle cx="0.167" cy="0.28925" r="0.038" stroke="#f06d2e" stroke-width="0.0075" />
+          <g stroke="rgba(255,246,231,0.92)" stroke-width="0.0072">
+            <circle cx="0.688" cy="0" r="0.078" />
+            <circle cx="0.344" cy="-0.59583" r="0.078" />
+            <circle cx="-0.344" cy="-0.59583" r="0.078" />
+            <circle cx="-0.688" cy="0" r="0.078" />
+            <circle cx="-0.344" cy="0.59583" r="0.078" />
+            <circle cx="0.344" cy="0.59583" r="0.078" />
+          </g>
+          <g stroke="#f06d2e" stroke-width="0.0052">
+            <circle cx="0.688" cy="0" r="0.03" />
+            <circle cx="0.344" cy="-0.59583" r="0.03" />
+            <circle cx="-0.344" cy="-0.59583" r="0.03" />
+            <circle cx="-0.688" cy="0" r="0.03" />
+            <circle cx="-0.344" cy="0.59583" r="0.03" />
+            <circle cx="0.344" cy="0.59583" r="0.03" />
+          </g>
+          <line x1="-0.09" y1="0" x2="0.09" y2="0" stroke="rgba(255,246,231,0.36)" stroke-width="0.004" />
+          <line x1="0" y1="-0.09" x2="0" y2="0.09" stroke="rgba(255,246,231,0.36)" stroke-width="0.004" />
+        </g>
+      </svg>
+    </div>
     <div id="root">
-      <main id="main" style="position:relative;height:100svh;overflow:hidden;background:#0b0d11;color:#f8fafc">
-        <img
-          src="/tur/bench.webp"
-          width="1600"
-          height="990"
-          alt=""
-          fetchpriority="high"
-          decoding="sync"
-          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"
-        />
-        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:16svh 20px 0;text-align:center;background:linear-gradient(180deg,rgba(6,24,22,0.52),rgba(6,24,22,0.22) 45%,rgba(6,24,22,0.68))">
-          <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:#f06d2e">Arcawinangun, Purwokerto Timur</p>
-          <h1 style="margin:10px 0 0;font-family:'Chakra Petch',sans-serif;font-size:clamp(32px,min(7.6vw,11.4svh),116px);font-weight:700;letter-spacing:-0.025em;line-height:1.04;color:#fff8ee">Berkah Jaya Motor</h1>
-          <p style="margin:16px auto 0;max-width:44ch;font-size:14px;line-height:1.5;color:#e2e8f0">
+      <main id="main" style="position:relative;height:100svh;overflow:hidden;background:#050e07;color:#f8fafc">
+        <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">
+          <p>Arcawinangun, Purwokerto Timur</p>
+          <h1>Berkah Jaya Motor</h1>
+          <p>
             Bengkel motor di Arcawinangun, Purwokerto Timur untuk servis matic, bebek, dan sport, pemeriksaan injeksi, ganti oli berkala, anatomi motor 3D, serta estimasi biaya servis transparan sebelum datang ke Jl. Senopati.
           </p>
-          <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Layanan Utama</h2>
-          <p style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">
+          <h2>Layanan Utama</h2>
+          <p>
             Jelajahi 12 model anatomi motor 3D interaktif, hitung jadwal ganti oli dan perawatan berkala sesuai jarak tempuh harian, pilih paket servis kecil, tambal ban tubeless dan ban dalam, isi angin, hingga servis besar turun mesin untuk mengetahui gambaran estimasi biaya dan durasi pengerjaan, lalu kirim ringkasan keluhan lewat WhatsApp sebelum berkunjung. Buka Senin sampai Minggu pukul 08.00 sampai 17.00 WIB setiap hari.
           </p>
         </div>

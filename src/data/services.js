@@ -14,8 +14,7 @@ import { oilSchedules } from './oilSchedule.js'
 export const serviceCategories = [
   { id: 'harian', label: 'Servis Ringan' },
   { id: 'ban-kaki', label: 'Ban & Kaki' },
-  { id: 'mesin-listrik', label: 'Mesin & Listrik' },
-  { id: 'servis-besar', label: 'Servis Besar' },
+  { id: 'mesin-listrik', label: 'Mesin & Kelistrikan' },
   { id: 'all', label: 'Semua' },
 ]
 
@@ -215,7 +214,7 @@ export const services = [
   },
   {
     id: 'top-overhaul',
-    category: 'servis-besar',
+    category: 'mesin-listrik',
     vehicleTypes: ['matic', 'bebek', 'sport'],
     shortName: 'Turun Mesin Atas',
     name: 'Servis Besar Ringan / Turun Mesin Atas (Top Overhaul)',
@@ -235,7 +234,7 @@ export const services = [
   },
   {
     id: 'full-overhaul',
-    category: 'servis-besar',
+    category: 'mesin-listrik',
     vehicleTypes: ['matic', 'bebek', 'sport'],
     shortName: 'Turun Mesin Total',
     name: 'Servis Besar / Turun Mesin Total (Full Overhaul)',

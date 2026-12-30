@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Minus,
   Plus,
+  RotateCw,
   Wrench,
   X,
 } from 'lucide-react'
@@ -982,51 +983,77 @@ export default function MotorcycleAnatomy({
                   <div className="orb-adjust" role="toolbar" aria-label="Kontrol tampilan 3D">
                     <button
                       type="button"
+                      className="orb-adj-icon"
                       onClick={() => (solo ? leaveSolo() : choose(active))}
-                      aria-label="Kembali"
+                      aria-label={solo ? 'Keluar dari fokus 360 derajat' : 'Kembali ke ringkasan zona'}
+                      title={solo ? 'Keluar dari fokus 360°' : 'Kembali ke ringkasan zona'}
                     >
-                      <ArrowLeft />
+                      <ArrowLeft aria-hidden="true" />
                     </button>
+
+                    <div className="orb-adj-cluster">
+                      <div className="orb-adj-zoom" role="group" aria-label="Atur zoom 3D">
+                        <button
+                          type="button"
+                          className="orb-adj-zoom-btn"
+                          disabled={zoom <= 0.55}
+                          onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
+                          aria-label="Perkecil"
+                          title="Perkecil"
+                        >
+                          <Minus aria-hidden="true" />
+                        </button>
+                        <span className="orb-adj-zoom-sep" aria-hidden="true" />
+                        <button
+                          type="button"
+                          className="orb-adj-zoom-btn"
+                          disabled={zoom >= maxZoom}
+                          onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
+                          aria-label="Perbesar"
+                          title="Perbesar"
+                        >
+                          <Plus aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="orb-adj-pill"
+                        aria-pressed={solo}
+                        aria-label="Putar komponen 360 derajat"
+                        title={solo ? 'Keluar dari mode 360°' : 'Fokus putar komponen 360°'}
+                        onClick={() => {
+                          if (solo) leaveSolo()
+                          else {
+                            setSolo(true)
+                            setZoom(1)
+                          }
+                        }}
+                      >
+                        <RotateCw aria-hidden="true" />
+                        <span>360°</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="orb-adj-pill"
+                        onClick={() => setPicker(true)}
+                        aria-label="Daftar bagian zona ini"
+                        title="Daftar semua komponen di zona ini"
+                      >
+                        <List aria-hidden="true" />
+                        <span>Daftar</span>
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      disabled={zoom <= 0.55}
-                      onClick={() => setZoom(Math.max(0.55, zoom - 0.2))}
-                      aria-label="Perkecil"
+                      className="orb-adj-icon orb-adj-close"
+                      onClick={reset}
+                      aria-label="Tutup dan pasang kembali motor"
+                      title="Tutup & pasang kembali"
                     >
-                      <Minus />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={zoom >= maxZoom}
-                      onClick={() => setZoom(Math.min(maxZoom, zoom + 0.2))}
-                      aria-label="Perbesar"
-                    >
-                      <Plus />
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={solo}
-                      aria-label="Putar komponen 360 derajat"
-                      onClick={() => {
-                        if (solo) leaveSolo()
-                        else {
-                          setSolo(true)
-                          setZoom(1)
-                        }
-                      }}
-                    >
-                      360°
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPicker(true)}
-                      aria-label="Daftar bagian zona ini"
-                    >
-                      <List />
-                    </button>
-                    <span className="orb-adjust-sep" aria-hidden="true" />
-                    <button type="button" onClick={reset} aria-label="Pasang kembali">
-                      <X />
+                      <X aria-hidden="true" />
                     </button>
                   </div>
 

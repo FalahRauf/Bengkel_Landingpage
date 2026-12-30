@@ -3,14 +3,14 @@ import { smoothScrollToY } from '../utils/morphNavigate'
 import './workshop-gallery-wall.css'
 
 const SLIDES = [
-  // Slide 0 matches Tentang Bengkel Row 2's final right-side photo (10.webp) for a seamless continuous morph.
-  { file: '/tur/bjm-trail/10.webp', caption: 'Pengecekan setang & rem', tag: 'Teliti' },
+  // Slide 0 crossfades smoothly from Tentang Bengkel Row 2's right-side photo (10.webp) into bjm-galeri-01-hub.webp during the desktop morph.
+  { file: '/tur/story/bjm-galeri-01-hub.webp', caption: 'Komponen tromol, rantai & rem belakang', tag: 'Kaki-Kaki' },
   { file: '/tur/story/bjm-1782.webp', caption: 'Cek kelistrikan', tag: 'Diagnosa' },
   { file: '/tur/story/bjm-1777.webp', caption: 'Peralatan bengkel', tag: 'Workshop' },
   { file: '/tur/bjm-trail/01.webp', caption: 'Tampak depan bengkel', tag: 'Lokasi' },
   { file: '/tur/bjm-trail/11.webp', caption: 'Nota servis resmi', tag: 'Transparan' },
   { file: '/tur/story/bjm-1774.webp', caption: 'Di Jalan Senopati', tag: 'Purwokerto' },
-  { file: '/tur/bjm-trail/06.webp', caption: 'Pemeriksaan kabel', tag: 'Kelistrikan' },
+  { file: '/tur/story/bjm-galeri-07-mesin.webp', caption: 'Bedah bak mesin & gigi transmisi', tag: 'Mesin' },
   { file: '/tur/story/bjm-1784.webp', caption: 'Di balik setang', tag: 'Servis' },
   // Final slot queues as a preview thumbnail on the right, then slides open directly into live 3D #anatomi.
   { file: '/anatomy/collection/02-1040.webp', caption: 'Anatomi motor', tag: 'Anatomi 3D', isPortal: true },
@@ -193,6 +193,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
   const magNumRef = useRef(null)
   const magRightRefs = useRef([])
   const magBarcodeRef = useRef(null)
+  const morphCoverRef = useRef(null)
 
   const [motionEnabled, setMotionEnabled] = useState(() =>
     typeof window !== 'undefined'
@@ -453,9 +454,18 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         setActiveSlot(nearest)
       }
 
-      // Desktop continuous morph from Tentang Bengkel Row 2 right-side photo (10.webp) into center gallery frame.
+      // Desktop continuous morph from Tentang Bengkel Row 2 right-side photo (10.webp), crossfading into bjm-galeri-01-hub.webp.
       const morphHandover = morphEnabled && p > 0.0005 && targetP > 0
       const morphT = morphEnabled ? fit(p, 0, 0.135, 0, 1, easeCubicInOut) : 1
+      if (morphCoverRef.current) {
+        if (morphEnabled && morphT < 0.995) {
+          morphCoverRef.current.style.opacity = (1 - easeCubicOut(morphT)).toFixed(3)
+          morphCoverRef.current.style.visibility = 'visible'
+        } else {
+          morphCoverRef.current.style.opacity = '0'
+          morphCoverRef.current.style.visibility = 'hidden'
+        }
+      }
       const bgAlpha = morphEnabled ? fit(p, 0, 0.075, 0, 1, easeCubicOut) : 1
       const uiIn = morphEnabled ? fit(p, 0.075, 0.145, 0, 1, easeCubicOut) : clamp(enterP * 1.4)
       const borderEnter = morphEnabled
@@ -1229,6 +1239,25 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                         loading={idx < 2 ? 'eager' : 'lazy'}
                         decoding="async"
                       />
+                      {idx === 0 && (
+                        <img
+                          ref={morphCoverRef}
+                          src="/tur/bjm-trail/10.webp"
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            pointerEvents: 'none',
+                            opacity: 0,
+                            visibility: 'hidden',
+                          }}
+                        />
+                      )}
                     </div>
                   </figure>
                 ),

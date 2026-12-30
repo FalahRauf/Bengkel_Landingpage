@@ -428,6 +428,7 @@ main .workshop-chapter h3.font-display {
   font-weight: 550;
   letter-spacing: -0.005em;
   white-space: nowrap;
+  transition: background-color 0.32s ease, border-color 0.32s ease, color 0.32s ease;
 }
 #cek-oli .oil-status-tag[data-status='merah'] {
   background: rgba(220, 38, 38, 0.16);
@@ -576,6 +577,9 @@ main .workshop-chapter h3.font-display {
   font-weight: 500;
   fill: #b8b8a8;
 }
+#cek-oli .oil-needle-pivot polygon {
+  transition: fill 0.32s ease;
+}
 #cek-oli .oil-needle-hub {
   fill: var(--moss);
   stroke: rgba(255, 255, 255, 0.26);
@@ -652,7 +656,6 @@ main .workshop-chapter h3.font-display {
   right: 0;
   bottom: 0;
   background: linear-gradient(180deg, var(--fluid-top) 0%, var(--fluid-bottom) 100%);
-  transition: height 480ms cubic-bezier(0.22, 1, 0.36, 1), background 320ms ease;
 }
 @keyframes oil-slosh {
   0%, 100% { transform: translateX(-18%) rotate(0deg); }
@@ -811,10 +814,12 @@ main .workshop-chapter h3.font-display {
 @media (prefers-reduced-motion: reduce) {
   #cek-oli .oil-dial-svg stop,
   #cek-oli .oil-dial-arc,
+  #cek-oli .oil-needle-pivot polygon,
   #cek-oli .oil-sight-fluid,
   #cek-oli .oil-sight-wave,
   #cek-oli .oil-caliper-fill,
   #cek-oli .oil-caliper-jaw,
+  #cek-oli .oil-status-tag,
   #cek-oli .oil-status-bar {
     transition: none !important;
     animation: none !important;
@@ -971,6 +976,63 @@ main .workshop-chapter h3.font-display {
 .usage-line input::-webkit-outer-spin-button {
   appearance: none;
 }
+.usage-range-wrap {
+  position: relative;
+  width: 100%;
+  --tilt: 0deg;
+  --ratio: 0;
+}
+.usage-tilt-badge {
+  position: absolute;
+  left: calc(8.5px + (100% - 17px) * var(--ratio, 0));
+  bottom: calc(100% + 2px);
+  z-index: 12;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--pine);
+  color: var(--paper);
+  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 18px -8px rgba(10, 27, 26, 0.45);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transform: translate3d(calc(-50% + (0.5 - var(--ratio, 0.5)) * 14px), 6px, 0)
+    scale(0.76)
+    rotate(var(--tilt, 0deg));
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+.usage-tilt-badge::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 7px;
+  height: 7px;
+  background: var(--pine);
+  transform: translate(-50%, -4px) rotate(45deg);
+  border-radius: 1px;
+}
+.usage-tilt-badge small {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--peach);
+}
+.usage-range-wrap[data-dragging='true'] .usage-tilt-badge {
+  opacity: 1;
+  transform: translate3d(calc(-50% + (0.5 - var(--ratio, 0.5)) * 14px), 0, 0)
+    scale(1)
+    rotate(var(--tilt, 0deg));
+  transition: opacity 0.14s ease;
+}
 #cek-oli .usage-slider input[type=range] {
   display: block;
   appearance: none;
@@ -989,7 +1051,13 @@ main .workshop-chapter h3.font-display {
   border: 2.5px solid #ffffff;
   border-radius: 50%;
   box-shadow: 0 1px 4px rgba(15, 35, 35, 0.34);
+  transform: rotate(calc(var(--tilt, 0deg) * 0.45));
   transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.usage-range-wrap[data-dragging='true'] input::-webkit-slider-thumb {
+  background: var(--copper);
+  transform: scale(1.14) rotate(calc(var(--tilt, 0deg) * 0.45));
+  transition: background-color 0.14s ease;
 }
 .usage-slider input:hover::-webkit-slider-thumb {
   background: var(--copper);
@@ -1001,6 +1069,18 @@ main .workshop-chapter h3.font-display {
   background: var(--pine);
   border: 2.5px solid #ffffff;
   border-radius: 50%;
+  transform: rotate(calc(var(--tilt, 0deg) * 0.45));
+}
+.usage-range-wrap[data-dragging='true'] input::-moz-range-thumb {
+  background: var(--copper);
+  transform: scale(1.14) rotate(calc(var(--tilt, 0deg) * 0.45));
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-tilt-badge,
+  .usage-slider input::-webkit-slider-thumb,
+  .usage-slider input::-moz-range-thumb {
+    transition: none !important;
+  }
 }
 .usage-ticks {
   display: flex;

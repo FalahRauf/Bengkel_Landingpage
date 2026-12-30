@@ -237,6 +237,7 @@ export default function useChapterTransitions() {
       syncFrame()
       window.addEventListener('scroll', schedule, { passive: true })
       window.addEventListener('resize', schedule, { passive: true })
+      window.addEventListener('bjm:menu-landed', syncFrame)
 
       cleanup = () => {
         cancelAnimationFrame(rafId)
@@ -245,6 +246,7 @@ export default function useChapterTransitions() {
         oilResizeObserver?.disconnect()
         window.removeEventListener('scroll', schedule)
         window.removeEventListener('resize', schedule)
+        window.removeEventListener('bjm:menu-landed', syncFrame)
         if (observedOilEl) {
           observedOilEl.style.removeProperty('--oil-recede')
           observedOilEl.style.removeProperty('--oil-section-height')

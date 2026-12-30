@@ -217,6 +217,19 @@ html[data-menu-motion="close"]::view-transition-new(root) {
   from { transform:scale(1.32); filter:brightness(.74) }
   to { transform:scale(1); filter:brightness(1) }
 }
+
+/* Direct section-jump transition matching Navigasi destination selection (menu-page + menu-surround). */
+html[data-section-jump]::view-transition-image-pair(root) { isolation: isolate }
+html[data-section-jump]::view-transition-old(root),
+html[data-section-jump]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  transform-origin: 50% 50%;
+  animation: menu-surround .72s cubic-bezier(.8, 0, .36, 1) reverse both;
+}
+html[data-section-jump]::view-transition-new(root) {
+  z-index: 1;
+  animation-name: menu-page;
+}
 #bjm-menu ul {
   position: relative;
   display: grid;

@@ -890,8 +890,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       measure()
       syncScroll(true)
     })
+    const onMenuLanded = () => syncScroll(true)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize)
+    window.addEventListener('bjm:menu-landed', onMenuLanded)
     main.addEventListener('pointerdown', onPointerDown, { passive: true })
     main.addEventListener('pointerup', onPointerUp, { passive: true })
 
@@ -902,6 +904,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('bjm:menu-landed', onMenuLanded)
       main.removeEventListener('pointerdown', onPointerDown)
       main.removeEventListener('pointerup', onPointerUp)
       resetMainBox()

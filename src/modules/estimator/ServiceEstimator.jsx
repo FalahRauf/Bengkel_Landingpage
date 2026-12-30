@@ -751,8 +751,9 @@ export default function ServiceEstimator({
                           id="est-model-listbox"
                           role="listbox"
                           aria-label="Pilih merek dan model motor"
+                          data-reveal="top"
                           className="est-select-menu"
-                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          initial={false}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: -4, scale: 0.98 }}
                           transition={morphDropTransition}
@@ -769,6 +770,7 @@ export default function ServiceEstimator({
                                 <button
                                   type="button"
                                   role="option"
+                                  style={{ '--item-index': idx }}
                                   aria-selected={isSelected}
                                   data-active={isHighlighted}
                                   onMouseEnter={() => setHighlightedIdx(idx)}
@@ -980,9 +982,10 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  data-reveal="center"
                   className="est-detail-sheet"
                   onClick={(e) => e.stopPropagation()}
-                  initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 14, scale: 0.96 }}
                   transition={morphSheetTransition}
@@ -1030,7 +1033,7 @@ export default function ServiceEstimator({
                     : 'Pilih paket untuk menambahkan ke nota:'}
                 </span>
                 <div className="est-options">
-                  {detailService.partOptions.map((opt) => {
+                  {detailService.partOptions.map((opt, idx) => {
                     const isPicked = selectedServices[detailService.id] === opt.id
                     const optTotalMin = (detailService.serviceFeeMin || 0) + (opt.priceMin || 0)
                     const optTotalMax = (detailService.serviceFeeMax || 0) + (opt.priceMax || 0)
@@ -1039,6 +1042,7 @@ export default function ServiceEstimator({
                         key={opt.id}
                         type="button"
                         className="est-opt-chip"
+                        style={{ '--item-index': idx }}
                         aria-pressed={isPicked}
                         onClick={() => onChangePartOption(detailService.id, opt.id)}
                       >
@@ -1129,9 +1133,10 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  data-reveal="bottom"
                   className="est-sheet est-sheet--nota"
                   onClick={(e) => e.stopPropagation()}
-                  initial={{ opacity: 0, y: 36 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 28 }}
                   transition={morphSheetTransition}
@@ -1163,9 +1168,10 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  data-reveal="center"
                   className="est-parts-sheet"
                   onClick={(e) => e.stopPropagation()}
-                  initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 14, scale: 0.96 }}
                   transition={morphSheetTransition}

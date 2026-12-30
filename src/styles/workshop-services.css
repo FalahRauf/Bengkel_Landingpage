@@ -973,6 +973,8 @@
   color: var(--pine);
   border-top: 3px solid var(--copper);
   overscroll-behavior: contain;
+}
+.est-sheet:not([data-reveal]) {
   animation: est-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .est-sheet .est-receipt-item-remove,
@@ -1012,6 +1014,8 @@
   background: var(--paper);
   color: var(--pine);
   overscroll-behavior: contain;
+}
+.est-parts-sheet:not([data-reveal]) {
   animation: est-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .est-parts-sheet-head {
@@ -1283,6 +1287,8 @@
   background: #fff;
   color: var(--pine);
   overscroll-behavior: contain;
+}
+.est-detail-sheet:not([data-reveal]) {
   animation: est-sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .est-detail-head {
@@ -1955,9 +1961,11 @@ main > #info-bengkel.workshop-chapter {
 .component-dock-main small{font-size:12px;font-weight:550;color:var(--copper)}
 .component-quick-pills{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
 .component-quick-pills::-webkit-scrollbar{display:none}
-.component-quick-pill{flex:0 0 auto;min-height:36px;padding:0 11px;border-radius:999px;background:var(--paper);border:1px solid var(--rule);color:var(--moss);font-size:12.5px;font-weight:500;gap:7px;white-space:nowrap;transition:background-color .16s,border-color .16s,color .16s}
+.component-quick-pill{position:relative;isolation:isolate;flex:0 0 auto;min-height:36px;padding:0 11px;border-radius:999px;background:var(--paper);border:1px solid var(--rule);color:var(--moss);font-size:12.5px;font-weight:500;gap:7px;white-space:nowrap;transition:background-color .18s,border-color .18s,color .2s}
 .component-quick-pill:hover{background:#fffcf5;border-color:var(--pine);color:var(--pine)}
-.component-quick-pill[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#ffffff}
+.component-quick-pill[aria-pressed="true"]{background:transparent;border-color:transparent;color:#ffffff}
+.component-quick-pill[aria-pressed="true"]:hover{background:transparent;border-color:transparent;color:#ffffff}
+.component-quick-pill-bg{position:absolute;inset:-1px;z-index:0;border-radius:inherit;background:var(--pine);border:1px solid var(--pine);box-shadow:0 4px 12px -6px rgba(15,35,35,.45);pointer-events:none}
 .component-status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;background:#16a34a;box-shadow:0 0 0 2px rgba(22,163,74,.18)}
 .component-status-dot[data-status="kuning"]{background:#d97706;box-shadow:0 0 0 2px rgba(217,119,6,.22)}
 .component-status-dot[data-status="merah"]{background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.25)}
@@ -1996,7 +2004,6 @@ main > #info-bengkel.workshop-chapter {
 .component-check{flex:none;color:var(--paper);position:static;background:transparent;padding:0;border-radius:0}
 #cek-oli .component-picker :focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
-  .component-item{animation:flow-in .4s var(--delay) backwards}
   .component-tools{animation:flow-in .28s backwards}
 }
 @media(max-width:540px){

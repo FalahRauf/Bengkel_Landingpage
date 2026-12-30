@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import Scooter from '../../components/Scooter'
-import { smoothScrollToElement } from '../../utils/morphNavigate'
+import { morphNavigate, smoothScrollToElement } from '../../utils/morphNavigate'
 import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
 import { collection, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
@@ -638,7 +638,7 @@ export default function MotorcycleAnatomy({
       setModel(target)
       setMenu(false)
       choose(zoneOf(target, item.id), item.id, true)
-      smoothScrollToElement(section.current)
+      morphNavigate('#anatomi', { viewTransition: true })
       return true
     },
   }))
@@ -926,9 +926,10 @@ export default function MotorcycleAnatomy({
                   transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                 >
                   <motion.div
+                    data-reveal="center"
                     className="glass"
                     onClick={stop}
-                    initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.96 }}
                     transition={cardTransition}
@@ -940,10 +941,12 @@ export default function MotorcycleAnatomy({
                       <X />
                     </button>
                     <h2>{zone?.name ?? model.name}</h2>
-                    {parts.map((p) => (
+                    {parts.map((p, idx) => (
                       <button
                         type="button"
                         key={p.id}
+                        className="orb-overlay-item"
+                        style={{ '--item-index': idx }}
                         onClick={() => {
                           choose(active, p.id, true)
                         }}
@@ -970,12 +973,13 @@ export default function MotorcycleAnatomy({
                       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                     >
                       <motion.div
+                        data-reveal="bottom"
                         className="orb-guide-card"
                         role="dialog"
                         aria-modal="true"
                         aria-label={'Panduan ' + (info?.label || '')}
                         onClick={stop}
-                        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                        initial={false}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 14, scale: 0.96 }}
                         transition={cardTransition}
@@ -1004,10 +1008,11 @@ export default function MotorcycleAnatomy({
                             ['03', 'rawat', 'Perawatan', Wrench, info?.careTips],
                           ]
                             .filter(([, , , , lines]) => Array.isArray(lines) && lines.length > 0)
-                            .map(([num, tone, name, Icon, lines]) => (
+                            .map(([num, tone, name, Icon, lines], idx) => (
                               <section
                                 key={name}
                                 className="orb-guide-section"
+                                style={{ '--item-index': idx }}
                                 data-tone={tone}
                                 data-open={openGuideKey === tone}
                               >

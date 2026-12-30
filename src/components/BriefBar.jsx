@@ -147,6 +147,7 @@ export default function BriefBar({
             aria-modal="true"
             aria-label="Pratinjau Brief WhatsApp"
             onClick={(e) => e.stopPropagation()}
+            data-reveal="center"
             className="lg-panel flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
           >
             <div className="lg-panel-header flex shrink-0 items-center justify-between gap-3 px-5 py-3.5 text-white">

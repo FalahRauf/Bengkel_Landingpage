@@ -216,6 +216,7 @@ export default function ObsidianDatePicker({
           role="dialog"
           aria-modal={pos.isMobile ? 'true' : undefined}
           aria-label={ariaLabel || 'Pilih tanggal'}
+          data-reveal={pos.isMobile ? 'bottom' : 'center'}
           className={pos.isMobile ? 'odp-card odp-card-mobile' : 'odp-card'}
           style={pos.isMobile ? undefined : { top: `${pos.top}px`, left: `${pos.left}px` }}
           onClick={(e) => e.stopPropagation()}

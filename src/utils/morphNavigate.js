@@ -95,7 +95,13 @@ export function smoothScrollToElement(el, offsetPx = 0) {
 
 export function morphNavigate(
   rawHash,
-  { onBeforeCommit = null, onAfterCommit = null, updateHash = false, duration = null } = {}
+  {
+    onBeforeCommit = null,
+    onAfterCommit = null,
+    updateHash = false,
+    duration = null,
+    viewTransition = false,
+  } = {}
 ) {
   if (!rawHash) return false
   const hash = rawHash.startsWith('#') ? rawHash : '#' + rawHash
@@ -123,13 +129,47 @@ export function morphNavigate(
     const section = document.getElementById(id)
     if (!section) return
     if (section.classList.contains('workshop-chapter')) section.dataset.entered = 'true'
-    smoothScrollToY(computeTargetTop(section, id), {
+    const targetTop = computeTargetTop(section, id)
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const root = document.documentElement
+    const canViewTransition =
+      viewTransition &&
+      !reduced &&
+      typeof document.startViewTransition === 'function' &&
+      !root.dataset.menuMotion &&
+      Math.abs(targetTop - window.scrollY) >= 40
+
+    if (canViewTransition) {
+      root.dataset.sectionJump = 'on'
+      const transition = document.startViewTransition(() => {
+        const liveTarget = document.getElementById(id)
+        if (!liveTarget) return
+        if (liveTarget.classList.contains('workshop-chapter')) liveTarget.dataset.entered = 'true'
+        const top = computeTargetTop(liveTarget, id)
+        window.scrollTo({ top, behavior: 'instant' })
+        window.dispatchEvent(new Event('scroll'))
+        window.dispatchEvent(new Event('bjm:menu-landed'))
+        focusTarget(liveTarget)
+        onAfterCommit?.()
+      })
+      transition.finished.finally(() => {
+        if (root.dataset.sectionJump === 'on') delete root.dataset.sectionJump
+      })
+      return
+    }
+
+    smoothScrollToY(targetTop, {
       duration,
       onDone: () => {
         const liveTarget = document.getElementById(id)
         if (!liveTarget) return
         const top = computeTargetTop(liveTarget, id)
         if (Math.abs(top - window.scrollY) > 1) window.scrollTo({ top, behavior: 'instant' })
+        if (reduced || duration === 0) {
+          window.dispatchEvent(new Event('bjm:menu-landed'))
+        }
         focusTarget(liveTarget)
         onAfterCommit?.()
       },
@@ -172,5 +212,5 @@ export function handleMorphAnchorClick(event, options = {}) {
   if (!hash || !hash.startsWith('#') || hash.length < 2) return
   if (!document.getElementById(hash.slice(1))) return
   event.preventDefault()
-  morphNavigate(hash, options)
+  morphNavigate(hash, { viewTransition: true, ...options })
 }

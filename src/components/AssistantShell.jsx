@@ -777,11 +777,12 @@ export default function AssistantShell({
                     )}
 
                     <div className="bjm-ai-starters" role="group" aria-label="Keluhan motor cepat">
-                      {STARTER_PROMPTS.map((item) => (
+                      {STARTER_PROMPTS.map((item, index) => (
                         <button
                           key={item.prompt}
                           type="button"
                           className="bjm-ai-starter"
+                          style={{ '--starter-index': index }}
                           onClick={() => send(item.prompt)}
                         >
                           <span className="bjm-ai-starter-text">
@@ -797,11 +798,12 @@ export default function AssistantShell({
                       <div className="bjm-ai-faqs" role="group" aria-label="Pertanyaan umum">
                         <p className="bjm-ai-faqs-label">Pertanyaan umum</p>
                         <div className="bjm-ai-faqs-list">
-                          {workshop.faqs.map((faq) => (
+                          {workshop.faqs.map((faq, idx) => (
                             <button
                               key={faq.question}
                               type="button"
                               className="bjm-ai-faq-btn"
+                              style={{ '--starter-index': STARTER_PROMPTS.length + idx }}
                               onClick={() => askFaq(faq)}
                             >
                               <span>{faq.question}</span>

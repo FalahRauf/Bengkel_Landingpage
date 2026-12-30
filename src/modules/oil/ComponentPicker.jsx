@@ -149,6 +149,7 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
   return (
     <dialog
       ref={ref}
+      data-reveal="center"
       className="component-picker"
       aria-label="Komponen berkala"
       onCancel={handleCancel}
@@ -187,6 +188,7 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
                 id="component-filter-listbox"
                 role="listbox"
                 aria-label="Pilih kategori komponen"
+                data-reveal="top"
                 className="component-filter-menu"
               >
                 {options.map((opt, idx) => {
@@ -199,6 +201,7 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
                       }}
                       type="button"
                       role="option"
+                      style={{ '--item-index': idx }}
                       aria-selected={selected}
                       className="component-filter-option"
                       onClick={() => selectOption(opt.value)}
@@ -248,7 +251,7 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
                 className="component-item"
                 type="button"
                 key={slide.id}
-                style={{ '--delay': Math.min(i, 7) * 36 + 'ms' }}
+                style={{ '--item-index': i }}
                 aria-pressed={active === slide.id}
                 onClick={() => onPick(slide.id)}
               >

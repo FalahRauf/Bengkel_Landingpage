@@ -201,7 +201,7 @@ export default function App() {
       if (inspection.current?.inspect(suggestion.partId, suggestion.vehicleType ?? vehicleType)) return
     }
     if (suggestion?.sectionId) {
-      morphNavigate('#' + suggestion.sectionId)
+      morphNavigate('#' + suggestion.sectionId, { viewTransition: true })
     }
   }
 

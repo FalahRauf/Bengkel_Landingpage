@@ -1,4 +1,4 @@
-/* === Minimalist Grid Edition AI Assistant (zero backdrop-filter, GPU-only motion) === */
+/* === Minimalist Grid Edition AI Assistant === */
 
 .bjm-ai-launcher {
   position: fixed;
@@ -67,29 +67,28 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(9, 9, 9, 0.48);
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
+  background-color: transparent;
+  transition: background-color .36s ease-out;
 }
 
 .bjm-ai-backdrop[data-state='open'] {
-  opacity: 1;
-  transition: opacity 0.28s ease-out;
+  background-color: rgba(10, 27, 26, 0.26);
 }
 
 .bjm-ai-backdrop[data-state='closing'] {
   pointer-events: none;
 }
 
+/* Animate the aperture independently on each axis, keeping text at its final size. */
+@property --ai-fold-x { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --ai-fold-y { syntax: '<number>'; inherits: false; initial-value: 1; }
+
 .bjm-ai-dialog {
-  --bjm-ai-fold: inset(
-    calc(100% - var(--btn-h, 46px) - max(16px, env(safe-area-inset-bottom)))
-    max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom))
-    calc(100% - var(--btn-w, 138px) - max(16px, env(safe-area-inset-right)))
-    round 999px 999px 999px 999px
-  );
-  --bjm-ai-open: inset(0px 0px 0px 0px round 24px 24px 0px 0px);
+  --ai-fold-x: 1;
+  --ai-fold-y: 1;
+  --ai-right: max(16px, env(safe-area-inset-right));
+  --ai-bottom: max(16px, env(safe-area-inset-bottom));
+  --ai-corner: calc(23px * var(--ai-fold-y));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -101,20 +100,24 @@
   color: var(--pine);
   border-top: 1px solid var(--rule);
   box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.35);
-  clip-path: var(--bjm-ai-fold);
-  opacity: 0;
-  will-change: clip-path, opacity;
+  clip-path: inset(
+    calc((100% - var(--btn-h, 46px) - var(--ai-bottom)) * var(--ai-fold-y))
+    calc(var(--ai-right) * var(--ai-fold-x))
+    calc(var(--ai-bottom) * var(--ai-fold-y))
+    calc((100% - var(--btn-w, 138px) - var(--ai-right)) * var(--ai-fold-x))
+    round 24px 24px var(--ai-corner) var(--ai-corner)
+  );
   transition:
-    clip-path 0.36s cubic-bezier(0.57, 0.02, 0.28, 1),
-    opacity 0.12s ease-out 0.24s;
+    --ai-fold-y .29s cubic-bezier(.5,0,.3,1),
+    --ai-fold-x .28s cubic-bezier(.5,0,.3,1) .08s;
 }
 
 .bjm-ai-dialog[data-state='open'] {
-  clip-path: var(--bjm-ai-open);
-  opacity: 1;
+  --ai-fold-x: 0;
+  --ai-fold-y: 0;
   transition:
-    clip-path 0.52s cubic-bezier(0.21, 0.76, 0.23, 1),
-    opacity 0.14s ease-out;
+    --ai-fold-x .65s cubic-bezier(.2,0,0,1),
+    --ai-fold-y .65s cubic-bezier(.3,.65,.05,1) .12s;
 }
 
 .bjm-ai-handle,
@@ -130,7 +133,7 @@
 .bjm-ai-dialog[data-state='open'] .bjm-ai-thread,
 .bjm-ai-dialog[data-state='open'] .bjm-ai-footer {
   opacity: 1;
-  transition: opacity 0.26s ease-out 0.1s;
+  transition: opacity .3s ease-out .24s;
 }
 
 .bjm-ai-handle {
@@ -152,14 +155,9 @@
   }
 
   .bjm-ai-dialog {
-    --bjm-ai-fold: inset(
-      calc(100% - var(--btn-h, 46px))
-      0px
-      0px
-      calc(100% - var(--btn-w, 138px))
-      round 999px
-    );
-    --bjm-ai-open: inset(0px 0px 0px 0px round 24px);
+    --ai-right: 0px;
+    --ai-bottom: 0px;
+    --ai-corner: 24px;
     width: min(460px, calc(100vw - 48px));
     height: min(620px, calc(100dvh - 48px));
     border-radius: 24px;
@@ -390,6 +388,12 @@
   text-align: left;
   cursor: pointer;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bjm-ai-dialog[data-state='open'] :is(.bjm-ai-starter, .bjm-ai-faq-btn) {
+    animation: bjm-ai-msg-in 1s cubic-bezier(.19,1,.22,1) calc(.32s + var(--starter-index, 0) * .006s) backwards;
+  }
 }
 
 .bjm-ai-starter:hover {
@@ -781,9 +785,46 @@
   .bjm-ai-msg-user,
   .bjm-ai-msg-bot,
   .bjm-ai-starter,
+  .bjm-ai-faq-btn,
   .bjm-ai-starter-arrow,
   .bjm-ai-typing span {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Almost-white frosted glass panel with crisp warm-paper fallback. */
+.bjm-ai-dialog {
+  background: #fffefb;
+  border-color: rgb(255 255 255 / 80%);
+}
+.bjm-ai-dialog :is(.bjm-ai-header, .bjm-ai-footer) {
+  background: rgb(255 255 255 / 34%);
+  border-color: rgb(15 35 35 / 10%);
+}
+.bjm-ai-dialog :is(.bjm-ai-starter, .bjm-ai-faq-btn, .bjm-ai-composer) {
+  background: rgb(255 255 255 / 66%);
+  border-color: rgb(15 35 35 / 13%);
+}
+.bjm-ai-dialog :is(.bjm-ai-starter:hover, .bjm-ai-faq-btn:hover, .bjm-ai-composer:focus-within) {
+  background: rgb(255 255 255 / 92%);
+  border-color: var(--olive);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .bjm-ai-dialog {
+    background: rgb(255 254 251 / 78%);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    backdrop-filter: blur(26px) saturate(145%);
+    border-color: rgb(255 255 255 / 74%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 90%),
+      0 24px 64px -20px rgb(10 27 26 / 30%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bjm-ai-dialog {
+    background: #fffefb;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

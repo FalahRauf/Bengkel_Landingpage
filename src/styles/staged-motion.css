@@ -1,0 +1,43 @@
+/* Reveal the final layout without scaling the text or moving the scroll container. */
+@property --fold-x { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --fold-y { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+@keyframes reveal-width { from { --fold-x: 1 } to { --fold-x: 0 } }
+@keyframes reveal-height { from { --fold-y: 1 } to { --fold-y: 0 } }
+@keyframes reveal-window {
+  from, to {
+    clip-path: inset(
+      calc(var(--cut-y) * var(--origin-y))
+      calc(var(--cut-x) * (1 - var(--origin-x)))
+      calc(var(--cut-y) * (1 - var(--origin-y)))
+      calc(var(--cut-x) * var(--origin-x))
+      round 16px
+    );
+  }
+}
+@keyframes reveal-action {
+  from { opacity: 0; translate: 0 9px }
+  to { opacity: 1; translate: 0 0 }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    --origin-x: .5;
+    --origin-y: .5;
+    --cut-x: calc(max(0px, 100% - 112px) * var(--fold-x));
+    --cut-y: calc(max(0px, 100% - 42px) * var(--fold-y));
+    animation:
+      reveal-width .65s cubic-bezier(.2, 0, 0, 1) backwards,
+      reveal-height .65s cubic-bezier(.3, .65, .05, 1) .12s backwards,
+      reveal-window .77s linear;
+  }
+  [data-reveal="top"] { --origin-y: 0 }
+  [data-reveal="bottom"] { --origin-y: 1 }
+  [data-reveal="corner"] { --origin-x: 1; --origin-y: 1 }
+  [data-reveal] :is([role="option"], [role="menuitem"], .component-item, .est-opt-chip, .orb-guide-section, .orb-overlay-item) {
+    animation: reveal-action 1s cubic-bezier(.19, 1, .22, 1)
+      calc(.32s + var(--item-index, 0) * .006s) backwards;
+  }
+  [data-reveal] [role="menuitem"] + [role="menuitem"] { --item-index: 1 }
+  [data-reveal] :focus-visible { animation: none }
+}

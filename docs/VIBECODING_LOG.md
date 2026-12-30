@@ -604,3 +604,15 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-29] Transisi langsung ke slogan
 - Menghapus video masuk.mp4, adegan monitor, teks perantara dan petunjuk putar di bawah hero. Cakram tetap interaktif dan langsung menampilkan animasi slogan saat digulir.
 - Uji Chrome 1440×900, 390×844 dan 360×740 mencakup hero, slogan dan galeri. Build berhasil.
+
+### [2026-12-30] Meja ukur, transisi dan sisa pakai
+- Menyesuaikan palet dengan sampel pengguna. Permukaan baca memakai krem terang dan indikator kondisi mempertahankan warna semantik. Meja kayu (tekstur ImageGen) diberi alas ukur, guratan logam dan obeng 3D beralur yang bisa diseret.
+- Memperhalus peralihan dari gambar teknik ke cakram, menyelaraskan pusat putar, mengarahkan judul ke lambang navigasi dan menutup menu ke tengah. Mengganti garis atas bab layanan dengan gelombang.
+- Menyamakan angka, jarum, busur, dan indikator komponen dengan sisa interval menurut batas waktu atau jarak yang tercapai lebih dulu.
+- Chrome 1440×900, 390×844, 360×740 tanpa luapan mendatar. Uji input 15 → 40 → 80 → 15 km/hari menghasilkan sisa 25 → 10 → 0 → 25 persen pada contoh BeAT dengan 45 hari sejak ganti oli. Uji kampas rem menunjukkan 37% pada kedua indikator. Navigasi HP diuji dengan emulasi sentuh. Build berhasil dengan peringatan ukuran chunk dan 125 tes lulus.
+
+### [2026-12-30] Bingkai logo, navigasi dan konsistensi loading
+- Menghasilkan satu ilustrasi cakram sejak HTML pertama dari geometri bersama. React menunggu putaran selesai dan sinyal siap hero, dengan batas waktu cadangan. Mengubah kedalaman dudukan cakram untuk menghilangkan bintik pada sambungan baja dan tembaga.
+- Menggerakkan tiga kata judul ke satu baris sebelum masuk ke bingkai yang meluncur dari kiri. Di HP judul sudah satu baris sejak awal. Saat menu dibuka, tampilan aktif mengecil ke tengah dan menu masuk dari tepi. Tujuan yang dipilih membesar dari tengah. Mode gerakan minimal dan browser tanpa View Transition berpindah langsung.
+- Menyatukan palet dari hero hingga footer, termasuk galeri, navigasi, kalkulator, estimasi dan asisten. Warna indikator kondisi dipertahankan.
+- Uji Chrome pada 1440×900, 390×844 dan 360×740. Dua pemuatan pada server pengembangan dan dua pada hasil build masing-masing memakai satu elemen rotor dengan posisi dan ukuran tetap sampai hero siap. Verifikasi animasi buka dan tutup, kembali ke beranda, Escape serta mode gerakan minimal. Build berhasil dengan peringatan ukuran chunk di atas 500 kB. Semua 126 tes lulus.

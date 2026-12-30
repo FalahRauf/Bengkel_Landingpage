@@ -1,3 +1,5 @@
+html[data-bjm-loading] {overflow:hidden}
+html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:none}
 .bjm-loader {
   position: fixed;
   inset: 0;
@@ -6,8 +8,11 @@
   contain: layout style paint;
   --rotor-cx: 50vw;
   --rotor-cy: 50svh;
-  --rotor-r: min(16.4vw, 27.6svh);
-  --rotor-svg-size: calc(var(--rotor-r) * 2 * 1.14);
+  --rotor-svg-size: calc(min(32.8vw, 55.2svh) * 1.158);
+  --spin-time: 2.85s;
+}
+@media (max-aspect-ratio:94/100) {
+  .bjm-loader {--rotor-svg-size: calc(min(64vw,55.2svh) * 1.158)}
 }
 
 .bjm-loader[data-phase='revealing'] {
@@ -17,8 +22,8 @@
 .bjm-loader-backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy), #101d12 0%, #07130a 48%, #050e07 100%);
-  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy), #2f3a32 0%, #0f2323 48%, #091919 100%);
+  transition: opacity 0.78s cubic-bezier(.35,0,.25,1);
 }
 
 .bjm-loader[data-phase='revealing'] .bjm-loader-backdrop {
@@ -71,7 +76,7 @@
   height: var(--rotor-svg-size);
   transform: translate(-50%, -50%);
   pointer-events: none;
-  transition: opacity 0.32s ease-out 0.13s;
+  transition: opacity 0.62s ease-in-out 0.14s;
 }
 
 .bjm-loader[data-phase='revealing'] .bjm-loader-stage {
@@ -85,53 +90,31 @@
   overflow: visible;
 }
 
-.bjm-loader-calibration {
-  transition: opacity 0.24s ease;
-}
-
 .bjm-loader-rotor {
-  transform-box: view-box;
-  transform-origin: 0 0;
-  will-change: transform;
-  transition: filter 0.22s ease;
+  position:absolute;
+  inset:0;
+  animation: bjm-rotor-spin var(--spin-time) cubic-bezier(.28,.1,.21,1) both;
 }
-
-.bjm-loader[data-phase='spinning'] .bjm-loader-rotor {
-  animation: bjm-rotor-spin 2.8s linear infinite;
-}
-
 @keyframes bjm-rotor-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(-240deg) }
+  to { transform: rotate(0deg) }
 }
-
-.bjm-loader-vents {
-  animation: bjm-vents-in 0.22s ease-out both;
+@keyframes bjm-trace {
+  from {stroke-dashoffset:1}
+  to {stroke-dashoffset:0}
 }
-
-@keyframes bjm-vents-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .bjm-stroke-calibration-track {
   stroke: rgba(255, 246, 231, 0.12);
   stroke-width: 0.005;
 }
 
 .bjm-stroke-progress {
-  stroke: #f06d2e;
+  stroke-dasharray: 1;
+  animation: bjm-trace var(--spin-time) cubic-bezier(.34,.1,.24,1) both;
+  stroke: #db9f75;
   stroke-width: 0.009;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+
 }
 
 .bjm-tick-major {
@@ -166,7 +149,7 @@
 }
 
 .bjm-stroke-carrier {
-  stroke: #f06d2e;
+  stroke: #db9f75;
   stroke-width: 0.0075;
   stroke-linejoin: round;
 }
@@ -182,30 +165,13 @@
 }
 
 .bjm-stroke-bobbin-in {
-  stroke: #f06d2e;
+  stroke: #db9f75;
   stroke-width: 0.0052;
 }
 
 .bjm-stroke-center {
   stroke: rgba(255, 246, 231, 0.36);
   stroke-width: 0.004;
-}
-
-.bjm-loader[data-phase='locking'] .bjm-loader-calibration,
-.bjm-loader[data-phase='revealing'] .bjm-loader-calibration,
-.bjm-loader[data-phase='locking'] .bjm-loader-crosshair,
-.bjm-loader[data-phase='revealing'] .bjm-loader-crosshair {
-  opacity: 0;
-}
-
-.bjm-loader[data-phase='locking'] .bjm-loader-rotor {
-  filter: drop-shadow(0 0 8px rgba(240, 109, 46, 0.25));
-}
-
-.bjm-loader[data-phase='locking'] .bjm-stroke-outer,
-.bjm-loader[data-phase='locking'] .bjm-stroke-bobbin,
-.bjm-loader[data-phase='locking'] .bjm-stroke-vent {
-  stroke: rgba(255, 246, 231, 0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

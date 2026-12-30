@@ -25,6 +25,7 @@ function createOryzoHeroDriver(layer) {
 
   const getNavHome = () => document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
 
+  const masks = Array.from(titleEl.querySelectorAll('.bench-word-mask'))
   let metrics = null
   let isFineDesktop = false
   let isMobileLayout = false
@@ -40,35 +41,36 @@ function createOryzoHeroDriver(layer) {
     isMobileLayout = window.innerWidth < 768 || stageW / stageH < 0.94
 
     const navHome = getNavHome()
-    if (titleEl && navHome) {
-      const prevTitleTransform = titleEl.style.transform
-      const prevNavTransform = navHome.style.transform
-      titleEl.style.transform = 'none'
-      navHome.style.transform = 'none'
-
-      const h1Rect = titleEl.getBoundingClientRect()
-      const navRect = navHome.getBoundingClientRect()
-
-      titleEl.style.transform = prevTitleTransform
-      navHome.style.transform = prevNavTransform
-
-      const h1RestLeft = h1Rect.left - stageRect.left
-      const h1RestTop = h1Rect.top - stageRect.top
-      const h1W = Math.max(1, h1Rect.width)
-      const h1H = Math.max(1, h1Rect.height)
-
-      const scaleX = (navRect.width * 0.78) / h1W
-      const scaleY = (navRect.height * 0.85) / h1H
-      const targetScale = clamp(Math.min(scaleX, scaleY), 0.18, 0.62)
-
-      const targetX = navRect.left + Math.min(20, navRect.width * 0.1)
-      const targetY = navRect.top + (navRect.height - h1H * targetScale) * 0.5
-
-      metrics = {
-        dx: targetX - h1RestLeft,
-        dy: targetY - h1RestTop,
-        targetScale,
-      }
+    if (!navHome) return
+    const labels = Array.from(navHome.querySelectorAll('.bjm-brand-word'))
+    if (labels.length !== masks.length) return
+    for (const word of [...masks, ...labels]) word.style.transform = ''
+    const nav = navHome.getBoundingClientRect()
+    const line = navHome.querySelector('.bjm-brand-label').getBoundingClientRect()
+    const titleSize = parseFloat(getComputedStyle(titleEl).fontSize)
+    const navSize = parseFloat(getComputedStyle(navHome).fontSize)
+    const lineWidth = Math.min(stageW * (isMobileLayout ? .74 : .274), line.width * 2.25)
+    const rowScale = lineWidth / line.width
+    const rowLeft = isMobileLayout ? (stageW - lineWidth) / 2 : stageW * .04
+    const rowY = Math.max(nav.bottom + navSize * rowScale * .8, stageH * .165)
+    metrics = {
+      frameStart: -nav.right - 20,
+      words: masks.map((mask, i) => {
+        const start = mask.getBoundingClientRect()
+        const end = labels[i].getBoundingClientRect()
+        const inner = mask.firstElementChild
+        const ox = inner.offsetLeft
+        const oy = inner.offsetTop + inner.offsetHeight / 2
+        mask.style.transformOrigin = `${ox}px ${oy}px`
+        return {
+          mask, label: labels[i],
+          // The sticky stage may be offscreen when fonts finish or the window resizes.
+          x: start.left - stageRect.left + ox, y: start.top - stageRect.top + oy,
+          tx: end.left, ty: end.top + end.height / 2,
+          rowX: rowLeft + (end.left - line.left) * rowScale,
+          rowY, rowScale, ratio: navSize / titleSize,
+        }
+      }),
     }
 
     if (lastP !== null) update(lastP, true)
@@ -153,54 +155,26 @@ function createOryzoHeroDriver(layer) {
       }
     }
 
-    // 5. Hero brand h1 -> top-left Navbar .bjm-home morph.
+    // First make a horizontal wordmark, then carry that line into the sliding frame.
+    // The two text layers share coordinates during the handoff, including in reverse.
     const navHome = getNavHome()
-    const dx = metrics?.dx ?? 0
-    const dy = metrics?.dy ?? 0
-    const targetScale = metrics?.targetScale ?? 0.22
-
-    if (p >= 0.48) {
-      if (titleEl) {
-        titleEl.style.opacity = '0'
-        titleEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${targetScale.toFixed(4)})`
-      }
-      if (navHome) {
-        navHome.style.opacity = '1'
-        navHome.style.transform = 'translate3d(0, 0, 0) scale(1)'
-        navHome.style.pointerEvents = 'auto'
-      }
-      return
-    }
-
-    const m = cubicInOut(fit(p, 0.16, 0.46, 0, 1))
-    if (m <= 0.0001) {
-      if (titleEl) {
-        if (titleEl.style.opacity) titleEl.style.opacity = ''
-        if (titleEl.style.transform) titleEl.style.transform = ''
-      }
-      if (navHome) {
-        navHome.style.opacity = '0'
-        navHome.style.transform = `translate3d(${(-dx * 0.42).toFixed(2)}px, ${(-dy * 0.42).toFixed(2)}px, 0) scale(1.16)`
-        navHome.style.pointerEvents = 'none'
-      }
-      return
-    }
-
-    if (titleEl) {
-      const titleScale = lerp(1, targetScale, m)
-      const titleOpacity = 1 - fit(m, 0.52, 0.90, 0, 1)
-      titleEl.style.transform = `translate3d(${(dx * m).toFixed(2)}px, ${(dy * m).toFixed(2)}px, 0) scale(${titleScale.toFixed(4)})`
-      titleEl.style.opacity = titleOpacity.toFixed(3)
-    }
-
-    if (navHome) {
-      const navOpacity = fit(m, 0.36, 0.88, 0, 1)
-      const navTx = -dx * (1 - m) * 0.42
-      const navTy = -dy * (1 - m) * 0.42
-      const navScale = lerp(1.16, 1, m)
-      navHome.style.transform = `translate3d(${navTx.toFixed(2)}px, ${navTy.toFixed(2)}px, 0) scale(${navScale.toFixed(4)})`
-      navHome.style.opacity = navOpacity.toFixed(3)
-      navHome.style.pointerEvents = m >= 0.6 ? 'auto' : 'none'
+    if (!metrics || !navHome) return
+    const align = cubicInOut(fit(p, .045, .225))
+    const rise = cubicInOut(fit(p, .126, .318))
+    const dock = cubicInOut(fit(p, .355, .61))
+    const frame = cubicOut(fit(p, .36, .575))
+    const handoff = cubicInOut(fit(p, .305, .356))
+    titleEl.style.opacity = 1 - fit(handoff, .45, 1)
+    titleEl.style.setProperty('--period-opacity', 1 - fit(p,.04,.18))
+    navHome.style.setProperty('--frame-x', `${metrics.frameStart * (1-frame)}px`)
+    navHome.style.opacity = fit(handoff, 0, .55)
+    navHome.style.pointerEvents = dock > .93 ? 'auto' : 'none'
+    for (const { mask, label, x, y, tx, ty, rowX, rowY, rowScale, ratio } of metrics.words) {
+      const px = lerp(lerp(x, rowX, align), tx, dock)
+      const py = lerp(lerp(y, rowY, rise), ty, dock)
+      const scale = lerp(lerp(1, rowScale * ratio, align), ratio, dock)
+      mask.style.transform = align === 0 ? '' : `translate3d(${px-x}px,${py-y}px,0) scale(${scale})`
+      label.style.transform = dock === 1 ? '' : `translate3d(${px-tx}px,${py-ty}px,0) scale(${scale / ratio})`
     }
   }
 
@@ -209,7 +183,11 @@ function createOryzoHeroDriver(layer) {
     disposed = true
     layer.style.removeProperty('--scrim-o')
     if (titleEl) {
-      titleEl.style.transform = ''
+      titleEl.style.removeProperty('--period-opacity')
+      for (const mask of masks) {
+        mask.style.transform = ''
+        mask.style.transformOrigin = ''
+      }
       titleEl.style.opacity = ''
     }
     for (const el of eyebrowWords) {
@@ -231,6 +209,8 @@ function createOryzoHeroDriver(layer) {
     const navHome = getNavHome()
     if (navHome) {
       navHome.style.opacity = ''
+      navHome.style.removeProperty('--frame-x')
+      for (const word of navHome.querySelectorAll('.bjm-brand-word')) word.style.transform = ''
       navHome.style.transform = ''
       navHome.style.pointerEvents = ''
     }
@@ -270,6 +250,9 @@ export default function Workbench({ workshop, status, motion }) {
     const photo = new Image()
     photo.src = '/tur/bench.webp'
 
+    const wood = new Image()
+    wood.src = '/tur/walnut.webp'
+
     const fallback = () => {
       const tour = layer.closest('.tour')
       const h = host.clientHeight || window.innerHeight || 1
@@ -300,12 +283,12 @@ export default function Workbench({ workshop, status, motion }) {
     const decoded = photo.decode().then(() => {
       if (!cancelled) window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
     })
-    Promise.all([import('./benchScene'), decoded])
+    Promise.all([import('./benchScene'), decoded, wood.decode().catch(() => null)])
       .then(([{ setupBench }]) => {
         if (cancelled) return
+        dispose = setupBench(host, photo, heroDriver, wood.naturalWidth ? wood : null)
         window.removeEventListener('scroll', fallback)
         window.removeEventListener('resize', onResize)
-        dispose = setupBench(host, photo, heroDriver)
       })
       .catch((error) => {
         console.warn('WebGL fallback', error)

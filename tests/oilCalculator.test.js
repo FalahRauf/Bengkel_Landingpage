@@ -201,3 +201,19 @@ test('user scenario: 20 Dec to 29 Dec at 5 km/day daily and 5x10 km weekly', () 
   assert.equal(weekly.wearPercent, 15)
   assert.equal(weekly.status, 'hijau')
 })
+
+test('remaining service life follows the first limit reached and stays within 0–100%', () => {
+  const calculate = (date, dailyKm) => calculateComponentStatus({
+    now: new Date(2026, 11, 29),
+    lastChangeDate: date,
+    intervalDays: 60,
+    intervalKm: 2000,
+    dailyKm,
+  })
+  assert.equal(calculate('2026-12-29', 50).remainingPercent, 100)
+  assert.equal(calculate('2026-12-20', 5).remainingPercent, 85)
+  assert.equal(calculate('2026-12-09', 50).remainingPercent, 50)
+  assert.equal(calculate('2026-12-09', 100).remainingPercent, 0)
+  assert.equal(calculate('2026-12-09', 200).remainingPercent, 0)
+  assert.equal(calculate('2026-10-15', 1).remainingPercent, 0)
+})

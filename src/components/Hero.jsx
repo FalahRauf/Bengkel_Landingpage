@@ -55,7 +55,7 @@ export default function Hero({ workshop, liveStatus }) {
     const trailTimers = []
     const lineEls = Array.from(heading.querySelectorAll('[data-slogan-line]'))
     const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
-      color: 'rgb(240, 109, 46)',
+      color: getComputedStyle(section).getPropertyValue('--peach').trim(),
     })
 
     const measure = () => {
@@ -196,6 +196,12 @@ export default function Hero({ workshop, liveStatus }) {
       progress = target
       draw()
     }
+    const land = () => {
+      sync()
+      progress = target
+      draw()
+    }
+    window.addEventListener('bjm:menu-landed', land)
     let fontsCancelled = false
     resize()
     document.fonts.ready.then(() => {
@@ -207,6 +213,7 @@ export default function Hero({ workshop, liveStatus }) {
       fontsCancelled = true
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', sync)
+      window.removeEventListener('bjm:menu-landed', land)
       cancelAnimationFrame(frame)
       trailTimers.forEach(clearTimeout)
       stage.removeAttribute('style')

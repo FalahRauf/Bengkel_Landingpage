@@ -181,6 +181,7 @@ export function calculateComponentStatus({
     distancePercent: Math.round(kmRatio * 1000) / 10,
     timePercent: Math.round(timeRatio * 100),
     wearPercent,
+    remainingPercent: 100 - wearPercent,
     recommendedDate,
     status,
     statusLabel,

@@ -23,14 +23,14 @@
   height: calc(var(--bar-height) - 2 * var(--bar-inset));
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 999px;
-  background: rgb(16 17 18 / 90%);
+  background: rgb(15 35 35 / 90%);
   backdrop-filter: blur(18px);
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
   pointer-events: auto;
 }
 .bjm-home { padding-inline: 18px 23px }
 .bjm-bar :is(a, button):focus-visible {
-  outline: 2px solid #f8fafc;
+  outline: 2px solid var(--paper);
   outline-offset: 2px;
   border-radius: 999px;
 }
@@ -47,8 +47,34 @@
   .bjm-nav > .bjm-bar .bjm-home {
     opacity: 0;
     pointer-events: none;
-    transform-origin: 0 0;
-    will-change: transform, opacity;
+    background:transparent;
+    border-color:transparent;
+    backdrop-filter:none;
+    box-shadow:none;
+    position:relative;
+    isolation:isolate;
+  }
+  .bjm-nav > .bjm-bar .bjm-home::before {
+    content:'';
+    position:absolute;
+    inset:-1px;
+    z-index:-1;
+    background:rgb(15 35 35 / 96%);
+    border:1px solid rgb(255 246 231 / 22%);
+    border-radius:inherit;
+    box-shadow:0 4px 16px rgb(0 0 0 / 14%);
+    transform:translateX(var(--frame-x, 0px));
+  }
+  .bjm-nav > .bjm-bar .workshop-emblem {
+    color:var(--peach);
+    transform:translateX(var(--frame-x,0px));
+  }
+  .bjm-nav > .bjm-bar .bjm-home:focus-visible {
+    --frame-x: 0px !important;
+  }
+  .bjm-home:focus-visible .bjm-brand-word {
+    transform:none !important;
+    opacity:1 !important;
   }
   .bjm-nav > .bjm-bar .bjm-home:focus-visible {
     opacity: 1 !important;
@@ -148,71 +174,46 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   overflow: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  background: #0b0d11;
-  color: #f8fafc;
+  background: var(--pine);
+  color: var(--paper);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  /* The aperture tracks the button, without scaling any text or artwork. */
-  --side: calc((100vw - var(--bar-width)) / 2);
-  --fold: inset(var(--bar-inset) var(--side)
-    calc(100% - var(--bar-height) + var(--bar-inset))
-    calc(100% - var(--side) - var(--button-width)) round 30px);
-  clip-path: var(--fold);
-  transition: clip-path .46s cubic-bezier(.57,.02,.28,1),
-    display .46s allow-discrete, overlay .46s allow-discrete;
 }
-#bjm-menu[open] {
-  display: grid;
-  clip-path: inset(0 0 0 0 round 0);
-  transition-duration: .62s;
-  transition-timing-function: cubic-bezier(.21,.76,.23,1);
-}
-#bjm-menu::backdrop { background: transparent }
+#bjm-menu[open] {display:grid}
+#bjm-menu::backdrop {background:transparent}
 #bjm-menu nav {
-  display: grid;
-  justify-items: center;
-  align-content: safe center;
-  overflow: auto;
-  padding-block: 20px;
-  opacity: 0;
-  transform: scale(1.75);
-  filter: blur(8px);
-  transform-origin: center center;
-  transition: opacity .24s ease-out, transform .55s cubic-bezier(.43,.195,.02,1), filter .24s ease-out;
+  display:grid;
+  justify-items:center;
+  align-content:safe center;
+  overflow:auto;
+  padding-block:20px;
 }
-#bjm-menu[open] nav {
-  opacity: 1;
-  transform: scale(1);
-  filter: none;
-  transition: opacity .45s cubic-bezier(.43,.195,.02,1) .08s, transform .56s cubic-bezier(.43,.195,.02,1) .06s, filter .45s cubic-bezier(.43,.195,.02,1) .08s;
+
+/* Opening leaves the menu behind the shrinking current page. Closing reverses the layers. */
+html[data-menu-motion]::view-transition-image-pair(root) { isolation:isolate }
+html[data-menu-motion]::view-transition-old(root),
+html[data-menu-motion]::view-transition-new(root) {
+  mix-blend-mode:normal;
+  transform-origin:50% 50%;
+  animation: menu-surround .72s cubic-bezier(.64,0,.2,1) both;
 }
-#bjm-menu footer {
-  opacity: 0;
-  transition: opacity .17s ease-out;
+html[data-menu-motion="open"]::view-transition-old(root),
+html[data-menu-motion="close"]::view-transition-new(root) {
+  z-index:1;
+  animation-name:menu-page;
 }
-#bjm-menu[open] footer {
-  opacity: 1;
-  transition: opacity .28s ease-out .15s;
+html[data-menu-motion="close"]::view-transition-old(root),
+html[data-menu-motion="close"]::view-transition-new(root) {
+  animation-direction:reverse;
+  animation-timing-function:cubic-bezier(.8,0,.36,1);
 }
-@starting-style {
-  #bjm-menu[open] { clip-path: var(--fold) }
-  #bjm-menu[open] nav {
-    opacity: 0;
-    transform: scale(1.75);
-    filter: blur(8px);
-  }
-  #bjm-menu[open] footer { opacity: 0 }
-  #bjm-menu[open] .bjm-toggle span span:first-child {
-    transform: none;
-    visibility: visible;
-  }
-  #bjm-menu[open] .bjm-toggle span span:last-child {
-    transform: translateY(-100%) skewY(3deg);
-    visibility: hidden;
-  }
-  #bjm-menu[open] .bjm-toggle i { transform: none }
-  #bjm-menu[open] .bjm-toggle b:first-child { transform: translateY(calc(-1 * var(--gap))) }
-  #bjm-menu[open] .bjm-toggle b:nth-child(2) { transform: none }
-  #bjm-menu[open] .bjm-toggle b:last-child { transform: translateY(var(--gap)) }
+@keyframes menu-page {
+  0% { transform:scale(1); border-radius:0 }
+  22% { border-radius:3.6vmin }
+  100% { transform:scale(0); border-radius:8vmin }
+}
+@keyframes menu-surround {
+  from { transform:scale(1.32); filter:brightness(.74) }
+  to { transform:scale(1); filter:brightness(1) }
 }
 #bjm-menu ul {
   position: relative;
@@ -221,7 +222,8 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   background: var(--sheet);
 }
 #bjm-menu li a { position: relative }
-/* One continuous band inverts the text it actually covers, even mid-flight. */
+#bjm-menu li a[data-highlighted] {color: var(--pine)}
+#bjm-menu li a[data-highlighted] .bjm-row-dot {background: var(--walnut)}
 #bjm-menu ul::after {
   content: '';
   position: absolute;
@@ -230,8 +232,8 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   width: var(--row-w);
   height: var(--row-h);
   transform: translate(var(--row-x), var(--row-y));
-  background: white;
-  mix-blend-mode: difference;
+  background: var(--peach);
+  z-index: -1;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -245,7 +247,7 @@ html:has(#bjm-menu[open]) { overflow: hidden }
   margin-left: auto;
   margin-right: clamp(12px, 2vw, 24px);
   border-radius: 50%;
-  background: var(--brand-copper, #c94c14);
+  background: var(--brand-copper, var(--copper));
   flex-shrink: 0;
   opacity: 1;
 }
@@ -296,3 +298,6 @@ html:has(#bjm-menu[open]) { overflow: hidden }
     transform: none !important;
   }
 }
+
+.bjm-brand-label { display:inline-flex; gap:.19em; white-space:nowrap }
+.bjm-brand-word { display:block; transform-origin:left center }

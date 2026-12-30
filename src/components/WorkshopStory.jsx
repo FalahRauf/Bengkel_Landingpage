@@ -264,9 +264,9 @@ export default function WorkshopStory({ workshop }) {
                   back={badgeBack}
                   strapText={workshop.shortName.toLowerCase()}
                   strapLabel="ARCAWINANGUN · BJM"
-                  strapColor="#15181c"
-                  inkColor="#f3f1eb"
-                  cardColor="#ffffff"
+                  strapColor="#0f2323"
+                  inkColor="#faf5ea"
+                  cardColor="#eae4d5"
                   flipButton={false}
                   cardWidth={256}
                   height="100%"

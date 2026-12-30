@@ -106,7 +106,7 @@ function drawDashedFrame(ctx, w, h, dpr, borderW, borderH, drawProgress, dotScal
   if (dotScale > 0.002) {
     const cx = (w + borderW) / 2 - DOT_INSET
     const cy = (h - borderH) / 2 + DOT_INSET
-    ctx.fillStyle = '#c94c14'
+    ctx.fillStyle = '#804012'
     ctx.beginPath()
     ctx.arc(cx, cy, Math.max(0, DOT_MAX_RADIUS * dotScale), 0, Math.PI * 2)
     ctx.fill()

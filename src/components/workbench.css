@@ -15,7 +15,7 @@
   height: 100%;
 }
 .bench-render {
-  background: #050e07;
+  background: var(--pine);
 }
 .bench-render::before {
   content: '';
@@ -97,13 +97,14 @@
   padding: 0;
   width: fit-content;
   transform: none;
-  transform-origin: 0 0;
+  transform-origin: center;
   font: 740 min(7.6vw, 13.2svh)/0.9 var(--font-sans);
   letter-spacing: -0.055em;
-  color: #ffffff;
+  color: var(--paper);
   will-change: transform, opacity;
 }
 .bench-word-mask {
+  position:relative;
   display: block;
   overflow: clip;
   padding: 0.06em 0.04em 0.18em 0.02em;
@@ -115,7 +116,8 @@
 }
 .bench-word-mask[data-last='true'] .bench-word-inner::after {
   content: '.';
-  color: #f06d2e;
+  opacity:var(--period-opacity,1);
+  color: var(--peach);
   margin-left: -0.08em;
 }
 .bench-action {
@@ -129,7 +131,7 @@
   line-height: 1.14;
   font-weight: 540;
   letter-spacing: -0.032em;
-  color: #f8f7f3;
+  color: var(--paper);
   text-wrap: balance;
 }
 .oryzo-copy-line {
@@ -156,8 +158,8 @@
   pointer-events: auto;
   width: fit-content;
   border-radius: 50px;
-  background: #f06d2e;
-  color: #14110e;
+  background: var(--peach);
+  color: var(--walnut);
   margin-top: 0;
   font-weight: 680;
   font-size: clamp(14px, 1.05vw, 18px);
@@ -169,8 +171,8 @@
   transition: background 0.2s, transform 0.2s;
 }
 .tour .bench-action a:hover {
-  background: #ffffff;
-  color: #14110e;
+  background: #fffcf5;
+  color: var(--walnut);
   transform: translateY(-1px);
 }
 .bench-action a:focus-visible {
@@ -240,7 +242,7 @@
   border-radius: 4.5px;
   border: 1px solid rgba(255, 246, 231, 0.34);
   overflow: hidden;
-  background: linear-gradient(155deg, #8b1e1e 0%, #581111 100%);
+  background: linear-gradient(155deg, var(--copper) 0%, var(--walnut) 100%);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.16),
     inset 0 -2px 5px rgba(0, 0, 0, 0.35);
@@ -261,7 +263,7 @@
   transition: opacity 0.22s ease;
 }
 .bench-sign[data-open='true'] .bench-sign-face {
-  background: linear-gradient(155deg, #1b5e3d 0%, #103a25 100%);
+  background: linear-gradient(155deg, #405848 0%, var(--pine) 100%);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.18),
     inset 0 -2px 5px rgba(0, 0, 0, 0.32);
@@ -271,10 +273,10 @@
   inset: 4px;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 2.5px 2.5px, #f5efe3 0 1.2px, #8c8270 1.55px, transparent 2.1px),
-    radial-gradient(circle at calc(100% - 2.5px) 2.5px, #f5efe3 0 1.2px, #8c8270 1.55px, transparent 2.1px),
-    radial-gradient(circle at 2.5px calc(100% - 2.5px), #f5efe3 0 1.2px, #8c8270 1.55px, transparent 2.1px),
-    radial-gradient(circle at calc(100% - 2.5px) calc(100% - 2.5px), #f5efe3 0 1.2px, #8c8270 1.55px, transparent 2.1px);
+    radial-gradient(circle at 2.5px 2.5px, var(--paper) 0 1.2px, #8c8270 1.55px, transparent 2.1px),
+    radial-gradient(circle at calc(100% - 2.5px) 2.5px, var(--paper) 0 1.2px, #8c8270 1.55px, transparent 2.1px),
+    radial-gradient(circle at 2.5px calc(100% - 2.5px), var(--paper) 0 1.2px, #8c8270 1.55px, transparent 2.1px),
+    radial-gradient(circle at calc(100% - 2.5px) calc(100% - 2.5px), var(--paper) 0 1.2px, #8c8270 1.55px, transparent 2.1px);
 }
 .bench-hours .bench-sign-word {
   display: inline-flex;
@@ -295,11 +297,11 @@
   height: 5.5px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: #fca5a5;
+  background: var(--peach);
   box-shadow: 0 0 0 2px rgba(252, 165, 165, 0.22);
 }
 .bench-sign[data-open='true'] .bench-sign-dot {
-  background: #86efac;
+  background: #ced2aa;
   box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.24);
 }
 .bench-sign-detail {
@@ -454,7 +456,7 @@
   }
   :root[data-bjm-loading='true'] .bench-render {
     background-image: none;
-    background-color: #050e07;
+    background-color: var(--pine);
   }
   :root[data-bjm-loading='true'] .bench-render::before {
     opacity: 0;

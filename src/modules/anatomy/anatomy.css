@@ -12,8 +12,8 @@ html:has(#anatomi:target) {
   overflow-y: visible;
   height: 100svh;
   min-height: 510px;
-  color: #14161a;
-  background: #f3f1eb;
+  color: var(--pine);
+  background: var(--sheet);
   --floor: 80%;
   --size: min(100vw, 132svh);
   --ease: cubic-bezier(0.2, 0.8, 0.18, 1);
@@ -34,12 +34,12 @@ html:has(#anatomi:target) {
   margin: 0;
   font: 540 clamp(24px, 2.8vw, 40px) / 1.05 var(--font-sans);
   letter-spacing: -0.035em;
-  color: #14161a;
+  color: var(--pine);
 }
 .orb-stage-head span {
   font-size: clamp(12px, 0.95vw, 14px);
   font-weight: 500;
-  color: #54575e;
+  color: var(--olive);
 }
 #anatomi[data-portal-conceal='on'] .anatomy-sheet {
   opacity: 0 !important;
@@ -80,22 +80,22 @@ html:has(#anatomi:target) {
 .orb-room {
   position: absolute;
   inset: 0 0 -26vh 0;
-  background-color: #f3f1eb;
+  background-color: var(--sheet);
   background-image:
-    linear-gradient(to right, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 22, 26, 0.035) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 35, 35, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 35, 35, 0.035) 1px, transparent 1px),
     linear-gradient(
       180deg,
       transparent 79.6%,
-      rgba(20, 22, 26, 0.1) 79.85%,
+      rgba(15, 35, 35, 0.1) 79.85%,
       rgba(255, 255, 255, 0.58) 80.15%,
       transparent 80.5%
     ),
     radial-gradient(58% 48% at 50% 48%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 74%),
     linear-gradient(
       180deg,
-      #f8f7f3 0%,
-      #f3f1eb 66%,
+      var(--paper) 0%,
+      var(--sheet) 66%,
       #ebe8e0 79.8%,
       #e5e1d8 80.2%,
       #eae6de 90%,
@@ -109,7 +109,7 @@ html:has(#anatomi:target) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: rgba(21, 21, 21, 0.08);
+  background: rgba(15, 35, 35, 0.08);
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -127,7 +127,7 @@ html:has(#anatomi:target) {
   gap: 7px;
 }
 .orb-stage button:focus-visible {
-  outline: 2px solid #151515;
+  outline: 2px solid var(--pine);
   outline-offset: 3px;
 }
 .orb-stage button:disabled {
@@ -324,7 +324,7 @@ html:has(#anatomi:target) {
   padding-inline: 10px;
 }
 .fleet .fleet-types button[aria-pressed='true'] {
-  background: #221e1c;
+  background: var(--walnut);
   color: white;
 }
 .fleet-models {
@@ -360,7 +360,7 @@ html:has(#anatomi:target) {
   right: 5%;
   top: -4px;
   padding: 3px;
-  background: #410306;
+  background: var(--walnut);
   color: white;
   border-radius: 50%;
   width: 22px;
@@ -510,13 +510,13 @@ html:has(#anatomi:target) {
 .orb-actions button:first-child {
   padding: 0 17px;
   border-radius: 30px;
-  background: #211e1c;
+  background: var(--walnut);
   color: white;
 }
 .orb-actions button:hover,
 .orb-adjust button:hover,
 .orb-overlay button:hover {
-  background: #410306;
+  background: var(--walnut);
   color: white;
   border-radius: 40px;
 }
@@ -594,14 +594,14 @@ html:has(#anatomi:target) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #ffffff;
-  border: 1px solid rgba(21, 21, 21, 0.14);
-  color: #151515;
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.14);
+  color: var(--pine);
   font-family: var(--font-sans);
   text-shadow: none;
   box-shadow:
-    0 24px 56px rgba(21, 21, 21, 0.18),
-    0 2px 6px rgba(21, 21, 21, 0.06);
+    0 24px 56px rgba(15, 35, 35, 0.18),
+    0 2px 6px rgba(15, 35, 35, 0.06);
 }
 .orb-guide-handle {
   display: none;
@@ -611,7 +611,7 @@ html:has(#anatomi:target) {
   height: 4px;
   margin-top: 10px;
   border-radius: 999px;
-  background: rgba(21, 21, 21, 0.18);
+  background: rgba(15, 35, 35, 0.18);
 }
 .orb-guide-head {
   flex-shrink: 0;
@@ -620,7 +620,7 @@ html:has(#anatomi:target) {
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px 16px;
-  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+  border-bottom: 1px solid rgba(15, 35, 35, 0.1);
 }
 .orb-guide-title {
   min-width: 0;
@@ -640,7 +640,7 @@ html:has(#anatomi:target) {
   line-height: 1.2;
   letter-spacing: -0.02em;
   margin: 4px 0 0;
-  color: #151515;
+  color: var(--pine);
   text-shadow: none;
 }
 .orb-guide-portal .orb-guide-close {
@@ -656,9 +656,9 @@ html:has(#anatomi:target) {
   min-height: 36px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  background: #f5f5f1;
-  color: #151515;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  background: var(--paper);
+  color: var(--pine);
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 .orb-guide-portal .orb-guide-close svg {
@@ -667,12 +667,12 @@ html:has(#anatomi:target) {
   stroke-width: 1.6;
 }
 .orb-guide-portal .orb-guide-close:hover {
-  background: #151515;
-  border-color: #151515;
-  color: #ffffff;
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
 }
 .orb-guide-portal .orb-guide-close:focus-visible {
-  outline: 2px solid #151515;
+  outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
 .orb-guide-body {
@@ -686,7 +686,7 @@ html:has(#anatomi:target) {
   flex-direction: column;
   gap: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(21, 21, 21, 0.2) transparent;
+  scrollbar-color: rgba(15, 35, 35, 0.2) transparent;
 }
 .orb-guide-body::-webkit-scrollbar {
   width: 6px;
@@ -695,16 +695,16 @@ html:has(#anatomi:target) {
   background: transparent;
 }
 .orb-guide-body::-webkit-scrollbar-thumb {
-  background: rgba(21, 21, 21, 0.2);
+  background: rgba(15, 35, 35, 0.2);
   border-radius: 999px;
 }
 .orb-guide-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(21, 21, 21, 0.34);
+  background: rgba(15, 35, 35, 0.34);
 }
 .orb-guide-section {
   background: transparent;
   border: 0;
-  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+  border-bottom: 1px solid rgba(15, 35, 35, 0.1);
   border-radius: 0;
   padding: 0;
   overflow: hidden;
@@ -729,14 +729,14 @@ html:has(#anatomi:target) {
   font-family: inherit;
   cursor: pointer;
   pointer-events: auto;
-  color: #151515;
+  color: var(--pine);
   transition: color 0.16s ease;
 }
 .orb-guide-sec-head:hover {
   color: #000000;
 }
 .orb-guide-sec-head:focus-visible {
-  outline: 2px solid #151515;
+  outline: 2px solid var(--pine);
   outline-offset: -2px;
   border-radius: 4px;
 }
@@ -752,7 +752,7 @@ html:has(#anatomi:target) {
 }
 .orb-guide-section[data-open='true'] .orb-guide-sec-chev {
   transform: rotate(180deg);
-  color: #151515;
+  color: var(--pine);
 }
 .orb-guide-panel {
   display: grid;
@@ -782,12 +782,12 @@ html:has(#anatomi:target) {
   height: 16px;
   flex-shrink: 0;
   stroke-width: 1.6;
-  color: #5c5b56;
+  color: var(--olive);
 }
 .orb-guide-section[data-tone='gejala'] .orb-guide-sec-icon,
 .orb-guide-section[data-tone='tanda'] .orb-guide-sec-icon,
 .orb-guide-section[data-tone='rawat'] .orb-guide-sec-icon {
-  color: #5c5b56;
+  color: var(--olive);
 }
 .orb-guide-sec-num {
   font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
@@ -802,7 +802,7 @@ html:has(#anatomi:target) {
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: #151515;
+  color: var(--pine);
 }
 .orb-guide-list {
   display: flex;
@@ -833,12 +833,12 @@ html:has(#anatomi:target) {
   width: 4px;
   height: 4px;
   border-radius: 1px;
-  background: rgba(21, 21, 21, 0.35);
+  background: rgba(15, 35, 35, 0.35);
 }
 .orb-guide-section[data-tone='gejala'] .orb-guide-list li::before,
 .orb-guide-section[data-tone='tanda'] .orb-guide-list li::before,
 .orb-guide-section[data-tone='rawat'] .orb-guide-list li::before {
-  background: rgba(21, 21, 21, 0.35);
+  background: rgba(15, 35, 35, 0.35);
 }
 .orb-guide-foot {
   flex-shrink: 0;
@@ -846,8 +846,8 @@ html:has(#anatomi:target) {
   align-items: flex-start;
   gap: 8px;
   padding: 12px 24px 16px;
-  border-top: 1px solid rgba(21, 21, 21, 0.1);
-  background: #f5f5f1;
+  border-top: 1px solid rgba(15, 35, 35, 0.1);
+  background: var(--paper);
 }
 .orb-guide-foot-icon {
   width: 14px;
@@ -855,13 +855,13 @@ html:has(#anatomi:target) {
   flex-shrink: 0;
   margin-top: 2px;
   stroke-width: 1.6;
-  color: #5c5b56;
+  color: var(--olive);
 }
 .orb-guide-portal .orb-guide-foot p {
   margin: 0;
   font-size: 11px;
   line-height: 1.45;
-  color: #5c5b56;
+  color: var(--olive);
 }
 @media (max-width: 639px) {
   .orb-guide-portal {
@@ -1339,8 +1339,8 @@ html:has(#anatomi:target) {
   backdrop-filter: blur(12px);
 }
 #anatomi .orb-stage .orb-adjust button[aria-pressed='true'] {
-  color: #111111;
-  background: #ededeb;
+  color: var(--pine);
+  background: var(--sheet);
 }
 
 /* ============================================================================
@@ -1367,22 +1367,22 @@ html:has(#anatomi:target) {
   transition: opacity 0.22s ease 0.34s;
 }
 #anatomi .orb-stage .orb-line {
-  stroke: rgba(21, 21, 21, 0.44);
+  stroke: rgba(15, 35, 35, 0.44);
   stroke-width: 1.2;
   stroke-dasharray: 4 4;
 }
 #anatomi .orb-stage .orb-card-anchor {
-  fill: #151515;
+  fill: var(--pine);
   stroke: #ffffff;
   stroke-width: 1.5;
 }
 #anatomi .orb-stage .orb-anchor-ring {
   fill: rgba(245, 245, 241, 0.92);
-  stroke: #151515;
+  stroke: var(--pine);
   stroke-width: 1.5;
 }
 #anatomi .orb-stage .orb-anchor-dot {
-  fill: #151515;
+  fill: var(--pine);
 }
 #anatomi .orb-stage .orb-notes,
 #anatomi .orb-stage .orb-details {
@@ -1411,14 +1411,14 @@ html:has(#anatomi:target) {
   gap: 16px;
   padding: 22px 24px;
   border-radius: 28px;
-  background: #ffffff;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  color: #151515;
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  color: var(--pine);
   font-family: var(--font-sans);
   text-shadow: none;
   box-shadow:
-    0 18px 44px rgba(21, 21, 21, 0.14),
-    0 2px 8px rgba(21, 21, 21, 0.06);
+    0 18px 44px rgba(15, 35, 35, 0.14),
+    0 2px 8px rgba(15, 35, 35, 0.06);
 }
 #anatomi .orb-stage .orb-card::-webkit-scrollbar {
   display: none;
@@ -1468,7 +1468,7 @@ html:has(#anatomi:target) {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+  border-bottom: 1px solid rgba(15, 35, 35, 0.1);
 }
 #anatomi .orb-stage .orb-card-title {
   min-width: 0;
@@ -1488,7 +1488,7 @@ html:has(#anatomi:target) {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #151515;
+  color: var(--pine);
 }
 #anatomi .orb-stage .orb-card-close {
   flex-shrink: 0;
@@ -1498,9 +1498,9 @@ html:has(#anatomi:target) {
   min-height: 34px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  background: #f5f5f1;
-  color: #151515;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  background: var(--paper);
+  color: var(--pine);
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 #anatomi .orb-stage .orb-card-close svg {
@@ -1509,9 +1509,9 @@ html:has(#anatomi:target) {
   stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-card-close:hover {
-  background: #151515;
-  border-color: #151515;
-  color: #ffffff;
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-note-blocks {
   display: flex;
@@ -1526,7 +1526,7 @@ html:has(#anatomi:target) {
 }
 #anatomi .orb-stage .orb-note-block + .orb-note-block {
   padding-top: 12px;
-  border-top: 1px solid rgba(21, 21, 21, 0.08);
+  border-top: 1px solid rgba(15, 35, 35, 0.08);
 }
 #anatomi .orb-stage .orb-note-label {
   display: block;
@@ -1555,17 +1555,17 @@ html:has(#anatomi:target) {
   min-width: 0;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  background: #f5f5f1;
-  color: #2b2a27;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  background: var(--paper);
+  color: var(--moss);
   font-size: 12px;
   font-weight: 500;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 #anatomi .orb-stage .orb-part-chip:hover {
-  border-color: #151515;
-  background: #151515;
-  color: #ffffff;
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--paper);
   transform: translateY(-1px);
 }
 #anatomi .orb-stage .orb-cta-primary,
@@ -1585,13 +1585,13 @@ html:has(#anatomi:target) {
 }
 #anatomi .orb-stage .orb-cta-primary {
   width: 100%;
-  border: 1px solid #151515;
-  background: #151515;
-  color: #ffffff;
+  border: 1px solid var(--pine);
+  background: var(--pine);
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-cta-primary:hover {
-  background: #2b2a27;
-  border-color: #2b2a27;
+  background: var(--moss);
+  border-color: var(--moss);
 }
 #anatomi .orb-stage .orb-cta-primary:active,
 #anatomi .orb-stage .orb-cta-secondary:active {
@@ -1600,17 +1600,17 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-cta-primary[data-active='true'] {
   background: #154731;
   border-color: #154731;
-  color: #ffffff;
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-cta-secondary {
   width: 100%;
-  border: 1px solid rgba(21, 21, 21, 0.14);
-  background: #f5f5f1;
-  color: #151515;
+  border: 1px solid rgba(15, 35, 35, 0.14);
+  background: var(--paper);
+  color: var(--pine);
 }
 #anatomi .orb-stage .orb-cta-secondary:hover {
   background: #e8e8e2;
-  border-color: rgba(21, 21, 21, 0.28);
+  border-color: rgba(15, 35, 35, 0.28);
 }
 #anatomi .orb-stage .orb-cta-primary svg,
 #anatomi .orb-stage .orb-cta-secondary svg {
@@ -1628,9 +1628,9 @@ html:has(#anatomi:target) {
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  box-shadow: 0 10px 26px rgba(21, 21, 21, 0.1);
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  box-shadow: 0 10px 26px rgba(15, 35, 35, 0.1);
 }
 #anatomi .orb-stage .orb-adjust button {
   min-width: 36px;
@@ -1640,12 +1640,12 @@ html:has(#anatomi:target) {
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #2b2a27;
+  color: var(--moss);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 #anatomi .orb-stage .orb-adjust button[aria-pressed='true'] {
-  background: #151515;
-  color: #ffffff;
+  background: var(--pine);
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-adjust button svg {
   width: 16px;
@@ -1653,19 +1653,19 @@ html:has(#anatomi:target) {
   stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-adjust button:hover {
-  background: #f1f1ec;
-  color: #151515;
+  background: var(--paper);
+  color: var(--pine);
   border-radius: 999px;
 }
 #anatomi .orb-stage .orb-adjust button[aria-pressed='true']:hover {
-  background: #2b2a27;
-  color: #ffffff;
+  background: var(--moss);
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-adjust-sep {
   width: 1px;
   height: 16px;
   margin: 0 2px;
-  background: rgba(21, 21, 21, 0.12);
+  background: rgba(15, 35, 35, 0.12);
 }
 #anatomi .orb-stage .orb-detail-head {
   display: flex;
@@ -1673,7 +1673,7 @@ html:has(#anatomi:target) {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+  border-bottom: 1px solid rgba(15, 35, 35, 0.1);
 }
 #anatomi .orb-stage .orb-detail-nav {
   display: flex;
@@ -1688,9 +1688,9 @@ html:has(#anatomi:target) {
   min-height: 34px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(21, 21, 21, 0.12);
-  background: #f5f5f1;
-  color: #151515;
+  border: 1px solid rgba(15, 35, 35, 0.12);
+  background: var(--paper);
+  color: var(--pine);
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 #anatomi .orb-stage .orb-step-btn svg {
@@ -1699,9 +1699,9 @@ html:has(#anatomi:target) {
   stroke-width: 1.6;
 }
 #anatomi .orb-stage .orb-step-btn:hover {
-  border-color: #151515;
-  background: #151515;
-  color: #ffffff;
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--paper);
 }
 #anatomi .orb-stage .orb-detail-title {
   text-align: left;
@@ -1723,7 +1723,7 @@ html:has(#anatomi:target) {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #151515;
+  color: var(--pine);
 }
 #anatomi .orb-stage .orb-detail-copy {
   margin: 0;
@@ -1742,7 +1742,7 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-detail-note {
   margin: 0;
   padding-top: 12px;
-  border-top: 1px solid rgba(21, 21, 21, 0.08);
+  border-top: 1px solid rgba(15, 35, 35, 0.08);
   font-size: 11px;
   line-height: 1.45;
   color: #76746e;
@@ -1871,7 +1871,7 @@ html:has(#anatomi:target) {
    ============================================================================ */
 #anatomi .orb-stage .glass,
 #anatomi .orb-stage .orb-retry {
-  color: #f2f1ed;
+  color: var(--paper);
   background: rgba(20, 20, 20, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -1882,15 +1882,15 @@ html:has(#anatomi:target) {
 }
 
 #anatomi .orb-stage .orb-retry:hover {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: var(--sheet);
+  border-color: var(--sheet);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-pin span,
 #anatomi .orb-stage .orb-switch {
-  color: #f2f1ed;
-  background: rgba(18, 18, 17, 0.9);
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
@@ -1910,9 +1910,9 @@ html:has(#anatomi:target) {
 
 #anatomi .orb-stage .orb-pin:hover span,
 #anatomi .orb-stage .orb-switch:hover {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: var(--sheet);
+  border-color: var(--sheet);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-switch {
@@ -1969,7 +1969,7 @@ html:has(#anatomi:target) {
   border-radius: 999px;
   padding: 5px;
   gap: 4px;
-  color: #d4d2cd;
+  color: var(--rule);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -1995,26 +1995,26 @@ html:has(#anatomi:target) {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #ededeb;
+  background: var(--sheet);
   z-index: 0;
   pointer-events: none;
 }
 
 #anatomi .orb-stage .fleet-types button:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  color: var(--paper);
 }
 
 #anatomi .orb-stage .fleet-types button[aria-pressed='true'] {
   background: transparent;
   border-color: transparent;
-  color: #111111;
+  color: var(--pine);
   font-weight: 600;
 }
 
 #anatomi .orb-stage .fleet-types button[aria-pressed='true']:hover {
   background: transparent;
-  color: #111111;
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .fleet-types button:last-child {
@@ -2022,13 +2022,13 @@ html:has(#anatomi:target) {
   padding-inline: 0;
   background: #0d0d0d;
   border-color: rgba(255, 255, 255, 0.14);
-  color: #d4d2cd;
+  color: var(--rule);
 }
 
 #anatomi .orb-stage .fleet-types button:last-child:hover {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: var(--sheet);
+  border-color: var(--sheet);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .fleet-models {
@@ -2061,15 +2061,15 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .fleet-models button:hover {
   scale: 1;
   transform: translateY(-2px);
-  background: #1e1e1d;
+  background: var(--moss);
   border-color: rgba(255, 255, 255, 0.34);
-  color: #ffffff;
+  color: var(--paper);
 }
 
 #anatomi .orb-stage .fleet-models button[aria-pressed='true'] {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: var(--sheet);
+  border-color: var(--sheet);
+  color: var(--pine);
   font-weight: 650;
 }
 
@@ -2084,9 +2084,9 @@ html:has(#anatomi:target) {
   height: 22px;
   padding: 3px;
   border-radius: 999px;
-  background: #111110;
-  color: #f2f1ed;
-  border: 1.5px solid #ededeb;
+  background: var(--pine);
+  color: var(--paper);
+  border: 1.5px solid var(--sheet);
 }
 
 @keyframes fleet-morph-in {
@@ -2101,63 +2101,63 @@ html:has(#anatomi:target) {
 
 /* 3D Part Hover/Focus Labels & Toolbar */
 #anatomi .orb-stage .orb-part span {
-  background: rgba(18, 18, 17, 0.94);
+  background: rgba(15, 35, 35, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #f2f1ed;
+  color: var(--paper);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 #anatomi .orb-stage .orb-part:is(:focus-visible, :hover, [aria-pressed='true']) span {
-  background: #ededeb;
-  border-color: #ededeb;
-  color: #111111;
+  background: var(--sheet);
+  border-color: var(--sheet);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-adjust.glass {
-  background: #ffffff;
-  border: 1px solid rgba(21, 21, 21, 0.14);
-  color: #151515;
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.14);
+  color: var(--pine);
   text-shadow: none;
-  box-shadow: 0 6px 20px rgba(21, 21, 21, 0.08);
+  box-shadow: 0 6px 20px rgba(15, 35, 35, 0.08);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 /* Part List Overlay (Grid Edition warm-stone paper) */
 #anatomi .orb-stage .orb-overlay > div {
-  background: #ffffff;
-  border: 1px solid rgba(21, 21, 21, 0.14);
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.14);
   border-radius: 28px;
-  color: #151515;
+  color: var(--pine);
   text-shadow: none;
-  box-shadow: 0 18px 44px rgba(21, 21, 21, 0.18);
+  box-shadow: 0 18px 44px rgba(15, 35, 35, 0.18);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 #anatomi .orb-stage .orb-overlay button {
   border-radius: 999px;
-  color: #2b2a27;
+  color: var(--moss);
 }
 
 #anatomi .orb-stage .orb-actions button:hover {
-  background: #151515;
-  color: #ffffff;
+  background: var(--pine);
+  color: var(--paper);
   border-radius: 999px;
 }
 
 #anatomi .orb-stage .orb-adjust button:hover,
 #anatomi .orb-stage .orb-overlay button:hover {
-  background: #f1f1ec;
-  color: #151515;
+  background: var(--paper);
+  color: var(--pine);
   border-radius: 999px;
 }
 
 #anatomi .orb-stage .orb-adjust button[aria-pressed='true']:hover {
-  background: #2b2a27;
-  color: #ffffff;
+  background: var(--moss);
+  color: var(--paper);
 }
 
 @media (max-width: 850px) and (orientation: portrait), (max-width: 650px) {

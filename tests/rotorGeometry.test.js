@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { rotorMarkup } from '../tools/rotorMarkup.js'
 import {
   ROTOR_VIEWBOX_HALF,
   buildRotorBlueprintData,
@@ -8,6 +9,17 @@ import {
   computeRotorSvgSize,
   parseMatrixAngleDeg,
 } from '../src/utils/rotorGeometry.js'
+
+test('the initial loading screen contains one complete, deterministic rotor', () => {
+  const html = rotorMarkup()
+  const { ventHoles, bobbins, ticks } = buildRotorBlueprintData()
+  assert.equal(html, rotorMarkup())
+  assert.equal(html.match(/class="bjm-loader-rotor"/g).length, 1)
+  assert.equal(html.match(/class="bjm-stroke-vent"/g).length, ventHoles.length)
+  assert.equal(html.match(/class="bjm-stroke-bobbin"/g).length, bobbins.length)
+  assert.equal(html.match(/class="bjm-tick-/g).length, ticks.length)
+  assert.doesNotMatch(html, /NaN|undefined/)
+})
 
 test('buildRotorBlueprintData returns exact rotor geometry counts within viewBox', () => {
   const data = buildRotorBlueprintData()

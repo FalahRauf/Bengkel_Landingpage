@@ -721,7 +721,7 @@ export default function ServiceEstimator({
                       className="est-select-trigger"
                     >
                       <Bike
-                        className="h-4 w-4 shrink-0 text-[#5c5b56]"
+                        className="h-4 w-4 shrink-0 text-[var(--olive)]"
                         strokeWidth={1.6}
                         aria-hidden="true"
                       />
@@ -730,8 +730,8 @@ export default function ServiceEstimator({
                         {activeModelMeta.spec}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[#5c5b56] transition-transform duration-200 ${
-                          modelMenuOpen ? 'rotate-180 text-[#151515]' : ''
+                        className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
+                          modelMenuOpen ? 'rotate-180 text-[var(--pine)]' : ''
                         }`}
                         strokeWidth={1.6}
                         aria-hidden="true"
@@ -772,7 +772,7 @@ export default function ServiceEstimator({
                                   <span className="flex min-w-0 items-center gap-2">
                                     {m.isOther && (
                                       <PenLine
-                                        className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]"
+                                        className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]"
                                         strokeWidth={1.6}
                                         aria-hidden="true"
                                       />
@@ -786,7 +786,7 @@ export default function ServiceEstimator({
                                     <span className="flex h-4 w-4 items-center justify-center">
                                       {isSelected && (
                                         <Check
-                                          className="h-3.5 w-3.5 text-[#151515]"
+                                          className="h-3.5 w-3.5 text-[var(--pine)]"
                                           strokeWidth={2}
                                           aria-hidden="true"
                                         />
@@ -809,7 +809,7 @@ export default function ServiceEstimator({
                     </label>
                     <div className="est-field">
                       <PenLine
-                        className="h-4 w-4 shrink-0 text-[#5c5b56]"
+                        className="h-4 w-4 shrink-0 text-[var(--olive)]"
                         strokeWidth={1.6}
                         aria-hidden="true"
                       />

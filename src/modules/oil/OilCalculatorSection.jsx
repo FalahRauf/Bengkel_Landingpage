@@ -46,7 +46,7 @@ const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
   const deg = GAUGE_START_DEG + frac * (GAUGE_END_DEG - GAUGE_START_DEG)
   const rad = ((deg - 90) * Math.PI) / 180
   const major = i % 5 === 0
-  const redline = i >= 17
+  const redline = i <= 3
   const r1 = major ? 61 : 65
   const r2 = 71
   return {
@@ -59,7 +59,7 @@ const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
   }
 })
 const DIAL_TRACK_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, GAUGE_END_DEG)
-const DIAL_REDLINE_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, 75.6, GAUGE_END_DEG)
+const DIAL_REDLINE_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, -75.6)
 const CALIPER_TICKS = Array.from({ length: 11 }, (_, i) => i)
 
 const QUICK_JUMP_MATCHERS = [
@@ -213,14 +213,6 @@ const STATUS_META = {
   hijau: { label: 'Aman' },
   kuning: { label: 'Segera' },
   merah: { label: 'Perlu Cek', oilLabel: 'Perlu Ganti' },
-}
-
-function formatFactorPct(current, interval) {
-  if (!Number.isFinite(current) || !Number.isFinite(interval) || interval <= 0 || current <= 0) {
-    return 0
-  }
-  if (current >= interval) return Math.round((current / interval) * 100)
-  return Math.min(99, Math.max(1, Math.round((current / interval) * 100)))
 }
 
 export default function OilCalculatorSection({
@@ -496,46 +488,17 @@ export default function OilCalculatorSection({
   const statusMeta = activeResult.valid ? (STATUS_META[statusKey] || STATUS_META.hijau) : STATUS_META.hijau
   const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
   const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
-  const wearPercent = activeResult.valid ? activeResult.wearPercent : 0
-  const continuousWear = activeResult.valid
-    ? Math.min(
-        1,
-        Math.max(
-          0,
-          Math.max(
-            activeResult.estimatedKm / activeResult.intervalKm,
-            activeResult.daysElapsed / activeResult.intervalDays
-          )
-        )
-      )
-    : 0
-  const ringColors = getWearRingColors(statusKey === 'merah' ? 1 : continuousWear)
-  const isZeroWear = wearPercent === 0 && statusKey !== 'merah'
-  const dialRatio = statusKey === 'merah' ? 1 : continuousWear
-  const needleDeg = computeGaugeNeedleAngle(dialRatio)
-  const activeArcPath =
-    wearPercent > 0 || statusKey === 'merah'
-      ? describeGaugeArc(
-          DIAL_CX,
-          DIAL_CY,
-          DIAL_RADIUS,
-          GAUGE_START_DEG,
-          Math.max(GAUGE_START_DEG + 4, needleDeg)
-        )
-      : ''
+  // The interval ends at the first distance or calendar limit. Only the
+  // fluid and warning colors use elapsed wear, all readings show remaining life.
+  const remainingPct = activeResult.valid ? activeResult.remainingPercent : 0
+  const wear = (100 - remainingPct) / 100
+  const ringColors = getWearRingColors(wear)
+  const needleDeg = computeGaugeNeedleAngle(remainingPct / 100)
+  const activeArcPath = remainingPct > 0
+    ? describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, needleDeg)
+    : ''
   const visualMode = getComponentVisualMode(activeSlide.id)
-  const fluidState = getFluidSightState(dialRatio, visualMode === 'coolant' ? 'coolant' : 'oil')
-  const remainingPct = Math.max(0, Math.min(100, 100 - wearPercent))
-  const ringCaption =
-    statusKey === 'merah'
-      ? activeSlide.isOil
-        ? 'Perlu ganti'
-        : 'Perlu cek'
-      : isZeroWear
-        ? activeSlide.isOil
-          ? 'Baru diganti'
-          : 'Baru dicek'
-        : 'Terpakai'
+  const fluidState = getFluidSightState(wear, visualMode === 'coolant' ? 'coolant' : 'oil')
   const overdueText =
     activeResult.overdueKm > 0
       ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
@@ -719,11 +682,11 @@ export default function OilCalculatorSection({
                   {activeModelMeta.thumb ? (
                     <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" />
                   ) : (
-                    <Bike className="h-4 w-4 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
+                    <Bike className="h-4 w-4 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#151515]">
+                  <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#0f2323]">
                     {activeSlide.name}
                   </h3>
                   <span className="mt-0.5 block truncate font-mono text-[11px] tabular-nums text-[#76746e]">
@@ -763,7 +726,7 @@ export default function OilCalculatorSection({
             <div className="oil-body space-y-4">
               {/* Row 1: Model Motor Dropdown */}
               <div className="space-y-1.5">
-                <label htmlFor="oil-model" className="block text-xs font-medium text-[#5c5b56]">
+                <label htmlFor="oil-model" className="block text-xs font-medium text-[#545748]">
                   Model motor
                 </label>
 
@@ -785,14 +748,14 @@ export default function OilCalculatorSection({
                     }}
                     className="oil-select-trigger cursor-pointer"
                   >
-                    <Bike className="h-4 w-4 shrink-0 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
+                    <Bike className="h-4 w-4 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
                     <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#76746e] sm:inline">
                       {activeModelMeta.spec}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#5c5b56] transition-transform duration-200 ${
-                        modelMenuOpen ? 'rotate-180 text-[#151515]' : ''
+                      className={`h-4 w-4 shrink-0 text-[#545748] transition-transform duration-200 ${
+                        modelMenuOpen ? 'rotate-180 text-[#0f2323]' : ''
                       }`}
                       strokeWidth={1.6}
                       aria-hidden="true"
@@ -830,7 +793,7 @@ export default function OilCalculatorSection({
                               >
                                 <span className="flex min-w-0 items-center gap-2">
                                   {m.isOther && (
-                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
+                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
                                   )}
                                   <span className="truncate">{m.label}</span>
                                 </span>
@@ -840,7 +803,7 @@ export default function OilCalculatorSection({
                                   </span>
                                   <span className="flex h-4 w-4 items-center justify-center">
                                     {isSelected && (
-                                      <Check className="h-3.5 w-3.5 text-[#151515]" strokeWidth={2} aria-hidden="true" />
+                                      <Check className="h-3.5 w-3.5 text-[#0f2323]" strokeWidth={2} aria-hidden="true" />
                                     )}
                                   </span>
                                 </span>
@@ -855,7 +818,7 @@ export default function OilCalculatorSection({
 
                 {selectedModel?.isOther && (
                   <div className="oil-field">
-                    <PenLine className="h-4 w-4 shrink-0 text-[#5c5b56]" strokeWidth={1.6} aria-hidden="true" />
+                    <PenLine className="h-4 w-4 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
                     <input
                       id="oil-custom-model"
                       type="text"
@@ -876,7 +839,7 @@ export default function OilCalculatorSection({
               {/* Row 2: Compact Date + Mode Grid */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="oil-date" className="block text-xs font-medium text-[#5c5b56]">
+                  <label htmlFor="oil-date" className="block text-xs font-medium text-[#545748]">
                     {activeSlide.isOil ? 'Terakhir ganti' : 'Terakhir cek'}
                   </label>
                   <ObsidianDatePicker
@@ -890,7 +853,7 @@ export default function OilCalculatorSection({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-[#5c5b56]">Mode pemakaian</span>
+                  <span className="block text-xs font-medium text-[#545748]">Mode pemakaian</span>
                   <div className="oil-seg oil-seg--full" role="group" aria-label="Mode perkiraan pemakaian">
                     {[
                       ['daily', 'Harian'],
@@ -1083,7 +1046,7 @@ export default function OilCalculatorSection({
                         viewBox="0 0 220 205"
                         className="oil-dial-svg"
                         role="img"
-                        aria-label={`Pemakaian ${activeSlide.shortLabel} ${wearPercent}%`}
+                        aria-label={`Sisa pakai ${activeSlide.shortLabel} ${remainingPct}%`}
                       >
                         <defs>
                           <linearGradient id="oil-cockpit-grad" x1="28" y1="165" x2="192" y2="55" gradientUnits="userSpaceOnUse">
@@ -1126,15 +1089,15 @@ export default function OilCalculatorSection({
                         <g className="oil-needle-pivot" style={{ '--needle-deg': `${needleDeg}deg` }}>
                           <polygon
                             points="107.6,114 110,43 112.4,114"
-                            fill={statusKey === 'merah' ? '#ef4444' : '#f06d2e'}
+                            fill={statusKey === 'merah' ? '#ef4444' : '#db9f75'}
                           />
                           <circle cx="110" cy="110" r="9.5" className="oil-needle-hub" />
                           <circle cx="110" cy="110" r="4" className="oil-needle-pin" />
                         </g>
                       </svg>
                       <div className="oil-dial-readout">
-                        <RollingNumber value={wearPercent} suffix="%" className="oil-dial-num" />
-                        <span className="oil-dial-caption">{ringCaption}</span>
+                        <span className="oil-dial-num">{remainingPct}%</span>
+                        <span className="oil-dial-caption">Sisa pakai</span>
                       </div>
                     </div>
 
@@ -1178,19 +1141,19 @@ export default function OilCalculatorSection({
                         <div className="oil-caliper-box">
                           <div className="oil-caliper-head">
                             <span className="oil-inspect-label">INDIKATOR SIKLUS</span>
-                            <span className="oil-caliper-pct">Sisa {remainingPct}%</span>
+                            <span className="oil-caliper-pct">Sisa pakai {remainingPct}%</span>
                           </div>
                           <div className="oil-caliper-track" aria-hidden="true">
                             <div
                               className="oil-caliper-fill"
                               style={{
-                                width: `${Math.max(4, wearPercent)}%`,
+                                width: `${remainingPct}%`,
                                 '--caliper-color': ringColors.mid,
                               }}
                             />
                             <span
                               className="oil-caliper-jaw"
-                              style={{ left: `${Math.min(98, Math.max(2, wearPercent))}%` }}
+                              style={{ left: `${remainingPct}%` }}
                             />
                           </div>
                           <div className="oil-caliper-ticks" aria-hidden="true">
@@ -1210,28 +1173,16 @@ export default function OilCalculatorSection({
 
                       <dl className="oil-summary-list">
                         <div className="oil-summary-row">
-                          <dt>Jarak</dt>
+                          <dt>Jarak tempuh</dt>
                           <dd>
                             <strong>~{activeResult.estimatedKm.toLocaleString('id-ID')}</strong> /{' '}
                             {activeResult.intervalKm.toLocaleString('id-ID')} km
-                            <span
-                              className="oil-summary-pct"
-                              data-limiting={activeResult.limitingFactor === 'distance' ? 'true' : undefined}
-                            >
-                              {formatFactorPct(activeResult.estimatedKm, activeResult.intervalKm)}%
-                            </span>
                           </dd>
                         </div>
                         <div className="oil-summary-row">
-                          <dt>Waktu</dt>
+                          <dt>Waktu berjalan</dt>
                           <dd>
                             <strong>{activeResult.daysElapsed}</strong> / {activeResult.intervalDays} hari
-                            <span
-                              className="oil-summary-pct"
-                              data-limiting={activeResult.limitingFactor === 'time' ? 'true' : undefined}
-                            >
-                              {formatFactorPct(activeResult.daysElapsed, activeResult.intervalDays)}%
-                            </span>
                           </dd>
                         </div>
                         {statusKey === 'merah' ? (
@@ -1273,8 +1224,8 @@ export default function OilCalculatorSection({
                               style={{ transformOrigin: 'bottom center' }}
                             >
                               <div className="oil-popover-head flex items-center justify-between gap-2 pb-2">
-                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#f4f4f0]">
-                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#f06d2e]" strokeWidth={1.6} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#f5efe3]">
+                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#db9f75]" strokeWidth={1.6} aria-hidden="true" />
                                   Info & tanda cek {activeSlide.shortLabel}
                                 </span>
                                 <button
@@ -1309,14 +1260,14 @@ export default function OilCalculatorSection({
                             className="oil-detail-trigger flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium transition-colors"
                           >
                             <span className="inline-flex min-w-0 items-center gap-2">
-                              <Info className="h-3.5 w-3.5 shrink-0 text-[#f06d2e]" strokeWidth={1.6} aria-hidden="true" />
+                              <Info className="h-3.5 w-3.5 shrink-0 text-[#db9f75]" strokeWidth={1.6} aria-hidden="true" />
                               <span className="truncate">Info & tanda cek {activeSlide.shortLabel}</span>
                             </span>
                             <ChevronDown
                               strokeWidth={1.6}
                               aria-hidden="true"
                               className={`h-4 w-4 shrink-0 text-[#9ca3af] transition-transform duration-200 ${
-                                showDetail ? 'rotate-180 text-[#f4f4f0]' : ''
+                                showDetail ? 'rotate-180 text-[#f5efe3]' : ''
                               }`}
                             />
                           </button>

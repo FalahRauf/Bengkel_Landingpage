@@ -2,23 +2,23 @@
   position: relative;
   z-index: 4;
   background: transparent;
-  color: #f8fafc;
+  color: var(--paper);
 }
 .tour :is(a,button) {display:flex;align-items:center;gap:12px;cursor:pointer}
 .tour a:hover,.tour button:hover {color:#ffffff}
 
 .tour-animated {height:345svh}
 @media(min-width:768px){.tour-animated {height:445svh}}
-.static-slogan {background:#121519;color:#f8f7f3;text-align:center;padding:12svh 6vw;font:500 6vw/1.1 var(--font-sans)}
+.static-slogan {background:var(--pine);color:var(--paper);text-align:center;padding:12svh 6vw;font:500 6vw/1.1 var(--font-sans)}
 .tour-stage {
   height:100svh;
   position:sticky;
   top:0;
   isolation:isolate;
   overflow:hidden;
-  background:#121519;
+  background:var(--pine);
 }
-.monitor-safe {position:absolute; inset:0; overflow:hidden; background:#121519}
+.monitor-safe {position:absolute; inset:0; overflow:hidden; background:var(--pine)}
 .slogan-trail {
   position:absolute;inset:0;z-index:1;
   overflow:hidden;
@@ -36,7 +36,7 @@
   border-radius:12px;
   overflow:hidden;
   border:1px solid rgba(248, 250, 252, 0.22);
-  background:#131720;
+  background:var(--moss);
   box-shadow:0 20px 44px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.35);
   pointer-events:none;
   will-change:transform,opacity;
@@ -76,7 +76,7 @@
   text-align:center;
   font:500 clamp(38px, min(10.2vw, 15.5svh), 148px)/0.96 var(--font-display);
   letter-spacing:-0.045em;
-  color:#f8fafc;
+  color:var(--paper);
   text-shadow:none;
   transform-origin:50% 50%;
   visibility:hidden;
@@ -114,7 +114,7 @@ main > #anatomi {
 }
 .anatomy-sheet {
   min-height: 100svh;
-  background: #f3f1eb;
+  background: var(--sheet);
 }
 .ride-scooter { display: none !important; visibility: hidden; pointer-events: none }
 @media (max-width: 1023px) {

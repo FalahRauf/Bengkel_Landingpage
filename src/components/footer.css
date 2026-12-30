@@ -2,7 +2,7 @@
   position: relative;
   z-index: 10;
   overflow: clip;
-  background: #0b0d11;
+  background: var(--pine);
 }
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -26,24 +26,11 @@
   display: flex;
   flex-direction: column;
   padding: clamp(56px, 5.5vw, 84px) clamp(20px, 4vw, 56px) max(88px, calc(env(safe-area-inset-bottom) + 74px));
-  background: var(--sheet, #f3f1eb);
-  border-top: 1px solid rgba(20, 22, 26, 0.12);
-  color: var(--ink, #14161a);
+  background: var(--sheet);
+  border-top: 1px solid rgba(234, 228, 213, 0.12);
+  color: var(--ink, var(--pine));
   font: 430 14.5px/1.55 var(--font-sans);
   letter-spacing: -0.015em;
-}
-
-.footer-panel::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(220, 38, 38, 0.25) 0%, #dc2626 26%, #e5b869 50%, #dc2626 74%, rgba(220, 38, 38, 0.25) 100%);
-  transform-origin: 50% 50%;
-  transform: scaleX(calc(0.18 + 0.82 * var(--footer-p, 1)));
 }
 
 .footer-inner {
@@ -67,7 +54,7 @@
   font-weight: 680;
   line-height: 1.05;
   letter-spacing: -0.03em;
-  color: var(--ink, #14161a);
+  color: var(--ink, var(--pine));
 }
 
 .footer-desc {
@@ -76,7 +63,7 @@
   font-size: clamp(14px, 1vw, 15.5px);
   line-height: 1.62;
   font-weight: 430;
-  color: rgba(20, 22, 26, 0.74);
+  color: #cec8b8;
 }
 
 .footer-note {
@@ -85,7 +72,7 @@
   max-width: 42ch;
   font-size: 12.5px;
   line-height: 1.55;
-  color: rgba(20, 22, 26, 0.52);
+  color: #cec8b8;
 }
 
 .footer-note + .footer-note {
@@ -97,7 +84,7 @@
   font: 600 11px/1.2 'Sometype Mono Variable', ui-monospace, SFMono-Regular, monospace;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(20, 22, 26, 0.5);
+  color: #cec8b8;
 }
 
 .footer-nav-list {
@@ -115,7 +102,7 @@
   min-height: 34px;
   font-size: 14.5px;
   font-weight: 500;
-  color: var(--ink, #14161a);
+  color: var(--ink, var(--pine));
   text-decoration: none;
   transition: color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -139,11 +126,11 @@
   margin-top: 0;
   padding: 6px 6px 6px 18px;
   border-radius: 999px;
-  border: 1px solid #14161a;
-  background: #14161a;
+  border: 1px solid var(--pine);
+  background: var(--pine);
   font-size: 14px;
   font-weight: 550;
-  color: #ffffff;
+  color: var(--paper);
   text-decoration: none;
   font-variant-numeric: tabular-nums;
   transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -155,8 +142,8 @@
   gap: 5px;
   padding: 9px 15px;
   border-radius: inherit;
-  background: var(--brand-copper, #f06d2e);
-  color: #ffffff;
+  background: var(--brand-copper, var(--peach));
+  color: var(--paper);
   font-size: 13px;
   font-weight: 600;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -184,7 +171,7 @@
   font-style: normal;
   font-size: 14px;
   line-height: 1.55;
-  color: rgba(20, 22, 26, 0.78);
+  color: #cec8b8;
   max-width: 38ch;
 }
 
@@ -209,7 +196,7 @@
   gap: 2px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: rgba(20, 22, 26, 0.78);
+  color: #cec8b8;
 }
 
 .footer-hours p {
@@ -220,7 +207,7 @@
 }
 
 .footer-hours strong {
-  color: var(--ink, #14161a);
+  color: var(--ink, var(--pine));
   font-weight: 600;
 }
 
@@ -228,13 +215,13 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: rgba(20, 22, 26, 0.56);
+  color: #cec8b8;
 }
 
 .footer-bottom {
   margin-top: clamp(36px, 4vw, 52px);
   padding-top: 18px;
-  border-top: 1px solid rgba(20, 22, 26, 0.12);
+  border-top: 1px solid rgba(234, 228, 213, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -249,7 +236,7 @@
   text-align: left;
   font-size: 12px;
   line-height: 1.5;
-  color: rgba(20, 22, 26, 0.56);
+  color: #cec8b8;
 }
 
 .footer-top-link {
@@ -258,7 +245,7 @@
   gap: 6px;
   font-size: 12.5px;
   font-weight: 550;
-  color: rgba(20, 22, 26, 0.72);
+  color: #cec8b8;
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -274,7 +261,7 @@
 }
 
 .footer-panel a:focus-visible {
-  outline: 2px solid var(--brand-copper, #f06d2e);
+  outline: 2px solid var(--brand-copper, var(--peach));
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -327,3 +314,5 @@
     transition: none;
   }
 }
+
+.footer-panel .footer-heading { color:var(--peach) }

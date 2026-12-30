@@ -43,9 +43,7 @@ function makeRotor(group, steel, orange, black) {
   const disc = part(group, track, 0.038, steel, 0.004, 96)
   // Lathe marks follow the surface as it turns.
   const texSize =
-    typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600
-      ? 512
-      : 1024
+    typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600 ? 512 : 1024
   const pixels = document.createElement('canvas')
   pixels.width = pixels.height = texSize
   const pen = pixels.getContext('2d')
@@ -110,7 +108,8 @@ function makeRotor(group, steel, orange, black) {
     part(group, ring(0.078, 0.028), 0.039, black).position.set(0.688 * c, 0.688 * s, 0.034)
     part(group, ring(0.054, 0.032), 0.012, steel, 0.002).position.set(0.688 * c, 0.688 * s, 0.074)
   }
-  part(group, carrier, 0.045, orange, 0.009, 48).position.z = -0.012
+  // Recess the carrier. Its bevel used to end at z=.042, exactly on the steel face.
+  part(group, carrier, 0.032, orange, 0.009, 48).position.z = -0.012
   return disc
 }
 
@@ -141,7 +140,111 @@ function spanner(parent, chrome) {
   part(parent, ridge, 0.012, chrome, 0.009).position.z = 0.074
 }
 
-export function setupBench(host, texture, heroDriver) {
+// The mat is printed in world units, so ruler ticks stay square at any aspect ratio.
+function printBench(canvas, paint, wood, w, h) {
+  const density = Math.min(320, 1100 / Math.max(w, h))
+  canvas.width = Math.ceil(2 * w * density)
+  canvas.height = Math.ceil(2 * h * density)
+  const ctx = canvas.getContext('2d')
+  const scale = Math.max(canvas.width / wood.width, canvas.height / wood.height)
+  ctx.drawImage(wood, 0, 0, wood.width * scale, wood.height * scale)
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.scale(density, density)
+  ctx.rotate(-0.112)
+  const side = w < h ? 1.405 : 1.52
+  ctx.beginPath()
+  ctx.roundRect(-side, -side, side * 2, side * 2, 0.075)
+  ctx.shadowColor = 'rgba(12,7,3,.8)'
+  ctx.shadowOffsetY = density * 0.035
+  ctx.shadowOffsetX = -density * 0.03
+  ctx.shadowBlur = density * 0.043
+  ctx.fillStyle = '#10201f'
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.lineWidth = 0.009
+  ctx.strokeStyle = '#666957'
+  ctx.stroke()
+  ctx.clip()
+  ctx.drawImage(
+    paint,
+    paint.width * 0.265,
+    paint.height * 0.17,
+    paint.width * 0.426,
+    paint.height * 0.68,
+    -side,
+    -side,
+    side * 2,
+    side * 2,
+  )
+  ctx.fillStyle = 'rgba(57,79,65,.60)'
+  ctx.fillRect(-side, -side, side * 2, side * 2)
+  ctx.lineWidth = 0.003
+  for (let i = -14; i <= 14; i++) {
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(235,216,177,.46)' : 'rgba(235,216,177,.22)'
+    ctx.beginPath()
+    ctx.moveTo(i / 10, -1.4)
+    ctx.lineTo(i / 10, 1.4)
+    ctx.moveTo(-1.4, i / 10)
+    ctx.lineTo(1.4, i / 10)
+    ctx.stroke()
+  }
+  ctx.fillStyle = 'rgba(244,221,182,.88)'
+  ctx.font = 'bold .041px monospace'
+  ctx.textAlign = 'center'
+  for (let edge = 0; edge < 4; edge++) {
+    for (let i = 0; i <= 140; i++) {
+      const x = i / 50 - 1.4
+      ctx.fillRect(x, -1.45, 0.003, i % 5 === 0 ? 0.05 : 0.023)
+      if (i % 10 === 0) ctx.fillText(String(i / 5), x, -1.46)
+    }
+    ctx.rotate(Math.PI / 2)
+  }
+}
+
+function screwdriver(parent, chrome, grip, rubber) {
+  const add = (geometry, material, y) => {
+    const mesh = new T.Mesh(geometry, material)
+    mesh.castShadow = mesh.receiveShadow = true
+    mesh.position.set(0, y, 0.127)
+    parent.add(mesh)
+    return mesh
+  }
+  const cylinder = (r, len, y, material) => add(new T.CylinderGeometry(r, r, len, 32), material, y)
+  cylinder(0.031, 1.12, 0.54, chrome)
+  cylinder(0.043, 0.07, 0.02, chrome)
+  const bit = add(new T.CylinderGeometry(0.043, 0.032, 0.14, 16), chrome, 1.16)
+  bit.scale.z = 0.32
+  const profile = [
+    [0, -1.11],
+    [0.089, -1.105],
+    [0.134, -1.056],
+    [0.15, -0.97],
+    [0.15, -0.38],
+    [0.102, -0.205],
+    [0.107, -0.158],
+    [0.145, -0.122],
+    [0.144, -0.067],
+    [0.096, -0.035],
+    [0, -0.034],
+  ]
+  add(
+    new T.LatheGeometry(
+      profile.map(([x, y]) => new T.Vector2(x, y)),
+      48,
+    ),
+    grip,
+    0,
+  )
+  for (let i = 0; i < 10; i++) {
+    const angle = (tau * i) / 10
+    const rib = add(new T.CapsuleGeometry(0.025, 0.51, 6, 10), rubber, -0.68)
+    rib.position.x = 0.133 * Math.sin(angle)
+    rib.position.z += 0.133 * Math.cos(angle)
+  }
+  for (const y of [-0.99, -0.34, -0.102]) cylinder(y === -0.34 ? 0.144 : 0.15, 0.022, y, rubber)
+}
+
+export function setupBench(host, texture, heroDriver, wood) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -160,14 +263,39 @@ export function setupBench(host, texture, heroDriver) {
   const metal = (color, roughness) => new T.MeshStandardMaterial({ color, metalness: 0.89, roughness })
   const steel = metal(0xe4ded4, 0.32)
   const orange = new T.MeshPhysicalMaterial({
-    color: 0xed5809,
+    color: 0xb86933,
     metalness: 0.84,
     roughness: 0.34,
     clearcoat: 0.4,
     clearcoatRoughness: 0.22,
   })
   const black = metal(0x353231, 0.34),
-    chrome = metal(0x979593, 0.19)
+    chrome = metal(0xb9b4a4, 0.24)
+  const grip = new T.MeshPhysicalMaterial({ color: 0xb65f24, roughness: 0.34, clearcoat: 0.5 })
+  const rubber = new T.MeshStandardMaterial({ color: 0x182422, roughness: 0.83 })
+  // Fine directional filing marks on forged steel, with occasional cross scratches.
+  const swatch = document.createElement('canvas')
+  swatch.width = swatch.height = 512
+  const brush = swatch.getContext('2d')
+  brush.fillStyle = '#cacaca'
+  brush.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 3000; i++) {
+    const x = Math.random() * 512,
+      y = Math.random() * 512
+    brush.strokeStyle = i % 2 ? '#ffffff3b' : '#120e0b35'
+    brush.lineWidth = 0.3 + Math.random() * 0.7
+    brush.beginPath()
+    brush.moveTo(x, y)
+    brush.lineTo(x + (i % 26 === 0 ? 18 : 1), y + Math.random() * 135)
+    brush.stroke()
+  }
+  const scratches = new T.CanvasTexture(swatch)
+  scratches.wrapS = scratches.wrapT = T.RepeatWrapping
+  for (const material of [chrome, black, grip, rubber]) {
+    material.roughnessMap = scratches
+    material.bumpMap = scratches
+    material.bumpScale = 0.0009
+  }
   const items = []
   function item(x, y, angle) {
     const obj = new T.Group()
@@ -192,16 +320,19 @@ export function setupBench(host, texture, heroDriver) {
     if (h > 0.2) part(nut, ring(0.155, 0.08), 0.04, black).position.z = 0.08
   }
 
+  const driver = item(0.26, -0.79, -1.455)
+  screwdriver(driver, chrome, grip, rubber)
+
   // Lightweight picking geometry keeps the tiny drilled holes from interrupting a drag.
   const pickables = []
   const mask = new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide })
   for (const { obj } of items) {
-    const wrench = obj === left || obj === right
+    const wrench = obj === left || obj === right || obj === driver
     const shape =
       obj === rotor
         ? new T.RingGeometry(0.23, 1, 48)
         : wrench
-          ? new T.BoxGeometry(0.34, 3, 0.12)
+          ? new T.BoxGeometry(0.34, obj === driver ? 2.36 : 3, 0.12)
           : new T.CylinderGeometry(0.17, 0.17, 0.22, 10)
     const proxy = new T.Mesh(shape, mask)
     proxy.position.z = 0.05
@@ -222,7 +353,7 @@ export function setupBench(host, texture, heroDriver) {
   ctx.fillRect(0, 0, 128, 128)
   const shadeMap = new T.CanvasTexture(shade)
   for (const entry of items) {
-    const wrench = entry.obj === right || entry.obj === left
+    const wrench = entry.obj === right || entry.obj === left || entry.obj === driver
     const size = entry.obj === rotor ? 2.5 : 0.55
     entry.contact = new T.Mesh(
       new T.PlaneGeometry(size, wrench ? 3.85 : size),
@@ -232,11 +363,12 @@ export function setupBench(host, texture, heroDriver) {
     scene.add(entry.contact)
   }
 
-  // Only the unoccupied middle of the photo is sampled for the painted tabletop.
-  const map = new T.Texture(texture)
+  // Print the mat and wood into a single shadow-receiving surface.
+  const table = document.createElement('canvas')
+  const map = new T.CanvasTexture(table)
+  map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
   map.colorSpace = T.SRGBColorSpace
-  map.repeat.set(0.44, 0.67)
-  map.offset.set(0.26, 0.16)
+
   map.needsUpdate = true
   const surface = new T.Mesh(
     new T.PlaneGeometry(),
@@ -260,9 +392,9 @@ export function setupBench(host, texture, heroDriver) {
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      float windowX = vMapUv.x - .43*vMapUv.y + sunlight;
+      float windowX = vMapUv.x*.44 - .29*vMapUv.y + .19 + sunlight;
       float beam = smoothstep(.195,.232,windowX)*(1.-smoothstep(.30,.33,windowX));
-      outgoingLight *= vec3(.43,.56,.55) + beam*vec3(.92,.68,.38);
+      outgoingLight *= vec3(.74,.82,.79) + beam*vec3(1.12,.91,.62);
       #include <opaque_fragment>
       `,
       )
@@ -307,7 +439,9 @@ export function setupBench(host, texture, heroDriver) {
     const mobile = width / height < 0.94
     const radius = Math.min(width * (mobile ? 0.32 : 0.164), height * 0.276)
     for (const entry of items) {
-      entry.obj.scale.setScalar(mobile ? 0.68 : 1)
+      const isDriver = entry.obj === driver
+      entry.obj.scale.setScalar(isDriver ? (mobile ? 0.49 : 0.9) : mobile ? 0.68 : 1)
+      if (isDriver && !entry.moved) entry.angle = mobile ? -0.17 : -1.455
       if (!entry.moved && mobile) {
         const positions = [
           [0, 0],
@@ -317,6 +451,7 @@ export function setupBench(host, texture, heroDriver) {
           [0.83, -0.7],
           [-0.8, 0.4],
           [-0.9, 0.31],
+          [-0.815, -0.643],
         ]
         const [x, y] = positions[items.indexOf(entry)]
         Object.assign(entry, { x, y })
@@ -327,6 +462,8 @@ export function setupBench(host, texture, heroDriver) {
     camera.aspect = width / height
     camera.fov = (360 / Math.PI) * Math.atan(h / camera.position.z)
     camera.updateProjectionMatrix()
+    printBench(table, texture, wood || texture, w, h)
+    map.needsUpdate = true
     surface.scale.set(w * 2, h * 2, 1)
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(2100000 / (width * height))))
     renderer.setSize(width, height, false)
@@ -392,6 +529,13 @@ export function setupBench(host, texture, heroDriver) {
     if (!last) p = target
     wake()
   }
+  function land() {
+    scroll()
+    p = target
+    cancelAnimationFrame(frame)
+    last = 0
+    draw(performance.now())
+  }
   function wake() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw)
   }
@@ -428,7 +572,7 @@ export function setupBench(host, texture, heroDriver) {
     mx += (pointer.x - mx) * k
     my += (pointer.y - my) * k
     const lift = ease(p, 0, 0.46),
-      dive = ease(p, 0.40, 1)
+      dive = ease(p, 0.4, 1)
     const fade = ease(p, 0.04, 0.32)
     layer.style.setProperty('--bench-lift', lift.toFixed(4))
     layer.style.opacity = 1 - ease(p, 0.89, 1)
@@ -461,7 +605,6 @@ export function setupBench(host, texture, heroDriver) {
           (-mx * 0.35 * z + lift * 0.52) * (1 - dive),
           entry.angle - (suppressIntroTwist ? 0 : 0.46 * Math.exp(-time * 5)) + lift * 1.85 + dive * 2,
         )
-        if (p < 0.08) window.__bjmRotorAngle = obj.rotation.z
         obj.scale.setScalar(1 + lift * 0.22 + Math.pow(dive, 3) * Math.hypot(w, h) * 4.2)
       } else {
         obj.position.set(x * w * (1 + lift * 2), y * h * (1 + lift * 2), 0.024 + z * 0.32)
@@ -473,7 +616,7 @@ export function setupBench(host, texture, heroDriver) {
       contact.material.opacity = (main ? 0.62 : 0.88) * (1 - z * 0.8) * (1 - lift)
     }
 
-    surface.material.opacity = 1 - ease(p, 0.60, 0.81)
+    surface.material.opacity = 1 - ease(p, 0.6, 0.81)
     surface.visible = p < 0.84
     renderer.render(scene, camera)
     if (!host.dataset.ready) {
@@ -496,6 +639,7 @@ export function setupBench(host, texture, heroDriver) {
   }
   for (const [name, fn] of Object.entries(events)) canvas.addEventListener(name, fn)
   window.addEventListener('scroll', scroll, { passive: true })
+  window.addEventListener('bjm:menu-landed', land)
   document.addEventListener('visibilitychange', wake)
   resize()
   return () => {
@@ -504,17 +648,20 @@ export function setupBench(host, texture, heroDriver) {
     cancelAnimationFrame(readyFrame)
     observer.disconnect()
     window.removeEventListener('scroll', scroll)
+    window.removeEventListener('bjm:menu-landed', land)
     document.removeEventListener('visibilitychange', wake)
     heroDriver?.dispose()
     canvas.remove()
     delete host.dataset.ready
-    delete window.__bjmRotorAngle
     scene.traverse((o) => o.geometry?.dispose())
     shadeMap.dispose()
     mask.dispose()
     for (const entry of items) entry.contact.material.dispose()
     disc.material.map.dispose()
     for (const mat of [steel, orange, black, chrome, surface.material]) mat.dispose()
+    scratches.dispose()
+    grip.dispose()
+    rubber.dispose()
     map.dispose()
     lightMap.dispose()
     key.shadow.dispose()

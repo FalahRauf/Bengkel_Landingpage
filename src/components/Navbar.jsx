@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { cancelSmoothScroll, morphNavigate, handleMorphAnchorClick } from '../utils/morphNavigate'
 import './navbar.css'
 
@@ -37,9 +38,13 @@ function measureActiveSection() {
 function MenuBar({ workshop, onToggle, onHomeClick, inside = false, expanded }) {
   return (
     <div className="bjm-bar">
-      <a className="bjm-home" href="#beranda" onClick={onHomeClick}>
+      <a className="bjm-home" aria-label={workshop.shortName} href="#beranda" onClick={onHomeClick}>
         <span className="workshop-emblem" aria-hidden="true" />
-        {workshop.shortName}
+        <span className="bjm-brand-label">
+          {workshop.shortName.split(/\s+/).map((word, index) => (
+            <span className="bjm-brand-word" key={index}>{word}</span>
+          ))}
+        </span>
       </a>
       <button
         type="button"
@@ -64,7 +69,7 @@ export default function Navbar({ workshop, liveStatus }) {
   const [activeId, setActiveId] = useState('beranda')
   const [hoveredId, setHoveredId] = useState(null)
 
-  function toggleMenu(show, destination) {
+  function commitMenu(show, destination) {
     const dialog = menu.current
     cancelSmoothScroll()
     if (show) {
@@ -75,9 +80,30 @@ export default function Navbar({ workshop, liveStatus }) {
       dialog.querySelector('.bjm-toggle')?.focus({ preventScroll: true })
     } else {
       dialog.close()
-      if (destination) morphNavigate(destination, { duration: 0, updateHash: true })
+      if (destination) morphNavigate(destination, {
+        duration: 0,
+        updateHash: true,
+        onAfterCommit: () => window.dispatchEvent(new Event('bjm:menu-landed')),
+      })
     }
     setExpanded(show)
+  }
+
+  // Capture only the viewport. Scaling the live page would move sticky/fixed layers.
+  function toggleMenu(show, destination) {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      commitMenu(show, destination)
+      return
+    }
+    const root = document.documentElement
+    const direction = show ? 'open' : 'close'
+    root.dataset.menuMotion = direction
+    const transition = document.startViewTransition(() => {
+      flushSync(() => commitMenu(show, destination))
+    })
+    transition.finished.finally(() => {
+      if (root.dataset.menuMotion === direction) delete root.dataset.menuMotion
+    })
   }
 
   function close(event) {

@@ -621,3 +621,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Menyelaraskan rotasi cakram WebGL dengan ilustrasi yang sedang berputar. Logam mulai terlihat sebelum putaran berakhir. Lapisan di sekitar cakram tetap menutup peralatan sampai garis ilustrasi selesai memudar. Tekstur kayu dimuat lebih awal pada mode animasi.
 - Menghilangkan jeda terpisah pada jarum, angka jarak, dan pengukur komponen. Busur, jarum dan persentase memakai sisa interval terkecil dari batas waktu dan jarak. Ringkasan memisahkan sisa kedua batas dari estimasi jarak hingga servis. Perhitungan mingguan mempertahankan pecahan jarak sebelum pembulatan.
 - Chrome 1440×900, 390×844 dan 360×740 tanpa luapan horizontal, termasuk simulasi penundaan tekstur 2,7 detik. Sudut jarum diverifikasi langsung setelah perubahan input. Contoh BeAT 45 hari, 15 km/hari menghasilkan sisa jarak 66%, sisa waktu 25% dan estimasi 225 km sampai jadwal. Pada 40 km/hari batas jarak menentukan sisa 10% atau 200 km. Semua 129 tes lulus. Build berhasil dengan peringatan ukuran chunk.
+
+### [2026-12-30] Loading pada tautan bagian
+- Memperbaiki loading yang terlewat saat memuat ulang tautan bagian. Setelah putaran selesai, navigasi mengarahkan pengguna ke bagian tujuan tanpa menunggu renderer hero di luar layar. Preferensi pengurangan gerakan tetap dihormati.
+- Uji refresh Chrome pada beranda 1440×900, #cek-oli 390×844 dan #estimasi 360×740. Loader muncul lalu hilang dan posisi tujuan sesuai, tanpa luapan mendatar.

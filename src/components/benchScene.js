@@ -417,7 +417,8 @@ export function setupBench(host, texture, heroDriver, wood) {
   const hours = layer.querySelector('.bench-hours')
   const canvas = renderer.domElement
   const suppressIntroTwist = document.documentElement.dataset.bjmLoading === 'true'
-  let loader = suppressIntroTwist ? document.getElementById('bjm-boot-loader') : null
+  let loader = suppressIntroTwist && (!location.hash || location.hash === '#beranda')
+    ? document.getElementById('bjm-boot-loader') : null
   let blueprint = loader?.querySelector('.bjm-loader-rotor')
   let spin = blueprint?.getAnimations().find(animation => animation.animationName === 'bjm-rotor-spin')
   const blendAt = spin ? spin.effect.getTiming().duration * 0.52 : 0

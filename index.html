@@ -10,9 +10,9 @@
     <link rel="preload" as="image" href="/tur/walnut.webp" media="(prefers-reduced-motion: no-preference)" />
     <link rel="stylesheet" href="/src/components/hero-loader.css" />
     <script>
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && (!location.hash || location.hash === '#beranda')) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.dataset.bjmLoading = 'true'
-        history.scrollRestoration = 'manual'
+        if (!location.hash || location.hash === '#beranda') history.scrollRestoration = 'manual'
         window.__bjmBootFailsafe = setTimeout(() => {
           document.getElementById('bjm-boot-loader')?.remove()
           delete document.documentElement.dataset.bjmLoading

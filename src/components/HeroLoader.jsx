@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { morphNavigate } from '../utils/morphNavigate'
 
 export default function HeroLoader() {
   useEffect(() => {
@@ -12,6 +13,7 @@ export default function HeroLoader() {
     let cancelled = false
     let revealTimer
     let removeTimer
+    const destination = location.hash !== '#beranda' ? location.hash : ''
     let ready = !!document.querySelector('.bench-render[data-ready], .bench-render[data-fallback]')
     const rotor = shell.querySelector('.bjm-loader-rotor')
     const spin = rotor.getAnimations().find(animation => animation.animationName === 'bjm-rotor-spin')
@@ -20,11 +22,20 @@ export default function HeroLoader() {
       if (cancelled || shell.dataset.phase) return
       shell.dataset.phase = 'revealing'
       delete root.dataset.bjmLoading
+      if (destination) morphNavigate(destination, {
+        duration: 0,
+        onAfterCommit: () => window.dispatchEvent(new Event('bjm:menu-landed')),
+      })
       clearTimeout(window.__bjmBootFailsafe)
       clearTimeout(revealTimer)
       removeTimer = window.setTimeout(() => shell.remove(), 820)
     }
     function finishJoin() {
+      // A section link can leave the WebGL hero offscreen and its renderer idle.
+      if (destination) {
+        reveal()
+        return
+      }
       // On a slow first visit the metal may start appearing late. Let that
       // transition finish before uncovering the tools and enabling interaction.
       clearTimeout(revealTimer)
@@ -41,7 +52,7 @@ export default function HeroLoader() {
     }
     spin?.finished.then(() => {
       aligned = true
-      if (ready && !cancelled) finishJoin()
+      if (!cancelled && (ready || destination)) finishJoin()
     }, reveal)
     window.addEventListener('bjm:bench-ready', onReady)
     revealTimer = window.setTimeout(reveal, 5100)

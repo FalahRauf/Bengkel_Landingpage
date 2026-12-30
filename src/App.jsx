@@ -1,7 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
-import { collection as anatomyCollection, extraParts } from './data/anatomyCollection.js'
+import {
+  collection as anatomyCollection,
+  extraParts,
+  findAnatomyModel,
+  oilModelIdForAnatomy,
+} from './data/anatomyCollection.js'
 import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
@@ -61,7 +66,7 @@ export default function App() {
   const [customModelName, setCustomModelName] = useState('')
   const [selectedMotor, setSelectedMotor] = useState(null)
   const [selectedPartId, setSelectedPartId] = useState(null)
-  const [anatomyModel, setAnatomyModel] = useState(() => anatomyCollection[1])
+  const [anatomyModel, setAnatomyModel] = useState(() => findAnatomyModel('matic', 'beat'))
   const [anatomySnapshot, setAnatomySnapshot] = useState(null)
   const [includePartInBrief, setIncludePartInBrief] = useState(false)
   const [oilResult, setOilResult] = useState(null)
@@ -186,10 +191,15 @@ export default function App() {
     pruneForVehicle(vehicleType, nextModelId)
   }, [vehicleType, pruneForVehicle])
 
-  const handleChangeVehicleType = useCallback((nextType) => {
+  const handleChangeVehicleType = useCallback((nextType, preferredModelId) => {
     setVehicleType(nextType)
     const models = oilSchedules[nextType]?.models || []
-    const nextModelId = models.some((m) => m.id === modelId) ? modelId : models[0]?.id || ''
+    const nextModelId =
+      preferredModelId && models.some((m) => m.id === preferredModelId)
+        ? preferredModelId
+        : models.some((m) => m.id === modelId)
+          ? modelId
+          : models[0]?.id || ''
     setModelId(nextModelId)
     pruneForVehicle(nextType, nextModelId)
   }, [modelId, pruneForVehicle])
@@ -204,6 +214,24 @@ export default function App() {
       morphNavigate('#' + suggestion.sectionId, { viewTransition: true })
     }
   }
+
+  const briefVehicleLabel =
+    includePartInBrief && selectedMotor && !includeOilInBrief && !briefMaintenance.length && !briefServices.length
+      ? selectedMotor
+      : vehicleLabel
+
+  const briefSelectedPart = useMemo(() => {
+    if (!includePartInBrief || !selectedPartObj) return null
+    if (!selectedMotor) return selectedPartObj
+    const norm = (s) => String(s || '').toLowerCase().trim()
+    const matchesVehicle =
+      norm(selectedMotor) === norm(briefVehicleLabel) ||
+      anatomyCollection.some((m) => m.name === selectedMotor && oilModelIdForAnatomy(m.id) === modelId)
+    return {
+      ...selectedPartObj,
+      label: matchesVehicle ? selectedPartObj.label : `${selectedPartObj.label} · ${selectedMotor}`,
+    }
+  }, [includePartInBrief, selectedPartObj, selectedMotor, briefVehicleLabel, modelId])
 
   const hasBriefBar =
     includePartInBrief ||
@@ -234,6 +262,7 @@ export default function App() {
         <MotorcycleAnatomy
           ref={inspection}
           vehicleType={vehicleType}
+          modelId={modelId}
           onChangeVehicleType={handleChangeVehicleType}
           hasBriefBar={hasBriefBar}
           selectedPartId={selectedPartId}
@@ -286,11 +315,8 @@ export default function App() {
 
       <BriefBar
         workshop={workshop}
-        vehicleLabel={includePartInBrief && selectedMotor && !includeOilInBrief && !briefMaintenance.length && !briefServices.length ? selectedMotor : vehicleLabel}
-        selectedPart={includePartInBrief && selectedPartObj ? {
-          ...selectedPartObj,
-          label: selectedMotor ? selectedPartObj.label + ' · ' + selectedMotor : selectedPartObj.label,
-        } : null}
+        vehicleLabel={briefVehicleLabel}
+        selectedPart={briefSelectedPart}
         oilResult={includeOilInBrief ? oilResult : null}
         selectedMaintenance={briefMaintenance}
         selectedServices={briefServices}

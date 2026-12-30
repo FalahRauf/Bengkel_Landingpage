@@ -24,7 +24,7 @@ import {
 import Scooter from '../../components/Scooter'
 import { morphNavigate, smoothScrollToElement } from '../../utils/morphNavigate'
 import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
-import { collection, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
+import { collection, findAnatomyModel, oilModelIdForAnatomy, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
 
 const asset = (model, width) => '/anatomy/collection/' + model.id + '-' + width + '.webp'
@@ -41,12 +41,78 @@ function loadStudio() {
   return studioPromise
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function getFocusable(container) {
+  if (!container) return []
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.getClientRects().length > 0,
+  )
+}
+
+function useDialogFocus(open, containerRef, preferredSelector) {
+  const prevFocusRef = useRef(null)
+  const wasOpenRef = useRef(false)
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      prevFocusRef.current = document.activeElement
+      const raf = requestAnimationFrame(() => {
+        const container = containerRef.current
+        if (!container) return
+        const preferred = preferredSelector ? container.querySelector(preferredSelector) : null
+        const target =
+          preferred && !preferred.disabled ? preferred : getFocusable(container)[0] || container
+        target.focus?.({ preventScroll: true })
+      })
+      wasOpenRef.current = true
+      return () => cancelAnimationFrame(raf)
+    }
+    if (!open && wasOpenRef.current) {
+      const prev = prevFocusRef.current
+      prevFocusRef.current = null
+      wasOpenRef.current = false
+      if (prev && prev.isConnected && prev !== document.body && typeof prev.focus === 'function') {
+        prev.focus({ preventScroll: true })
+      }
+    }
+    wasOpenRef.current = open
+  }, [open, containerRef, preferredSelector])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (e) => {
+      if (e.key !== 'Tab') return
+      const container = containerRef.current
+      if (!container) return
+      const focusable = getFocusable(container)
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey) {
+        if (active === first || !container.contains(active)) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !container.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, containerRef])
+}
+
 function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
   const [pickedId, setPickedId] = useState(model.id)
   const [leaving, setLeaving] = useState(false)
   const menu = useRef(null)
   const pickTimer = useRef(null)
+  const prevFocusRef = useRef(null)
   const onDismissRef = useRef(onDismiss)
   onDismissRef.current = onDismiss
   const reduced = useReducedMotion()
@@ -73,7 +139,26 @@ function ModelPicker({ model, onPick, onDismiss }) {
     pickTimer.current = setTimeout(() => setLeaving(true), 60)
   }
 
-  useEffect(() => () => clearTimeout(pickTimer.current), [])
+  useEffect(() => {
+    prevFocusRef.current = document.activeElement
+    const raf = requestAnimationFrame(() => {
+      menu.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(pickTimer.current)
+      const prev = prevFocusRef.current
+      if (
+        prev &&
+        prev.isConnected &&
+        prev !== document.body &&
+        typeof prev.focus === 'function' &&
+        (document.activeElement === document.body || menu.current?.contains(document.activeElement))
+      ) {
+        prev.focus({ preventScroll: true })
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!leaving) return
@@ -83,12 +168,33 @@ function ModelPicker({ model, onPick, onDismiss }) {
 
   useEffect(() => {
     if (leaving) return
-    menu.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
-    const close = (e) => {
-      if (e.key === 'Escape') dismiss()
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
+        e.preventDefault()
+        dismiss()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const container = menu.current
+      if (!container) return
+      const focusable = getFocusable(container)
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey) {
+        if (active === first || !container.contains(active)) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !container.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      }
     }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [leaving, reduced])
 
   return (
@@ -103,7 +209,8 @@ function ModelPicker({ model, onPick, onDismiss }) {
       <div
         className="fleet"
         ref={menu}
-        role="group"
+        role="dialog"
+        aria-modal="true"
         aria-label="Pilih motor"
         onClick={stop}
       >
@@ -115,8 +222,11 @@ function ModelPicker({ model, onPick, onDismiss }) {
                 key={name}
                 type="button"
                 className="fleet-type-btn"
+                disabled={leaving}
                 aria-pressed={on}
-                onClick={() => setManual(!!i)}
+                onClick={() => {
+                  if (!leaving) setManual(!!i)
+                }}
               >
                 {on && (
                   <motion.span
@@ -130,7 +240,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
               </button>
             )
           })}
-          <button type="button" onClick={dismiss} aria-label="Tutup pilihan">
+          <button type="button" disabled={leaving} onClick={dismiss} aria-label="Tutup pilihan">
             <X />
           </button>
         </div>
@@ -142,6 +252,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
                 className="glass"
                 key={m.id}
                 type="button"
+                disabled={leaving}
                 aria-pressed={selected}
                 style={{ '--delay': 20 + i * 14 + 'ms' }}
                 onClick={() => handlePick(m)}
@@ -158,7 +269,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
   )
 }
 
-function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onSnapshot }) {
+function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onSnapshot, onStatusChange }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
@@ -170,6 +281,9 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
   const [status, notify] = useState('idle')
   const [near, wake] = useState(false)
   const [retry, again] = useState(0)
+  useEffect(() => {
+    onStatusChange?.(status)
+  }, [status, onStatusChange])
   useEffect(() => {
     // Pre-download & parse the 3D studio chunk quietly while idle so entering #anatomi is instant.
     let cancelIdle = null
@@ -306,18 +420,48 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
   }
   return (
     <>
-      {status === 'error' && (
-        <div className="orb-image" style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}>
-          <img
-            className="orb-photo"
-            src={asset(model, 1040)}
-            srcSet={`${asset(model, 480)} 480w, ${asset(model, 1040)} 1040w`}
-            sizes="(max-width: 768px) 92vw, 1040px"
-            decoding="async"
-            alt={model.name}
-          />
-        </div>
-      )}
+      <div
+        className="orb-image"
+        data-ready={ready}
+        aria-hidden={ready || undefined}
+        style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}
+      >
+        <img
+          className="orb-photo"
+          src={asset(model, 1040)}
+          srcSet={`${asset(model, 480)} 480w, ${asset(model, 1040)} 1040w`}
+          sizes="(max-width: 768px) 92vw, 1040px"
+          loading="eager"
+          decoding="async"
+          alt={model.name}
+        />
+        {status === 'error' && !open && (
+          <div className="orb-zones orb-zones--2d" aria-label="Zona motor">
+            {model.zones.map((zone, i) => (
+              <button
+                key={i}
+                type="button"
+                title={zone.name}
+                aria-label={zone.name}
+                className="orb-pin"
+                style={{ '--i': i, left: zone.x + '%', top: zone.y + '%' }}
+                onClick={(e) => {
+                  stop(e)
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  choose(i, null, false, {
+                    clientX: rect.left + rect.width / 2,
+                    clientY: rect.top + rect.height / 2,
+                  })
+                }}
+              >
+                <span>
+                  <Plus />
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <canvas
         className="orb-scene"
         data-ready={ready}
@@ -334,7 +478,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
         <circle className="orb-anchor-ring" cx="66%" cy="50%" r="7" />
         <circle className="orb-anchor-dot" cx="66%" cy="50%" r="3" />
       </svg>
-      <div className="orb-zones" hidden={open || (!ready && status !== 'error')} aria-label="Zona motor">
+      <div className="orb-zones" hidden={open || !ready} aria-label="Zona motor">
         {model.zones.map((zone, i) => (
           <button
             key={i}
@@ -357,6 +501,11 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
           </button>
         ))}
       </div>
+      {status === 'loading' && (
+        <div className="orb-loading-pill" role="status" aria-live="polite">
+          Memuat model 3D…
+        </div>
+      )}
       <div
         className={status === 'error' ? 'orb-parts' : 'orb-parts anchored'}
         hidden={!open || solo || (!ready && status !== 'error')}
@@ -403,6 +552,8 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
 export default function MotorcycleAnatomy({
   ref,
   vehicleType,
+  modelId,
+  onChangeVehicleType,
   onSelectPart,
   onModelChange,
   onSnapshotChange,
@@ -411,7 +562,9 @@ export default function MotorcycleAnatomy({
   includePartInBrief,
   onTogglePartInBrief,
 }) {
-  const [model, setModel] = useState(collection[1])
+  const [model, setModel] = useState(() => findAnatomyModel(vehicleType, modelId))
+  const [studioStatus, setStudioStatus] = useState('idle')
+  const lastExternalRef = useRef({ vehicleType, modelId })
   useEffect(() => {
     onModelChange?.(model)
     onSnapshotChange?.(null)
@@ -429,7 +582,11 @@ export default function MotorcycleAnatomy({
   const [morphFromPin, setMorphFromPin] = useState(true)
   const section = useRef(null),
     stageRef = useRef(null),
-    trigger = useRef(null)
+    trigger = useRef(null),
+    pickerRef = useRef(null),
+    guideRef = useRef(null)
+  const chooseRef = useRef(null)
+  const leaveSoloRef = useRef(null)
   const parts = useMemo(() => (active == null ? [] : partsForZone(model, active)), [model, active])
   const zone = model.zones[active]
   const part = parts.find((p) => p.id === detail)
@@ -437,6 +594,8 @@ export default function MotorcycleAnatomy({
   const [guide, setGuide] = useState(false)
   const [openGuideKey, setOpenGuideKey] = useState('gejala')
   const [stepDir, setStepDir] = useState(1)
+  useDialogFocus(picker, pickerRef, '.orb-overlay-close')
+  useDialogFocus(guide, guideRef, '.orb-guide-close')
   const reducedMotion = useReducedMotion()
   const cardTransition = reducedMotion
     ? { duration: 0 }
@@ -607,19 +766,40 @@ export default function MotorcycleAnatomy({
     if (!guide) return
     setOpenGuideKey('gejala')
   }, [guide])
+  chooseRef.current = choose
+  leaveSoloRef.current = leaveSolo
+  useEffect(() => {
+    const changed =
+      lastExternalRef.current.vehicleType !== vehicleType ||
+      lastExternalRef.current.modelId !== modelId
+    lastExternalRef.current = { vehicleType, modelId }
+    if (!changed) return
+    const synced = findAnatomyModel(vehicleType, modelId)
+    if (synced && synced.id !== model.id) {
+      setModel(synced)
+      if (active != null) chooseRef.current(null)
+    }
+  }, [vehicleType, modelId, model.id, active])
   useEffect(() => {
     if (!zone || menu) return
     function outside(e) {
-      if (guide || e.target?.closest?.('.orb-guide-portal')) return
-      if (!section.current.contains(e.target)) exit(true)
+      if (guide || picker || e.target?.closest?.('.orb-guide-portal, .orb-overlay')) return
+      if (!section.current?.contains(e.target)) exit(true)
     }
     function escape(e) {
-      if (e.key !== 'Escape') return
-      if (picker || guide) {
-        setPicker(false)
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (guide) {
         setGuide(false)
-      } else if (solo) leaveSolo()
-      else if (detail) choose(active)
+        return
+      }
+      if (picker) {
+        setPicker(false)
+        return
+      }
+      const externalDialog = document.querySelector('[role="dialog"][aria-modal="true"]')
+      if (externalDialog && !section.current?.contains(externalDialog)) return
+      if (solo) leaveSoloRef.current()
+      else if (detail) chooseRef.current(active)
       else exit(true)
     }
     document.addEventListener('click', outside)
@@ -628,14 +808,17 @@ export default function MotorcycleAnatomy({
       document.removeEventListener('click', outside)
       document.removeEventListener('keydown', escape)
     }
-  })
+  }, [zone, menu, guide, picker, solo, detail, active])
   useImperativeHandle(ref, () => ({
     inspect(id, type = vehicleType) {
-      const target = model.type === type ? model : collection.find((b) => b.type === type)
+      const target = model.type === type ? model : findAnatomyModel(type, modelId)
       if (!target) return false
       const item = findPart([{ parts: partsForModel(target) }], id)
       if (!item) return false
+      const mappedModelId = oilModelIdForAnatomy(target.id) ?? undefined
+      lastExternalRef.current = { vehicleType: target.type, modelId: mappedModelId ?? modelId }
       setModel(target)
+      onChangeVehicleType?.(target.type, mappedModelId)
       setMenu(false)
       choose(zoneOf(target, item.id), item.id, true)
       morphNavigate('#anatomi', { viewTransition: true })
@@ -643,7 +826,10 @@ export default function MotorcycleAnatomy({
     },
   }))
   function pick(next) {
+    const mappedModelId = oilModelIdForAnatomy(next.id) ?? undefined
+    lastExternalRef.current = { vehicleType: next.type, modelId: mappedModelId ?? modelId }
     setModel(next)
+    onChangeVehicleType?.(next.type, mappedModelId)
     choose(null)
   }
   function dismissMenu() {
@@ -674,6 +860,7 @@ export default function MotorcycleAnatomy({
             data-solo={solo}
             data-leaving={leaving}
             data-menu={menu}
+            data-mode={studioStatus === 'ready' ? '3d' : '2d'}
             onClick={reset}
           >
             <div className="orb-room" />
@@ -692,6 +879,7 @@ export default function MotorcycleAnatomy({
                 choose,
                 reset,
                 onSnapshot: onSnapshotChange,
+                onStatusChange: setStudioStatus,
               }}
             />
             <button
@@ -919,41 +1107,55 @@ export default function MotorcycleAnatomy({
                 <motion.aside
                   key="orb-parts-picker"
                   className="orb-overlay"
-                  onClick={() => setPicker(false)}
+                  onClick={(e) => {
+                    stop(e)
+                    setPicker(false)
+                  }}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                 >
                   <motion.div
+                    ref={pickerRef}
                     data-reveal="center"
                     className="glass"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={'Daftar komponen ' + (zone?.name ?? model.name)}
                     onClick={stop}
                     initial={false}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.96 }}
                     transition={cardTransition}
                   >
-                    <button
-                      aria-label="Tutup"
-                      onClick={() => setPicker(false)}
-                    >
-                      <X />
-                    </button>
-                    <h2>{zone?.name ?? model.name}</h2>
-                    {parts.map((p, idx) => (
+                    <div className="orb-overlay-head">
+                      <h2>{zone?.name ?? model.name}</h2>
                       <button
                         type="button"
-                        key={p.id}
-                        className="orb-overlay-item"
-                        style={{ '--item-index': idx }}
-                        onClick={() => {
-                          choose(active, p.id, true)
-                        }}
+                        className="orb-overlay-close"
+                        aria-label="Tutup daftar komponen"
+                        onClick={() => setPicker(false)}
                       >
-                        {p.label}
+                        <X />
                       </button>
-                    ))}
+                    </div>
+                    <div className="orb-part-grid">
+                      {parts.map((p, idx) => (
+                        <button
+                          type="button"
+                          key={p.id}
+                          className="orb-overlay-chip"
+                          style={{ '--item-index': idx }}
+                          aria-pressed={detail === p.id}
+                          onClick={() => {
+                            choose(active, p.id, true)
+                          }}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
                   </motion.div>
                 </motion.aside>
               )}
@@ -973,6 +1175,7 @@ export default function MotorcycleAnatomy({
                       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                     >
                       <motion.div
+                        ref={guideRef}
                         data-reveal="bottom"
                         className="orb-guide-card"
                         role="dialog"

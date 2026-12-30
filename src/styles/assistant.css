@@ -802,6 +802,25 @@
   color: var(--olive);
 }
 
+@media (max-width: 639px) {
+  .bjm-ai-reset,
+  .bjm-ai-action,
+  .bjm-ai-faq-btn {
+    min-height: 44px;
+  }
+  .bjm-ai-close,
+  .bjm-ai-mic,
+  .bjm-ai-send {
+    width: 44px;
+    height: 44px;
+  }
+  .bjm-ai-speak {
+    width: 44px;
+    height: 44px;
+    margin: -8px -8px -8px 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bjm-ai-launcher,
   .bjm-ai-backdrop,

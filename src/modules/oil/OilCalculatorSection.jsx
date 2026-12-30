@@ -297,8 +297,11 @@ function loadDraft() {
     if (parsed.vehicleType === 'matic' || parsed.vehicleType === 'bebek' || parsed.vehicleType === 'sport') {
       draft.vehicleType = parsed.vehicleType
     }
-    if (typeof parsed.modelId === 'string' && parsed.modelId.trim()) {
-      draft.modelId = parsed.modelId.trim()
+    if (typeof parsed.modelId === 'string') {
+      const cleanModelId = parsed.modelId.trim()
+      if (cleanModelId && cleanModelId.length <= 60 && /^[a-z0-9-]+$/.test(cleanModelId)) {
+        draft.modelId = cleanModelId
+      }
     }
     if (typeof parsed.customModelName === 'string') {
       draft.customModelName = parsed.customModelName.trim().slice(0, 60)
@@ -308,9 +311,20 @@ function loadDraft() {
     }
     if (parsed.datesByComponent && typeof parsed.datesByComponent === 'object' && !Array.isArray(parsed.datesByComponent)) {
       const cleanMap = {}
+      let count = 0
       for (const [key, val] of Object.entries(parsed.datesByComponent)) {
-        if (typeof val === 'string' && DATE_RE.test(val) && key !== '__proto__' && key !== 'constructor') {
+        if (count >= 32) break
+        if (
+          key === '__proto__' ||
+          key === 'constructor' ||
+          key === 'prototype' ||
+          !/^[a-z0-9-]+$/.test(key)
+        ) {
+          continue
+        }
+        if (typeof val === 'string' && DATE_RE.test(val)) {
           cleanMap[key] = val
+          count += 1
         }
       }
       draft.datesByComponent = cleanMap
@@ -318,14 +332,14 @@ function loadDraft() {
     if (parsed.usageMode === 'daily' || parsed.usageMode === 'weekly') {
       draft.usageMode = parsed.usageMode
     }
-    if (Number.isFinite(Number(parsed.dailyKm))) {
-      draft.dailyKm = Math.min(MAX_DAILY_KM, Math.max(1, Number(parsed.dailyKm)))
+    if (typeof parsed.dailyKm === 'number' && Number.isFinite(parsed.dailyKm)) {
+      draft.dailyKm = Math.min(MAX_DAILY_KM, Math.max(1, parsed.dailyKm))
     }
-    if (Number.isFinite(Number(parsed.weeklyTrips))) {
-      draft.weeklyTrips = Math.min(30, Math.max(1, Number(parsed.weeklyTrips)))
+    if (typeof parsed.weeklyTrips === 'number' && Number.isFinite(parsed.weeklyTrips)) {
+      draft.weeklyTrips = Math.min(30, Math.max(1, parsed.weeklyTrips))
     }
-    if (Number.isFinite(Number(parsed.kmPerTrip))) {
-      draft.kmPerTrip = Math.min(MAX_KM_PER_TRIP, Math.max(1, Number(parsed.kmPerTrip)))
+    if (typeof parsed.kmPerTrip === 'number' && Number.isFinite(parsed.kmPerTrip)) {
+      draft.kmPerTrip = Math.min(MAX_KM_PER_TRIP, Math.max(1, parsed.kmPerTrip))
     }
     return draft
   } catch {
@@ -354,10 +368,11 @@ export default function OilCalculatorSection({
   onToggleMaintenance,
 }) {
   const saved = useMemo(() => loadDraft(), [])
+  const isHydratedRef = useRef(false)
   const [activeSlideId, setActiveSlideId] = useState('oli-mesin')
   const [datesByComponent, setDatesByComponent] = useState(() => ({
     ...(saved?.datesByComponent || {}),
-    'oli-mesin': saved?.datesByComponent?.['oli-mesin'] || saved?.lastChangeDate || defaultDateAgo(45),
+    'oli-mesin': saved?.datesByComponent?.['oli-mesin'] ?? saved?.lastChangeDate ?? defaultDateAgo(45),
   }))
   const [usageMode, setUsageMode] = useState(saved?.usageMode || 'daily')
   const [dailyKm, setDailyKm] = useState(saved?.dailyKm ?? 15)
@@ -464,7 +479,7 @@ export default function OilCalculatorSection({
   )
   const activeIndex = Math.max(0, slides.findIndex((s) => s.id === activeSlideId))
   const activeSlide = slides[activeIndex] || slides[0]
-  const activeDate = datesByComponent[activeSlide.id] || defaultDateAgo(activeSlide.defaultDaysAgo)
+  const activeDate = datesByComponent[activeSlide.id] ?? defaultDateAgo(activeSlide.defaultDaysAgo)
 
   // Reset active slide to engine oil if switching bike removes the current component (e.g. Air Radiator)
   useEffect(() => {
@@ -483,7 +498,7 @@ export default function OilCalculatorSection({
   }, [])
 
   // Keep engine oil result synced with App/BriefBar/AssistantShell regardless of active slide
-  const oilDate = datesByComponent['oli-mesin'] || defaultDateAgo(45)
+  const oilDate = datesByComponent['oli-mesin'] ?? defaultDateAgo(45)
   const oilResult = useMemo(
     () =>
       calculateOilStatus({
@@ -546,6 +561,10 @@ export default function OilCalculatorSection({
   }, [slides])
 
   useEffect(() => {
+    if (!isHydratedRef.current) {
+      isHydratedRef.current = true
+      return
+    }
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -1138,7 +1157,10 @@ export default function OilCalculatorSection({
                 onClick={() => {
                   handleToggleCurrentBrief()
                   if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                    resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                    resultCardRef.current?.scrollIntoView({
+                      behavior: reducedMotion ? 'auto' : 'smooth',
+                      block: 'nearest',
+                    })
                   }
                 }}
                 className="oil-pill-cta cursor-pointer"
@@ -1403,9 +1425,9 @@ export default function OilCalculatorSection({
                                   type="button"
                                   aria-label="Tutup info komponen"
                                   onClick={() => setShowDetail(false)}
-                                  className="oil-popover-close inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition"
+                                  className="oil-popover-close -my-2 -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md transition"
                                 >
-                                  <X className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                                  <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                                 </button>
                               </div>
                               <p>
@@ -1558,9 +1580,12 @@ export default function OilCalculatorSection({
               </div>
             ) : (
               <div className="oil-shell oil-result-card oil-cockpit-card w-full">
-                <div className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[var(--olive)]">
+                <div
+                  role="alert"
+                  className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[var(--olive)]"
+                >
                   {!activeResult.valid
-                    ? `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
+                    ? activeResult.error || `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
                     : `Masukkan perkiraan pemakaian (minimal 1) untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`}
                 </div>
               </div>

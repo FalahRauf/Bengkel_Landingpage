@@ -330,14 +330,32 @@
   color: var(--olive);
   font-weight: 400;
 }
+@media (max-width: 1023px) {
+  .est-field input {
+    font-size: 16px;
+  }
+}
 @media (max-width: 639px) {
   .est-vehicle-pill,
   .est-seg,
   .est-select-trigger,
+  .est-select-option,
   .est-field,
-  .est-fg-chip {
+  .est-fg-chip,
+  .est-symptom-chip,
+  .est-parts-link {
     min-height: 44px;
     height: auto;
+  }
+  .est-sheet-close,
+  .est-parts-sheet-head button,
+  .est-detail-head button,
+  .component-close-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .visit-actions a {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -406,7 +424,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 8px;
   background: var(--pine);
@@ -423,7 +441,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
   background: #fffcf5;
@@ -503,7 +521,7 @@
   font-variant-numeric: tabular-nums;
 }
 .est-opt-chip[aria-pressed='true'] {
-  background: var(--pine);
+  background: transparent;
   border-color: var(--pine);
   color: #fff;
 }
@@ -700,9 +718,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.est-nota-motor-row strong.est-receipt-meta-muted,
+.est-bay-meter-head strong.est-receipt-meta-muted,
 .est-receipt-meta-muted {
-  color: var(--olive) !important;
-  font-weight: 500 !important;
+  color: var(--olive);
+  font-weight: 500;
 }
 .est-receipt-change-motor {
   flex-shrink: 0;
@@ -1012,7 +1032,8 @@
   animation: est-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .est-sheet .est-receipt-item-remove,
-.est-sheet .est-receipt-reset {
+.est-sheet .est-receipt-reset,
+.est-sheet .est-receipt-change-motor {
   min-width: 44px;
   min-height: 44px;
 }
@@ -1533,7 +1554,7 @@
   overflow: visible;
 }
 .est-opt-chip[aria-pressed='true'] {
-  background: transparent !important;
+  background: transparent;
   border-color: var(--pine);
 }
 .est-options { isolation: isolate }
@@ -1556,7 +1577,7 @@
   border-top: 1px solid var(--sheet);
 }
 .est-detail-btn-ghost {
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 8px;
   background: var(--paper);
@@ -1573,7 +1594,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 8px;
   background: var(--pine);
@@ -2369,7 +2390,7 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
   .component-grid{gap:8px;min-height:272px}
   .component-item{padding:10px 11px;font-size:13px;min-height:56px;gap:8px;border-radius:8px}
   .component-item>svg:first-child{width:17px}
-  .component-dock button{min-width:40px;min-height:40px}
+  .component-dock button{min-width:44px;min-height:44px}
   .component-dock button:first-child{font-size:13px;padding:0 12px;gap:6px}
 }
 

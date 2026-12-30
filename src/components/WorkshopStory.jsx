@@ -73,6 +73,8 @@ export default function WorkshopStory({ workshop }) {
     []
   )
 
+  const primaryHours = workshop?.hoursSummary?.[0]
+
   const badgeBack = useMemo(
     () => (
       <div className="bjm-badge-back">
@@ -92,7 +94,11 @@ export default function WorkshopStory({ workshop }) {
           </div>
           <div>
             <dt>Jam Buka</dt>
-            <dd>08.00 – 17.00 WIB · Setiap Hari</dd>
+            <dd>
+              {primaryHours
+                ? `${primaryHours.time} · ${primaryHours.days}`
+                : 'Konfirmasi via WA'}
+            </dd>
           </div>
           <div>
             <dt>Lokasi</dt>
@@ -105,7 +111,7 @@ export default function WorkshopStory({ workshop }) {
         </div>
       </div>
     ),
-    [workshop.shortName, workshop.ownerName, workshop.establishedYear]
+    [workshop.shortName, workshop.ownerName, workshop.establishedYear, primaryHours]
   )
 
   useEffect(() => {

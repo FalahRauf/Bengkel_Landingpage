@@ -16,20 +16,42 @@ const SCROLL_KEYS = new Set([
   'ArrowDown',
 ])
 
+let activeLocks = 0
+let savedOverscroll = ''
+
+function toElement(target) {
+  if (!target) return null
+  if (typeof Element !== 'undefined' && target instanceof Element) return target
+  if (target.parentElement && typeof Element !== 'undefined' && target.parentElement instanceof Element) {
+    return target.parentElement
+  }
+  return typeof target.closest === 'function' ? target : null
+}
+
+function safeClosest(el, selector) {
+  if (!el || !selector || typeof el.closest !== 'function') return null
+  try {
+    return el.closest(selector)
+  } catch {
+    return null
+  }
+}
+
 function isEditable(el) {
-  if (!el || typeof el.closest !== 'function') return false
-  const tag = el.tagName
+  const node = toElement(el)
+  if (!node) return false
+  const tag = node.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-  if (el.isContentEditable) return true
-  return Boolean(el.closest('[contenteditable="true"]'))
+  if (node.isContentEditable) return true
+  return Boolean(safeClosest(node, '[contenteditable="true"]'))
 }
 
 function findScrollableAncestor(target, allowSelector) {
-  if (!allowSelector || !target || typeof target.closest !== 'function') return null
-  let node = target.closest(allowSelector)
+  const startEl = toElement(target)
+  const node = safeClosest(startEl, allowSelector)
   if (!node) return null
 
-  let current = target instanceof Element ? target : node
+  let current = startEl || node
   while (current) {
     if (current.scrollHeight > current.clientHeight + 1) {
       const style = window.getComputedStyle(current)
@@ -45,19 +67,18 @@ function findScrollableAncestor(target, allowSelector) {
   return node.scrollHeight > node.clientHeight + 1 ? node : null
 }
 
-let activeLocks = 0
-
 export function lockPageScroll(allowSelector = '') {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return () => {}
   }
 
   const root = document.documentElement
-  const prevOverscroll = root.style.overscrollBehavior
-  root.style.overscrollBehavior = 'none'
+  if (activeLocks === 0) {
+    savedOverscroll = root.style.overscrollBehavior
+    root.style.overscrollBehavior = 'none'
+    if (root.dataset) root.dataset.bjmModalOpen = 'true'
+  }
   activeLocks += 1
-  root.dataset.bjmModalOpen = 'true'
-  let released = false
 
   const onWheel = (e) => {
     const scrollable = findScrollableAncestor(e.target, allowSelector)
@@ -68,7 +89,7 @@ export function lockPageScroll(allowSelector = '') {
         e.deltaY > 0
       if (!atTop && !atBottom) return
     }
-    e.preventDefault()
+    if (e.cancelable) e.preventDefault()
   }
 
   let lastTouchY = null
@@ -93,37 +114,47 @@ export function lockPageScroll(allowSelector = '') {
       const atBottom =
         scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 &&
         dy < 0
-      if (atTop || atBottom) {
+      if ((atTop || atBottom) && e.cancelable) {
         e.preventDefault()
       }
       return
     }
-    e.preventDefault()
+    if (e.cancelable) e.preventDefault()
   }
 
   const onKeyDown = (e) => {
     if (!SCROLL_KEYS.has(e.key)) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     if (isEditable(e.target)) return
-    if (allowSelector && e.target?.closest?.(allowSelector)) return
-    e.preventDefault()
+    if (safeClosest(toElement(e.target), allowSelector)) return
+    if (e.cancelable) e.preventDefault()
   }
 
-  window.addEventListener('wheel', onWheel, { passive: false })
-  window.addEventListener('touchstart', onTouchStart, { passive: true })
-  window.addEventListener('touchmove', onTouchMove, { passive: false })
-  window.addEventListener('keydown', onKeyDown, { passive: false })
-
-  return () => {
+  let released = false
+  const release = () => {
     if (released) return
     released = true
-    activeLocks = Math.max(0, activeLocks - 1)
-    if (activeLocks === 0) {
-      delete root.dataset.bjmModalOpen
-    }
-    root.style.overscrollBehavior = prevOverscroll
     window.removeEventListener('wheel', onWheel)
     window.removeEventListener('touchstart', onTouchStart)
     window.removeEventListener('touchmove', onTouchMove)
     window.removeEventListener('keydown', onKeyDown)
+    activeLocks = Math.max(0, activeLocks - 1)
+    if (activeLocks === 0) {
+      if (root.dataset) delete root.dataset.bjmModalOpen
+      root.style.overscrollBehavior = savedOverscroll
+      savedOverscroll = ''
+    }
   }
+
+  try {
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('keydown', onKeyDown, { passive: false })
+  } catch (err) {
+    release()
+    throw err
+  }
+
+  return release
 }

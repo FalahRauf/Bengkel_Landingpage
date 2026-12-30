@@ -72,20 +72,24 @@ export default function Navbar({ workshop, liveStatus }) {
 
   function commitMenu(show, destination) {
     const dialog = menu.current
+    if (!dialog) return
     cancelSmoothScroll()
     if (show) {
       const current = measureActiveSection()
       setActiveId(current)
       setHoveredId(null)
-      dialog.showModal()
+      if (!dialog.open) dialog.showModal()
       dialog.querySelector('.bjm-toggle')?.focus({ preventScroll: true })
     } else {
-      dialog.close()
+      if (dialog.open) dialog.close()
       if (destination) morphNavigate(destination, {
         duration: 0,
         updateHash: true,
         onAfterCommit: () => window.dispatchEvent(new Event('bjm:menu-landed')),
       })
+      else {
+        document.querySelector('.bjm-nav > .bjm-bar .bjm-toggle')?.focus({ preventScroll: true })
+      }
     }
     setExpanded(show)
   }

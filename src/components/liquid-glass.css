@@ -190,15 +190,12 @@
    Applies single-pass SVG optical refraction to key floating hero & nav pills.
    ============================================================================ */
 html[data-glass-tier='full'] .lg-bubble,
-html[data-glass-tier='full'] .lg-nav-capsule,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-switch,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-adjust {
+html[data-glass-tier='full'] .lg-nav-capsule {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-html[data-glass-tier='full'] .lg-panel,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-overlay > div {
+html[data-glass-tier='full'] .lg-panel {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

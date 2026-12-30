@@ -855,7 +855,12 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     const onPointerDown = (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return
       clearAutoSnap()
+      wasSwipeRef.current = false
       swipeStart = { x: e.clientX, y: e.clientY }
+    }
+    const onPointerCancel = () => {
+      swipeStart = null
+      wasSwipeRef.current = false
     }
     const onPointerUp = (e) => {
       if (!swipeStart) return
@@ -896,6 +901,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     window.addEventListener('bjm:menu-landed', onMenuLanded)
     main.addEventListener('pointerdown', onPointerDown, { passive: true })
     main.addEventListener('pointerup', onPointerUp, { passive: true })
+    main.addEventListener('pointercancel', onPointerCancel, { passive: true })
 
     return () => {
       alive = false
@@ -907,6 +913,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       window.removeEventListener('bjm:menu-landed', onMenuLanded)
       main.removeEventListener('pointerdown', onPointerDown)
       main.removeEventListener('pointerup', onPointerUp)
+      main.removeEventListener('pointercancel', onPointerCancel)
       resetMainBox()
       stage.removeAttribute('style')
       backdrop.removeAttribute('style')

@@ -432,13 +432,44 @@ const special = {
   ],
   seal: ['Sil', 'Bibir sil membantu menahan cairan dan mencegah kotoran masuk di sekitar poros.'],
   fan: ['Kipas radiator', 'Kipas menjaga aliran udara melalui radiator saat motor melaju pelan.'],
-  stator: ['Spul', 'Kumparan yang diam bekerja bersama rotor untuk menghasilkan arus listrik.'],
+  stator: [
+    'Spul',
+    'Kumparan yang diam bekerja bersama rotor untuk menghasilkan arus listrik.',
+    'aki_kelistrikan',
+  ],
   carb: [
     'Karburator',
     'Aliran udara melalui penyempitan saluran menarik bensin dari ruang pelampung melalui spuyer.',
   ],
 }
-export const extraParts = Object.entries(special).map(([id, [label, overview]]) => ({ id, label, overview }))
+export const extraParts = Object.entries(special).map(([id, [label, overview, topic]]) =>
+  topic ? { id, label, overview, topic } : { id, label, overview },
+)
+
+const ANATOMY_TO_OIL_MODEL_ID = {
+  '01': 'beat',
+  '02': 'scoopy',
+  '03': 'vario-125',
+  '04': 'vario-160',
+  '05': 'nmax',
+  '06': 'mio',
+  '07': 'supra-x',
+  '08': 'mx-king',
+  '09': 'cb150r',
+  '10': 'vixion',
+  '11': 'satria-f150',
+  '12': 'klx150',
+}
+
+export function oilModelIdForAnatomy(anatomyId) {
+  return ANATOMY_TO_OIL_MODEL_ID[anatomyId] ?? null
+}
+
+export function findAnatomyModel(vehicleType, modelId) {
+  const mapped = collection.find((b) => ANATOMY_TO_OIL_MODEL_ID[b.id] === modelId)
+  if (mapped) return mapped
+  return collection.find((b) => b.type === vehicleType) ?? collection[0]
+}
 
 // Include internal components even if the four primary hotspots focus on other systems.
 export function partsForModel(model) {

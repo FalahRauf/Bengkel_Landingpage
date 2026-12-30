@@ -67,6 +67,9 @@ const SERVICE_ICONS = {
   'full-overhaul': Cog,
 }
 
+const SHEET_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 function formatDuration(minutes) {
   if (!minutes || minutes <= 0) return '~0 mnt'
   if (minutes < 60) return `~${minutes} mnt`
@@ -126,7 +129,14 @@ export default function ServiceEstimator({
   const sectionRef = useRef(null)
   const partsTimerRef = useRef(null)
   const modelDropdownRef = useRef(null)
-  const gridId = `${useId()}-services-grid`
+  const detailSheetRef = useRef(null)
+  const notaSheetRef = useRef(null)
+  const partsSheetRef = useRef(null)
+  const lastSheetTriggerRef = useRef(null)
+  const wasAnySheetOpenRef = useRef(false)
+  const baseId = useId()
+  const gridId = `${baseId}-services-grid`
+  const vehicleDrawerId = `${baseId}-vehicle-drawer`
   const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
     ? { duration: 0 }
@@ -297,24 +307,84 @@ export default function ServiceEstimator({
     [detailServiceId, availableServices]
   )
 
-  // Sticky-safe scroll lock & Escape handler (never sets overflow: hidden on body/html)
+  // Sticky-safe scroll lock, focus save/move/trap/restore & Escape handler (never sets overflow: hidden on body/html)
+  const activeSheetKind = detailService
+    ? 'detail'
+    : notaSheetOpen
+      ? 'nota'
+      : partsSheetOpen
+        ? 'parts'
+        : null
+
   useEffect(() => {
-    const anyOpen = notaSheetOpen || partsSheetOpen || Boolean(detailService)
+    const anyOpen = Boolean(activeSheetKind)
+    if (anyOpen && !wasAnySheetOpenRef.current) {
+      lastSheetTriggerRef.current = document.activeElement
+    } else if (!anyOpen && wasAnySheetOpenRef.current) {
+      const trigger = lastSheetTriggerRef.current
+      lastSheetTriggerRef.current = null
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        requestAnimationFrame(() => trigger.focus({ preventScroll: true }))
+      }
+    }
+    wasAnySheetOpenRef.current = anyOpen
     if (!anyOpen) return undefined
+
+    const getActiveSheet = () => {
+      if (activeSheetKind === 'detail') return detailSheetRef.current
+      if (activeSheetKind === 'nota') return notaSheetRef.current
+      if (activeSheetKind === 'parts') return partsSheetRef.current
+      return null
+    }
+
+    const focusRaf = requestAnimationFrame(() => {
+      const sheet = getActiveSheet()
+      if (!sheet) return
+      const target =
+        sheet.querySelector('button[aria-label^="Tutup"]') ||
+        sheet.querySelector(SHEET_FOCUSABLE_SELECTOR) ||
+        sheet
+      target.focus({ preventScroll: true })
+    })
+
     const unlock = lockPageScroll('.est-detail-sheet, .est-sheet, .est-parts-sheet')
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
+        e.preventDefault()
         setNotaSheetOpen(false)
         setPartsSheetOpen(false)
         setDetailServiceId(null)
+        return
+      }
+      if (e.key !== 'Tab') return
+      const sheet = getActiveSheet()
+      if (!sheet) return
+      const focusables = [...sheet.querySelectorAll(SHEET_FOCUSABLE_SELECTOR)].filter(
+        (el) => el.getClientRects().length > 0
+      )
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!sheet.contains(active)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
+      cancelAnimationFrame(focusRaf)
       unlock()
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [notaSheetOpen, partsSheetOpen, detailService])
+  }, [activeSheetKind])
 
   const openPartsSheet = () => {
     setNotaSheetOpen(false)
@@ -645,6 +715,7 @@ export default function ServiceEstimator({
             type="button"
             className="est-vehicle-pill"
             aria-expanded={vehicleOpen}
+            aria-controls={vehicleDrawerId}
             onClick={() => setVehicleOpen((v) => !v)}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
@@ -657,7 +728,7 @@ export default function ServiceEstimator({
           </button>
         </div>
 
-        <div className="est-vehicle-drawer" inert={!vehicleOpen} data-open={vehicleOpen || undefined}>
+        <div id={vehicleDrawerId} className="est-vehicle-drawer" inert={!vehicleOpen} data-open={vehicleOpen || undefined}>
           <div className="est-vehicle-drawer-inner">
             <div className="est-vehicle-panel">
               <div className={`grid gap-3.5 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
@@ -1062,6 +1133,8 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  ref={detailSheetRef}
+                  tabIndex={-1}
                   data-reveal="center"
                   className="est-detail-sheet"
                   onClick={(e) => e.stopPropagation()}
@@ -1213,6 +1286,8 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  ref={notaSheetRef}
+                  tabIndex={-1}
                   data-reveal="bottom"
                   className="est-sheet est-sheet--nota"
                   onClick={(e) => e.stopPropagation()}
@@ -1248,6 +1323,8 @@ export default function ServiceEstimator({
                 transition={morphDropTransition}
               >
                 <motion.div
+                  ref={partsSheetRef}
+                  tabIndex={-1}
                   data-reveal="center"
                   className="est-parts-sheet"
                   onClick={(e) => e.stopPropagation()}

@@ -37,6 +37,17 @@ const STARTER_PROMPTS = [
 
 const CLOSE_DURATION_MS = 380
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function sanitizeVoiceText(text) {
+  return String(text ?? '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function prefersReducedMotion() {
   return (
     typeof window !== 'undefined' &&
@@ -73,9 +84,10 @@ export default function AssistantShell({
   const [voiceNotice, setVoiceNotice] = useState('')
   const [speakingIndex, setSpeakingIndex] = useState(null)
   const logRef = useRef(null)
+  const dialogRef = useRef(null)
+  const closeBtnRef = useRef(null)
   const inputRef = useRef(null)
   const launcherRef = useRef(null)
-  const dialogRef = useRef(null)
   const backdropRef = useRef(null)
   const dragStateRef = useRef({
     active: false,
@@ -86,6 +98,9 @@ export default function AssistantShell({
     startTime: 0,
     dragY: 0,
   })
+  const mountedRef = useRef(true)
+  const isOpenRef = useRef(false)
+  const voiceSessionRef = useRef(0)
   const closeTimerRef = useRef(null)
   const openRaf1Ref = useRef(null)
   const openRaf2Ref = useRef(null)
@@ -128,6 +143,7 @@ export default function AssistantShell({
 
   function setDialogPhase(next) {
     phaseRef.current = next
+    isOpenRef.current = next === 'opening' || next === 'open'
     setPhase(next)
   }
 
@@ -160,11 +176,20 @@ export default function AssistantShell({
   }
 
   function stopListening({ discard = false } = {}) {
+    voiceSessionRef.current += 1
     const rec = recognitionRef.current
     recognitionRef.current = null
     if (rec) {
+      rec.onstart = null
+      rec.onresult = null
+      rec.onerror = null
+      rec.onend = null
       try {
-        rec.stop()
+        if (discard && typeof rec.abort === 'function') {
+          rec.abort()
+        } else {
+          rec.stop()
+        }
       } catch {
         // Ignore if already stopped
       }
@@ -180,6 +205,11 @@ export default function AssistantShell({
     const recorder = mediaRecorderRef.current
     if (recorder && recorder.state !== 'inactive') {
       discardRecordingRef.current = discard
+      if (discard) {
+        recorder.ondataavailable = null
+        recorder.onerror = null
+        recorder.onstop = null
+      }
       try {
         recorder.stop()
       } catch {
@@ -188,6 +218,8 @@ export default function AssistantShell({
     }
     if (discard) {
       mediaRecorderRef.current = null
+      mediaChunksRef.current = []
+      discardRecordingRef.current = false
       releaseMediaStream()
       setVoiceMode('idle')
     } else if (!recorder || recorder.state === 'inactive') {
@@ -209,13 +241,22 @@ export default function AssistantShell({
   }
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
+      isOpenRef.current = false
+      voiceSessionRef.current += 1
       clearTransitionTimers()
       const rec = recognitionRef.current
       recognitionRef.current = null
       if (rec) {
+        rec.onstart = null
+        rec.onresult = null
+        rec.onerror = null
+        rec.onend = null
         try {
-          rec.stop()
+          if (typeof rec.abort === 'function') rec.abort()
+          else rec.stop()
         } catch {
           // Ignore unmount stop errors
         }
@@ -224,6 +265,9 @@ export default function AssistantShell({
       const recorder = mediaRecorderRef.current
       mediaRecorderRef.current = null
       if (recorder && recorder.state !== 'inactive') {
+        recorder.ondataavailable = null
+        recorder.onerror = null
+        recorder.onstop = null
         try {
           recorder.stop()
         } catch {
@@ -260,8 +304,30 @@ export default function AssistantShell({
     const unlock = lockPageScroll('.bjm-ai-thread')
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
         e.preventDefault()
         closeRef.current?.()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const dialog = dialogRef.current
+      if (!dialog) return
+      const focusables = [...dialog.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
+        (el) => el.getClientRects().length > 0
+      )
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!dialog.contains(active)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -275,9 +341,12 @@ export default function AssistantShell({
     if (phase !== 'open') return undefined
     const isTouch =
       window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 640
-    if (isTouch) return undefined
     const id = requestAnimationFrame(() => {
-      inputRef.current?.focus({ preventScroll: true })
+      if (isTouch) {
+        closeBtnRef.current?.focus({ preventScroll: true })
+      } else {
+        inputRef.current?.focus({ preventScroll: true })
+      }
     })
     return () => cancelAnimationFrame(id)
   }, [phase])
@@ -482,7 +551,10 @@ export default function AssistantShell({
     })
   }
 
-  async function transcribeAudioBlob(blob, mimeType) {
+  async function transcribeAudioBlob(blob, mimeType, sessionId) {
+    const isStale = () =>
+      !mountedRef.current || !isOpenRef.current || voiceSessionRef.current !== sessionId
+    if (isStale()) return
     if (!blob || blob.size < 400) {
       setVoiceMode('idle')
       setVoiceNotice('Suara terlalu singkat. Coba tekan mikrofon lalu bicara 1–2 detik.')
@@ -495,12 +567,14 @@ export default function AssistantShell({
     transcribeAbortRef.current = controller
     try {
       const audioBase64 = await blobToBase64(blob)
+      if (isStale()) return
       const res = await fetch('/api/transcribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({ audioBase64, mimeType }),
       })
+      if (isStale()) return
       if (res.status === 404 || res.status === 503) {
         setVoiceNotice(
           'Transkripsi suara lintas browser aktif saat dijalankan via Vercel / vercel dev (atau buka di Chrome/Edge untuk live voice lokal).'
@@ -514,7 +588,9 @@ export default function AssistantShell({
         return
       }
       const data = await res.json()
-      const cleaned = typeof data?.transcript === 'string' ? data.transcript.trim() : ''
+      if (isStale()) return
+      const cleaned =
+        typeof data?.transcript === 'string' ? sanitizeVoiceText(data.transcript) : ''
       if (!cleaned) {
         setVoiceNotice(
           'Suara belum terdengar jelas. Coba bicara lebih dekat atau ketik langsung.'
@@ -528,7 +604,7 @@ export default function AssistantShell({
       setDraft(combined)
       inputRef.current?.focus({ preventScroll: true })
     } catch (err) {
-      if (err?.name !== 'AbortError') {
+      if (err?.name !== 'AbortError' && !isStale()) {
         setVoiceNotice(
           'Gagal mengubah suara menjadi teks. Silakan coba lagi atau ketik langsung.'
         )
@@ -538,11 +614,16 @@ export default function AssistantShell({
       if (transcribeAbortRef.current === controller) {
         transcribeAbortRef.current = null
       }
-      setVoiceMode('idle')
+      if (mountedRef.current && voiceSessionRef.current === sessionId) {
+        setVoiceMode('idle')
+      }
     }
   }
 
-  async function startAudioFallbackRecording() {
+  async function startAudioFallbackRecording(sessionId = ++voiceSessionRef.current) {
+    const isStale = () =>
+      !mountedRef.current || !isOpenRef.current || voiceSessionRef.current !== sessionId
+    if (isStale()) return
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
@@ -555,6 +636,16 @@ export default function AssistantShell({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (isStale()) {
+        for (const track of stream.getTracks()) {
+          try {
+            track.stop()
+          } catch {
+            // Ignore track stop errors
+          }
+        }
+        return
+      }
       mediaStreamRef.current = stream
       const candidates = [
         'audio/webm;codecs=opus',
@@ -573,34 +664,39 @@ export default function AssistantShell({
 
       mediaChunksRef.current = []
       discardRecordingRef.current = false
-      voicePrefixRef.current = draft.trim()
+      voicePrefixRef.current = sanitizeVoiceText(draft)
 
       recorder.ondataavailable = (event) => {
+        if (voiceSessionRef.current !== sessionId) return
         if (event.data && event.data.size > 0) {
           mediaChunksRef.current.push(event.data)
         }
       }
 
       recorder.onerror = () => {
+        if (voiceSessionRef.current !== sessionId) return
         mediaRecorderRef.current = null
         releaseMediaStream()
+        if (!mountedRef.current) return
         setVoiceMode('idle')
         setVoiceNotice('Perekaman mikrofon terganggu. Silakan coba lagi atau ketik langsung.')
       }
 
       recorder.onstop = () => {
-        const shouldDiscard = discardRecordingRef.current
+        const shouldDiscard = discardRecordingRef.current || isStale()
         discardRecordingRef.current = false
         mediaRecorderRef.current = null
         const chunks = mediaChunksRef.current
         mediaChunksRef.current = []
         releaseMediaStream()
         if (shouldDiscard) {
-          setVoiceMode('idle')
+          if (mountedRef.current && voiceSessionRef.current === sessionId) {
+            setVoiceMode('idle')
+          }
           return
         }
         const blob = new Blob(chunks, { type: effectiveMime })
-        transcribeAudioBlob(blob, effectiveMime)
+        transcribeAudioBlob(blob, effectiveMime, sessionId)
       }
 
       mediaRecorderRef.current = recorder
@@ -608,7 +704,11 @@ export default function AssistantShell({
       setVoiceNotice('')
       setVoiceMode('recording')
       recordTimerRef.current = setTimeout(() => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        if (
+          voiceSessionRef.current === sessionId &&
+          mediaRecorderRef.current &&
+          mediaRecorderRef.current.state !== 'inactive'
+        ) {
           try {
             mediaRecorderRef.current.stop()
           } catch {
@@ -617,7 +717,10 @@ export default function AssistantShell({
         }
       }, 20000)
     } catch (err) {
-      releaseMediaStream()
+      if (voiceSessionRef.current === sessionId) {
+        releaseMediaStream()
+      }
+      if (isStale()) return
       setVoiceMode('idle')
       const name = err?.name
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -647,13 +750,14 @@ export default function AssistantShell({
     setVoiceNotice('')
     stopSpeaking()
 
+    const sessionId = ++voiceSessionRef.current
     const SpeechRecognition =
       typeof window !== 'undefined'
         ? window.SpeechRecognition || window.webkitSpeechRecognition
         : null
 
     if (!SpeechRecognition || speechNetworkFailedRef.current) {
-      startAudioFallbackRecording()
+      startAudioFallbackRecording(sessionId)
       return
     }
 
@@ -663,21 +767,23 @@ export default function AssistantShell({
     recognition.continuous = false
     recognition.maxAlternatives = 1
 
-    voicePrefixRef.current = draft.trim()
+    voicePrefixRef.current = sanitizeVoiceText(draft)
     let fallingBack = false
 
     recognition.onstart = () => {
+      if (!mountedRef.current || !isOpenRef.current || voiceSessionRef.current !== sessionId) return
       setVoiceMode('speech')
       setVoiceNotice('')
     }
 
     recognition.onresult = (event) => {
+      if (!mountedRef.current || !isOpenRef.current || voiceSessionRef.current !== sessionId) return
       let transcript = ''
       for (let i = 0; i < event.results.length; i += 1) {
         const piece = event.results[i]?.[0]?.transcript || ''
         transcript += piece
       }
-      const cleaned = transcript.trim()
+      const cleaned = sanitizeVoiceText(transcript)
       const combined = [voicePrefixRef.current, cleaned]
         .filter(Boolean)
         .join(' ')
@@ -686,14 +792,16 @@ export default function AssistantShell({
     }
 
     recognition.onerror = (event) => {
+      if (voiceSessionRef.current !== sessionId) return
       const code = event?.error
       recognitionRef.current = null
       if (code === 'network' || code === 'service-not-allowed') {
         speechNetworkFailedRef.current = true
         fallingBack = true
-        startAudioFallbackRecording()
+        startAudioFallbackRecording(sessionId)
         return
       }
+      if (!mountedRef.current || !isOpenRef.current) return
       if (code === 'not-allowed') {
         setVoiceNotice(
           'Izin mikrofon ditolak. Aktifkan izin mikrofon di browser untuk memakai input suara.'
@@ -713,10 +821,11 @@ export default function AssistantShell({
     }
 
     recognition.onend = () => {
+      if (voiceSessionRef.current !== sessionId) return
       recognitionRef.current = null
-      if (!fallingBack) {
+      if (!fallingBack && mountedRef.current) {
         setVoiceMode((cur) => (cur === 'speech' ? 'idle' : cur))
-        inputRef.current?.focus({ preventScroll: true })
+        if (isOpenRef.current) inputRef.current?.focus({ preventScroll: true })
       }
     }
 
@@ -725,7 +834,7 @@ export default function AssistantShell({
       recognition.start()
     } catch {
       recognitionRef.current = null
-      startAudioFallbackRecording()
+      startAudioFallbackRecording(sessionId)
     }
   }
 
@@ -735,7 +844,7 @@ export default function AssistantShell({
       stopSpeaking()
       return
     }
-    stopListening()
+    stopListening({ discard: true })
     try {
       window.speechSynthesis.cancel()
     } catch {
@@ -774,7 +883,7 @@ export default function AssistantShell({
 
   function askFaq(faq) {
     if (!faq || pending) return
-    stopListening()
+    stopListening({ discard: true })
     stopSpeaking()
     setVoiceNotice('')
     const extra = suggestionForFaq(faq)
@@ -791,9 +900,9 @@ export default function AssistantShell({
   }
 
   async function send(value) {
-    const content = value.trim()
+    const content = String(value ?? '').trim().slice(0, 600)
     if (!content || pending) return
-    stopListening()
+    stopListening({ discard: true })
     stopSpeaking()
     setVoiceNotice('')
     const next = [...messages, { role: 'user', content }]
@@ -865,12 +974,6 @@ export default function AssistantShell({
               onTouchMove={handleDialogTouchMove}
               onTouchEnd={handleDialogTouchEnd}
               onTouchCancel={handleDialogTouchEnd}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault()
-                  close()
-                }
-              }}
             >
               <span className="bjm-ai-handle" aria-hidden="true" />
 
@@ -899,6 +1002,7 @@ export default function AssistantShell({
                     </button>
                   )}
                   <button
+                    ref={closeBtnRef}
                     type="button"
                     className="bjm-ai-close"
                     onClick={() => close()}
@@ -1073,7 +1177,7 @@ export default function AssistantShell({
                           ? 'Bicara sekarang…'
                           : transcribing
                             ? 'Memproses suara…'
-                            : 'Tulis atau ucapkan keluhan motor...'
+                            : 'Tulis keluhan motor...'
                     }
                   />
                   <button

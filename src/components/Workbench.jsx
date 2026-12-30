@@ -46,9 +46,12 @@ function createOryzoHeroDriver(layer) {
     if (labels.length !== masks.length) return
     for (const word of [...masks, ...labels]) word.style.transform = ''
     const nav = navHome.getBoundingClientRect()
-    const line = navHome.querySelector('.bjm-brand-label').getBoundingClientRect()
+    const lineEl = navHome.querySelector('.bjm-brand-label')
+    if (!lineEl) return
+    const line = lineEl.getBoundingClientRect()
     const titleSize = parseFloat(getComputedStyle(titleEl).fontSize)
     const navSize = parseFloat(getComputedStyle(navHome).fontSize)
+    if (!line.width || !titleSize || !navSize) return
     const lineWidth = Math.min(stageW * (isMobileLayout ? .74 : .274), line.width * 2.25)
     const rowScale = lineWidth / line.width
     const rowLeft = isMobileLayout ? (stageW - lineWidth) / 2 : stageW * .04
@@ -223,7 +226,8 @@ export default function Workbench({ workshop, status, motion }) {
   const mount = useRef(null)
   useEffect(() => {
     const host = mount.current
-    const layer = host.parentElement
+    const layer = host?.parentElement
+    if (!host || !layer) return
     let cancelled = false,
       dispose
     layer.removeAttribute('style')

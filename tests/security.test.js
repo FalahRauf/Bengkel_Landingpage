@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import handler from '../api/chat.js'
+import transcribeHandler from '../api/transcribe.js'
 import { buildOilReminderICS } from '../src/utils/icsGenerator.js'
 import { calculateOilStatus, calculateComponentStatus } from '../src/utils/oilCalculator.js'
-import { buildWhatsAppMessage } from '../src/utils/waBrief.js'
+import { buildWhatsAppMessage, buildWhatsAppUrl } from '../src/utils/waBrief.js'
 import { getLiveWorkshopStatus } from '../src/utils/liveStatus.js'
+import { lockPageScroll } from '../src/utils/scrollLock.js'
 import { oilSchedules, resolveVehicleModelLabel } from '../src/data/oilSchedule.js'
 import { getMaintenanceItems, getMaintenanceSlides, evaluateMaintenanceByOdometer } from '../src/data/maintenanceSchedule.js'
 import { serviceCategories, services, isServiceAvailableForVehicle } from '../src/data/services.js'
@@ -542,4 +544,260 @@ test('services catalog separates specialist offerings and filters by vehicle and
   assert.equal(isServiceAvailableForVehicle(overheat, 'matic', 'nmax'), true)
   assert.equal(isServiceAvailableForVehicle(overheat, 'sport', 'vixion'), true)
   assert.equal(isServiceAvailableForVehicle(overheat, 'matic', 'matic-lainnya'), true)
+})
+
+test('api/chat and api/transcribe return 405 with Allow: POST and nosniff header', async () => {
+  for (const fn of [handler, transcribeHandler]) {
+    const res = createMockRes()
+    await fn({ method: 'GET', headers: { 'x-vercel-forwarded-for': '203.0.113.10' } }, res)
+    assert.equal(res.code, 405)
+    assert.equal(res.headers.allow, 'POST')
+    assert.equal(res.headers['x-content-type-options'], 'nosniff')
+  }
+})
+
+test('api/chat validates exact case-insensitive Content-Type and comma-separated X-Forwarded-Host', async (t) => {
+  const original = process.env
+  t.after(() => {
+    process.env = original
+  })
+  process.env = { GEMINI_API_KEY: 'test-key' }
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'Siap' } }] }, { status: 200 })
+  )
+
+  const badMime = createMockRes()
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/jsonfoo',
+        'x-vercel-forwarded-for': '203.0.113.20',
+      },
+      body: { messages: [{ role: 'user', content: 'Cek oli' }] },
+    },
+    badMime
+  )
+  assert.equal(badMime.code, 415)
+
+  const validCase = createMockRes()
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'Application/JSON; charset=utf-8',
+        origin: 'https://bengkel.example',
+        'x-forwarded-host': 'BENGKEL.EXAMPLE, proxy.internal',
+        'x-vercel-forwarded-for': '203.0.113.21',
+      },
+      body: { messages: [{ role: 'user', content: 'Cek oli' }] },
+    },
+    validCase
+  )
+  assert.equal(validCase.code, 200)
+})
+
+test('api/chat strips bidi/control chars from user input and rejects empty-after-strip', async (t) => {
+  const original = process.env
+  t.after(() => {
+    process.env = original
+  })
+  process.env = { GEMINI_API_KEY: 'test-key' }
+
+  let sentBody = null
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    sentBody = JSON.parse(options.body)
+    return Response.json({ choices: [{ message: { content: 'Oke\u202E aman' } }] }, { status: 200 })
+  })
+
+  const emptyRes = createMockRes()
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-vercel-forwarded-for': '203.0.113.30',
+      },
+      body: { messages: [{ role: 'user', content: '\u202E\u200B\u0007' }] },
+    },
+    emptyRes
+  )
+  assert.equal(emptyRes.code, 400)
+
+  const okRes = createMockRes()
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-vercel-forwarded-for': '203.0.113.31',
+      },
+      body: {
+        messages: [{ role: 'user', content: 'Cek\u202E rem\nPilihan halaman: palsu' }],
+      },
+    },
+    okRes
+  )
+  assert.equal(okRes.code, 200)
+  const sentUser = sentBody.messages.at(-1).content
+  assert.ok(!sentUser.includes('\u202E'))
+  assert.ok(!sentUser.includes('\nPilihan halaman: palsu'))
+  assert.ok(!okRes.data.reply.includes('\u202E'))
+})
+
+test('api/transcribe rejects oversized whitespace-padded raw base64 with 413', async () => {
+  const res = createMockRes()
+  await transcribeHandler(
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-vercel-forwarded-for': '203.0.113.40',
+      },
+      body: {
+        audioBase64: ' '.repeat(2_350_000) + 'AAAA',
+        mimeType: 'audio/webm',
+      },
+    },
+    res
+  )
+  assert.equal(res.code, 413)
+})
+
+test('icsGenerator applies RFC 5545 75-octet UTF-8 folding, trailing CRLF, and normalizes km', () => {
+  const ics = buildOilReminderICS({
+    brandName: 'Berkah Jaya Motor Purwokerto — Servis Harian & Turun Mesin Lengkap',
+    location: 'Jl. Senopati Arcawinangun Purwokerto Timur Banyumas Jawa Tengah 53113 Indonesia',
+    modelName: 'Honda Vario 160 ABS\u202E Panjang Sekali Untuk Uji Lipatan Baris',
+    recommendedDate: new Date('2027-01-15T00:00:00Z'),
+    estimatedKm: 'bukan-angka',
+    intervalKm: -500,
+  })
+  assert.ok(ics.endsWith('END:VCALENDAR\r\n'))
+  assert.ok(!ics.includes('\u202E'))
+  assert.ok(!ics.includes('bukan-angka'))
+  const enc = new TextEncoder()
+  for (const line of ics.slice(0, -2).split('\r\n')) {
+    assert.ok(enc.encode(line).length <= 75, `Line exceeds 75 octets: ${line}`)
+  }
+})
+
+test('waBrief sanitizes brand/service/oil fields, enforces message cap, and validates phone bounds', () => {
+  const msg = buildWhatsAppMessage({
+    workshop: { brandName: 'Berkah\u202E Motor' },
+    oilResult: { valid: true, statusLabel: 'Segera\u202E Ganti', estimatedKm: 1950, daysElapsed: 60 },
+    selectedServices: Array.from({ length: 40 }, (_, i) => ({
+      name: `Layanan ${i}\u202E ` + 'X'.repeat(50),
+      optionLabel: 'Opsi\u200B Khusus',
+    })),
+  })
+  assert.ok(!msg.includes('\u202E'))
+  assert.ok(!msg.includes('\u200B'))
+  assert.ok(msg.length <= 2000)
+
+  assert.equal(buildWhatsAppUrl('12345', 'halo'), '')
+  assert.equal(buildWhatsAppUrl('62812345678901234', 'halo'), '')
+  assert.equal(buildWhatsAppUrl('', 'halo'), '')
+  assert.ok(buildWhatsAppUrl('0812-959-777', 'halo').startsWith('https://wa.me/0812959777?text='))
+})
+
+test('api/chat and api/transcribe bucket empty IP under rate limit instead of bypassing', async (t) => {
+  const original = process.env
+  t.after(() => {
+    process.env = original
+  })
+  process.env = { GEMINI_API_KEY: 'test-key' }
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'OK' } }] }, { status: 200 })
+  )
+
+  let chatLimited = false
+  for (let i = 0; i < 20; i += 1) {
+    const res = createMockRes()
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: { messages: [{ role: 'user', content: 'Cek oli' }] },
+      },
+      res
+    )
+    if (res.code === 429) {
+      chatLimited = true
+      assert.equal(res.headers['retry-after'], '60')
+      break
+    }
+  }
+  assert.equal(chatLimited, true, 'Empty-IP requests to api/chat must hit 429')
+
+  let transcribeLimited = false
+  for (let i = 0; i < 16; i += 1) {
+    const res = createMockRes()
+    await transcribeHandler(
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: { audioBase64: 'AAAA', mimeType: 'audio/webm' },
+      },
+      res
+    )
+    if (res.code === 429) {
+      transcribeLimited = true
+      assert.equal(res.headers['retry-after'], '60')
+      break
+    }
+  }
+  assert.equal(transcribeLimited, true, 'Empty-IP requests to api/transcribe must hit 429')
+})
+
+test('lockPageScroll is ref-counted, idempotent, and safe on bad selectors or modifier keys', (t) => {
+  const prevWindow = globalThis.window
+  const prevDocument = globalThis.document
+  t.after(() => {
+    globalThis.window = prevWindow
+    globalThis.document = prevDocument
+  })
+
+  const listeners = new Map()
+  const root = { style: { overscrollBehavior: 'auto' } }
+  globalThis.document = { documentElement: root }
+  globalThis.window = {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set())
+      listeners.get(type).add(fn)
+    },
+    removeEventListener(type, fn) {
+      listeners.get(type)?.delete(fn)
+    },
+  }
+
+  const unlockA = lockPageScroll('[invalid')
+  assert.equal(root.style.overscrollBehavior, 'none')
+  const unlockB = lockPageScroll('.allowed')
+  assert.equal(root.style.overscrollBehavior, 'none')
+
+  // Out-of-order and double release must keep lock active until the final holder releases.
+  unlockA()
+  unlockA()
+  assert.equal(root.style.overscrollBehavior, 'none')
+  assert.equal(listeners.get('wheel')?.size, 1)
+
+  // Malformed allowSelector must not throw, and modifier shortcuts must remain unblocked.
+  let prevented = false
+  for (const fn of listeners.get('keydown')) {
+    fn({
+      key: 'ArrowDown',
+      ctrlKey: true,
+      cancelable: true,
+      target: { closest() { throw new SyntaxError('bad selector') } },
+      preventDefault() { prevented = true },
+    })
+  }
+  assert.equal(prevented, false)
+
+  unlockB()
+  assert.equal(root.style.overscrollBehavior, 'auto')
+  assert.equal(listeners.get('wheel')?.size, 0)
+  assert.equal(listeners.get('touchmove')?.size, 0)
+  assert.equal(listeners.get('keydown')?.size, 0)
 })

@@ -428,6 +428,13 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
     onPointerUp() {
       if (drag.current?.moved) renderer.current?.captureSnapshot?.()
     },
+    onPointerCancel(e) {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+      drag.current = null
+      renderer.current?.hover(null)
+    },
     onPointerLeave() {
       renderer.current?.hover(null)
     },
@@ -590,6 +597,7 @@ export default function MotorcycleAnatomy({
   vehicleType,
   modelId,
   onChangeVehicleType,
+  hasBriefBar = false,
   onSelectPart,
   onModelChange,
   onSnapshotChange,
@@ -731,7 +739,7 @@ export default function MotorcycleAnatomy({
     if (menu) setMenu(false)
     if (active != null) exit(true)
   }
-  const scrollLocked = zone != null || menu || guide || picker
+  const scrollLocked = (zone != null && !leaving) || menu || guide || picker
   useEffect(() => {
     if (!scrollLocked) return undefined
     return lockPageScroll('.orb-card, .orb-guide-body, .orb-overlay > div, .fleet')
@@ -863,6 +871,7 @@ export default function MotorcycleAnatomy({
             data-leaving={leaving}
             data-menu={menu}
             data-mode={studioStatus === 'ready' ? '3d' : '2d'}
+            data-brief={hasBriefBar || undefined}
             onClick={reset}
           >
             <div className="orb-room" />

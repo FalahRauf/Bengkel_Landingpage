@@ -1559,8 +1559,10 @@ main .workshop-chapter h3.font-display {
   background: var(--moss);
 }
 .odp-trigger-light {
+  box-sizing: border-box;
+  height: 44px;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 0 12px;
   border-radius: 12px;
   background: var(--paper);
   border: 1px solid var(--rule);
@@ -1583,6 +1585,45 @@ main .workshop-chapter h3.font-display {
 .odp-trigger-light[aria-expanded='true'] {
   border-color: var(--pine);
   background: #fffcf5;
+}
+.brief-time-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--pine);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 42px;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: light;
+  outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.brief-time-input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.2em;
+}
+.brief-time-input:hover,
+.brief-time-input:focus {
+  border-color: var(--pine);
+  background: #fffcf5;
+}
+@media (min-width: 640px) {
+  .brief-time-input {
+    font-size: 13px;
+  }
 }
 .odp-trigger:focus-visible,
 .odp-card button:focus-visible {

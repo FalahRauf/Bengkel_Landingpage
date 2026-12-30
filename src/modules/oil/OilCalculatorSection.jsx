@@ -1157,15 +1157,17 @@ export default function OilCalculatorSection({
               <button
                 type="button"
                 aria-pressed={isCurrentIncluded}
-                onClick={() => {
-                  handleToggleCurrentBrief()
-                  if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                    resultCardRef.current?.scrollIntoView({
-                      behavior: reducedMotion ? 'auto' : 'smooth',
-                      block: 'nearest',
-                    })
-                  }
-                }}
+                aria-label={
+                  isCurrentIncluded
+                    ? `Batalkan ${activeSlide.shortLabel} dari Pesan WA`
+                    : `Simpan ${activeSlide.shortLabel} ke Pesan WA`
+                }
+                title={
+                  isCurrentIncluded
+                    ? 'Klik untuk membatalkan dari Pesan WA'
+                    : 'Simpan ke Pesan WA'
+                }
+                onClick={handleToggleCurrentBrief}
                 className="oil-pill-cta cursor-pointer"
               >
                 {isCurrentIncluded ? (

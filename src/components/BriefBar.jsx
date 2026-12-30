@@ -273,7 +273,7 @@ export default function BriefBar({
                         max={timeBounds.max}
                         value={visitTime}
                         onChange={(e) => setVisitTime(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl border border-[var(--rule)] bg-[var(--paper)] px-3 py-2 text-base font-medium text-[var(--pine)] outline-none transition focus:border-[var(--pine)] focus:bg-[#fffcf5] lg:text-[13px]"
+                        className="brief-time-input"
                       />
                     </div>
                   </div>

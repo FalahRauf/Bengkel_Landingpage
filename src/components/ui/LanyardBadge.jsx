@@ -58,8 +58,8 @@ export function swingAngle(top, bottom) {
 }
 // #endregion
 
-const MONO_FONT = '"Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace'
 const SANS_FONT = '"Inter Tight Variable", "Inter Tight", "Geist Variable", system-ui, sans-serif'
+const MONO_FONT = SANS_FONT
 
 let porosGearPath2D = null
 let porosWrenchPath2D = null

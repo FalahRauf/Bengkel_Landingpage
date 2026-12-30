@@ -27,7 +27,7 @@ const icons = {
   'Kaki-Kaki & Kemudi': Wrench,
 }
 
-export default function ComponentPicker({ slides, active, saved, statusById = {}, onPick, onDismiss }) {
+export default function ComponentPicker({ slides, active, saved, onPick, onDismiss }) {
   const ref = useRef(null)
   const filterRef = useRef(null)
   const triggerRef = useRef(null)
@@ -245,7 +245,6 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
                   : slide.id.startsWith('oli-') || slide.id.startsWith('minyak-')
                     ? Droplets
                     : icons[slide.system] || Wrench
-            const statusKey = statusById[slide.id]
             return (
               <button
                 className="component-item"
@@ -257,16 +256,7 @@ export default function ComponentPicker({ slides, active, saved, statusById = {}
               >
                 <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  <span className="component-item-title-row">
-                    {slide.shortLabel}
-                    {statusKey ? (
-                      <i
-                        className="component-status-dot"
-                        data-status={statusKey}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </span>
+                  {slide.shortLabel}
                   <small>
                     {slide.intervalKm.toLocaleString('id-ID')} km
                     {saved(slide) && ' · Di brief'}

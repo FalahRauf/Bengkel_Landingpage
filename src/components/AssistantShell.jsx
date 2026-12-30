@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ask, localAnswer } from '../modules/assistant/chat.js'
+import { lockPageScroll } from '../utils/scrollLock.js'
 import BrandMark from './BrandMark.jsx'
 import {
   ArrowUp,
@@ -74,6 +75,17 @@ export default function AssistantShell({
   const logRef = useRef(null)
   const inputRef = useRef(null)
   const launcherRef = useRef(null)
+  const dialogRef = useRef(null)
+  const backdropRef = useRef(null)
+  const dragStateRef = useRef({
+    active: false,
+    dragging: false,
+    startedInThread: false,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    dragY: 0,
+  })
   const closeTimerRef = useRef(null)
   const openRaf1Ref = useRef(null)
   const openRaf2Ref = useRef(null)
@@ -245,8 +257,7 @@ export default function AssistantShell({
 
   useEffect(() => {
     if (!isOpen) return undefined
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockPageScroll('.bjm-ai-thread')
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -256,7 +267,7 @@ export default function AssistantShell({
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = prevOverflow
+      unlock()
     }
   }, [isOpen])
 
@@ -271,9 +282,27 @@ export default function AssistantShell({
     return () => cancelAnimationFrame(id)
   }, [phase])
 
+  function resetDragStyles() {
+    const dialog = dialogRef.current
+    const backdrop = backdropRef.current
+    if (dialog) {
+      delete dialog.dataset.dragging
+      delete dialog.dataset.dismissed
+      dialog.style.transform = ''
+    }
+    if (backdrop) {
+      delete backdrop.dataset.dragging
+      backdrop.style.opacity = ''
+    }
+    dragStateRef.current.active = false
+    dragStateRef.current.dragging = false
+    dragStateRef.current.dragY = 0
+  }
+
   function openAssistant() {
     if (phaseRef.current === 'open' || phaseRef.current === 'opening') return
     clearTransitionTimers()
+    resetDragStyles()
     measureLauncher()
     const wasClosing = phaseRef.current === 'closing'
     if (prefersReducedMotion() || wasClosing) {
@@ -290,7 +319,7 @@ export default function AssistantShell({
     })
   }
 
-  function close() {
+  function close({ fromDrag = false } = {}) {
     if (phaseRef.current === 'closed' || phaseRef.current === 'closing') return
     clearTransitionTimers()
     stopListening({ discard: true })
@@ -298,11 +327,32 @@ export default function AssistantShell({
     setVoiceNotice('')
     measureLauncher()
     if (prefersReducedMotion()) {
+      resetDragStyles()
       setDialogPhase('closed')
-    } else {
+    } else if (fromDrag) {
+      const dialog = dialogRef.current
+      const backdrop = backdropRef.current
+      if (dialog) {
+        delete dialog.dataset.dragging
+        dialog.dataset.dismissed = 'drag'
+        dialog.style.transform = 'translate3d(0, 100%, 0)'
+      }
+      if (backdrop) {
+        delete backdrop.dataset.dragging
+        backdrop.style.opacity = '0'
+      }
       setDialogPhase('closing')
       closeTimerRef.current = setTimeout(() => {
         closeTimerRef.current = null
+        resetDragStyles()
+        setDialogPhase('closed')
+      }, 260)
+    } else {
+      resetDragStyles()
+      setDialogPhase('closing')
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null
+        resetDragStyles()
         setDialogPhase('closed')
       }, CLOSE_DURATION_MS)
     }
@@ -315,6 +365,91 @@ export default function AssistantShell({
   }
 
   closeRef.current = close
+
+  function handleDialogTouchStart(e) {
+    if (typeof window === 'undefined' || window.innerWidth >= 640) return
+    if (phaseRef.current !== 'open' || e.touches.length !== 1) return
+
+    const target = e.target
+    if (!(target instanceof Element)) return
+
+    const inHandle = Boolean(target.closest('.bjm-ai-handle'))
+    const inHeader = Boolean(target.closest('.bjm-ai-header'))
+    const inThread = Boolean(target.closest('.bjm-ai-thread'))
+
+    if (!inHandle && !inHeader && !inThread) return
+    if ((inHeader || inHandle) && target.closest('button, a, input, textarea')) return
+    if (inThread && logRef.current && logRef.current.scrollTop > 0) return
+
+    const touch = e.touches[0]
+    dragStateRef.current = {
+      active: true,
+      dragging: false,
+      startedInThread: inThread && !inHandle && !inHeader,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startTime: performance.now(),
+      dragY: 0,
+    }
+  }
+
+  function handleDialogTouchMove(e) {
+    const state = dragStateRef.current
+    if (!state.active || e.touches.length !== 1) return
+
+    const touch = e.touches[0]
+    const dy = touch.clientY - state.startY
+    const dx = Math.abs(touch.clientX - state.startX)
+
+    if (!state.dragging) {
+      if (state.startedInThread && dy < -6) {
+        state.active = false
+        return
+      }
+      if (dy > 8 && dy > dx) {
+        if (state.startedInThread && logRef.current && logRef.current.scrollTop > 0) {
+          state.active = false
+          return
+        }
+        state.dragging = true
+        if (dialogRef.current) dialogRef.current.dataset.dragging = 'true'
+        if (backdropRef.current) backdropRef.current.dataset.dragging = 'true'
+      } else {
+        return
+      }
+    }
+
+    if (e.cancelable) e.preventDefault()
+    const dragY = Math.max(0, dy)
+    state.dragY = dragY
+    if (dialogRef.current) {
+      dialogRef.current.style.transform = `translate3d(0, ${dragY}px, 0)`
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.opacity = String(Math.max(0.2, 1 - dragY / 380))
+    }
+  }
+
+  function handleDialogTouchEnd() {
+    const state = dragStateRef.current
+    if (!state.active) return
+
+    const wasDragging = state.dragging
+    const dragY = state.dragY
+    const elapsed = Math.max(1, performance.now() - state.startTime)
+    const velocity = dragY / elapsed
+    state.active = false
+    state.dragging = false
+    state.dragY = 0
+
+    if (!wasDragging) return
+
+    if (dragY >= 96 || (dragY >= 36 && velocity >= 0.45)) {
+      close({ fromDrag: true })
+    } else {
+      resetDragStyles()
+    }
+  }
 
   function toggleOpen() {
     if (phaseRef.current === 'open' || phaseRef.current === 'opening') {
@@ -684,30 +819,38 @@ export default function AssistantShell({
     .filter(Boolean)
     .join(' · ')
 
+  const launcherButton = (
+    <button
+      type="button"
+      ref={launcherRef}
+      aria-expanded={isOpen}
+      aria-label="Asisten AI — Konsultasi Motor"
+      data-hidden={isOpen || undefined}
+      onClick={toggleOpen}
+      className="bjm-ai-launcher"
+    >
+      <MessageSquare size={16} aria-hidden="true" />
+      <span>Asisten AI</span>
+    </button>
+  )
+
   return (
     <>
-      <button
-        type="button"
-        ref={launcherRef}
-        aria-expanded={isOpen}
-        aria-label="Asisten AI — Konsultasi Motor"
-        data-hidden={isOpen || undefined}
-        onClick={toggleOpen}
-        className="bjm-ai-launcher"
-      >
-        <MessageSquare size={16} aria-hidden="true" />
-        <span>Asisten AI</span>
-      </button>
+      {typeof document !== 'undefined'
+        ? createPortal(launcherButton, document.body)
+        : launcherButton}
 
       {mounted &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={backdropRef}
             className="bjm-ai-backdrop"
             data-state={phase}
-            onClick={close}
+            onClick={() => close()}
           >
             <section
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-label="Asisten AI — Konsultasi Motor"
@@ -718,6 +861,10 @@ export default function AssistantShell({
                 '--btn-h': `${btnMetrics.height}px`,
               }}
               onClick={(e) => e.stopPropagation()}
+              onTouchStart={handleDialogTouchStart}
+              onTouchMove={handleDialogTouchMove}
+              onTouchEnd={handleDialogTouchEnd}
+              onTouchCancel={handleDialogTouchEnd}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault()
@@ -754,7 +901,7 @@ export default function AssistantShell({
                   <button
                     type="button"
                     className="bjm-ai-close"
-                    onClick={close}
+                    onClick={() => close()}
                     aria-label="Tutup asisten"
                   >
                     <X size={17} />

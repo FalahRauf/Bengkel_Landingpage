@@ -59,8 +59,8 @@ export default function WorkshopStory({ workshop }) {
         </div>
         <div className="bjm-badge-photo">
           <img
-            src="/tur/story/bjm-lanyard-real.webp"
-            alt="Mas Febri menyetel setang dan kelistrikan motor di Berkah Jaya Motor"
+            src="/tur/story/bjm-1774.webp"
+            alt="Spanduk Bengkel Motor Berkah Jaya di Jl. Senopati, Purwokerto"
             loading="lazy"
             draggable={false}
           />

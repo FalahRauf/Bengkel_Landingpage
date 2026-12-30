@@ -41,3 +41,20 @@ test('BJM is open every day (Sunday–Saturday) from 08:00 to 17:00 WIB', () => 
     assert.equal(after.detail, 'Buka besok 08.00 WIB', `${after.dayName} next open`)
   }
 })
+
+test('getLiveWorkshopStatus computes timeline progressPct and WIB labels accurately', () => {
+  const before = getLiveWorkshopStatus(workshop, new Date('2026-12-25T07:59:59+07:00'))
+  const mid = getLiveWorkshopStatus(workshop, new Date('2026-12-25T12:30:00+07:00'))
+  const close = getLiveWorkshopStatus(workshop, new Date('2026-12-25T17:00:00+07:00'))
+
+  assert.equal(before.openLabel, '08.00')
+  assert.equal(before.closeLabel, '17.00')
+  assert.equal(before.currentTimeLabel, '07.59 WIB')
+  assert.equal(before.progressPct, 0)
+
+  assert.equal(mid.currentTimeLabel, '12.30 WIB')
+  assert.equal(mid.progressPct, 50)
+
+  assert.equal(close.currentTimeLabel, '17.00 WIB')
+  assert.equal(close.progressPct, 100)
+})

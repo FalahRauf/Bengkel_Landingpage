@@ -74,7 +74,7 @@ export function BrandStamp({
         fontSize="7.4"
         fontWeight="700"
         letterSpacing="1.15"
-        style={{ fontFamily: '"Sometype Mono Variable", ui-monospace, monospace' }}
+        style={{ fontFamily: 'var(--font-sans)' }}
       >
         <textPath href={`#${bottomArcId}`} startOffset="50%" textAnchor="middle">
           {bottomLabel}

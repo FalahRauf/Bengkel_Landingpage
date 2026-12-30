@@ -532,44 +532,6 @@ export default function OilCalculatorSection({
     kmPerTrip,
   ])
 
-  const slideStatusMap = useMemo(() => {
-    const map = {}
-    for (const s of slides) {
-      if (s.isOil) {
-        map[s.id] = oilResult.valid ? oilResult.status : 'hijau'
-        continue
-      }
-      const d = datesByComponent[s.id] || defaultDateAgo(s.defaultDaysAgo)
-      const res = calculateComponentStatus({
-        vehicleType,
-        modelId,
-        customModelName,
-        componentName: s.name,
-        intervalKm: s.intervalKm,
-        intervalDays: s.intervalDays,
-        note: s.whyItMatters,
-        lastChangeDate: d,
-        usageMode,
-        dailyKm,
-        weeklyTrips,
-        kmPerTrip,
-      })
-      map[s.id] = res.valid ? res.status : 'hijau'
-    }
-    return map
-  }, [
-    slides,
-    oilResult,
-    datesByComponent,
-    vehicleType,
-    modelId,
-    customModelName,
-    usageMode,
-    dailyKm,
-    weeklyTrips,
-    kmPerTrip,
-  ])
-
   const quickSlides = useMemo(() => {
     const picked = []
     const seen = new Set()
@@ -807,7 +769,6 @@ export default function OilCalculatorSection({
             <div className="component-quick-pills" role="group" aria-label="Pintasan komponen umum">
               {quickSlides.map((slide) => {
                 const isActive = slide.id === activeSlide.id
-                const dotStatus = slideStatusMap[slide.id] || 'hijau'
                 return (
                   <button
                     key={slide.id}
@@ -824,7 +785,6 @@ export default function OilCalculatorSection({
                         aria-hidden="true"
                       />
                     )}
-                    <i className="component-status-dot relative z-[1]" data-status={dotStatus} aria-hidden="true" />
                     <span className="relative z-[1]">{slide.shortLabel}</span>
                   </button>
                 )
@@ -836,7 +796,6 @@ export default function OilCalculatorSection({
           <ComponentPicker
             slides={slides}
             active={activeSlide.id}
-            statusById={slideStatusMap}
             saved={(s) => (s.isOil ? includeOilInBrief : selectedMaintenanceIds.includes(s.id))}
             onDismiss={() => setPickerOpen(false)}
             onPick={(id) => changeComponent(slides.findIndex((s) => s.id === id))}
@@ -857,7 +816,7 @@ export default function OilCalculatorSection({
                   {activeModelMeta.thumb ? (
                     <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" />
                   ) : (
-                    <Bike className="h-4 w-4 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
+                    <Bike className="h-4 w-4 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                   )}
                 </div>
                 <AnimatePresence mode="wait" initial={false}>
@@ -868,10 +827,10 @@ export default function OilCalculatorSection({
                     exit={{ opacity: 0, x: -swapOffset * 0.65, transition: swapExitTransition }}
                     className="min-w-0"
                   >
-                    <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#0f2323]">
+                    <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[var(--pine)]">
                       {activeSlide.name}
                     </h3>
-                    <span className="mt-0.5 block truncate font-mono text-[11px] tabular-nums text-[#76746e]">
+                    <span className="mt-0.5 block truncate text-[11.5px] tabular-nums text-[var(--olive)]">
                       {activeIndex + 1}/{slides.length} · ~{activeSlide.intervalKm.toLocaleString('id-ID')} km
                     </span>
                   </motion.div>
@@ -909,7 +868,7 @@ export default function OilCalculatorSection({
             <div className="oil-body space-y-4">
               {/* Row 1: Model Motor Dropdown */}
               <div className="space-y-1.5">
-                <label htmlFor="oil-model" className="block text-xs font-medium text-[#545748]">
+                <label htmlFor="oil-model" className="block text-xs font-medium text-[var(--olive)]">
                   Model motor
                 </label>
 
@@ -931,14 +890,14 @@ export default function OilCalculatorSection({
                     }}
                     className="oil-select-trigger cursor-pointer"
                   >
-                    <Bike className="h-4 w-4 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
+                    <Bike className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
-                    <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#76746e] sm:inline">
+                    <span className="hidden shrink-0 text-[11.5px] tabular-nums text-[var(--olive)] sm:inline">
                       {activeModelMeta.spec}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#545748] transition-transform duration-200 ${
-                        modelMenuOpen ? 'rotate-180 text-[#0f2323]' : ''
+                      className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
+                        modelMenuOpen ? 'rotate-180 text-[var(--pine)]' : ''
                       }`}
                       strokeWidth={1.6}
                       aria-hidden="true"
@@ -978,17 +937,17 @@ export default function OilCalculatorSection({
                               >
                                 <span className="flex min-w-0 items-center gap-2">
                                   {m.isOther && (
-                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
+                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                                   )}
                                   <span className="truncate">{m.label}</span>
                                 </span>
                                 <span className="flex shrink-0 items-center gap-2">
-                                  <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
+                                  <span className="text-[11.5px] tabular-nums text-[var(--olive)]">
                                     {m.spec}
                                   </span>
                                   <span className="flex h-4 w-4 items-center justify-center">
                                     {isSelected && (
-                                      <Check className="h-3.5 w-3.5 text-[#0f2323]" strokeWidth={2} aria-hidden="true" />
+                                      <Check className="h-3.5 w-3.5 text-[var(--pine)]" strokeWidth={2} aria-hidden="true" />
                                     )}
                                   </span>
                                 </span>
@@ -1003,7 +962,7 @@ export default function OilCalculatorSection({
 
                 {selectedModel?.isOther && (
                   <div className="oil-field">
-                    <PenLine className="h-4 w-4 shrink-0 text-[#545748]" strokeWidth={1.6} aria-hidden="true" />
+                    <PenLine className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                     <input
                       id="oil-custom-model"
                       type="text"
@@ -1024,7 +983,7 @@ export default function OilCalculatorSection({
               {/* Row 2: Compact Date + Mode Grid */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="oil-date" className="block text-xs font-medium text-[#545748]">
+                  <label htmlFor="oil-date" className="block text-xs font-medium text-[var(--olive)]">
                     {activeSlide.isOil ? 'Terakhir ganti' : 'Terakhir cek'}
                   </label>
                   <ObsidianDatePicker
@@ -1038,7 +997,7 @@ export default function OilCalculatorSection({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-[#545748]">Mode pemakaian</span>
+                  <span className="block text-xs font-medium text-[var(--olive)]">Mode pemakaian</span>
                   <div className="oil-seg oil-seg--full" role="group" aria-label="Mode perkiraan pemakaian">
                     {[
                       ['daily', 'Harian'],
@@ -1284,7 +1243,7 @@ export default function OilCalculatorSection({
                         <g className="oil-needle-pivot" transform={`rotate(${needleDeg} ${DIAL_CX} ${DIAL_CY})`}>
                           <polygon
                             points="107.6,114 110,43 112.4,114"
-                            fill={statusKey === 'merah' ? '#ef4444' : '#db9f75'}
+                            fill={statusKey === 'merah' ? '#dc2626' : '#804012'}
                           />
                           <circle cx="110" cy="110" r="9.5" className="oil-needle-hub" />
                           <circle cx="110" cy="110" r="4" className="oil-needle-pin" />
@@ -1436,8 +1395,8 @@ export default function OilCalculatorSection({
                               style={{ transformOrigin: 'bottom center' }}
                             >
                               <div className="oil-popover-head flex items-center justify-between gap-2 pb-2">
-                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#f5efe3]">
-                                  <Info className="h-3.5 w-3.5 shrink-0 text-[#db9f75]" strokeWidth={1.6} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--pine)]">
+                                  <Info className="h-3.5 w-3.5 shrink-0 text-[var(--copper)]" strokeWidth={1.6} aria-hidden="true" />
                                   Info & tanda cek {activeSlide.shortLabel}
                                 </span>
                                 <button
@@ -1450,11 +1409,11 @@ export default function OilCalculatorSection({
                                 </button>
                               </div>
                               <p>
-                                <strong className="font-medium text-[#ffffff]">Acuan:</strong> {activeSlide.intervalLabel}
+                                <strong className="font-medium text-[var(--pine)]">Acuan:</strong> {activeSlide.intervalLabel}
                               </p>
                               <p>{activeSlide.whyItMatters}</p>
                               <p>
-                                <strong className="font-medium text-[#ffffff]">Tanda cek:</strong> {activeSlide.warningSign}
+                                <strong className="font-medium text-[var(--pine)]">Tanda cek:</strong> {activeSlide.warningSign}
                                 {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
                               </p>
                             </motion.div>
@@ -1472,14 +1431,14 @@ export default function OilCalculatorSection({
                             className="oil-detail-trigger flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium transition-colors"
                           >
                             <span className="inline-flex min-w-0 items-center gap-2">
-                              <Info className="h-3.5 w-3.5 shrink-0 text-[#db9f75]" strokeWidth={1.6} aria-hidden="true" />
+                              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--copper)]" strokeWidth={1.6} aria-hidden="true" />
                               <span className="truncate">Info & tanda cek {activeSlide.shortLabel}</span>
                             </span>
                             <ChevronDown
                               strokeWidth={1.6}
                               aria-hidden="true"
-                              className={`h-4 w-4 shrink-0 text-[#9ca3af] transition-transform duration-200 ${
-                                showDetail ? 'rotate-180 text-[#f5efe3]' : ''
+                              className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
+                                showDetail ? 'rotate-180 text-[var(--pine)]' : ''
                               }`}
                             />
                           </button>
@@ -1540,12 +1499,12 @@ export default function OilCalculatorSection({
                             className="oil-cal-option"
                           >
                             <span className="min-w-0">
-                              <span className="block font-medium text-[#ffffff]">Google Calendar</span>
-                              <span className="block text-[11px] text-[#9ca3af]">
+                              <span className="block font-medium text-[var(--pine)]">Google Calendar</span>
+                              <span className="block text-[11px] text-[var(--olive)]">
                                 Android & desktop · langsung simpan
                               </span>
                             </span>
-                            <ExternalLink className="h-4 w-4 shrink-0 text-[#9ca3af]" strokeWidth={1.6} aria-hidden="true" />
+                            <ExternalLink className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                           </a>
                           <div className="oil-cal-divider mx-2 my-1 h-px" role="separator" />
                           <button
@@ -1555,12 +1514,12 @@ export default function OilCalculatorSection({
                             className="oil-cal-option cursor-pointer"
                           >
                             <span className="min-w-0">
-                              <span className="block font-medium text-[#ffffff]">Apple / Outlook (.ics)</span>
-                              <span className="block text-[11px] text-[#9ca3af]">
+                              <span className="block font-medium text-[var(--pine)]">Apple / Outlook (.ics)</span>
+                              <span className="block text-[11px] text-[var(--olive)]">
                                 iPhone, Mac & Windows · alarm H-1
                               </span>
                             </span>
-                            <Download className="h-4 w-4 shrink-0 text-[#9ca3af]" strokeWidth={1.6} aria-hidden="true" />
+                            <Download className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                           </button>
                         </motion.div>
                       )}
@@ -1599,7 +1558,7 @@ export default function OilCalculatorSection({
               </div>
             ) : (
               <div className="oil-shell oil-result-card oil-cockpit-card w-full">
-                <div className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[#a6aab2]">
+                <div className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[var(--olive)]">
                   {!activeResult.valid
                     ? `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
                     : `Masukkan perkiraan pemakaian (minimal 1) untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`}

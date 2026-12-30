@@ -37,7 +37,7 @@
 .tour .monitor-bright-wash { background: var(--pine) }
 .tour .monitor-slogan { font: 400 min(9.2vw,14svh)/1 var(--font-sans); letter-spacing:-.039em }
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
-.lg-bubble:hover { color:white; background:#222; border-color:white }
+.lg-bubble:hover { color:var(--paper); background:var(--moss); border-color:var(--peach) }
 .lg-bubble > svg { color:white }
 .bjm-nav #bjm-menu { background:var(--sheet); color:var(--ink) }
 #bjm-menu ul {
@@ -99,7 +99,7 @@ main > section.workshop-chapter {
   --color-workshop-muted: var(--olive);
   --color-workshop-steel: var(--moss);
   --color-workshop-gold: var(--copper);
-  --color-workshop-line: #d4d1c7;
+  --color-workshop-line: var(--rule);
   --color-workshop-tint: var(--sheet);
   background: var(--paper);
   color: var(--ink);
@@ -122,8 +122,19 @@ main > section.workshop-chapter::before {
 }
 main > section.workshop-chapter::after { display:none }
 main > #cek-oli.workshop-chapter {
-  background: var(--paper);
+  --color-workshop-bg: var(--moss);
+  --color-workshop-surface: var(--pine);
+  --color-workshop-ink: var(--paper);
+  --color-workshop-muted: #d2ccb9;
+  --color-workshop-line: rgba(234, 228, 213, 0.22);
+  --color-workshop-accent: var(--peach);
+  background: var(--moss);
+  color: var(--paper);
+  color-scheme: dark;
   z-index: 3;
+}
+main > #cek-oli.workshop-chapter .chapter-title {
+  border-top-color: rgba(234, 228, 213, 0.26);
 }
 main > #estimasi.workshop-chapter {
   background: var(--sheet);
@@ -174,10 +185,11 @@ main > section.workshop-chapter > div:first-child { max-width: 1380px }
   align-items:end;
 }
 main .workshop-chapter .chapter-title h2 + p { margin:0; font-size:clamp(14px,1.02vw,16px); line-height:1.45; justify-self:end; max-width:46ch }
-main .workshop-chapter :focus-visible {outline:2px solid #666; outline-offset:2px}
-main .workshop-chapter :is(button,a).chapter-selected:hover {background:#333; border-color:black}
+main .workshop-chapter :focus-visible {outline:2px solid var(--pine); outline-offset:2px}
+main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--moss); border-color:var(--pine)}
+#cek-oli :focus-visible { outline-color: var(--peach) }
 #cek-oli .oil-form-card :focus-visible { outline-color: var(--pine) }
-#cek-oli .oil-result-card :focus-visible { outline-color: var(--peach) }
+#cek-oli .oil-result-card :focus-visible { outline-color: var(--pine) }
 #info-bengkel button[aria-expanded]:hover { background:var(--sheet) }
 #info-bengkel button[aria-expanded=true] svg { transform:rotate(180deg) }
 @media(max-width:900px) {
@@ -212,6 +224,21 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:#333; bo
   border-radius: 999px;
 }
 .footer-chat:hover span { background: var(--brand-copper-bright); color: var(--walnut) }
+.footer-panel .footer-chat--backup {
+  background: rgba(234, 228, 213, 0.06);
+  border-color: rgba(234, 228, 213, 0.24);
+}
+.footer-panel .footer-chat--backup span {
+  background: var(--olive);
+  color: var(--paper);
+}
+.footer-panel .footer-chat--backup:hover {
+  border-color: var(--peach);
+}
+.footer-panel .footer-chat--backup:hover span {
+  background: var(--peach);
+  color: var(--walnut);
+}
 .footer-panel .footer-address a:hover,
 .footer-panel .footer-top-link:hover { color: var(--brand-copper); text-decoration: underline }
 .footer-panel .footer-nav-list a:hover { color: var(--brand-copper); text-decoration: none }

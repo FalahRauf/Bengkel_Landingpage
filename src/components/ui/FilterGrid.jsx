@@ -167,7 +167,7 @@ export function FilterGridChips({
                 aria-hidden="true"
                 layoutId={reduced ? undefined : `${uid}-thumb`}
                 transition={selectionSpring}
-                className="pointer-events-none absolute inset-0 z-[1] rounded-[8px] bg-[#151515]"
+                className="pointer-events-none absolute inset-0 z-[1] rounded-[8px] bg-[var(--pine)]"
               />
             ) : null}
 
@@ -176,7 +176,7 @@ export function FilterGridChips({
               className={`pointer-events-none absolute inset-0 rounded-[8px] border transition-colors ${
                 on
                   ? 'border-transparent'
-                  : 'border-[#d4d3ce] bg-[#f5f5f1] group-hover:border-[#9c9b94] group-hover:bg-[#ffffff]'
+                  : 'border-[var(--rule)] bg-[var(--paper)] group-hover:border-[var(--pine)] group-hover:bg-[var(--paper-bright)]'
               }`}
             />
 
@@ -186,10 +186,10 @@ export function FilterGridChips({
                 initial={false}
                 animate={{ opacity: on ? 0 : 1 }}
                 transition={swap}
-                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#2b2a27]"
+                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[var(--moss)]"
               >
                 {filter.label}
-                <span className="font-mono text-[11px] tabular-nums text-[#5c5c57]">
+                <span className="text-[11px] tabular-nums text-[var(--olive)]">
                   {counts[filter.id]}
                 </span>
               </motion.span>
@@ -198,10 +198,10 @@ export function FilterGridChips({
                 initial={false}
                 animate={{ opacity: on ? 1 : 0 }}
                 transition={swap}
-                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#f4f4f0]"
+                className="col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[var(--paper)]"
               >
                 {filter.label}
-                <span className="font-mono text-[11px] tabular-nums text-[#c4c4be]">
+                <span className="text-[11px] tabular-nums text-[var(--peach)]">
                   {counts[filter.id]}
                 </span>
               </motion.span>
@@ -351,11 +351,11 @@ export function FilterGrid({
               transition={reduced ? INSTANT : { duration: 0.2, ease: EASE }}
               className={
                 autoHeight
-                  ? 'grid min-h-[140px] place-items-center rounded-[10px] border border-dashed border-[#d4d3ce] bg-[#fafaf7] px-4 text-center'
+                  ? 'grid min-h-[140px] place-items-center rounded-[10px] border border-dashed border-[var(--rule)] bg-[var(--paper)] px-4 text-center'
                   : 'pointer-events-none absolute inset-0 grid place-items-center'
               }
             >
-              <span className="text-[13px] text-[#5c5c57]">{emptyLabel}</span>
+              <span className="text-[13px] text-[var(--olive)]">{emptyLabel}</span>
             </motion.div>
           )}
         </AnimatePresence>

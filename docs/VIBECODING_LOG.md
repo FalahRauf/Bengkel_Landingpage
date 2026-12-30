@@ -632,3 +632,23 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 
 ### [2026-12-30] Loading di Vercel
 - Uji Chrome sentuh pada situs produksi menunjukkan skrip pembuka inline diblokir oleh CSP. Memindahkannya ke /hero-boot.js di origin situs agar loading dan reset posisi berjalan tanpa mengubah CSP. Build berhasil.
+
+### [2026-12-30] Identitas Logo Seri Poros Terkunci (Brand Sheet & Implementasi Penuh)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, sinkron dengan `e92381a`)
+- **Masalah / Target:** Mengembangkan referensi logo **Seri Poros Terkunci** (Konsep 01 `CNC Flush Fit` & Konsep 02 `Chrome Groove Pro`) menjadi Brand Sheet responsif 4 tingkat yang selaras dengan palet **Pine & Copper** (`e92381a`), lalu menerapkannya di seluruh permukaan website.
+- **Hasil Teknis:**
+  - `design/brand-sheet.html`: Brand Sheet lengkap memuat perbandingan #01/#02, blueprint konsentris `64×64` (celah seragam `3.0u`), hierarki responsif 4 tingkat (favicon, badge AI/lanyard, lockup navbar/footer, stempel 1-warna), palet terkalibrasi (`#f06d2e`, `#c44d18`, `#0f2323`, `#db9f75`, `#faf5ea`, `#eae4d5`), dan tombol unduh `.svg`.
+  - `src/components/BrandMark.jsx`: path SVG kanonik (`POROS_GEAR_PATH`, `POROS_WRENCH_FLUSH_PATH`, `POROS_WRENCH_PRO_PATH`, `POROS_NUT_FLUSH_PATH`, `POROS_NUT_PRO_PATH`) dengan mode dua warna (`--brand-mark-accent` + `currentColor`) serta mode `mono`.
+  - `src/components/Navbar.jsx`, `src/components/navbar.css`, & `src/components/Footer.jsx`: mengganti `<span className="workshop-emblem" />` berbasis CSS `mask` (sebelumnya hanya 1 warna) menjadi inline `<BrandMark variant="pro" className="workshop-emblem" />` tanpa mengubah `.bjm-brand-word` maupun `transform: translateX(var(--frame-x, 0px))`.
+  - `public/berkah.svg`: favicon adaptif 2 warna (`CNC Flush Fit`) untuk tab terang (`#c44d18` + `#0f2323`) dan gelap (`#f06d2e` + `#faf5ea`).
+  - `src/components/AssistantShell.jsx` & `src/styles/assistant.css`: ikon asisten 34px memakai `variant="flush"` dua warna (kontrak props tidak diubah).
+  - `src/components/WorkshopStory.jsx`, `src/components/workshop-story.css`, `src/components/ui/LanyardBadge.jsx`, & `src/components/ModularMark.jsx`: memperbarui kartu belakang lanyard (`variant="pro"`), stempel tali tenun `Path2D` (`flush` 1-warna), dan modul animasi lensa.
+  - `public/404.html` & `public/og.png`: diselaraskan ke tema Pine `#0f2323` + Oranye `#f06d2e` / `#db9f75` dengan logo `Chrome Groove Pro`.
+- **Validasi & Koreksi Manusia:**
+  - `git pull --ff-only origin main` menyinkronkan 32 file dari `e92381a` terlebih dahulu sehingga palet logo dikalibrasi ulang ke `--pine` `#0f2323` dan `--paper` `#faf5ea` (footer kini gelap, bukan krem).
+  - Menjalankan `node --test tests/*.test.js`, `npm run build`, serta verifikasi screenshot Chrome untuk Brand Sheet, `og.png`, `404.html`, dan hasil build produksi.
+- **Follow-up Koreksi Arsitektur Logo Kontekstual (Footer Signature Lockup & Stempel Bulat Nota):**
+  - `src/components/BrandMark.jsx`: menambah komponen `BrandStamp` (stempel karet bulat resmi `120×120` dengan `<textPath>` melingkar `BERKAH JAYA MOTOR` & `EST. 2020 · PURWOKERTO` + emblem `Flush` 1-warna di tengah, ID `<defs>` unik via `useId()`).
+  - `src/components/Footer.jsx`, `src/components/footer.css`, & `src/components/navbar.css`: mengganti lockup polos footer menjadi **Full Signature Lockup** (plinth gelap `54×54px` dengan `BrandMark variant="pro"` `36px` + wordmark `Chakra Petch` + subline `EST. 2020 · PURWOKERTO`), dan melepas `.footer-brand` dari selector bersama `.bjm-home`.
+  - `src/modules/estimator/ServiceEstimator.jsx` & `src/styles/workshop-services.css`: menambah mark cetak monokrom `BrandMark variant="flush" mono` pada Kop Nota Estimasi dan mengganti kotak stempel teks dengan **`BrandStamp` bulat resmi** berwarna tinta `#9a3e14` (`padding-right: 90px` saat terstempel agar bebas tabrakan dengan nominal total).
+  - `design/brand-sheet.html`: diperbarui 1-ke-1 menampilkan Signature Lockup Footer, Stempel Bulat 3 tinta + pratinjau Nota, serta tombol unduh `bjm-stempel-bulat.svg`.

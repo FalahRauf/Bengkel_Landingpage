@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { cancelSmoothScroll, morphNavigate, handleMorphAnchorClick } from '../utils/morphNavigate'
+import BrandMark from './BrandMark'
 import './navbar.css'
 
 const links = [
@@ -39,7 +40,7 @@ function MenuBar({ workshop, onToggle, onHomeClick, inside = false, expanded }) 
   return (
     <div className="bjm-bar">
       <a className="bjm-home" aria-label={workshop.shortName} href="#beranda" onClick={onHomeClick}>
-        <span className="workshop-emblem" aria-hidden="true" />
+        <BrandMark variant="pro" className="workshop-emblem" />
         <span className="bjm-brand-label">
           {workshop.shortName.split(/\s+/).map((word, index) => (
             <span className="bjm-brand-word" key={index}>{word}</span>

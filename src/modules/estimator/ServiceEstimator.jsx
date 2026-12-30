@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { FilterGrid, FilterGridChips, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
 import RollingNumber from '../../components/ui/RollingNumber.jsx'
+import BrandMark, { BrandStamp } from '../../components/BrandMark.jsx'
+import { workshop } from '../../data/workshop.js'
 import {
   serviceCategories,
   services,
@@ -410,9 +412,12 @@ export default function ServiceEstimator({
   const renderReceiptBody = ({ inSheet }) => (
     <>
       <header className="est-nota-head">
-        <div className="est-nota-brand">
-          <span className="est-nota-brand-name">BERKAH JAYA MOTOR</span>
-          <span className="est-nota-brand-sub">NOTA ESTIMASI · JL. SENOPATI</span>
+        <div className="est-nota-brand-wrap">
+          <BrandMark variant="flush" mono className="est-nota-logo" />
+          <div className="est-nota-brand">
+            <span className="est-nota-brand-name">{workshop.shortName.toUpperCase()}</span>
+            <span className="est-nota-brand-sub">NOTA ESTIMASI · JL. SENOPATI</span>
+          </div>
         </div>
         <span className="est-receipt-actions">
           <span className="est-receipt-count" aria-label={`${selectedEntries.length} layanan`}>
@@ -523,7 +528,7 @@ export default function ServiceEstimator({
       )}
 
       <div className="est-receipt-footer">
-        <div className="est-receipt-total-wrap">
+        <div className="est-receipt-total-wrap" data-stamped={selectedEntries.length > 0 ? 'true' : undefined}>
           <div className="est-receipt-total" aria-live="polite">
             <div className="est-receipt-total-head">
               <span>
@@ -550,15 +555,16 @@ export default function ServiceEstimator({
                 key="est-bjm-stamp"
                 className="est-nota-stamp"
                 aria-hidden="true"
-                initial={reducedMotion ? { opacity: 0.88, scale: 1, rotate: -7 } : { opacity: 0, scale: 1.55, rotate: -14 }}
-                animate={{ opacity: 0.88, scale: 1, rotate: -7 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotate: -5, transition: { duration: 0.14 } }}
+                initial={reducedMotion ? { opacity: 0.88, scale: 1, rotate: -10 } : { opacity: 0, scale: 1.48, rotate: -18 }}
+                animate={{ opacity: 0.88, scale: 1, rotate: -10 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotate: -7, transition: { duration: 0.14 } }}
                 transition={stampSpring}
               >
-                <span className="est-nota-stamp-inner">
-                  <strong>BERKAH JAYA MOTOR</strong>
-                  <small>ESTIMASI RESMI · BJM</small>
-                </span>
+                <BrandStamp
+                  name={workshop.shortName}
+                  year={workshop.establishedYear || 2020}
+                  className="est-nota-stamp-svg"
+                />
               </motion.div>
             )}
           </AnimatePresence>

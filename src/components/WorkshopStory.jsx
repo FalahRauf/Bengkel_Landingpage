@@ -78,7 +78,7 @@ export default function WorkshopStory({ workshop }) {
       <div className="bjm-badge-back">
         <div className="bjm-badge-back-top">
           <div className="bjm-badge-mono">
-            <BrandMark className="bjm-badge-mark" />
+            <BrandMark variant="pro" className="bjm-badge-mark" />
             <span>BJM</span>
           </div>
           <p className="bjm-badge-brand">{workshop.shortName}</p>

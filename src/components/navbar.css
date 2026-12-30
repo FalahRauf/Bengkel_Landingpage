@@ -66,7 +66,8 @@
     transform:translateX(var(--frame-x, 0px));
   }
   .bjm-nav > .bjm-bar .workshop-emblem {
-    color:var(--peach);
+    color:var(--paper, #faf5ea);
+    --brand-mark-accent:#f06d2e;
     transform:translateX(var(--frame-x,0px));
   }
   .bjm-nav > .bjm-bar .bjm-home:focus-visible {
@@ -83,7 +84,7 @@
   }
 }
 
-.bjm-home, .footer-brand {
+.bjm-home {
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -94,11 +95,12 @@
 }
 .workshop-emblem {
   width: 1.55em;
+  height: 1.55em;
   aspect-ratio: 1 / 1;
   flex-shrink: 0;
-  background: currentColor;
-  mask: url('/berkah.svg') center / contain no-repeat;
-  -webkit-mask: url('/berkah.svg') center / contain no-repeat;
+  display: block;
+  color: var(--paper, #faf5ea);
+  --brand-mark-accent: #f06d2e;
 }
 
 .bjm-toggle {

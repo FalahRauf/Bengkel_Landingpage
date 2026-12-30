@@ -308,9 +308,11 @@ main > #tentang-bengkel {
 }
 
 .bjm-badge-mark {
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
+  color: var(--paper, #faf5ea);
+  --brand-mark-accent: #f06d2e;
 }
 
 .bjm-badge-brand {

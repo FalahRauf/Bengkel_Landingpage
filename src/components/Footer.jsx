@@ -1,5 +1,6 @@
 import { ArrowUp, ArrowUpRight } from 'lucide-react'
 import { handleMorphAnchorClick } from '../utils/morphNavigate'
+import BrandMark from './BrandMark'
 import './footer.css'
 
 const FOOTER_NAV = [
@@ -20,8 +21,15 @@ export default function Footer({ workshop }) {
           <div className="footer-columns">
             <div className="footer-intro">
               <div className="footer-brand">
-                <span className="workshop-emblem" aria-hidden="true" />
-                {workshop.shortName}
+                <span className="footer-brand-emblem" aria-hidden="true">
+                  <BrandMark variant="pro" className="footer-emblem-svg" />
+                </span>
+                <div className="footer-brand-lockup">
+                  <span className="footer-brand-name">{workshop.shortName}</span>
+                  <span className="footer-brand-meta">
+                    EST. {workshop.establishedYear || 2020} · PURWOKERTO
+                  </span>
+                </div>
               </div>
               <p className="footer-desc">
                 Bengkel motor di {workshop.area}. {workshop.tagline}

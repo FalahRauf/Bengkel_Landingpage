@@ -730,7 +730,7 @@ export default function AssistantShell({
               <header className="bjm-ai-header">
                 <div className="bjm-ai-brand">
                   <span className="bjm-ai-mark" aria-hidden="true">
-                    <BrandMark className="bjm-ai-mark-svg" />
+                    <BrandMark variant="flush" className="bjm-ai-mark-svg" />
                   </span>
                   <div className="min-w-0">
                     <p className="bjm-ai-title">Asisten AI</p>

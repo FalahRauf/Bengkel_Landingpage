@@ -213,9 +213,11 @@
 }
 
 .bjm-ai-mark-svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   display: block;
+  color: var(--paper, #faf5ea);
+  --brand-mark-accent: #f06d2e;
 }
 
 .bjm-ai-title {

@@ -1,5 +1,9 @@
 import * as React from 'react'
-import { WRENCH_HEX_BODY_PATH, WRENCH_HEX_NUT_PATH } from '../BrandMark'
+import {
+  POROS_GEAR_PATH,
+  POROS_NUT_FLUSH_PATH,
+  POROS_WRENCH_FLUSH_PATH,
+} from '../BrandMark'
 
 /**
  * LanyardBadge — interactive hanging ID badge with Verlet rope physics & CSS 3D flip.
@@ -57,23 +61,25 @@ export function swingAngle(top, bottom) {
 const MONO_FONT = '"Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace'
 const SANS_FONT = '"Inter Tight Variable", "Inter Tight", "Geist Variable", system-ui, sans-serif'
 
-let wrenchBodyPath2D = null
-let wrenchNutPath2D = null
+let porosGearPath2D = null
+let porosWrenchPath2D = null
+let porosNutPath2D = null
 
-/** Canonical Wrench Hex brand mark for the woven lanyard strap. */
+/** Canonical Seri Poros Terkunci (Flush) mark for the woven lanyard strap. */
 function drawWorkshopEmblem(ctx, cx, cy, r) {
   ctx.save()
   ctx.translate(cx, cy)
-  const scale = r / 26
+  const scale = r / 29.8
   ctx.scale(scale, scale)
-  ctx.translate(-2.8, 2.8)
   ctx.rotate(-Math.PI / 4)
 
   if (typeof Path2D !== 'undefined') {
-    if (!wrenchBodyPath2D) wrenchBodyPath2D = new Path2D(WRENCH_HEX_BODY_PATH)
-    if (!wrenchNutPath2D) wrenchNutPath2D = new Path2D(WRENCH_HEX_NUT_PATH)
-    ctx.fill(wrenchBodyPath2D, 'evenodd')
-    ctx.fill(wrenchNutPath2D, 'evenodd')
+    if (!porosGearPath2D) porosGearPath2D = new Path2D(POROS_GEAR_PATH)
+    if (!porosWrenchPath2D) porosWrenchPath2D = new Path2D(POROS_WRENCH_FLUSH_PATH)
+    if (!porosNutPath2D) porosNutPath2D = new Path2D(POROS_NUT_FLUSH_PATH)
+    ctx.fill(porosGearPath2D)
+    ctx.fill(porosWrenchPath2D, 'evenodd')
+    ctx.fill(porosNutPath2D)
   } else {
     ctx.lineWidth = 3.2
     ctx.beginPath()

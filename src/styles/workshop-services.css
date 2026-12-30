@@ -557,6 +557,18 @@
   padding-bottom: 12px;
   border-bottom: 1.5px dashed #ccc7ba;
 }
+.est-nota-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.est-nota-logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--pine);
+}
 .est-nota-brand {
   display: flex;
   flex-direction: column;
@@ -821,6 +833,9 @@
   padding-top: 14px;
   border-top: 1.5px dashed #b9b3a4;
 }
+.est-receipt-total-wrap[data-stamped='true'] .est-receipt-total {
+  padding-right: 90px;
+}
 .est-receipt-total {
   position: relative;
   z-index: 1;
@@ -853,47 +868,24 @@
   color: #76746e;
 }
 
-/* Iconic Tilted Ink Rubber Stamp ("BERKAH JAYA MOTOR · ESTIMASI RESMI") */
+/* Official Circular Rubber Stamp Seal ("BERKAH JAYA MOTOR · EST. 2020 · PURWOKERTO") */
 .est-nota-stamp {
   position: absolute;
-  top: -18px;
-  right: 0;
+  top: -22px;
+  right: -2px;
+  width: 86px;
+  height: 86px;
   z-index: 2;
   pointer-events: none;
   user-select: none;
-  padding: 2.5px;
-  border: 2px solid var(--copper);
-  border-radius: 5px;
-  background: rgba(251, 250, 246, 0.72);
+  color: #9a3e14;
   mix-blend-mode: multiply;
   transform-origin: center center;
 }
-.est-nota-stamp-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5px 7px;
-  border: 1px dashed var(--copper);
-  border-radius: 3px;
-  color: var(--copper);
-  text-align: center;
-  line-height: 1.1;
-}
-.est-nota-stamp-inner strong {
-  font-family: var(--font-brand);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.est-nota-stamp-inner small {
-  font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  font-size: 7px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  margin-top: 1px;
+.est-nota-stamp-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .est-receipt-cta {

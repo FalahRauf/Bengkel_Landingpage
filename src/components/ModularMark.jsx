@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef } from 'react'
 import {
-  WRENCH_HEX_BODY_PATH,
-  WRENCH_HEX_NUT_PATH,
-  WRENCH_HEX_TRANSFORM,
+  POROS_GEAR_PATH,
+  POROS_NUT_PRO_PATH,
+  POROS_TRANSFORM,
+  POROS_WRENCH_PRO_PATH,
 } from './BrandMark'
 
 const VIEW_W = 120
@@ -126,9 +127,10 @@ export default function ModularMark({ className = '', interactive = true }) {
     >
       <defs>
         <g id={markId} transform="scale(1.875)">
-          <g transform={WRENCH_HEX_TRANSFORM}>
-            <path fillRule="evenodd" clipRule="evenodd" d={WRENCH_HEX_BODY_PATH} />
-            <path fillRule="evenodd" clipRule="evenodd" d={WRENCH_HEX_NUT_PATH} />
+          <g transform={POROS_TRANSFORM}>
+            <path fill="var(--brand-mark-accent, #f06d2e)" d={POROS_GEAR_PATH} />
+            <path fillRule="evenodd" clipRule="evenodd" d={POROS_WRENCH_PRO_PATH} />
+            <path fill="var(--brand-mark-accent, #f06d2e)" fillRule="evenodd" clipRule="evenodd" d={POROS_NUT_PRO_PATH} />
           </g>
         </g>
         {Array.from({ length: STRIPS }, (_, i) => (

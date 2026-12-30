@@ -97,7 +97,7 @@
 }
 
 .galeri-counter {
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -125,7 +125,7 @@
   min-width: 38px;
   min-height: 38px;
   border-radius: 999px;
-  border: 1px solid #d8d5cc;
+  border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--pine);
   cursor: pointer;
@@ -133,9 +133,9 @@
 }
 
 .galeri-controls button:hover:not(:disabled) {
-  background: var(--brand-copper, var(--copper));
-  border-color: var(--brand-copper, var(--copper));
-  color: var(--paper);
+  background: var(--peach);
+  border-color: var(--peach);
+  color: var(--walnut);
 }
 
 .galeri-controls button:disabled {
@@ -215,12 +215,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  background: linear-gradient(180deg, transparent 0%, rgba(16, 18, 22, 0.78) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(11, 28, 27, 0.82) 100%);
   color: var(--paper);
 }
 
 .galeri-slide-tag {
-  font: 600 10.5px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font: 600 10.5px / 1 var(--font-sans);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--peach);
@@ -278,7 +278,7 @@
   position: absolute;
   right: calc(var(--px) * 46);
   top: calc(var(--px) * 184);
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: calc(var(--px) * 20);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -336,7 +336,7 @@
 
 .galeri-mag-idea-txt {
   margin-top: calc(var(--px) * 8);
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: calc(var(--px) * 15);
   font-weight: 600;
   line-height: 1.32;
@@ -374,7 +374,7 @@
 }
 
 .galeri-mag-main-desc {
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: calc(var(--px) * 15);
   font-weight: 500;
   line-height: 1.44;
@@ -404,7 +404,7 @@
 }
 
 .galeri-mag-num-label {
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: calc(var(--px) * 13);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -440,7 +440,7 @@
 
 .galeri-mag-corner-desc {
   margin: calc(var(--px) * 10) 0 calc(var(--px) * 18);
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: calc(var(--px) * 12.5);
   font-weight: 500;
   line-height: 1.48;
@@ -750,7 +750,7 @@
 }
 
 .galeri-static-card figcaption span {
-  font-family: "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
   color: var(--brand-copper, var(--copper));

@@ -232,7 +232,7 @@ main > #tentang-bengkel {
   height: 100%;
   background: var(--paper);
   color: var(--pine);
-  border: 1px solid rgba(9, 9, 9, 0.14);
+  border: 1px solid rgba(15, 35, 35, 0.14);
 }
 
 .bjm-badge-head {
@@ -240,7 +240,7 @@ main > #tentang-bengkel {
   align-items: center;
   justify-content: space-between;
   padding: 26px 14px 8px;
-  font: 500 9px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font: 500 9px / 1 var(--font-sans);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--olive);
@@ -251,7 +251,7 @@ main > #tentang-bengkel {
   min-height: 0;
   margin: 0 12px;
   overflow: hidden;
-  border: 1px solid rgba(9, 9, 9, 0.18);
+  border: 1px solid rgba(15, 35, 35, 0.18);
   background: var(--pine);
 }
 
@@ -288,7 +288,7 @@ main > #tentang-bengkel {
   height: 100%;
   background: var(--paper);
   color: var(--pine);
-  border: 1px solid rgba(9, 9, 9, 0.18);
+  border: 1px solid rgba(15, 35, 35, 0.18);
 }
 
 .bjm-badge-back-top {
@@ -304,7 +304,7 @@ main > #tentang-bengkel {
   gap: 7px;
   font: 700 20px / 1 var(--font-sans);
   letter-spacing: -0.05em;
-  color: #dedfd9;
+  color: var(--paper);
 }
 
 .bjm-badge-mark {
@@ -324,10 +324,10 @@ main > #tentang-bengkel {
 
 .bjm-badge-role {
   margin: 3px 0 0;
-  font: 500 8px / 1.2 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font: 500 8px / 1.2 var(--font-sans);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #b5b5ae;
+  color: var(--paper-muted);
 }
 
 .bjm-badge-meta {
@@ -343,7 +343,7 @@ main > #tentang-bengkel {
 
 .bjm-badge-meta > div {
   padding-bottom: 6px;
-  border-bottom: 1px solid #cfd0c9;
+  border-bottom: 1px solid var(--rule-soft);
 }
 
 .bjm-badge-meta > div:last-child {
@@ -352,7 +352,7 @@ main > #tentang-bengkel {
 }
 
 .bjm-badge-meta dt {
-  font: 500 8px / 1 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font: 500 8px / 1 var(--font-sans);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--olive);
@@ -368,9 +368,9 @@ main > #tentang-bengkel {
 .bjm-badge-note {
   flex-shrink: 0;
   padding: 7px 12px;
-  border-top: 1px solid #cfd0c9;
+  border-top: 1px solid var(--rule-soft);
   background: var(--sheet);
-  font: 500 8.5px / 1.25 "Sometype Mono Variable", "Sometype Mono", ui-monospace, monospace;
+  font: 500 8.5px / 1.25 var(--font-sans);
   letter-spacing: 0.02em;
   text-align: center;
   color: var(--moss);

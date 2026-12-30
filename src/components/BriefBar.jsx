@@ -54,6 +54,20 @@ export default function BriefBar({
   const [visitTime, setVisitTime] = useState('')
   const [extraNote, setExtraNote] = useState('')
   const [copied, setCopied] = useState(false)
+  const contacts = workshop?.whatsappContacts?.length
+    ? workshop.whatsappContacts
+    : [
+        {
+          id: 'business',
+          label: 'WA Bisnis',
+          sublabel: 'Nomor utama bengkel',
+          whatsappNumber: workshop.whatsappNumber,
+          phoneDisplay: workshop.phoneDisplay,
+          isPrimary: true,
+        },
+      ]
+  const [selectedContactId, setSelectedContactId] = useState(() => contacts[0]?.id || 'business')
+  const activeContact = contacts.find((c) => c.id === selectedContactId) || contacts[0]
   const closeButtonRef = useRef(null)
   const dialogRef = useRef(null)
   const previousFocusRef = useRef(null)
@@ -119,7 +133,7 @@ export default function BriefBar({
     preferredVisitTime,
     extraNote,
   })
-  const waUrl = buildWhatsAppUrl(workshop.whatsappNumber, message)
+  const waUrl = buildWhatsAppUrl(activeContact?.whatsappNumber, message)
 
   const handleCopy = async () => {
     try {
@@ -139,7 +153,7 @@ export default function BriefBar({
       {isOpen && (
         <div
           onClick={() => onSetOpen(false)}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-5"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#071414]/65 p-3 sm:items-center sm:p-5"
         >
           <div
             ref={dialogRef}
@@ -149,10 +163,10 @@ export default function BriefBar({
             onClick={(e) => e.stopPropagation()}
             className="lg-panel flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
           >
-            <div className="lg-panel-header flex shrink-0 items-center justify-between gap-3 px-5 py-3.5 text-white">
+            <div className="lg-panel-header flex shrink-0 items-center justify-between gap-3 px-5 py-3.5 text-[var(--paper)]">
               <div className="min-w-0">
                 <p className="text-sm font-bold">Ringkasan Konsultasi WhatsApp</p>
-                <p className="text-[11px] text-white/75">
+                <p className="text-[11px] text-[var(--paper-muted)]">
                   Terkirim terstruktur ke {workshop.brandName}
                 </p>
               </div>
@@ -161,7 +175,7 @@ export default function BriefBar({
                 type="button"
                 onClick={() => onSetOpen(false)}
                 aria-label="Tutup ringkasan WA"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--paper-muted)] hover:bg-white/10 hover:text-[var(--paper)]"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -219,14 +233,14 @@ export default function BriefBar({
                         max={timeBounds.max}
                         value={visitTime}
                         onChange={(e) => setVisitTime(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--color-workshop-steel)] sm:text-xs"
+                        className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--peach)] sm:text-xs"
                       />
                     </div>
                   </div>
                   {visitNotice && (
                     <p
                       role="status"
-                      className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/12 px-2.5 py-1.5 text-[11px] leading-snug text-amber-200"
+                      className="mt-1.5 rounded-lg border border-[var(--peach)]/35 bg-[var(--peach)]/12 px-2.5 py-1.5 text-[11px] leading-snug text-[var(--peach)]"
                     >
                       {visitNotice}
                     </p>
@@ -247,7 +261,7 @@ export default function BriefBar({
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     placeholder="Contoh: Bunyi decit pas ngerem"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none focus:border-[var(--color-workshop-accent)] sm:text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base text-[var(--color-workshop-ink)] placeholder:text-[var(--paper-muted)]/60 outline-none focus:border-[var(--peach)] sm:text-xs"
                   />
                 </div>
               </div>
@@ -261,6 +275,46 @@ export default function BriefBar({
                 </pre>
               </div>
 
+              {contacts.length > 1 && (
+                <div>
+                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                    <span className="text-xs font-semibold text-[var(--color-workshop-ink)]">
+                      Tujuan kirim WhatsApp
+                    </span>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="Pilih nomor WhatsApp tujuan"
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  >
+                    {contacts.map((contact) => {
+                      const active = contact.id === activeContact?.id
+                      return (
+                        <button
+                          key={contact.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setSelectedContactId(contact.id)}
+                          className={`flex min-h-[48px] cursor-pointer flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition ${
+                            active
+                              ? 'border-[var(--peach)] bg-[rgba(219,159,117,0.16)] text-[var(--paper)]'
+                              : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)] hover:border-[var(--peach)]/45'
+                          }`}
+                        >
+                          <span className="text-xs font-semibold leading-tight">
+                            {contact.label}
+                          </span>
+                          <span className="mt-0.5 text-[11.5px] tabular-nums opacity-80">
+                            {contact.phoneDisplay}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -268,7 +322,7 @@ export default function BriefBar({
                   className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-tint)] px-4 py-2.5 text-xs font-semibold text-[var(--color-workshop-ink)] transition hover:bg-white/10"
                 >
                   {copied ? (
-                    <Check aria-hidden="true" className="h-4 w-4 text-emerald-400" />
+                    <Check aria-hidden="true" className="h-4 w-4 text-[#3ecf8e]" />
                   ) : (
                     <Copy aria-hidden="true" className="h-4 w-4" />
                   )}
@@ -279,20 +333,20 @@ export default function BriefBar({
                     href={waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                    className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--peach)] px-4 py-2.5 text-xs font-semibold text-[var(--walnut)] transition hover:bg-[var(--paper-bright)] hover:text-[var(--pine)]"
                   >
                     <MessageCircle aria-hidden="true" className="h-4 w-4" />
                     Kirim via WhatsApp
                   </a>
                 ) : (
-                  <span className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-slate-400">
+                  <span className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-[var(--paper-muted)]">
                     Nomor WA belum diisi
                   </span>
                 )}
               </div>
 
               {workshop.isSampleData && (
-                <p className="text-[11px] text-amber-300">
+                <p className="text-[11px] text-[var(--peach)]">
                   Catatan: nomor WhatsApp saat ini masih placeholder gambaran umum di <code>src/data/workshop.js</code>.
                 </p>
               )}

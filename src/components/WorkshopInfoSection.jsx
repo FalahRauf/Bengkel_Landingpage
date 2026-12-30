@@ -1,19 +1,101 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   MapPin,
   CreditCard,
   ExternalLink,
   Eye,
   Map,
+  MessageCircle,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { handleMorphAnchorClick } from '../utils/morphNavigate'
+import { getLiveWorkshopStatus } from '../utils/liveStatus.js'
 
 export default function WorkshopInfoSection({ workshop, liveStatus }) {
   const [viewMode, setViewMode] = useState('streetview')
+  const [copiedAddress, setCopiedAddress] = useState(false)
+  const [status, setStatus] = useState(() => liveStatus || getLiveWorkshopStatus(workshop))
+  const copyTimerRef = useRef(null)
   const embedSrc =
     viewMode === 'streetview' && workshop.streetViewEmbedUrl
       ? workshop.streetViewEmbedUrl
       : workshop.mapEmbedUrl
+
+  useEffect(() => {
+    if (liveStatus) setStatus(liveStatus)
+  }, [liveStatus])
+
+  useEffect(() => {
+    let timer
+    function syncStatus() {
+      clearTimeout(timer)
+      if (document.hidden) return
+
+      const now = new Date()
+      const next = getLiveWorkshopStatus(workshop, now)
+      setStatus((prev) =>
+        prev.dayName === next.dayName &&
+        prev.label === next.label &&
+        prev.detail === next.detail &&
+        prev.currentTimeLabel === next.currentTimeLabel &&
+        prev.progressPct === next.progressPct
+          ? prev
+          : next
+      )
+      timer = setTimeout(syncStatus, 60_000 - (now.getTime() % 60_000))
+    }
+
+    syncStatus()
+    document.addEventListener('visibilitychange', syncStatus)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', syncStatus)
+    }
+  }, [workshop])
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const handleCopyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(workshop.address)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = workshop.address
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      try {
+        document.execCommand('copy')
+      } finally {
+        document.body.removeChild(textarea)
+      }
+    }
+    setCopiedAddress(true)
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => setCopiedAddress(false), 2200)
+  }
+
+  const contacts = workshop.whatsappContacts?.length
+    ? workshop.whatsappContacts
+    : [
+        {
+          id: 'business',
+          label: 'WA Bisnis',
+          whatsappNumber: workshop.whatsappNumber,
+          phoneDisplay: workshop.phoneDisplay,
+          isPrimary: true,
+        },
+      ]
+  const progressPct = Math.max(0, Math.min(100, Number(status.progressPct) || 0))
+  const openLabel = status.openLabel || '08.00'
+  const closeLabel = status.closeLabel || '17.00'
 
   return (
     <section
@@ -81,34 +163,115 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           </div>
 
           <div className="visit-card">
-            <div className="visit-card-live">
-              <span data-open={liveStatus.isOpen}>{liveStatus.label}</span>
-              <span>{liveStatus.dayName} · {liveStatus.detail}</span>
+            <div className="visit-band visit-band--hours">
+              <div className="visit-live-head">
+                <span className="visit-live-status" data-open={status.isOpen}>
+                  {status.label}
+                </span>
+                <span className="visit-live-detail">
+                  {status.dayName} · {status.detail}
+                </span>
+              </div>
+
+              <div className="visit-timeline" aria-label={`Jam operasional ${openLabel} sampai ${closeLabel} WIB`}>
+                <div className="visit-timeline-track" aria-hidden="true">
+                  <span
+                    className="visit-timeline-fill"
+                    data-open={status.isOpen}
+                    style={{ width: `${progressPct}%` }}
+                  />
+                  <span
+                    className="visit-timeline-marker"
+                    data-open={status.isOpen}
+                    style={{ left: `${progressPct}%` }}
+                  />
+                </div>
+                <div className="visit-timeline-labels">
+                  <span>{openLabel}</span>
+                  {status.currentTimeLabel && (
+                    <span className="visit-timeline-now">{status.currentTimeLabel}</span>
+                  )}
+                  <span>{closeLabel} WIB</span>
+                </div>
+              </div>
             </div>
 
-            <div className="visit-card-body">
-              <h3>
-                <MapPin size={17} aria-hidden="true" />
-                {workshop.brandName}
-              </h3>
+            <div className="visit-band visit-band--address">
+              <div className="visit-addr-head">
+                <h3>
+                  <MapPin size={16} aria-hidden="true" />
+                  {workshop.brandName}
+                </h3>
+                <button
+                  type="button"
+                  className="visit-copy-btn"
+                  data-copied={copiedAddress || undefined}
+                  onClick={handleCopyAddress}
+                  aria-live="polite"
+                >
+                  {copiedAddress ? (
+                    <>
+                      <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                      <span>Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={13} strokeWidth={2} aria-hidden="true" />
+                      <span>Salin alamat</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <address>{workshop.address}</address>
               <p>{workshop.landmark}</p>
               {workshop.ownerName && (
-                <p className="mt-2">
+                <p className="visit-owner-line">
                   {workshop.ownerName} · Berdiri sejak {workshop.establishedYear} · {workshop.experienceSummary}.
                 </p>
               )}
             </div>
 
-            <div className="visit-card-payment">
-              <div className="visit-payment-head">
-                <h4>
-                  <CreditCard size={15} aria-hidden="true" />
-                  Pembayaran di bengkel
-                </h4>
-                <span className="visit-card-methods">{workshop.paymentMethods.join(' · ')}</span>
+            <div className="visit-band visit-band--meta">
+              <div className="visit-meta-block">
+                <div className="visit-payment-head">
+                  <h4>
+                    <CreditCard size={14} aria-hidden="true" />
+                    Pembayaran
+                  </h4>
+                  <span className="visit-card-methods">{workshop.paymentMethods.join(' · ')}</span>
+                </div>
+                <small>{workshop.paymentNote || 'Bayar setelah pengerjaan selesai dan disetujui.'}</small>
               </div>
-              <small>{workshop.paymentNote || 'Bayar setelah pengerjaan selesai dan disetujui.'}</small>
+
+              <div className="visit-meta-block visit-meta-block--contacts">
+                <h4>
+                  <MessageCircle size={14} aria-hidden="true" />
+                  Kontak WhatsApp
+                </h4>
+                <div className="visit-contact-list">
+                  {contacts.map((contact) => (
+                    <a
+                      key={contact.id}
+                      href={'https://wa.me/' + contact.whatsappNumber}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={
+                        contact.isPrimary
+                          ? 'visit-contact-line'
+                          : 'visit-contact-line visit-contact-line--backup'
+                      }
+                    >
+                      <span className="visit-contact-label">
+                        {contact.isPrimary ? contact.label : 'Cadangan (Mas Febri)'}
+                      </span>
+                      <span className="visit-contact-num">
+                        {contact.phoneDisplay}
+                        <ExternalLink size={12} aria-hidden="true" />
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="visit-actions">

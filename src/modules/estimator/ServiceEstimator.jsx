@@ -3,18 +3,29 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { selectionSpring, panelEase } from '../../utils/motion'
 import {
+  Activity,
+  BatteryCharging,
   Bike,
   Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  CircleDot,
   Clock,
+  Cog,
+  Disc3,
+  Info,
+  Layers,
   MessageCircle,
   Package,
   PenLine,
   Plus,
+  Search,
   SlidersHorizontal,
+  Thermometer,
+  Wrench,
   X,
+  Zap,
 } from 'lucide-react'
 import { FilterGrid, FilterGridChips, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
 import RollingNumber from '../../components/ui/RollingNumber.jsx'
@@ -39,6 +50,21 @@ import { getBayDurationMetrics, getSymptomPresets } from '../../utils/workshopEx
 const CUSTOM_PLACEHOLDERS = {
   matic: 'Tulis merek & model, mis. Vespa Sprint',
   manual: 'Tulis merek & model, mis. Kawasaki W175',
+}
+
+const SERVICE_ICONS = {
+  'paket-tune-up': Wrench,
+  'paket-cvt-anti-gredek': Cog,
+  'servis-injeksi-tb': Zap,
+  'servis-rem-ganti-kampas': Disc3,
+  'tambal-ban-isi-angin': CircleDot,
+  'rebuild-shock-depan': Activity,
+  'kaki-kaki-handling': Layers,
+  'perbaikan-kelistrikan-spul': BatteryCharging,
+  'atasi-overheat-waterpump': Thermometer,
+  'konsultasi-cek-keluhan': Search,
+  'top-overhaul': Wrench,
+  'full-overhaul': Cog,
 }
 
 function formatDuration(minutes) {
@@ -85,23 +111,6 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function useIsWideGrid() {
-  const query = '(min-width: 640px)'
-  const [isWide, setIsWide] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : true
-  )
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined
-    const mq = window.matchMedia(query)
-    const onChange = () => setIsWide(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
-  return isWide
-}
-
 export default function ServiceEstimator({
   vehicleType,
   onChangeVehicleType,
@@ -117,7 +126,6 @@ export default function ServiceEstimator({
   const sectionRef = useRef(null)
   const partsTimerRef = useRef(null)
   const modelDropdownRef = useRef(null)
-  const isWideGrid = useIsWideGrid()
   const gridId = `${useId()}-services-grid`
   const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
@@ -560,11 +568,19 @@ export default function ServiceEstimator({
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotate: -7, transition: { duration: 0.14 } }}
                 transition={stampSpring}
               >
-                <BrandStamp
-                  name={workshop.shortName}
-                  year={workshop.establishedYear || 2020}
-                  className="est-nota-stamp-svg"
-                />
+                <motion.div
+                  key={`est-bjm-stamp-${selectedEntries.length}`}
+                  className="h-full w-full"
+                  initial={reducedMotion ? false : { scale: 1.12, rotate: -4 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={stampSpring}
+                >
+                  <BrandStamp
+                    name={workshop.shortName}
+                    year={workshop.establishedYear || 2020}
+                    className="est-nota-stamp-svg"
+                  />
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -614,34 +630,8 @@ export default function ServiceEstimator({
           </p>
         </div>
 
-        {/* Quick Symptom Presets ("Keluhan cepat") */}
-        {symptomPresets.length > 0 && (
-          <div className="est-symptom-strip est-reveal" style={{ '--row-i': 1 }}>
-            <span className="est-symptom-label">Keluhan cepat:</span>
-            <div className="est-symptom-list" role="group" aria-label="Pilih keluhan cepat motor">
-              {symptomPresets.map((preset) => {
-                const isActive =
-                  preset.serviceIds.length > 0 &&
-                  preset.serviceIds.every((id) => Boolean(selectedServices[id]))
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    className="est-symptom-chip"
-                    onClick={() => handleToggleSymptomPreset(preset)}
-                  >
-                    {isActive && <Check size={13} strokeWidth={2.6} aria-hidden="true" />}
-                    <span>{preset.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill (right) */}
-        <div className="est-toolbar-row est-reveal" style={{ '--row-i': 2 }}>
+        <div className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
           <FilterGridChips
             label="Kategori servis"
             filters={filterDefinitions}
@@ -732,7 +722,7 @@ export default function ServiceEstimator({
                         aria-hidden="true"
                       />
                       <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
-                      <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#76746e] sm:inline">
+                      <span className="hidden shrink-0 text-[11.5px] tabular-nums text-[var(--olive)] sm:inline">
                         {activeModelMeta.spec}
                       </span>
                       <ChevronDown
@@ -786,7 +776,7 @@ export default function ServiceEstimator({
                                     <span className="truncate">{m.label}</span>
                                   </span>
                                   <span className="flex shrink-0 items-center gap-2">
-                                    <span className="font-mono text-[11px] tabular-nums text-[#76746e]">
+                                    <span className="text-[11.5px] tabular-nums text-[var(--olive)]">
                                       {m.spec}
                                     </span>
                                     <span className="flex h-4 w-4 items-center justify-center">
@@ -835,6 +825,32 @@ export default function ServiceEstimator({
           </div>
         </div>
 
+        {/* Lightweight Unboxed Quick Symptom Presets ("Keluhan cepat") */}
+        {symptomPresets.length > 0 && (
+          <div className="est-symptom-bar est-reveal" style={{ '--row-i': 2 }}>
+            <span className="est-symptom-label">Keluhan cepat</span>
+            <div className="est-symptom-list" role="group" aria-label="Pilih keluhan cepat motor">
+              {symptomPresets.map((preset) => {
+                const isActive =
+                  preset.serviceIds.length > 0 &&
+                  preset.serviceIds.every((id) => Boolean(selectedServices[id]))
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className="est-symptom-chip"
+                    onClick={() => handleToggleSymptomPreset(preset)}
+                  >
+                    {isActive && <Check size={13} strokeWidth={2.6} aria-hidden="true" />}
+                    <span>{preset.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Mobile Static Receipt Stub Bar */}
         <div className="est-mobile-bar lg:hidden" data-has-items={selectedEntries.length > 0 || undefined}>
           {selectedEntries.length > 0 ? (
@@ -874,14 +890,14 @@ export default function ServiceEstimator({
               value={activeFilter}
               onValueChange={selectFilter}
               getKey={(svc) => svc.id}
-              columns={isWideGrid ? 2 : 1}
-              gap={isWideGrid ? 10 : 8}
+              columns={1}
+              gap={8}
               hideChips
               gridId={gridId}
               autoHeight
               emptyLabel="Tidak ada layanan pada kategori ini untuk motor yang dipilih."
               getItemClassName={(svc) =>
-                selectedServices[svc.id] ? 'est-fg-card--selected' : ''
+                selectedServices[svc.id] ? 'est-row est-fg-card--selected' : 'est-row'
               }
               renderItem={(svc) => {
                 const selectedOptId = selectedServices[svc.id]
@@ -892,58 +908,121 @@ export default function ServiceEstimator({
                 const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
                 const hasCustomOpt =
                   isSelected && activeOpt && svc.partOptions[0] && activeOpt.id !== svc.partOptions[0].id
+                const ServiceIcon = SERVICE_ICONS[svc.id] || Wrench
 
                 return (
-                  <div className="est-card" onPointerMove={handleCardPointerMove}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      className="est-card-toggle"
-                      aria-label={
-                        isSelected
-                          ? `Hapus ${svc.shortName || svc.name} dari nota`
-                          : `Pilih ${svc.shortName || svc.name} ke nota`
-                      }
-                      onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
-                    >
-                      <span
-                        className="est-checkbox-box"
-                        data-checked={isSelected || undefined}
-                        aria-hidden="true"
+                  <div className="est-row-inner" onPointerMove={handleCardPointerMove}>
+                    <div className="est-row-top">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        className="est-row-toggle"
+                        aria-label={
+                          isSelected
+                            ? `Hapus ${svc.shortName || svc.name} dari nota`
+                            : `Pilih ${svc.shortName || svc.name} ke nota`
+                        }
+                        onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
                       >
-                        {isSelected && <Check size={12} strokeWidth={3} />}
-                      </span>
+                        <span
+                          className="est-row-icon"
+                          data-checked={isSelected || undefined}
+                          aria-hidden="true"
+                        >
+                          {isSelected ? (
+                            <Check size={16} strokeWidth={2.7} />
+                          ) : (
+                            <ServiceIcon size={16} strokeWidth={1.85} />
+                          )}
+                        </span>
 
-                      <span className="est-card-info">
-                        <span className="est-card-title">{svc.shortName || svc.name}</span>
-                        <span className="est-card-meta">
-                          <span>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className={svc.isMultiDay ? 'est-wait-leave' : 'est-wait-inline'}>
-                            {svc.isMultiDay ? 'Ditinggal' : 'Bisa ditunggu'}
+                        <span className="est-row-main">
+                          <span className="est-row-title-line">
+                            <span className="est-row-title">{svc.shortName || svc.name}</span>
+                            {svc.isMultiDay && (
+                              <span className="est-wait-leave">Ditinggal</span>
+                            )}
+                          </span>
+                          {svc.symptomHint && (
+                            <span className="est-row-hint">{svc.symptomHint}</span>
+                          )}
+                          <span className="est-row-meta">
+                            <span>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
+                            {!svc.isMultiDay && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="est-wait-inline">Bisa ditunggu</span>
+                              </>
+                            )}
+                            {hasCustomOpt && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="est-row-opt-tag">Paket dipilih</span>
+                              </>
+                            )}
                           </span>
                         </span>
-                      </span>
-                    </button>
 
-                    <div className="est-card-foot">
-                      <div className="est-card-price-wrap">
-                        <span className="est-card-price">
+                        <span className="est-row-price">
                           {formatCompactRupiahRange(combinedMin, combinedMax, svc.isConsultation)}
                         </span>
-                        {hasCustomOpt && <span className="est-card-opt-dot">+ opsi</span>}
-                      </div>
+                      </button>
 
                       <button
                         type="button"
-                        className="est-card-detail-btn"
-                        aria-label={`Detail dan opsi ${svc.shortName || svc.name}`}
+                        className="est-row-info-btn"
+                        aria-label={`Info dan detail ${svc.shortName || svc.name}`}
+                        title="Info detail layanan"
                         onClick={() => setDetailServiceId(svc.id)}
                       >
-                        Detail &amp; opsi
+                        <Info size={16} strokeWidth={1.85} aria-hidden="true" />
+                        <span className="sr-only">Info</span>
                       </button>
                     </div>
+
+                    {svc.partOptions.length > 1 && (
+                      <div
+                        className="est-row-opts-wrap"
+                        data-open={isSelected || undefined}
+                        inert={!isSelected}
+                      >
+                        <div className="est-row-opts-inner">
+                          <div
+                            className="est-row-opts"
+                            role="group"
+                            aria-label={`Pilih paket ${svc.shortName || svc.name}`}
+                          >
+                            <span className="est-row-opts-label">Pilih paket:</span>
+                            <div className="est-inline-opt-list">
+                              {svc.partOptions.map((opt) => {
+                                const isPicked = activeOpt?.id === opt.id
+                                const optTotalMin = (svc.serviceFeeMin || 0) + (opt.priceMin || 0)
+                                const optTotalMax = (svc.serviceFeeMax || 0) + (opt.priceMax || 0)
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    className="est-inline-opt"
+                                    aria-pressed={isPicked}
+                                    onClick={() => onChangePartOption(svc.id, opt.id)}
+                                  >
+                                    <span className="est-inline-opt-label">{opt.label}</span>
+                                    <span className="est-inline-opt-price">
+                                      {formatCompactRupiahRange(
+                                        optTotalMin,
+                                        optTotalMax,
+                                        svc.isConsultation
+                                      )}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )
               }}
@@ -957,6 +1036,7 @@ export default function ServiceEstimator({
             tabIndex={0}
             aria-label="Nota estimasi servis"
           >
+            <span className="est-nota-clip" aria-hidden="true" />
             {renderReceiptBody({ inSheet: false })}
           </aside>
         </div>

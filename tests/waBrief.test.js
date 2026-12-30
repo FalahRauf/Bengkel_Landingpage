@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { workshop } from '../src/data/workshop.js'
 import {
   buildWhatsAppMessage,
+  buildWhatsAppUrl,
   formatPreferredVisitTime,
   getVisitScheduleNotice,
 } from '../src/utils/waBrief.js'
@@ -94,4 +95,16 @@ test('buildWhatsAppMessage includes formatted Rencana Datang line', () => {
     preferredVisitTime,
   })
   assert.ok(msg.includes('• Rencana Datang: Sabtu, 26 Desember 2026 pukul 09.30 WIB'))
+})
+
+test('workshop exposes both primary business and backup owner WhatsApp contacts', () => {
+  assert.ok(Array.isArray(workshop.whatsappContacts))
+  const numbers = workshop.whatsappContacts.map((c) => c.whatsappNumber)
+  assert.ok(numbers.includes('62812959777'))
+  assert.ok(numbers.includes('6287778683072'))
+  assert.equal(workshop.backupWhatsappNumber, '6287778683072')
+  assert.equal(workshop.backupPhoneDisplay, '+62 877-7868-3072')
+
+  const url = buildWhatsAppUrl(workshop.backupWhatsappNumber, 'Halo Mas Febri')
+  assert.ok(url.startsWith('https://wa.me/6287778683072?text='))
 })

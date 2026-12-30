@@ -58,17 +58,41 @@ export default function Footer({ workshop }) {
 
             <div className="footer-contact">
               <h2 className="footer-heading">Kontak</h2>
-              <a
-                className="footer-chat"
-                href={'https://wa.me/' + workshop.whatsappNumber}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {workshop.phoneDisplay}
-                <span>
-                  WhatsApp <ArrowUpRight aria-hidden="true" />
-                </span>
-              </a>
+              <div className="footer-chat-list">
+                {(workshop.whatsappContacts?.length
+                  ? workshop.whatsappContacts
+                  : [
+                      {
+                        id: 'business',
+                        label: 'WA Bisnis',
+                        whatsappNumber: workshop.whatsappNumber,
+                        phoneDisplay: workshop.phoneDisplay,
+                        isPrimary: true,
+                      },
+                    ]
+                ).map((contact) => (
+                  <a
+                    key={contact.id}
+                    className={
+                      contact.isPrimary ? 'footer-chat' : 'footer-chat footer-chat--backup'
+                    }
+                    href={'https://wa.me/' + contact.whatsappNumber}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div className="footer-chat-num">
+                      <strong>{contact.phoneDisplay}</strong>
+                      <small>
+                        {contact.isPrimary ? contact.label : 'Cadangan · Mas Febri'}
+                      </small>
+                    </div>
+                    <span>
+                      {contact.isPrimary ? 'WhatsApp' : 'Alternatif'}{' '}
+                      <ArrowUpRight aria-hidden="true" />
+                    </span>
+                  </a>
+                ))}
+              </div>
               <div className="footer-contact-details">
                 <address className="footer-address">
                   <a href={workshop.mapsUrl} target="_blank" rel="noopener noreferrer">

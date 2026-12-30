@@ -245,7 +245,7 @@ export default function App() {
           onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
         />
 
-        <Suspense fallback={<div id="cek-oli" className="min-h-[600px] bg-[#0b0d11]" />}>
+        <Suspense fallback={<div id="cek-oli" className="min-h-[600px] bg-[var(--moss)]" />}>
           <OilCalculatorSection
             workshop={workshop}
             vehicleType={vehicleType}
@@ -262,7 +262,7 @@ export default function App() {
           />
         </Suspense>
 
-        <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[#0f131b]" />}>
+        <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[var(--sheet)]" />}>
           <ServiceEstimator
             vehicleType={vehicleType}
             onChangeVehicleType={handleChangeVehicleType}
@@ -277,7 +277,7 @@ export default function App() {
           />
         </Suspense>
 
-        <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[#0b0d11]" />}>
+        <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[var(--paper)]" />}>
           <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
         </Suspense>
       </main>

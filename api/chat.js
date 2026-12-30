@@ -20,6 +20,7 @@ const {
   isSampleData,
   verificationStatus,
   address,
+  whatsappContacts,
 } = workshop
 const info = {
   brandName,
@@ -41,6 +42,10 @@ const info = {
     serviceFeeMax,
   })),
   address: !isSampleData && verificationStatus === 'TERVERIFIKASI' ? address : undefined,
+  contacts:
+    !isSampleData && verificationStatus === 'TERVERIFIKASI'
+      ? whatsappContacts?.map(({ label, sublabel, phoneDisplay }) => ({ label, sublabel, phoneDisplay }))
+      : undefined,
   sementara: isSampleData || verificationStatus !== 'TERVERIFIKASI',
 }
 

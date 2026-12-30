@@ -2,7 +2,7 @@ let cancelActive = null
 
 function interruptOnInput(cancel) {
   const events = new AbortController()
-  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+  for (const type of ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown']) {
     window.addEventListener(type, cancel, { passive: true, signal: events.signal })
   }
   return () => events.abort()

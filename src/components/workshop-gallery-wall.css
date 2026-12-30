@@ -603,6 +603,24 @@
     width: 4px;
     height: 84px;
   }
+
+  .galeri-backdrop {
+    will-change: opacity;
+  }
+
+  .galeri-mag-char,
+  .galeri-mag-issue,
+  .galeri-mag-idea,
+  .galeri-mag-idea-roll,
+  .galeri-mag-main-t1,
+  .galeri-mag-main-t2,
+  .galeri-mag-main-desc span,
+  .galeri-mag-num,
+  .galeri-mag-corner-title,
+  .galeri-mag-corner-desc span,
+  .galeri-mag-barcode {
+    will-change: auto;
+  }
 }
 
 /* Reduced motion static fallback */

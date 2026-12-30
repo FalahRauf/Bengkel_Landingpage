@@ -307,6 +307,9 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     let lastScrollDir = 1
     let lastMeasuredW = window.innerWidth
     let prevStageDone = false
+    let isTouching = false
+    const detectMobile = () =>
+      window.innerWidth < 1024 || window.matchMedia('(pointer: coarse)').matches
     let metrics = {
       stageW: 1440,
       stageH: 900,
@@ -322,6 +325,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       fitScale: 0.47,
       baseY: 0,
       dpr: 1,
+      isMobile: detectMobile(),
       morphEnabled: false,
       slideStart: 0.02,
       slideEnd: 0.72,
@@ -424,6 +428,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         fitScale,
         baseY,
         dpr,
+        isMobile: detectMobile(),
         morphEnabled,
         slideStart,
         slideEnd,
@@ -493,8 +498,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         resetMainBox()
       }
 
-      backdrop.style.opacity = bgAlpha.toFixed(3)
-
       // Two-beat exit choreography:
       // 1) Brief editorial dwell on framed 3D motorcycle + magazine cover (slideEnd..magStart).
       // 2) Beat 1 — magazine typography & gallery chrome clear out completely FIRST (..0.852).
@@ -508,11 +511,17 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       const expand = fit(p, 0.855, 0.94, 0, 1, easeCubicInOut)
       const stageDone = p >= 0.94
 
-      // When scrolling back up out of #anatomi into Galeri, return 3D bike smoothly to home side profile.
-      if (prevStageDone && !stageDone) {
+      // On mobile, fade the backdrop smoothly via GPU opacity during Beat 2 instead of re-rasterizing clip-path.
+      const backdropOpacity = metrics.isMobile ? bgAlpha * (1 - expand) : bgAlpha
+      backdrop.style.opacity = backdropOpacity.toFixed(3)
+
+      // Hysteresis: avoid fluttering bjm:anatomy-home right around p = 0.94 on mobile momentum scroll.
+      if (stageDone) {
+        prevStageDone = true
+      } else if (prevStageDone && p < 0.88) {
+        prevStageDone = false
         window.dispatchEvent(new CustomEvent('bjm:anatomy-home'))
       }
-      prevStageDone = stageDone
 
       const hideStage = stageDone || (morphEnabled && !morphHandover)
       stage.style.visibility = hideStage ? 'hidden' : 'visible'
@@ -647,7 +656,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
           if (anatomyEl.dataset.portalActive !== 'on') anatomyEl.dataset.portalActive = 'on'
           const tx = lerp(portalN, 0, expand)
           const ty = lerp(metrics.baseY, 0, expand)
-          const rotDeg = (1 - enterFrac) * -INNER_ROTATION_DEG * (1 - expand)
+          const rotDeg =
+            metrics.isMobile && expand > 0.001
+              ? 0
+              : (1 - enterFrac) * -INNER_ROTATION_DEG * (1 - expand)
           const enterScale = metrics.fitScale * (1 + (1 - enterFrac) * INNER_SCALE)
           const sc = lerp(enterScale, 1, expand)
           anatomyEl.style.setProperty('--portal-tx', `${tx.toFixed(2)}px`)
@@ -719,22 +731,23 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       }
 
       // Punch the evenodd live 3D cutout immediately as the final photo exits left (portalN: mainW -> 0),
-      // then expand from portrait frame to full viewport (expand: 0 -> 1).
-      // Extend outer polygon below stageH so iOS Safari toolbar collapse never leaks bottom pixels.
+      // then expand from portrait frame to full viewport (expand: 0 -> 1) on desktop;
+      // on mobile, freeze the cutout at the integer portrait frame and fade backdrop via GPU opacity.
       let nextClip = 'none'
       if (portalOpening) {
-        const mL = metrics.mainLeft
-        const mT = metrics.mainTop
-        const mR = mL + metrics.mainW
-        const mB = mT + metrics.mainH
-        const W = metrics.stageW
-        const H = Math.max(metrics.stageH, window.innerHeight || metrics.stageH) + 220
-        const slideLeft = mL + (portalN > 0.5 ? Math.max(0, portalN - 2) : 0)
-        const holeL = lerp(slideLeft, 0, expand)
-        const holeR = lerp(mR, W, expand)
-        const holeT = lerp(mT, 0, expand)
-        const holeB = lerp(mB, H, expand)
-        nextClip = `polygon(evenodd, 0px 0px, ${W}px 0px, ${W}px ${H}px, 0px ${H}px, 0px 0px, ${holeL.toFixed(1)}px ${holeT.toFixed(1)}px, ${holeR.toFixed(1)}px ${holeT.toFixed(1)}px, ${holeR.toFixed(1)}px ${holeB.toFixed(1)}px, ${holeL.toFixed(1)}px ${holeB.toFixed(1)}px, ${holeL.toFixed(1)}px ${holeT.toFixed(1)}px)`
+        const mL = Math.round(metrics.mainLeft)
+        const mT = Math.round(metrics.mainTop)
+        const mR = Math.round(metrics.mainLeft + metrics.mainW)
+        const mB = Math.round(metrics.mainTop + metrics.mainH)
+        const W = Math.round(metrics.stageW)
+        const H = Math.round(metrics.stageH + 220)
+        const slideLeft = Math.round(mL + (portalN > 0.5 ? Math.max(0, portalN - 2) : 0))
+        const holeExpand = metrics.isMobile ? 0 : expand
+        const holeL = Math.round(lerp(slideLeft, 0, holeExpand))
+        const holeR = Math.round(lerp(mR, W, holeExpand))
+        const holeT = Math.round(lerp(mT, 0, holeExpand))
+        const holeB = Math.round(lerp(mB, H, holeExpand))
+        nextClip = `polygon(evenodd, 0px 0px, ${W}px 0px, ${W}px ${H}px, 0px ${H}px, 0px 0px, ${holeL}px ${holeT}px, ${holeR}px ${holeT}px, ${holeR}px ${holeB}px, ${holeL}px ${holeB}px, ${holeL}px ${holeT}px)`
       }
       if (nextClip !== lastClip) {
         lastClip = nextClip
@@ -745,6 +758,12 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
 
     const tick = (now) => {
       rafId = 0
+      if (metrics.isMobile) {
+        smoothP = targetP
+        enterP = targetEnterP
+        render()
+        return
+      }
       const dt = lastTime ? Math.min(64, now - lastTime) : 16
       lastTime = now
       const tau = targetP >= 0.94 && smoothP >= 0.84 ? 42 : 76
@@ -776,7 +795,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       // - During Beat 1 (slideEnd..0.855), let the user scroll the magazine cover text away freely.
       // - Only AFTER the magazine text has finished exiting (p >= 0.855), smoothly auto-scroll
       //   to complete the zoom into full interactive #anatomi.
-      if (!instant && !isProgrammaticRef.current) {
+      if (!instant && !isProgrammaticRef.current && !metrics.isMobile && !isTouching) {
         clearAutoSnap()
         if (deltaY > 0.5) lastScrollDir = 1
         else if (deltaY < -0.5) lastScrollDir = -1
@@ -876,9 +895,19 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       measure()
       syncScroll(true)
     })
+    const onTouchStart = () => {
+      isTouching = true
+      clearAutoSnap()
+    }
+    const onTouchEnd = () => {
+      isTouching = false
+    }
     const onMenuLanded = () => syncScroll(true)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize)
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
     window.addEventListener('bjm:menu-landed', onMenuLanded)
     main.addEventListener('pointerdown', onPointerDown, { passive: true })
     main.addEventListener('pointerup', onPointerUp, { passive: true })
@@ -891,6 +920,9 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
       window.removeEventListener('bjm:menu-landed', onMenuLanded)
       main.removeEventListener('pointerdown', onPointerDown)
       main.removeEventListener('pointerup', onPointerUp)

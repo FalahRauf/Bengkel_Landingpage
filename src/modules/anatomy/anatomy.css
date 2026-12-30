@@ -58,12 +58,14 @@ html:has(#anatomi:target) {
 #anatomi .orb-switch {
   transition: opacity 0.34s ease;
 }
+#anatomi .orb-scene {
+  transform: translate3d(0, 0, 0);
+}
 #anatomi[data-portal-active='on'] .orb-scene {
   transform-origin: 50% 52%;
   transform: translate3d(var(--portal-tx, 0px), var(--portal-ty, 0px), 0)
     rotate(var(--portal-rot, 0deg))
     scale(var(--portal-scale, 1));
-  will-change: transform;
   pointer-events: none;
 }
 #anatomi[data-portal-active='on'] .orb-image {

@@ -13,7 +13,64 @@ const FOOTER_NAV = [
   ['#info-bengkel', 'Lokasi bengkel'],
 ]
 
+const FOOTER_DAYS = [
+  [1, 'Senin'],
+  [2, 'Selasa'],
+  [3, 'Rabu'],
+  [4, 'Kamis'],
+  [5, 'Jumat'],
+  [6, 'Sabtu'],
+  [0, 'Minggu'],
+]
+
+const WEEKDAY_KEY_TO_INDEX = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+}
+
+function getTodayWibDayIndex(timezone = 'Asia/Jakarta') {
+  try {
+    const weekday = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      weekday: 'short',
+    }).format(new Date())
+    return WEEKDAY_KEY_TO_INDEX[weekday] ?? new Date().getDay()
+  } catch {
+    return new Date().getDay()
+  }
+}
+
+function formatHoursSlot(entry) {
+  if (!entry) return 'Tutup'
+  const sessions = (Array.isArray(entry) ? entry : [entry]).filter(
+    (s) => s && typeof s.open === 'string' && typeof s.close === 'string'
+  )
+  if (!sessions.length) return 'Tutup'
+  return (
+    sessions
+      .map((s) => `${s.open.replace(':', '.')} – ${s.close.replace(':', '.')}`)
+      .join(', ') + ' WIB'
+  )
+}
+
 export default function Footer({ workshop }) {
+  const todayDayIndex = getTodayWibDayIndex(workshop.timezone)
+  const dailyHours = workshop.hours
+    ? FOOTER_DAYS.map(([dayIndex, label]) => ({
+        dayIndex,
+        days: label,
+        time: formatHoursSlot(workshop.hours[dayIndex]),
+      }))
+    : (workshop.hoursSummary || []).map((item) => ({
+        dayIndex: -1,
+        days: item.days,
+        time: item.time,
+      }))
   return (
     <footer className="workshop-footer" aria-label={workshop.brandName}>
       <div className="footer-panel">
@@ -27,7 +84,7 @@ export default function Footer({ workshop }) {
                 <div className="footer-brand-lockup">
                   <span className="footer-brand-name">{workshop.shortName}</span>
                   <span className="footer-brand-meta">
-                    EST. {workshop.establishedYear || 2020} · PURWOKERTO
+                    EST. {workshop.establishedYear || 2020} · {((workshop.area || 'Purwokerto').split(',').at(-1) || 'Purwokerto').trim().toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -83,7 +140,7 @@ export default function Footer({ workshop }) {
                     <div className="footer-chat-num">
                       <strong>{contact.phoneDisplay}</strong>
                       <small>
-                        {contact.isPrimary ? contact.label : 'Cadangan · Mas Febri'}
+                        {contact.label || (contact.isPrimary ? 'WA Bisnis' : 'Cadangan')}
                       </small>
                     </div>
                     <span>
@@ -99,15 +156,27 @@ export default function Footer({ workshop }) {
                     {workshop.address} <ArrowUpRight aria-hidden="true" />
                   </a>
                 </address>
-                <div className="footer-hours">
-                  {workshop.hoursSummary.map(({ days, time }) => (
-                    <p key={days}>
-                      <strong>{days}</strong>
-                      <span>{time}</span>
-                    </p>
-                  ))}
-                </div>
-                <p className="footer-payment">Tunai &amp; Transfer Bank · Nota berstempel</p>
+                <dl className="footer-hours" aria-label="Jam buka bengkel">
+                  {dailyHours.map(({ dayIndex, days, time }) => {
+                    const isToday = dayIndex === todayDayIndex
+                    return (
+                      <div
+                        key={days}
+                        className="footer-hours-row"
+                        data-today={isToday || undefined}
+                      >
+                        <dt>
+                          {days}
+                          {isToday && <span className="footer-hours-today">Hari ini</span>}
+                        </dt>
+                        <dd>{time}</dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+                <p className="footer-payment">
+                  {(workshop.paymentMethods || ['Tunai', 'Transfer Bank']).join(' & ')} · Nota berstempel
+                </p>
               </div>
             </div>
           </div>

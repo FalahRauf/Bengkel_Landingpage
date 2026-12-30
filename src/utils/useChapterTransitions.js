@@ -194,8 +194,9 @@ export default function useChapterTransitions() {
           let infoEl = chapterEls.get('info-bengkel')
           if (!infoEl?.isConnected) infoEl = document.getElementById('info-bengkel')
           const fRect = footerEl.getBoundingClientRect()
-          const mapCard = infoEl?.querySelector('.visit-map-card')
-          const mapBottom = mapCard && fRect.top < vh ? mapCard.getBoundingClientRect().bottom : null
+          // Measure untransformed .visit-layout so shifting .visit-map-card cannot oscillate overlap state.
+          const visitLayout = infoEl?.querySelector('.visit-layout') || infoEl?.querySelector('.visit-map-card')
+          const mapBottom = visitLayout && fRect.top < vh ? visitLayout.getBoundingClientRect().bottom : null
 
           const footerP = clamp((vh - fRect.top) / Math.max(1, Math.min(vh * 0.88, fRect.height)))
           const footerPStr = footerP.toFixed(4)
@@ -231,7 +232,7 @@ export default function useChapterTransitions() {
             schedule()
           })
         : null
-      mo?.observe(mainEl, { childList: true, subtree: true })
+      mo?.observe(mainEl, { childList: true })
 
       attachChapters()
       syncFrame()

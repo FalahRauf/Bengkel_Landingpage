@@ -32,10 +32,10 @@ export function resolveVehicleModel(vehicleType, modelId) {
     activeSelectValue = modelId
   } else if (modelId === 'vario' && activeGroup === 'matic') {
     activeSelectValue = 'vario-125'
-  } else if (vehicleType === 'bebek' && activeGroup === 'manual') {
-    activeSelectValue = 'supra-x'
   } else if (modelId?.endsWith('-lainnya')) {
     activeSelectValue = activeGroup === 'matic' ? 'matic-lainnya' : 'sport-lainnya'
+  } else if (vehicleType === 'bebek' && activeGroup === 'manual') {
+    activeSelectValue = 'supra-x'
   }
   const activeModelMeta =
     groupModels.find((m) => m.id === activeSelectValue) || groupModels[0]

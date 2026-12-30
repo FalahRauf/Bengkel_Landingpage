@@ -236,7 +236,10 @@ html[data-section-jump]::view-transition-new(root) {
   isolation: isolate;
   background: var(--sheet);
 }
-#bjm-menu li a { position: relative }
+#bjm-menu li a {
+  position: relative;
+  transition: color 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
 #bjm-menu li a[data-highlighted] {color: var(--pine)}
 #bjm-menu li a[data-highlighted] .bjm-row-dot {background: var(--walnut)}
 #bjm-menu ul::after {
@@ -253,7 +256,10 @@ html[data-section-jump]::view-transition-new(root) {
 }
 @media (prefers-reduced-motion: no-preference) {
   #bjm-menu[open] ul::after {
-    transition: transform .27s cubic-bezier(.22,.8,.24,1), width .22s, height .22s;
+    transition:
+      transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 .bjm-row-dot {
@@ -265,6 +271,7 @@ html[data-section-jump]::view-transition-new(root) {
   background: var(--brand-copper, var(--copper));
   flex-shrink: 0;
   opacity: 1;
+  transition: background-color 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #bjm-menu footer {
   position: relative;
@@ -302,7 +309,7 @@ html[data-section-jump]::view-transition-new(root) {
   #bjm-menu footer { min-height: 0; padding-block: 12px; gap: 4px }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bjm-nav *, #bjm-menu, #bjm-menu[open], #bjm-menu[open] :is(nav, footer) { transition: none !important }
+  .bjm-nav *, #bjm-menu, #bjm-menu[open], #bjm-menu[open] :is(nav, footer), #bjm-menu ul::after { transition: none !important }
   #bjm-menu nav, #bjm-menu[open] nav {
     transform: none !important;
     filter: none !important;

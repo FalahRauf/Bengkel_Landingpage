@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { smoothScrollToY } from '../utils/morphNavigate'
 import './workshop-gallery-wall.css'
 
@@ -19,10 +18,8 @@ const SLIDES = [
 
 const TOTAL_SLOTS = SLIDES.length
 const LAST_INDEX = TOTAL_SLOTS - 1
-const GAP_SIZE = 6
-const BORDER_SIZE = 1
-const DOT_MAX_RADIUS = 4.5
-const DOT_INSET = 13
+const GAP_SIZE = 7
+const BORDER_SIZE = 1.25
 const INNER_ROTATION_DEG = -10
 const INNER_SCALE = 0.18
 const MORPH_MIN_WIDTH = 900
@@ -68,7 +65,7 @@ function steppedIndex(raw) {
   return step + fit(frac, 0.1, 0.9, 0, 1, easeSineInOut)
 }
 
-function drawDashedFrame(ctx, w, h, dpr, borderW, borderH, drawProgress, dotScale) {
+function drawDashedFrame(ctx, w, h, dpr, borderW, borderH, drawProgress) {
   ctx.save()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, w + 1, h + 1)
@@ -80,8 +77,8 @@ function drawDashedFrame(ctx, w, h, dpr, borderW, borderH, drawProgress, dotScal
     const activeLen = perimeter * clamp(drawProgress)
 
     ctx.lineWidth = BORDER_SIZE
-    ctx.strokeStyle = 'rgba(20, 22, 26, 0.42)'
-    ctx.setLineDash([3, 3])
+    ctx.strokeStyle = 'rgba(250, 245, 234, 0.72)'
+    ctx.setLineDash([4, 4])
     ctx.beginPath()
 
     // Draw clockwise from top-left matching Oryzo's WearableSectionCanvas.
@@ -103,19 +100,10 @@ function drawDashedFrame(ctx, w, h, dpr, borderW, borderH, drawProgress, dotScal
     ctx.setLineDash([])
   }
 
-  if (dotScale > 0.002) {
-    const cx = (w + borderW) / 2 - DOT_INSET
-    const cy = (h - borderH) / 2 + DOT_INSET
-    ctx.fillStyle = '#804012'
-    ctx.beginPath()
-    ctx.arc(cx, cy, Math.max(0, DOT_MAX_RADIUS * dotScale), 0, Math.PI * 2)
-    ctx.fill()
-  }
-
   ctx.restore()
 }
 
-function PortalThumbCover({ liveModelThumb, liveModelName, liveModelEngine, liveZoneCount }) {
+function PortalThumbCover({ liveModelThumb, liveModelName, liveModelEngine, liveZoneCount, brandLine }) {
   return (
     <>
       <img
@@ -163,7 +151,7 @@ function PortalThumbCover({ liveModelThumb, liveModelName, liveModelEngine, live
           <span className="galeri-mag-corner-title">{liveModelName.toUpperCase()}</span>
           <span className="galeri-mag-corner-desc">
             <span>{liveModelEngine.toUpperCase()}</span>
-            <span>BERKAH JAYA MOTOR · PURWOKERTO</span>
+            <span>{brandLine}</span>
           </span>
           <svg
             className="galeri-mag-barcode"
@@ -190,7 +178,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
   const trackRef = useRef(null)
   const slideRefs = useRef([])
   const innerRefs = useRef([])
-  const firstBarRef = useRef(null)
   const leftTrackRef = useRef(null)
   const rightTrackRef = useRef(null)
   const leftThumbsWrapRef = useRef(null)
@@ -219,12 +206,15 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
   const phaseBoundsRef = useRef({ slideStart: 0.02, slideEnd: 0.72 })
   const autoScrollTimerRef = useRef(null)
   const isProgrammaticRef = useRef(false)
+  const programmaticSeqRef = useRef(0)
 
   const liveModelName = anatomyModel?.name || 'Honda Scoopy'
   const liveModelEngine = anatomyModel?.engine || '109,5 cc · eSP · 2 klep'
   const liveZoneCount = String(anatomyModel?.zones?.length || 4).padStart(2, '0')
   const liveModelThumb =
     anatomySnapshot || `/anatomy/collection/${anatomyModel?.id || '02'}-480.webp`
+  const cityLabel = (workshop?.area || 'Purwokerto').split(',').at(-1)?.trim() || 'Purwokerto'
+  const brandLine = `${workshop?.shortName || 'Berkah Jaya Motor'} · ${cityLabel}`.toUpperCase()
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: no-preference)')
@@ -249,14 +239,15 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     const travel = Math.max(1, section.offsetHeight - window.innerHeight)
     const { slideStart, slideEnd } = phaseBoundsRef.current
     const pTarget = slideStart + (clamped / LAST_INDEX) * (slideEnd - slideStart)
+    const seq = ++programmaticSeqRef.current
     isProgrammaticRef.current = true
     smoothScrollToY(Math.round(sectionTop + pTarget * travel), {
       duration,
       onDone: () => {
-        isProgrammaticRef.current = false
+        if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
       },
     }).then(() => {
-      isProgrammaticRef.current = false
+      if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
     })
   }
 
@@ -271,14 +262,15 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     const targetY = Math.round(sectionTop + 0.965 * travel)
     const remaining = clamp(0.965 - portalProgressRef.current, 0, 0.3)
     const duration = Math.round(clamp(remaining * 5200, 740, 1280))
+    const seq = ++programmaticSeqRef.current
     isProgrammaticRef.current = true
     smoothScrollToY(targetY, {
       duration,
       onDone: () => {
-        isProgrammaticRef.current = false
+        if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
       },
     }).then(() => {
-      isProgrammaticRef.current = false
+      if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
     })
   }
 
@@ -287,7 +279,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       wasSwipeRef.current = false
       return
     }
-    if (e.target.closest('button, a')) return
+    if (e.target.closest('button, a, [role="button"]')) return
     const clickFloor = phaseBoundsRef.current.slideEnd - 0.02
     if (portalProgressRef.current >= clickFloor && portalProgressRef.current < 0.94) {
       scrollToFullAnatomy()
@@ -464,9 +456,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       const borderEnter = morphEnabled
         ? fit(p, 0.085, 0.145, 0, 1, easeCubicOut)
         : fit(enterP, 0.15, 0.92, 0, 1, easeCubicOut)
-      const dotEnter = morphEnabled
-        ? fit(p, 0.105, 0.15, 0, 1, easeBackOut)
-        : fit(enterP, 0.3, 1, 0, 1, easeBackOut)
 
       if (morphHandover && p < 0.28) {
         if (section.dataset.morphOver !== 'on') section.dataset.morphOver = 'on'
@@ -474,11 +463,9 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         delete section.dataset.morphOver
       }
 
-      const storyPhotoEl = morphEnabled
-        ? document.querySelector('#tentang-bengkel .story-photos--right')
-        : null
+      const storyPhotoEl = document.querySelector('#tentang-bengkel .story-photos--right')
       if (storyPhotoEl) {
-        if (morphHandover) {
+        if (morphEnabled && morphHandover) {
           if (storyPhotoEl.dataset.morphHandoff !== 'on') storyPhotoEl.dataset.morphHandoff = 'on'
         } else if (storyPhotoEl.dataset.morphHandoff) {
           delete storyPhotoEl.dataset.morphHandoff
@@ -491,7 +478,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         const curT = lerp(metrics.startTop, metrics.mainTop, morphT)
         const curW = lerp(metrics.startW, metrics.mainW, morphT)
         const curH = lerp(metrics.startH, metrics.mainH, morphT)
-        const curR = lerp(14, 0, morphT)
         const shadowA = lerp(0.24, 0, morphT)
         main.style.left = `${curL.toFixed(2)}px`
         main.style.top = `${curT.toFixed(2)}px`
@@ -499,7 +485,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         main.style.height = `${curH.toFixed(2)}px`
         main.style.transform = 'none'
         if (viewportRef.current) {
-          viewportRef.current.style.borderRadius = `${curR.toFixed(2)}px 0 0 ${curR.toFixed(2)}px`
+          viewportRef.current.style.borderRadius = '0px'
           viewportRef.current.style.boxShadow =
             shadowA > 0.005 ? `0 20px 44px -20px rgba(18, 21, 25, ${shadowA.toFixed(3)})` : 'none'
         }
@@ -508,9 +494,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       }
 
       backdrop.style.opacity = bgAlpha.toFixed(3)
-      if (firstBarRef.current) {
-        firstBarRef.current.style.opacity = morphEnabled ? uiIn.toFixed(3) : ''
-      }
 
       // Two-beat exit choreography:
       // 1) Brief editorial dwell on framed 3D motorcycle + magazine cover (slideEnd..magStart).
@@ -718,11 +701,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         indicatorBarRef.current.parentElement.style.opacity = chromeAlpha.toFixed(3)
       }
 
-      // Animated dashed focus frame + top-right copper corner dot.
+      // Animated crisp light-cream dashed focus frame.
       const borderProg = borderEnter
-      const dotScale = dotEnter * (1 - fadeOut)
       canvas.style.opacity = (borderProg > 0.002 ? 1 - fadeOut : 0).toFixed(3)
-      const canvasKey = `${borderProg.toFixed(3)}|${dotScale.toFixed(3)}`
+      const canvasKey = borderProg.toFixed(3)
       if (canvasKey !== lastCanvasKey && ctx) {
         lastCanvasKey = canvasKey
         drawDashedFrame(
@@ -733,7 +715,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
           metrics.borderW,
           metrics.borderH,
           borderProg,
-          dotScale,
         )
       }
 
@@ -933,25 +914,17 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     }
   }, [motionEnabled])
 
-  const activePhoto = SLIDES[Math.min(activeSlot, LAST_INDEX)]
-
   if (!motionEnabled) {
     return (
       <section id="galeri-bengkel" className="galeri-static" aria-labelledby="gallery-title">
         <div className="galeri-static-inner">
           <header className="galeri-static-head">
-            <span className="galeri-eyebrow">{workshop.shortName}</span>
-            <h2 id="gallery-title">Galeri Bengkel</h2>
-            <p>{workshop.area}</p>
+            <h2 id="gallery-title">GALERI BENGKEL</h2>
           </header>
           <div className="galeri-static-grid">
-            {SLIDES.filter((s) => !s.isPortal).map((photo, idx) => (
+            {SLIDES.filter((s) => !s.isPortal).map((photo) => (
               <figure key={photo.file} className="galeri-static-card">
                 <img src={photo.file} alt={photo.caption} loading="lazy" decoding="async" />
-                <figcaption>
-                  <span>{String(idx + 1).padStart(2, '0')}</span>
-                  {photo.caption}
-                </figcaption>
               </figure>
             ))}
           </div>
@@ -970,10 +943,12 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
           e.preventDefault()
+          e.stopPropagation()
           if (activeSlotRef.current >= LAST_INDEX) scrollToFullAnatomy()
           else scrollToSlot(activeSlotRef.current + 1)
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault()
+          e.stopPropagation()
           scrollToSlot(activeSlotRef.current - 1)
         }
       }}
@@ -982,38 +957,9 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         {/* Clean light workshop backdrop with dynamic evenodd cutout directly onto #anatomi 3D */}
         <div className="galeri-backdrop" ref={backdropRef} aria-hidden="true" />
 
-        {/* Left-side Oryzo editorial heading + active photo caption */}
+        {/* Minimal Oryzo-style left editorial title */}
         <div className="galeri-copy" ref={copyRef}>
-          <span className="galeri-eyebrow">{workshop.shortName}</span>
-          <h2 id="gallery-title">Galeri Bengkel</h2>
-          <div className="galeri-meta" aria-live="polite">
-            <span className="galeri-counter">
-              {String(activeSlot + 1).padStart(2, '0')} / {String(TOTAL_SLOTS).padStart(2, '0')}
-            </span>
-            <span className="galeri-caption">
-              {activePhoto.isPortal ? `${activePhoto.caption} · ${liveModelName}` : activePhoto.caption}
-            </span>
-          </div>
-          <div className="galeri-controls">
-            <button
-              type="button"
-              aria-label="Foto sebelumnya"
-              disabled={activeSlot <= 0}
-              onClick={() => scrollToSlot(activeSlot - 1)}
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={activeSlot >= LAST_INDEX ? 'Buka Anatomi motor 3D' : 'Foto berikutnya'}
-              onClick={() => {
-                if (activeSlot >= LAST_INDEX) scrollToFullAnatomy()
-                else scrollToSlot(activeSlot + 1)
-              }}
-            >
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </div>
+          <h2 id="gallery-title">GALERI BENGKEL</h2>
         </div>
 
         {/* Left 35%-scale queued thumbnail track (past photos) */}
@@ -1038,6 +984,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                     liveModelName={liveModelName}
                     liveModelEngine={liveModelEngine}
                     liveZoneCount={liveZoneCount}
+                    brandLine={brandLine}
                   />
                 ) : (
                   <img src={photo.file} alt="" loading="lazy" decoding="async" />
@@ -1048,12 +995,13 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         </div>
 
         {/* Right 35%-scale queued thumbnail track (upcoming photos, ending with exact miniature Magazine Cover) */}
-        <div className="galeri-thumbs-wrapper is-right" ref={rightThumbsWrapRef}>
+        <div className="galeri-thumbs-wrapper is-right" ref={rightThumbsWrapRef} aria-hidden="true">
           <div className="galeri-thumbs-track" ref={rightTrackRef}>
             {SLIDES.map((photo, idx) => (
               <button
                 key={photo.file}
                 type="button"
+                tabIndex={-1}
                 className={
                   photo.isPortal
                     ? 'galeri-thumb-item galeri-thumb-item--portal'
@@ -1068,6 +1016,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                     liveModelName={liveModelName}
                     liveModelEngine={liveModelEngine}
                     liveZoneCount={liveZoneCount}
+                    brandLine={brandLine}
                   />
                 ) : (
                   <img src={photo.file} alt="" loading="lazy" decoding="async" />
@@ -1094,12 +1043,18 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                     role="button"
                     tabIndex={activeSlot === LAST_INDEX ? 0 : -1}
                     aria-label="Buka Anatomi motor 3D layar penuh"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      if (wasSwipeRef.current) {
+                        wasSwipeRef.current = false
+                        return
+                      }
                       if (activeSlotRef.current === LAST_INDEX) scrollToFullAnatomy()
                     }}
                     onKeyDown={(e) => {
                       if ((e.key === 'Enter' || e.key === ' ') && activeSlotRef.current === LAST_INDEX) {
                         e.preventDefault()
+                        e.stopPropagation()
                         scrollToFullAnatomy()
                       }
                     }}
@@ -1205,7 +1160,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                               magRightRefs.current[2] = el
                             }}
                           >
-                            BERKAH JAYA MOTOR · PURWOKERTO
+                            {brandLine}
                           </span>
                         </div>
                         <svg
@@ -1242,13 +1197,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                         loading={idx < 2 ? 'eager' : 'lazy'}
                         decoding="async"
                       />
-                      <figcaption
-                        className="galeri-slide-bar"
-                        ref={idx === 0 ? firstBarRef : undefined}
-                      >
-                        <span className="galeri-slide-tag">{photo.tag}</span>
-                        <strong>{photo.caption}</strong>
-                      </figcaption>
                     </div>
                   </figure>
                 ),

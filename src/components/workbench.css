@@ -124,15 +124,15 @@
   top: 50%;
   transform: translateY(-50%);
   right: var(--pad);
-  width: min(27vw, 370px);
+  width: min(29vw, 410px);
 }
 .bench-action p {
-  font-size: clamp(20px, 2.15vw, 42px);
-  line-height: 1.14;
+  font-size: clamp(20px, 2.05vw, 36px);
+  line-height: 1.16;
   font-weight: 540;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.03em;
   color: var(--paper);
-  text-wrap: balance;
+  text-wrap: normal;
 }
 .oryzo-copy-line {
   display: block;
@@ -147,7 +147,8 @@
   will-change: opacity, filter;
 }
 .oryzo-space {
-  white-space: pre;
+  display: inline;
+  white-space: normal;
 }
 .bench-cta-wrap {
   margin-top: 3svh;

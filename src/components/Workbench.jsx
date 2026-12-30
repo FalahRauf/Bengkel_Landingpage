@@ -38,7 +38,7 @@ function createOryzoHeroDriver(layer) {
     const stageW = stageRect.width || window.innerWidth || 1
     const stageH = stageRect.height || window.innerHeight || 1
     isFineDesktop = window.innerWidth >= 768 && finePointerQuery.matches
-    isMobileLayout = window.innerWidth < 768 || stageW / stageH < 0.94
+    isMobileLayout = stageW / stageH < 0.94
 
     const navHome = getNavHome()
     if (!navHome) return

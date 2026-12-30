@@ -857,6 +857,22 @@
   background: rgb(255 255 255 / 92%);
   border-color: var(--olive);
 }
+.bjm-ai-dialog :focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+.bjm-ai-dialog .bjm-ai-composer:focus-within {
+  border-color: var(--pine);
+  outline: 2px solid var(--pine);
+  outline-offset: 1px;
+}
+.bjm-ai-dialog .bjm-ai-composer[data-listening='true']:focus-within {
+  border-color: var(--copper);
+  outline-color: var(--copper);
+}
+.bjm-ai-dialog .bjm-ai-composer input:focus-visible {
+  outline: none;
+}
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .bjm-ai-dialog {
     background: rgb(255 254 251 / 78%);

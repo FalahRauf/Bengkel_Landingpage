@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { selectionSpring, panelEase } from '../../utils/motion'
 import {
@@ -304,7 +304,7 @@ function loadDraft() {
       }
     }
     if (typeof parsed.customModelName === 'string') {
-      draft.customModelName = parsed.customModelName.trim().slice(0, 60)
+      draft.customModelName = Array.from(parsed.customModelName.trim()).slice(0, 60).join('')
     }
     if (typeof parsed.lastChangeDate === 'string' && DATE_RE.test(parsed.lastChangeDate)) {
       draft.lastChangeDate = parsed.lastChangeDate
@@ -366,6 +366,7 @@ export default function OilCalculatorSection({
   onResultChange,
   selectedMaintenanceIds = [],
   onToggleMaintenance,
+  onOpenBrief,
 }) {
   const saved = useMemo(() => loadDraft(), [])
   const isHydratedRef = useRef(false)
@@ -435,15 +436,17 @@ export default function OilCalculatorSection({
     if (group === activeGroup) return
     setModelMenuOpen(false)
     const first = VEHICLE_MODELS[group][0]
-    onChangeVehicleType?.(first.type)
-    onChangeModelId?.(first.id)
+    onChangeVehicleType?.(first.type, first.id)
   }
 
   const handleSelectModel = (nextId) => {
     const found = groupModels.find((m) => m.id === nextId)
     if (!found) return
-    if (found.type !== vehicleType) onChangeVehicleType?.(found.type)
-    onChangeModelId?.(found.id)
+    if (found.type !== vehicleType) {
+      onChangeVehicleType?.(found.type, found.id)
+    } else {
+      onChangeModelId?.(found.id)
+    }
     setModelMenuOpen(false)
   }
 
@@ -488,14 +491,7 @@ export default function OilCalculatorSection({
     }
   }, [slides, activeSlideId])
 
-  // Restore saved vehicle selection once on mount
-  useEffect(() => {
-    if (!saved) return
-    if (saved.vehicleType) onChangeVehicleType?.(saved.vehicleType)
-    if (saved.modelId) onChangeModelId?.(saved.modelId)
-    if (saved.customModelName) onChangeCustomModelName?.(saved.customModelName)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Vehicle draft is hydrated once in App.jsx initial state to avoid clobbering user selections on lazy mount.
 
   // Keep engine oil result synced with App/BriefBar/AssistantShell regardless of active slide
   const oilDate = datesByComponent['oli-mesin'] ?? defaultDateAgo(45)
@@ -770,9 +766,6 @@ export default function OilCalculatorSection({
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
             Perawatan berkala
           </h2>
-          <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Pilih motor dan isi jarak tempuh untuk melihat jadwal ganti oli &amp; perawatan.
-          </p>
         </div>
 
         <div className="component-dock">
@@ -782,7 +775,16 @@ export default function OilCalculatorSection({
             </button>
             <button type="button" onClick={() => handleStepSlide(-1)} aria-label="Komponen sebelumnya"><ChevronLeft size={18} /></button>
             <button type="button" onClick={() => handleStepSlide(1)} aria-label="Komponen berikutnya"><ChevronRight size={18} /></button>
-            {totalQueuedCount > 0 && <small>{totalQueuedCount} di brief WA</small>}
+            {totalQueuedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenBrief?.()}
+                className="component-brief-pill"
+                aria-label={`Buka brief WA (${totalQueuedCount} item tersimpan)`}
+              >
+                {totalQueuedCount} di brief WA
+              </button>
+            )}
           </div>
           {quickSlides.length > 0 && (
             <div className="component-quick-pills" role="group" aria-label="Pintasan komponen umum">
@@ -894,7 +896,6 @@ export default function OilCalculatorSection({
                 <div
                   ref={modelDropdownRef}
                   className="oil-select-wrap"
-                  onKeyDown={handleModelTriggerKeyDown}
                 >
                   <button
                     id="oil-model"
@@ -902,6 +903,7 @@ export default function OilCalculatorSection({
                     aria-haspopup="listbox"
                     aria-expanded={modelMenuOpen}
                     aria-controls="oil-model-listbox"
+                    onKeyDown={handleModelTriggerKeyDown}
                     onClick={() => {
                       const idx = Math.max(0, groupModels.findIndex((m) => m.id === activeSelectValue))
                       setHighlightedIdx(idx)
@@ -942,8 +944,8 @@ export default function OilCalculatorSection({
                           const isSelected = m.id === activeSelectValue
                           const isHighlighted = idx === highlightedIdx
                           return (
-                            <div key={m.id}>
-                              {m.isOther && <div className="oil-select-divider" role="separator" />}
+                            <Fragment key={m.id}>
+                              {m.isOther && <div className="oil-select-divider" role="presentation" aria-hidden="true" />}
                               <button
                                 type="button"
                                 role="option"
@@ -951,6 +953,7 @@ export default function OilCalculatorSection({
                                 aria-selected={isSelected}
                                 data-active={isHighlighted}
                                 onMouseEnter={() => setHighlightedIdx(idx)}
+                                onFocus={() => setHighlightedIdx(idx)}
                                 onClick={() => handleSelectModel(m.id)}
                                 className="oil-select-option cursor-pointer"
                               >
@@ -971,7 +974,7 @@ export default function OilCalculatorSection({
                                   </span>
                                 </span>
                               </button>
-                            </div>
+                            </Fragment>
                           )
                         })}
                       </motion.div>
@@ -1468,9 +1471,10 @@ export default function OilCalculatorSection({
                       </div>
 
                       <p className="oil-meter-note">
+                        Perkiraan awal, bukan pengganti cek fisik mekanik.
                         {activeSlide.isOil && vehicleType === 'matic'
-                          ? 'Motor matic: cek juga oli gardan secara berkala.'
-                          : 'Perkiraan awal, bukan pengganti cek fisik mekanik.'}
+                          ? ' Motor matic: cek juga oli gardan secara berkala.'
+                          : ''}
                       </p>
                     </div>
                   </div>

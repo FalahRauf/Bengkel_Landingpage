@@ -487,7 +487,7 @@ export default function LanyardBadge({
     }
 
     const onDown = (e) => {
-      if (e.button > 0) return
+      if (drag || e.button > 0) return
       const [x, y] = local(e)
       const T = pts[iT]
       drag = {
@@ -554,15 +554,20 @@ export default function LanyardBadge({
       if (shouldFlip) flip()
     }
 
-    const onCancel = (e) => {
-      if (!drag || e.pointerId !== drag.id) return
-      const wasActive = drag.active
+    const cancelActiveDrag = () => {
+      if (!drag) return
+      const { id, active } = drag
       drag = null
-      if (wasActive) {
-        releaseCapture(e.pointerId)
-        pts[iT].w = 0.8
+      if (active) {
+        releaseCapture(id)
+        if (pts[iT]) pts[iT].w = 0.8
         card.style.cursor = 'grab'
       }
+    }
+
+    const onCancel = (e) => {
+      if (!drag || e.pointerId !== drag.id) return
+      cancelActiveDrag()
     }
 
     card.addEventListener('pointerdown', onDown)
@@ -689,7 +694,7 @@ export default function LanyardBadge({
     }
 
     const triggerDrop = () => {
-      if (hasDropped || reduced) return
+      if (hasDropped || reduced || dropProgress > 0) return
       dropProgress = 0.001
       const C = pts[iC]
       if (C) {
@@ -748,6 +753,7 @@ export default function LanyardBadge({
       resizeTimer = setTimeout(() => {
         resizeTimer = 0
         if (Math.abs(root.clientWidth - W) <= 12 && Math.abs(root.clientHeight - H) <= 24) return
+        cancelActiveDrag()
         build()
         draw()
         place()
@@ -758,6 +764,7 @@ export default function LanyardBadge({
 
     return () => {
       isVisible = false
+      cancelActiveDrag()
       clearTimeout(resizeTimer)
       stopLoop()
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -859,7 +866,7 @@ export default function LanyardBadge({
         ref={cardRef}
         role="button"
         tabIndex={0}
-        aria-label="Kartu identitas bengkel Berkah Jaya Motor. Tarik untuk mengayun, klik atau tekan Enter untuk membalik."
+        aria-label={`Kartu identitas bengkel ${name || 'Berkah Jaya Motor'}. Tarik untuk mengayun, klik atau tekan Enter untuk membalik.`}
         aria-pressed={showBack}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -867,7 +874,7 @@ export default function LanyardBadge({
             flipRef.current()
           }
         }}
-        className="absolute left-0 top-0 outline-none focus-visible:ring-2 focus-visible:ring-[#111110]"
+        className="lanyard-card absolute left-0 top-0 outline-none focus-visible:ring-2 focus-visible:ring-[#111110]"
         style={{
           width: effCw,
           height: effCh + effRingR + effClipH,

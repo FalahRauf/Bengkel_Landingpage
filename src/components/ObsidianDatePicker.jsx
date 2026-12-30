@@ -92,27 +92,54 @@ export default function ObsidianDatePicker({
     if (!btn || typeof window === 'undefined') return
     const vw = window.innerWidth
     const vh = window.innerHeight
-    if (vw <= 639) {
+    if (vw <= 639 || vh <= 440) {
       setPos({ top: 0, left: 0, isMobile: true })
       return
     }
     const rect = btn.getBoundingClientRect()
+    if (rect.bottom < 0 || rect.top > vh) {
+      setOpen(false)
+      return
+    }
     const cardW = 308
     const cardH = 368
     const spaceBelow = vh - rect.bottom
     const openUp = spaceBelow < cardH + 16 && rect.top > cardH + 16
-    const top = openUp
-      ? Math.max(12, rect.top - cardH - 8)
-      : Math.min(vh - cardH - 12, rect.bottom + 8)
+    const maxTop = Math.max(12, vh - cardH - 12)
+    const rawTop = openUp ? rect.top - cardH - 8 : rect.bottom + 8
+    const top = Math.max(12, Math.min(maxTop, rawTop))
     const left = Math.max(12, Math.min(vw - cardW - 12, rect.left))
     setPos({ top, left, isMobile: false })
+  }
+
+  const clampYearMonth = (year, month) => {
+    let y = Math.min(maxYear, Math.max(minYear, year))
+    let m = month
+    if (minDate) {
+      const minY = minDate.getFullYear()
+      const minM = minDate.getMonth()
+      if (y < minY || (y === minY && m < minM)) {
+        y = minY
+        m = minM
+      }
+    }
+    if (maxDate) {
+      const maxY = maxDate.getFullYear()
+      const maxM = maxDate.getMonth()
+      if (y > maxY || (y === maxY && m > maxM)) {
+        y = maxY
+        m = maxM
+      }
+    }
+    return [y, m]
   }
 
   const handleToggle = () => {
     if (!open) {
       const seed = parseYmd(value) || parseYmd(todayYmd)
-      setViewYear(seed.getFullYear())
-      setViewMonth(seed.getMonth())
+      const [cy, cm] = clampYearMonth(seed.getFullYear(), seed.getMonth())
+      setViewYear(cy)
+      setViewMonth(cm)
       setView('days')
       syncPosition()
     }
@@ -122,12 +149,12 @@ export default function ObsidianDatePicker({
   useEffect(() => {
     if (!open) return
     syncPosition()
-    if (pos.isMobile && popoverRef.current) {
-      const firstFocusable = popoverRef.current.querySelector(
+    const focusRaf = requestAnimationFrame(() => {
+      const firstFocusable = popoverRef.current?.querySelector(
         'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
       firstFocusable?.focus({ preventScroll: true })
-    }
+    })
     const onPointerDown = (e) => {
       if (triggerRef.current?.contains(e.target)) return
       if (popoverRef.current?.contains(e.target)) return
@@ -141,13 +168,14 @@ export default function ObsidianDatePicker({
         triggerRef.current?.focus({ preventScroll: true })
         return
       }
-      if (e.key === 'Tab' && pos.isMobile && popoverRef.current) {
+      if (e.key === 'Tab' && popoverRef.current) {
         const focusable = Array.from(
           popoverRef.current.querySelectorAll(
             'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
           )
         ).filter((el) => el.getClientRects().length > 0)
         if (focusable.length === 0) return
+        e.stopPropagation()
         const first = focusable[0]
         const last = focusable[focusable.length - 1]
         const active = document.activeElement
@@ -168,6 +196,7 @@ export default function ObsidianDatePicker({
     window.addEventListener('resize', onViewportChange)
     window.addEventListener('scroll', onViewportChange, true)
     return () => {
+      cancelAnimationFrame(focusRaf)
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('resize', onViewportChange)
@@ -194,13 +223,31 @@ export default function ObsidianDatePicker({
   }
 
   const canStepPrev = () => {
-    if (view === 'days') return !isMonthDisabled(viewMonth === 0 ? viewYear - 1 : viewYear, viewMonth === 0 ? 11 : viewMonth - 1)
+    if (view === 'days') {
+      const prevY = viewMonth === 0 ? viewYear - 1 : viewYear
+      const prevM = viewMonth === 0 ? 11 : viewMonth - 1
+      if (prevY < minYear) return false
+      if (min) {
+        const lastOfPrev = toYmd(prevY, prevM, new Date(prevY, prevM + 1, 0).getDate())
+        if (lastOfPrev < min) return false
+      }
+      return true
+    }
     if (view === 'months') return viewYear - 1 >= minYear
     return yearStart - 1 >= minYear
   }
 
   const canStepNext = () => {
-    if (view === 'days') return !isMonthDisabled(viewMonth === 11 ? viewYear + 1 : viewYear, viewMonth === 11 ? 0 : viewMonth + 1)
+    if (view === 'days') {
+      const nextY = viewMonth === 11 ? viewYear + 1 : viewYear
+      const nextM = viewMonth === 11 ? 0 : viewMonth + 1
+      if (nextY > maxYear) return false
+      if (max) {
+        const firstOfNext = toYmd(nextY, nextM, 1)
+        if (firstOfNext > max) return false
+      }
+      return true
+    }
     if (view === 'months') return viewYear + 1 <= maxYear
     return yearStart + 12 <= maxYear
   }
@@ -220,7 +267,12 @@ export default function ObsidianDatePicker({
   const handleHeaderClick = () => {
     if (view === 'days') setView('months')
     else if (view === 'months') setView('years')
-    else setView('days')
+    else {
+      const [cy, cm] = clampYearMonth(viewYear, viewMonth)
+      setViewYear(cy)
+      setViewMonth(cm)
+      setView('days')
+    }
   }
 
   const headerText =
@@ -299,7 +351,7 @@ export default function ObsidianDatePicker({
                   <span key={day}>{day}</span>
                 ))}
               </div>
-              <div className="odp-grid" role="grid" aria-label={headerText}>
+              <div className="odp-grid" role="group" aria-label={headerText}>
                 {cells.map((cell) => {
                   const disabled = isDayDisabled(cell.ymd)
                   const isSelected = value === cell.ymd

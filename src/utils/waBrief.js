@@ -115,12 +115,24 @@ export function getVisitScheduleNotice(workshop, visitDate, visitTime) {
   return null
 }
 
+// Potong berdasarkan code point dan buang lone surrogate agar encodeURIComponent
+// tidak pernah melempar URIError.
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
+function safeSlice(text, maxLen) {
+  const clean = String(text || '').replace(LONE_SURROGATE_RE, '')
+  const chars = Array.from(clean)
+  return chars.length <= maxLen ? clean : chars.slice(0, maxLen).join('')
+}
+
 function sanitizeBriefText(text, maxLen) {
-  return String(text || '')
-    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen)
+  return safeSlice(
+    String(text || '')
+      .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    maxLen,
+  )
 }
 
 const MAX_WA_MESSAGE_LEN = 2000
@@ -186,13 +198,13 @@ export function buildWhatsAppMessage({
   const body = lines.join('\n')
   const maxBodyLen = Math.max(0, MAX_WA_MESSAGE_LEN - closing.length)
   if (body.length <= maxBodyLen) return body + closing
-  const truncated = maxBodyLen > 0 ? body.slice(0, maxBodyLen - 1).trimEnd() + '…' : ''
+  const truncated = maxBodyLen > 0 ? safeSlice(body, maxBodyLen - 1).trimEnd() + '…' : ''
   return truncated + closing
 }
 
 export function buildWhatsAppUrl(whatsappNumber, message) {
   const cleanNumber = String(whatsappNumber || '').replace(/[^\d]/g, '')
   if (cleanNumber.length < 8 || cleanNumber.length > 15) return ''
-  const capped = String(message || '').slice(0, MAX_WA_MESSAGE_LEN)
+  const capped = safeSlice(message, MAX_WA_MESSAGE_LEN)
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(capped)}`
 }

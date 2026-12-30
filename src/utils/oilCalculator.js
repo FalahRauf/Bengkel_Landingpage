@@ -16,6 +16,18 @@ function percentLeft(used, limit) {
   return Math.min(99, Math.max(1, Math.round(((limit - used) * 100) / limit)))
 }
 
+function getTodayWibDate() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+    const parsed = parseLocalDate(parts)
+    if (parsed) return parsed
+  } catch {
+    // Fallback to browser local date
+  }
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+}
+
 function parseLocalDate(value) {
   if (typeof value === 'string') {
     const match = DATE_ONLY_RE.exec(value.trim())
@@ -67,7 +79,7 @@ export function calculateComponentStatus({
   dailyKm = 15,
   weeklyTrips = 5,
   kmPerTrip = 10,
-  now = new Date(),
+  now,
 }) {
   const schedule = oilSchedules[vehicleType] || oilSchedules.matic
   const model = schedule.models.find((m) => m.id === modelId)
@@ -86,7 +98,10 @@ export function calculateComponentStatus({
   const isOil = componentName === 'Oli Mesin'
 
   const start = parseLocalDate(lastChangeDate)
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const today =
+    now instanceof Date && !Number.isNaN(now.getTime())
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      : getTodayWibDate()
   if (!start || start.getFullYear() < 2000) {
     return { valid: false, error: `Tanggal terakhir ${isOil ? 'ganti oli' : 'cek ' + componentName} belum valid.` }
   }
@@ -122,7 +137,11 @@ export function calculateComponentStatus({
   const overdueDays = Math.max(0, daysElapsed - resolvedDays)
   const limitingFactor = resolvedKm * periodDays < resolvedDays * periodKm ? 'distance' : 'time'
 
-  const rawRecommendedDate = new Date(today.getTime() + remainingDays * MS_PER_DAY)
+  const rawRecommendedDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + remainingDays
+  )
   const recommendedDate = Number.isNaN(rawRecommendedDate.getTime()) ? today : rawRecommendedDate
 
   let status = 'hijau'
@@ -149,7 +168,14 @@ export function calculateComponentStatus({
   } else if (wearRatio >= 0.8 || (wearRatio >= 0.5 && remainingDays <= 14)) {
     status = 'kuning'
     statusLabel = isOil ? 'Persiapan Ganti' : 'Persiapan Cek'
-    const windowText = remainingDays <= 7 ? 'minggu ini' : '1-2 minggu lagi'
+    const windowText =
+      remainingDays <= 7
+        ? 'minggu ini'
+        : remainingDays <= 14
+          ? '1-2 minggu lagi'
+          : remainingDays <= 35
+            ? 'bulan ini'
+            : `dalam ~${Math.max(1, Math.round(remainingDays / 30))} bulan`
     headline = isOil
       ? `Siap ganti oli ${windowText}`
       : `Siap cek ${componentName} ${windowText}`

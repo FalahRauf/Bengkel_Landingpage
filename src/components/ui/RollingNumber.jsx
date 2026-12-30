@@ -21,27 +21,47 @@ export default function RollingNumber({ value, className = '', prefix = '', suff
     )
   }
 
+  const tokens = text.split(/(\s+)/).filter(Boolean)
+
   return (
-    <span className={`roll-num ${className}`.trim()} aria-label={`${prefix}${text}${suffix}`}>
+    <span className={`roll-num ${className}`.trim()}>
+      <span className="sr-only">
+        {prefix}
+        {text}
+        {suffix}
+      </span>
       {prefix ? <span aria-hidden="true">{prefix}</span> : null}
       <span className="roll-num-chars" aria-hidden="true">
-        {Array.from(text).map((ch, idx) => {
-          if (ch >= '0' && ch <= '9') {
+        {tokens.map((token, tokenIdx) => {
+          if (/^\s+$/.test(token)) {
             return (
-              <span key={idx} className="roll-digit-window">
-                <span className="roll-digit-strip" style={{ '--digit': Number(ch) }}>
-                  {DIGITS.map((d) => (
-                    <span key={d} className="roll-digit-cell">
-                      {d}
-                    </span>
-                  ))}
-                </span>
+              <span key={`sp-${tokenIdx}`} className="roll-space">
+                {' '}
               </span>
             )
           }
           return (
-            <span key={idx} className="roll-static-char">
-              {ch}
+            <span key={`tok-${tokenIdx}`} className="roll-num-token">
+              {Array.from(token).map((ch, idx) => {
+                if (ch >= '0' && ch <= '9') {
+                  return (
+                    <span key={idx} className="roll-digit-window">
+                      <span className="roll-digit-strip" style={{ '--digit': Number(ch) }}>
+                        {DIGITS.map((d) => (
+                          <span key={d} className="roll-digit-cell">
+                            {d}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  )
+                }
+                return (
+                  <span key={idx} className="roll-static-char">
+                    {ch}
+                  </span>
+                )
+              })}
             </span>
           )
         })}

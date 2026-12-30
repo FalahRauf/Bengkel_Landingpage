@@ -1,4 +1,5 @@
-import { anatomyHotspots } from '../../data/anatomy.js'
+import { anatomyHotspots, guideForPart } from '../../data/anatomy.js'
+import { findAnyAnatomyPart } from '../../data/anatomyCollection.js'
 import { oilSchedules } from '../../data/oilSchedule.js'
 import {
   findDiagnosticCode,
@@ -7,7 +8,7 @@ import {
 } from '../../data/motorcycleEncyclopedia.js'
 
 const topics = [
-  [/\brem|ngerem|cakram|tromol|kampas rem/i, 'rem'],
+  [/\brem\b|ngerem|cakram|tromol|kampas rem/i, 'rem'],
   [/\bban\b|kemp[ei]s|botak/i, 'ban'],
   [/lampu|sein/i, 'lampu'],
   [/\baki\b|starter|stater|kelistrikan|susah (hidup|nyala)|smart\s*key|keyless|spul|kode\s*(12|46)/i, 'aki_kelistrikan'],
@@ -24,10 +25,28 @@ export function material(messages, selectedPart, selectedModel) {
   const last = users.at(-1) || ''
   const combined = users.join(' ')
   const ids = new Set(topics.filter(([re]) => re.test(last)).map(([, id]) => id))
-  if (!ids.size) ids.add(users.slice(0, -1).reverse().map(topic).find(Boolean) || selectedPart)
+  if (!ids.size) {
+    const fallbackId = users.slice(0, -1).reverse().map(topic).find(Boolean) || selectedPart
+    if (fallbackId) ids.add(fallbackId)
+  }
   const parts = anatomyHotspots.filter(p => ids.has(p.id)).flatMap(p =>
     Object.values(p.byVehicleType || [p]).map(({ label, commonIssues, replacementSigns, careTips }) =>
       ({ label, commonIssues, replacementSigns, careTips })))
+  if (!parts.length && selectedPart && ids.has(selectedPart)) {
+    const detailPart = findAnyAnatomyPart(selectedPart)
+    const guide = detailPart ? guideForPart(detailPart) : null
+    if (detailPart) {
+      parts.push({
+        label: detailPart.label,
+        overview: detailPart.overview,
+        ...(guide && {
+          commonIssues: guide.commonIssues,
+          replacementSigns: guide.replacementSigns,
+          careTips: guide.careTips,
+        }),
+      })
+    }
+  }
   const oil = ids.has('oli_mesin') ? Object.values(oilSchedules).flatMap(s =>
     s.models.filter(m => !m.isOther).map(m => [m.name, m.intervalKm, m.intervalDays])) : undefined
   const profile = findMotorcycleProfile(last) || findMotorcycleProfile(combined, selectedModel)

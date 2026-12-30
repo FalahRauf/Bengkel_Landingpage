@@ -106,7 +106,10 @@ test('transcribe handler returns cleaned transcript when Gemini responds 200', a
           candidates: [
             {
               content: {
-                parts: [{ text: '"Motor matic saya gredek saat tarikan awal."' }],
+                parts: [
+                  { thought: true, text: 'Internal reasoning should not leak.' },
+                  { text: '"Motor matic saya gredek saat tarikan awal."' },
+                ],
               },
             },
           ],

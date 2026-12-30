@@ -466,16 +466,32 @@ export function oilModelIdForAnatomy(anatomyId) {
 }
 
 export function findAnatomyModel(vehicleType, modelId) {
-  const mapped = collection.find((b) => ANATOMY_TO_OIL_MODEL_ID[b.id] === modelId)
+  const mapped = collection.find(
+    (b) => ANATOMY_TO_OIL_MODEL_ID[b.id] === modelId && (!vehicleType || b.type === vehicleType),
+  )
   if (mapped) return mapped
   return collection.find((b) => b.type === vehicleType) ?? collection[0]
+}
+
+export function findAnyAnatomyPart(id, vehicleType = 'matic') {
+  if (!id) return null
+  const types = vehicleType
+    ? [vehicleType, ...['matic', 'bebek', 'sport'].filter((t) => t !== vehicleType)]
+    : ['matic', 'bebek', 'sport']
+  for (const type of types) {
+    const found = catalogFor(type)
+      .flatMap((g) => g.parts)
+      .find((p) => p.id === id)
+    if (found) return found
+  }
+  return extraParts.find((p) => p.id === id) ?? null
 }
 
 // Include internal components even if the four primary hotspots focus on other systems.
 export function partsForModel(model) {
   const excluded = new Set()
   if (model.id === '12') for (const id of ['injector', 'throttle', 'ecu']) excluded.add(id)
-  if (model.id === '05') excluded.add('drum')
+  if (model.id === '05' || model.id === '07') excluded.add('drum')
   const ids = new Set(model.zones.flatMap((z) => z.parts))
   ids.add('head')
   ids.add('seal')

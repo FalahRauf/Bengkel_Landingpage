@@ -113,6 +113,7 @@ export default function AssistantShell({
   const mediaChunksRef = useRef([])
   const recordTimerRef = useRef(null)
   const transcribeAbortRef = useRef(null)
+  const chatAbortRef = useRef(null)
   const discardRecordingRef = useRef(false)
   const voicePrefixRef = useRef('')
 
@@ -176,7 +177,10 @@ export default function AssistantShell({
   }
 
   function stopListening({ discard = false } = {}) {
-    voiceSessionRef.current += 1
+    const activeRecorder = mediaRecorderRef.current
+    const wasRecording = Boolean(activeRecorder && activeRecorder.state !== 'inactive')
+    // Jangan invalidasi sesi bila rekaman aktif dihentikan manual: onstop perlu mentranskripsi.
+    if (discard || !wasRecording) voiceSessionRef.current += 1
     const rec = recognitionRef.current
     recognitionRef.current = null
     if (rec) {
@@ -222,7 +226,7 @@ export default function AssistantShell({
       discardRecordingRef.current = false
       releaseMediaStream()
       setVoiceMode('idle')
-    } else if (!recorder || recorder.state === 'inactive') {
+    } else if (!wasRecording) {
       mediaRecorderRef.current = null
       releaseMediaStream()
       setVoiceMode('idle')
@@ -281,6 +285,14 @@ export default function AssistantShell({
           // Ignore unmount abort errors
         }
         transcribeAbortRef.current = null
+      }
+      if (chatAbortRef.current) {
+        try {
+          chatAbortRef.current.abort()
+        } catch {
+          // Ignore unmount abort errors
+        }
+        chatAbortRef.current = null
       }
       releaseMediaStream()
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -388,7 +400,7 @@ export default function AssistantShell({
     })
   }
 
-  function close({ fromDrag = false } = {}) {
+  function close({ fromDrag = false, restoreFocus = true } = {}) {
     if (phaseRef.current === 'closed' || phaseRef.current === 'closing') return
     clearTransitionTimers()
     stopListening({ discard: true })
@@ -425,12 +437,14 @@ export default function AssistantShell({
         setDialogPhase('closed')
       }, CLOSE_DURATION_MS)
     }
-    focusRafRef.current = requestAnimationFrame(() => {
-      focusRafRef.current = null
-      if (phaseRef.current === 'closing' || phaseRef.current === 'closed') {
-        launcherRef.current?.focus({ preventScroll: true })
-      }
-    })
+    if (restoreFocus) {
+      focusRafRef.current = requestAnimationFrame(() => {
+        focusRafRef.current = null
+        if (phaseRef.current === 'closing' || phaseRef.current === 'closed') {
+          launcherRef.current?.focus({ preventScroll: true })
+        }
+      })
+    }
   }
 
   closeRef.current = close
@@ -499,6 +513,15 @@ export default function AssistantShell({
     }
   }
 
+  useEffect(() => {
+    if (!mounted) return undefined
+    const dialog = dialogRef.current
+    if (!dialog) return undefined
+    const onMove = (e) => handleDialogTouchMove(e)
+    dialog.addEventListener('touchmove', onMove, { passive: false })
+    return () => dialog.removeEventListener('touchmove', onMove)
+  }, [mounted])
+
   function handleDialogTouchEnd() {
     const state = dragStateRef.current
     if (!state.active) return
@@ -563,7 +586,11 @@ export default function AssistantShell({
     setVoiceMode('transcribing')
     setVoiceNotice('')
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 15000)
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 18000)
     transcribeAbortRef.current = controller
     try {
       const audioBase64 = await blobToBase64(blob)
@@ -604,9 +631,11 @@ export default function AssistantShell({
       setDraft(combined)
       inputRef.current?.focus({ preventScroll: true })
     } catch (err) {
-      if (err?.name !== 'AbortError' && !isStale()) {
+      if ((timedOut || err?.name !== 'AbortError') && !isStale()) {
         setVoiceNotice(
-          'Gagal mengubah suara menjadi teks. Silakan coba lagi atau ketik langsung.'
+          timedOut
+            ? 'Transkripsi suara terlalu lama. Silakan coba lagi atau ketik langsung.'
+            : 'Gagal mengubah suara menjadi teks. Silakan coba lagi atau ketik langsung.'
         )
       }
     } finally {
@@ -650,17 +679,18 @@ export default function AssistantShell({
       const candidates = [
         'audio/webm;codecs=opus',
         'audio/webm',
+        'audio/mp4;codecs=mp4a.40.2',
         'audio/mp4',
         'audio/ogg;codecs=opus',
+        'audio/ogg',
       ]
       const supportedMime =
         typeof MediaRecorder.isTypeSupported === 'function'
-          ? candidates.find((type) => MediaRecorder.isTypeSupported(type))
+          ? candidates.find((type) => MediaRecorder.isTypeSupported(type)) || ''
           : ''
       const recorder = supportedMime
         ? new MediaRecorder(stream, { mimeType: supportedMime })
         : new MediaRecorder(stream)
-      const effectiveMime = recorder.mimeType || supportedMime || 'audio/webm'
 
       mediaChunksRef.current = []
       discardRecordingRef.current = false
@@ -695,8 +725,9 @@ export default function AssistantShell({
           }
           return
         }
-        const blob = new Blob(chunks, { type: effectiveMime })
-        transcribeAudioBlob(blob, effectiveMime, sessionId)
+        const finalMime = chunks[0]?.type || recorder.mimeType || supportedMime || 'audio/webm'
+        const blob = new Blob(chunks, { type: finalMime })
+        transcribeAudioBlob(blob, finalMime, sessionId)
       }
 
       mediaRecorderRef.current = recorder
@@ -749,6 +780,21 @@ export default function AssistantShell({
 
     setVoiceNotice('')
     stopSpeaking()
+
+    const prevRec = recognitionRef.current
+    if (prevRec) {
+      recognitionRef.current = null
+      prevRec.onstart = null
+      prevRec.onresult = null
+      prevRec.onerror = null
+      prevRec.onend = null
+      try {
+        if (typeof prevRec.abort === 'function') prevRec.abort()
+        else prevRec.stop()
+      } catch {
+        // Ignore abort errors
+      }
+    }
 
     const sessionId = ++voiceSessionRef.current
     const SpeechRecognition =
@@ -900,7 +946,7 @@ export default function AssistantShell({
   }
 
   async function send(value) {
-    const content = String(value ?? '').trim().slice(0, 600)
+    const content = sanitizeVoiceText(value).slice(0, 600)
     if (!content || pending) return
     stopListening({ discard: true })
     stopSpeaking()
@@ -910,14 +956,22 @@ export default function AssistantShell({
     setDraft('')
     setPending(true)
     const answer = localAnswer(content, workshop, activeContext, messages)
+    const controller = new AbortController()
+    chatAbortRef.current?.abort()
+    chatAbortRef.current = controller
     try {
-      answer.content = await ask(next, activeContext)
+      answer.content = await ask(next, activeContext, { signal: controller.signal })
       answer.ai = true
     } catch {
       answer.ai = false
     } finally {
-      setMessages([...next, { ...answer, role: 'assistant' }])
-      setPending(false)
+      if (chatAbortRef.current === controller) {
+        chatAbortRef.current = null
+      }
+      if (mountedRef.current) {
+        setMessages([...next, { ...answer, role: 'assistant' }])
+        setPending(false)
+      }
     }
   }
 
@@ -971,7 +1025,6 @@ export default function AssistantShell({
               }}
               onClick={(e) => e.stopPropagation()}
               onTouchStart={handleDialogTouchStart}
-              onTouchMove={handleDialogTouchMove}
               onTouchEnd={handleDialogTouchEnd}
               onTouchCancel={handleDialogTouchEnd}
             >
@@ -1110,7 +1163,7 @@ export default function AssistantShell({
                               type="button"
                               className="bjm-ai-action"
                               onClick={() => {
-                                close()
+                                close({ restoreFocus: false })
                                 onApplySuggestion?.(message.suggestion)
                               }}
                             >

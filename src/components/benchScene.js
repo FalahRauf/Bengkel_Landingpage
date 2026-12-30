@@ -310,11 +310,15 @@ export function setupBench(host, texture, heroDriver, wood) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(38, 1, 0.05, 60)
   camera.position.z = 8
-  const env = new RoomEnvironment()
-  const pm = new T.PMREMGenerator(renderer)
-  const lightMap = pm.fromScene(env, 0.04)
-  env.dispose()
-  pm.dispose()
+  const buildEnvMap = () => {
+    const env = new RoomEnvironment()
+    const pm = new T.PMREMGenerator(renderer)
+    const mapTarget = pm.fromScene(env, 0.04)
+    env.dispose()
+    pm.dispose()
+    return mapTarget
+  }
+  let lightMap = buildEnvMap()
   scene.environment = lightMap.texture
   scene.environmentIntensity = 1.05
 
@@ -630,7 +634,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     const perspective = 1 - rest.height / camera.position.z
     obj.position.set(x * perspective, y * perspective, rest.height)
     // Pitch about the local width axis, regardless of how the tool was turned.
-    obj.rotation.set(Math.asin(entry.slope), entry.roll, angle, 'ZXY')
+    obj.rotation.set(Math.asin(T.MathUtils.clamp(entry.slope, -1, 1)), entry.roll, angle, 'ZXY')
     entry.top = 0
     for (const section of entry.sections) {
       section.c = c
@@ -659,6 +663,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     }).filter(box => box.right > box.left && box.top > box.bottom)
   }
   function locate(e) {
+    if (!w || !h) return
     const rect = canvas.getBoundingClientRect()
     if (!rect.width || !rect.height) return
     pointer.set(
@@ -672,7 +677,11 @@ export function setupBench(host, texture, heroDriver, wood) {
     setCursor(hover ? 'grab' : '')
   }
   function move(e) {
-    if (contextLost || (held && e.pointerId !== activePointerId)) return
+    if (contextLost || !w || !h || (held && e.pointerId !== activePointerId)) return
+    if (held && e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+      up(e)
+      return
+    }
     locate(e)
     if (held) {
       const dx = (pointer.x - previous.x) * w
@@ -696,7 +705,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   function down(e) {
-    if (contextLost || held || p > 0 || target > 0) return
+    if (contextLost || !w || !h || held || p > 0 || target > 0) return
     locate(e)
     if (!hover || e.button !== 0) return
     try {
@@ -735,6 +744,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   function scroll() {
+    if (!w || !h) return
     const tour = host.closest('.tour')
     const height = host.clientHeight
     if (!tour || !height) return
@@ -752,13 +762,14 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   function land() {
-    if (disposed) return
+    if (disposed || !w || !h) return
     scroll()
     p = target
     cancelAnimationFrame(frame)
     frame = 0
     last = 0
     draw(performance.now())
+    last = 0
   }
   function onContextLost(e) {
     e.preventDefault()
@@ -778,9 +789,24 @@ export function setupBench(host, texture, heroDriver, wood) {
     if (disposed) return
     contextLost = false
     delete host.dataset.fallback
+    lightMap?.dispose()
+    lightMap = buildEnvMap()
+    scene.environment = lightMap.texture
+    surface.material.envMap = lightMap.texture
+    surface.material.needsUpdate = true
     map.needsUpdate = true
     shadeMap.needsUpdate = true
     resize()
+    wake()
+  }
+  function onBlur() {
+    if (held || activePointerId !== null) up()
+  }
+  function onVisibilityChange() {
+    if (document.hidden) {
+      if (held || activePointerId !== null) up()
+      return
+    }
     wake()
   }
   function wake() {
@@ -788,7 +814,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
   function draw(now) {
     frame = 0
-    if (disposed) return
+    if (disposed || !w || !h) return
     // Warm the renderer once, then give the compositor the full frame budget
     // while the opaque blueprint still covers the workbench.
     if (!contextLost && loader && host.dataset.ready && typeof spin?.currentTime === 'number' &&
@@ -813,7 +839,7 @@ export function setupBench(host, texture, heroDriver, wood) {
       wake()
       return
     }
-    const dt = Math.min(64, now - last || 16)
+    const dt = last ? Math.min(64, Math.max(0, now - last)) : 16
     last = now
     const k = 1 - Math.exp(-dt / 90)
     time += dt * 0.00065
@@ -824,6 +850,10 @@ export function setupBench(host, texture, heroDriver, wood) {
     if (p === 1) {
       layer.inert = true
       heroDriver?.update(1)
+      if (!host.dataset.ready) {
+        host.dataset.ready = 'true'
+        notifyReady()
+      }
       return
     }
     if (layer.inert) layer.inert = false
@@ -928,7 +958,8 @@ export function setupBench(host, texture, heroDriver, wood) {
   for (const [name, fn] of Object.entries(events)) canvas.addEventListener(name, fn)
   window.addEventListener('scroll', scroll, { passive: true })
   window.addEventListener('bjm:menu-landed', land)
-  document.addEventListener('visibilitychange', wake)
+  window.addEventListener('blur', onBlur)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   resize()
   return () => {
     disposed = true
@@ -938,7 +969,8 @@ export function setupBench(host, texture, heroDriver, wood) {
     for (const [name, fn] of Object.entries(events)) canvas.removeEventListener(name, fn)
     window.removeEventListener('scroll', scroll)
     window.removeEventListener('bjm:menu-landed', land)
-    document.removeEventListener('visibilitychange', wake)
+    window.removeEventListener('blur', onBlur)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     heroDriver?.dispose()
     canvas.remove()
     delete host.dataset.ready

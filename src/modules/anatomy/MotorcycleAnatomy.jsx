@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import Scooter from '../../components/Scooter'
 import { morphNavigate, smoothScrollToElement } from '../../utils/morphNavigate'
+import { lockPageScroll } from '../../utils/scrollLock.js'
 import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
 import { collection, findAnatomyModel, oilModelIdForAnatomy, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
 import './anatomy.css'
@@ -108,14 +109,31 @@ function useDialogFocus(open, containerRef, preferredSelector) {
 
 function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
+  const [switched, setSwitched] = useState(false)
   const [pickedId, setPickedId] = useState(model.id)
-  const [leaving, setLeaving] = useState(false)
+  const reduced = useReducedMotion()
+  const [phase, setPhase] = useState(() => (reduced ? 'open' : 'opening'))
   const menu = useRef(null)
   const pickTimer = useRef(null)
   const prevFocusRef = useRef(null)
   const onDismissRef = useRef(onDismiss)
   onDismissRef.current = onDismiss
-  const reduced = useReducedMotion()
+  const leaving = phase === 'closing'
+
+  useEffect(() => {
+    if (reduced) {
+      setPhase('open')
+      return undefined
+    }
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setPhase('open'))
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+    }
+  }, [reduced])
 
   const dismiss = () => {
     if (leaving) return
@@ -124,7 +142,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
       onDismissRef.current()
       return
     }
-    setLeaving(true)
+    setPhase('closing')
   }
 
   const handlePick = (m) => {
@@ -136,7 +154,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
       return
     }
     clearTimeout(pickTimer.current)
-    pickTimer.current = setTimeout(() => setLeaving(true), 60)
+    pickTimer.current = setTimeout(() => setPhase('closing'), 70)
   }
 
   useEffect(() => {
@@ -162,7 +180,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
 
   useEffect(() => {
     if (!leaving) return
-    const timer = setTimeout(() => onDismissRef.current(), 250)
+    const timer = setTimeout(() => onDismissRef.current(), 300)
     return () => clearTimeout(timer)
   }, [leaving])
 
@@ -172,6 +190,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return
         e.preventDefault()
+        e.stopPropagation()
         dismiss()
         return
       }
@@ -186,10 +205,12 @@ function ModelPicker({ model, onPick, onDismiss }) {
       if (e.shiftKey) {
         if (active === first || !container.contains(active)) {
           e.preventDefault()
+          e.stopPropagation()
           last.focus()
         }
       } else if (active === last || !container.contains(active)) {
         e.preventDefault()
+        e.stopPropagation()
         first.focus()
       }
     }
@@ -197,23 +218,27 @@ function ModelPicker({ model, onPick, onDismiss }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [leaving, reduced])
 
-  return (
-    <div
-      className="fleet-shade"
-      data-exit={leaving}
-      onClick={(e) => {
-        stop(e)
-        dismiss()
-      }}
-    >
+  const content = (
+    <div className="orb-modal-portal">
       <div
-        className="fleet"
-        ref={menu}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pilih motor"
-        onClick={stop}
+        className="fleet-shade"
+        data-state={phase}
+        data-exit={leaving}
+        onClick={(e) => {
+          stop(e)
+          dismiss()
+        }}
       >
+        <div
+          className="fleet"
+          data-state={phase}
+          data-switched={switched || undefined}
+          ref={menu}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih motor"
+          onClick={stop}
+        >
         <div className="fleet-types glass">
           {['Matic', 'Manual'].map((name, i) => {
             const on = manual === !!i
@@ -225,12 +250,15 @@ function ModelPicker({ model, onPick, onDismiss }) {
                 disabled={leaving}
                 aria-pressed={on}
                 onClick={() => {
-                  if (!leaving) setManual(!!i)
+                  if (!leaving && manual !== !!i) {
+                    setSwitched(true)
+                    setManual(!!i)
+                  }
                 }}
               >
                 {on && (
                   <motion.span
-                    layoutId={reduced ? undefined : 'anatomy-fleet-pill'}
+                    layoutId={reduced || phase !== 'open' ? undefined : 'anatomy-fleet-pill'}
                     transition={reduced ? { duration: 0 } : selectionSpring}
                     className="fleet-type-pill"
                     aria-hidden="true"
@@ -254,7 +282,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
                 type="button"
                 disabled={leaving}
                 aria-pressed={selected}
-                style={{ '--delay': 20 + i * 14 + 'ms' }}
+                style={{ '--item-index': i }}
                 onClick={() => handlePick(m)}
               >
                 <img src={asset(m, 480)} alt="" />
@@ -266,7 +294,9 @@ function ModelPicker({ model, onPick, onDismiss }) {
         </div>
       </div>
     </div>
+    </div>
   )
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }
 
 function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onSnapshot, onStatusChange }) {
@@ -326,6 +356,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
         if (!alive) return
         rafId = requestAnimationFrame(() => {
           if (!alive) return
+          try {
           const bootModel = modelRef.current
           const view = createStudio(host.current, bootModel, notify, (url) => {
             onSnapshotRef.current?.(url)
@@ -336,6 +367,10 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
           }
           view.set(current.current)
           notify('ready')
+          } catch (error) {
+            console.warn('Mode 2D aktif', error)
+            notify('error')
+          }
         })
       })
       .catch((error) => {
@@ -365,20 +400,20 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
 
   const controls = {
     onPointerDown(e) {
-      if (!e.isPrimary || e.button !== 0) return
+      if (!ready || !e.isPrimary || e.button !== 0) return
       drag.current = { x: e.clientX, y: e.clientY, moved: false }
       e.currentTarget.setPointerCapture(e.pointerId)
     },
     onPointerMove(e) {
       const view = renderer.current
-      if (!view) return
+      if (!ready || !view) return
       const d = drag.current
       if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) {
         if (e.pointerType !== 'mouse') return
         const target = view.hit(e.clientX, e.clientY)
         const selectable = target && !target.blocked && !target.isolated
         view.hover(selectable ? target.key : null)
-        e.currentTarget.style.cursor = selectable ? 'pointer' : 'grab'
+        e.currentTarget.style.setProperty('cursor', selectable ? 'pointer' : 'grab', 'important')
         return
       }
       const dx = e.clientX - d.x,
@@ -397,6 +432,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
       renderer.current?.hover(null)
     },
     onClick(e) {
+      if (!ready) return
       stop(e)
       if (drag.current?.moved) return
       const hit = renderer.current?.hit(e.clientX, e.clientY)
@@ -668,7 +704,7 @@ export default function MotorcycleAnatomy({
       smoothScrollToElement(el)
     }
   }
-  function choose(i, id = null, isolate = false, clickPt = null) {
+  function choose(i, id = null, isolate = false, clickPt = null, targetModel = model) {
     const openingZone = i != null && (active == null || i !== active)
     if (openingZone) {
       const bounds = stageRef.current.getBoundingClientRect()
@@ -682,11 +718,11 @@ export default function MotorcycleAnatomy({
     exit(false)
     setActive(i)
     setDetail(id)
-    setSolo(isolate || (id != null && !model.zones[i].parts.includes(id)))
+    setSolo(isolate || (id != null && !targetModel.zones[i].parts.includes(id)))
     setZoom(1)
     setPicker(false)
     setGuide(false)
-    if (!includePartInBrief) onSelectPart(id, model.name)
+    if (!includePartInBrief) onSelectPart(id, targetModel.name)
   }
   function leaveSolo() {
     choose(active, zone.parts.includes(detail) ? detail : null)
@@ -695,44 +731,10 @@ export default function MotorcycleAnatomy({
     if (menu) setMenu(false)
     if (active != null) exit(true)
   }
-  const scrollLocked = zone != null || menu || guide
+  const scrollLocked = zone != null || menu || guide || picker
   useEffect(() => {
-    if (!scrollLocked) return
-    const html = document.documentElement
-    const prevOverscroll = html.style.overscrollBehavior
-    html.style.overscrollBehavior = 'none'
-    const allowInnerScroll = (target) =>
-      Boolean(target?.closest?.('.orb-card, .orb-guide-body, .orb-overlay > div, .fleet'))
-    const onWheel = (e) => {
-      if (!allowInnerScroll(e.target)) e.preventDefault()
-    }
-    const onTouchMove = (e) => {
-      if (!allowInnerScroll(e.target)) e.preventDefault()
-    }
-    const onKeyDown = (e) => {
-      const blocked =
-        e.key === ' ' ||
-        e.key === 'PageUp' ||
-        e.key === 'PageDown' ||
-        e.key === 'Home' ||
-        e.key === 'End' ||
-        e.key === 'ArrowUp' ||
-        e.key === 'ArrowDown'
-      if (!blocked) return
-      const target = e.target
-      if (target?.closest?.('input, textarea, select')) return
-      if (allowInnerScroll(target)) return
-      e.preventDefault()
-    }
-    window.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('touchmove', onTouchMove, { passive: false })
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('wheel', onWheel)
-      window.removeEventListener('touchmove', onTouchMove)
-      window.removeEventListener('keydown', onKeyDown)
-      html.style.overscrollBehavior = prevOverscroll
-    }
+    if (!scrollLocked) return undefined
+    return lockPageScroll('.orb-card, .orb-guide-body, .orb-overlay > div, .fleet')
   }, [scrollLocked])
   useEffect(() => {
     const onAnatomyHome = () => {
@@ -796,8 +798,8 @@ export default function MotorcycleAnatomy({
         setPicker(false)
         return
       }
-      const externalDialog = document.querySelector('[role="dialog"][aria-modal="true"]')
-      if (externalDialog && !section.current?.contains(externalDialog)) return
+      const externalDialog = document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')
+      if (externalDialog && !section.current?.contains(externalDialog) && !externalDialog.closest?.('.orb-modal-portal, .orb-guide-portal')) return
       if (solo) leaveSoloRef.current()
       else if (detail) chooseRef.current(active)
       else exit(true)
@@ -820,7 +822,7 @@ export default function MotorcycleAnatomy({
       setModel(target)
       onChangeVehicleType?.(target.type, mappedModelId)
       setMenu(false)
-      choose(zoneOf(target, item.id), item.id, true)
+      choose(zoneOf(target, item.id), item.id, true, null, target)
       morphNavigate('#anatomi', { viewTransition: true })
       return true
     },
@@ -1023,10 +1025,17 @@ export default function MotorcycleAnatomy({
                     <motion.article
                       className="orb-card"
                       key={detail}
-                      initial={{ opacity: 0, x: reducedMotion ? 0 : stepDir * 9 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: reducedMotion ? 0 : -stepDir * 6 }}
-                      transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: panelEase }}
+                      initial={{ opacity: 0, x: reducedMotion ? 0 : stepDir * 12 }}
+                      animate={{
+                        opacity: 1,
+                        x: 0,
+                        transition: reducedMotion ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
+                      }}
+                      exit={{
+                        opacity: 0,
+                        x: reducedMotion ? 0 : -stepDir * 8,
+                        transition: reducedMotion ? { duration: 0 } : { duration: 0.13, ease: [0.4, 0, 1, 1] },
+                      }}
                     >
                       <div className="orb-detail-head">
                         <div className="orb-detail-title">
@@ -1102,64 +1111,70 @@ export default function MotorcycleAnatomy({
               </div>
             )}
 
-            <AnimatePresence>
-              {picker && (
-                <motion.aside
-                  key="orb-parts-picker"
-                  className="orb-overlay"
-                  onClick={(e) => {
-                    stop(e)
-                    setPicker(false)
-                  }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
-                >
-                  <motion.div
-                    ref={pickerRef}
-                    data-reveal="center"
-                    className="glass"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={'Daftar komponen ' + (zone?.name ?? model.name)}
-                    onClick={stop}
-                    initial={false}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                    transition={cardTransition}
-                  >
-                    <div className="orb-overlay-head">
-                      <h2>{zone?.name ?? model.name}</h2>
-                      <button
-                        type="button"
-                        className="orb-overlay-close"
-                        aria-label="Tutup daftar komponen"
-                        onClick={() => setPicker(false)}
+            {typeof document !== 'undefined' &&
+              createPortal(
+                <AnimatePresence>
+                  {picker && (
+                    <div className="orb-modal-portal">
+                      <motion.aside
+                        key="orb-parts-picker"
+                        className="orb-overlay"
+                        onClick={(e) => {
+                          stop(e)
+                          setPicker(false)
+                        }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                       >
-                        <X />
-                      </button>
-                    </div>
-                    <div className="orb-part-grid">
-                      {parts.map((p, idx) => (
-                        <button
-                          type="button"
-                          key={p.id}
-                          className="orb-overlay-chip"
-                          style={{ '--item-index': idx }}
-                          aria-pressed={detail === p.id}
-                          onClick={() => {
-                            choose(active, p.id, true)
-                          }}
+                        <motion.div
+                          ref={pickerRef}
+                          data-reveal="center"
+                          className="glass"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label={'Daftar komponen ' + (zone?.name ?? model.name)}
+                          onClick={stop}
+                          initial={false}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                          transition={cardTransition}
                         >
-                          {p.label}
-                        </button>
-                      ))}
+                          <div className="orb-overlay-head">
+                            <h2>{zone?.name ?? model.name}</h2>
+                            <button
+                              type="button"
+                              className="orb-overlay-close"
+                              aria-label="Tutup daftar komponen"
+                              onClick={() => setPicker(false)}
+                            >
+                              <X />
+                            </button>
+                          </div>
+                          <div className="orb-part-grid">
+                            {parts.map((p, idx) => (
+                              <button
+                                type="button"
+                                key={p.id}
+                                className="orb-overlay-chip"
+                                style={{ '--item-index': idx }}
+                                aria-pressed={detail === p.id}
+                                onClick={() => {
+                                  choose(active, p.id, true)
+                                }}
+                              >
+                                {p.label}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      </motion.aside>
                     </div>
-                  </motion.div>
-                </motion.aside>
+                  )}
+                </AnimatePresence>,
+                document.body,
               )}
-            </AnimatePresence>
 
             {typeof document !== 'undefined' &&
               createPortal(

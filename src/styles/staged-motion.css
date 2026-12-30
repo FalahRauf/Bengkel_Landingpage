@@ -34,7 +34,7 @@
   [data-reveal="top"] { --origin-y: 0 }
   [data-reveal="bottom"] { --origin-y: 1 }
   [data-reveal="corner"] { --origin-x: 1; --origin-y: 1 }
-  [data-reveal] :is([role="option"], [role="menuitem"], .component-item, .est-opt-chip, .orb-guide-section, .orb-overlay-item, .orb-overlay-chip) {
+  [data-reveal] :is([role="option"], [role="menuitem"], .component-item, .est-opt-chip, .est-parts-card, .orb-guide-section, .orb-overlay-item, .orb-overlay-chip) {
     animation: reveal-action 1s cubic-bezier(.19, 1, .22, 1)
       calc(.32s + var(--item-index, 0) * .006s) backwards;
   }

@@ -776,13 +776,38 @@ test('lockPageScroll is ref-counted, idempotent, and safe on bad selectors or mo
   const unlockB = lockPageScroll('.allowed')
   assert.equal(root.style.overscrollBehavior, 'none')
 
+  // Malformed allowSelector must not throw even while active on non-modifier events,
+  // and modifier shortcuts + Space on buttons must remain unblocked.
+  let badSelectorPrevented = false
+  for (const fn of listeners.get('keydown')) {
+    fn({
+      key: 'ArrowDown',
+      ctrlKey: false,
+      cancelable: true,
+      target: { tagName: 'DIV', closest() { throw new SyntaxError('bad selector') } },
+      preventDefault() { badSelectorPrevented = true },
+    })
+  }
+  assert.equal(badSelectorPrevented, true)
+
+  let buttonSpacePrevented = false
+  for (const fn of listeners.get('keydown')) {
+    fn({
+      key: ' ',
+      ctrlKey: false,
+      cancelable: true,
+      target: { tagName: 'BUTTON', closest() { return null } },
+      preventDefault() { buttonSpacePrevented = true },
+    })
+  }
+  assert.equal(buttonSpacePrevented, false)
+
   // Out-of-order and double release must keep lock active until the final holder releases.
   unlockA()
   unlockA()
   assert.equal(root.style.overscrollBehavior, 'none')
   assert.equal(listeners.get('wheel')?.size, 1)
 
-  // Malformed allowSelector must not throw, and modifier shortcuts must remain unblocked.
   let prevented = false
   for (const fn of listeners.get('keydown')) {
     fn({
@@ -800,4 +825,47 @@ test('lockPageScroll is ref-counted, idempotent, and safe on bad selectors or mo
   assert.equal(listeners.get('wheel')?.size, 0)
   assert.equal(listeners.get('touchmove')?.size, 0)
   assert.equal(listeners.get('keydown')?.size, 0)
+})
+
+test('waBrief safely slices emoji/surrogate pairs and lone surrogates without throwing URIError', () => {
+  const noteWithEmojiAtBoundary = 'a'.repeat(249) + '🏍️'
+  const msg = buildWhatsAppMessage({
+    workshop: { brandName: 'Berkah Jaya Motor' },
+    vehicleLabel: 'a'.repeat(59) + '🏍️',
+    extraNote: noteWithEmojiAtBoundary,
+  })
+  const url = buildWhatsAppUrl('62812959777', msg + '\uD800')
+  assert.ok(url.startsWith('https://wa.me/62812959777?text='))
+})
+
+test('api/chat and api/transcribe handle malformed JSON req.body getter with 400 and validate base64 strictly', async () => {
+  for (const fn of [handler, transcribeHandler]) {
+    const res = createMockRes()
+    const badReq = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '198.51.100.88' },
+      get body() {
+        throw new SyntaxError('Invalid JSON')
+      },
+    }
+    await fn(badReq, res)
+    assert.equal(res.code, 400)
+  }
+
+  for (const badB64 of ['====', 'A', 'A=A=']) {
+    const res = createMockRes()
+    await transcribeHandler(
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '198.51.100.89' },
+        body: { audioBase64: badB64, mimeType: 'audio/webm' },
+      },
+      res
+    )
+    assert.equal(res.code, 400, `Expected 400 for invalid base64 ${badB64}`)
+  }
+})
+
+test('evaluateMaintenanceByOdometer returns null for fractional km < 0.5', () => {
+  assert.equal(evaluateMaintenanceByOdometer({ id: 'oli-gardan', intervalKm: 8000 }, 0.4), null)
 })

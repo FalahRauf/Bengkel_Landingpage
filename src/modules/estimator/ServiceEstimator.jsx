@@ -80,15 +80,17 @@ function formatDuration(minutes) {
 }
 
 function formatServicePrice(min, max, isConsultation) {
+  if (workshop.verificationStatus === 'MENUNGGU_KONFIRMASI') return 'Konfirmasi via WA'
   if (min === 0 && max === 0 && isConsultation) return 'Cek di bengkel'
   return formatRupiahRange(min, max)
 }
 
 function formatCompactNumber(value) {
   if (value >= 1_000_000) {
-    const jt = (value / 1_000_000)
-      .toFixed(value % 1_000_000 === 0 ? 0 : 2)
-      .replace(/0$/, '')
+    const rounded = Math.round(value / 10_000) / 100
+    const jt = rounded
+      .toFixed(2)
+      .replace(/\.?0+$/, '')
       .replace('.', ',')
     return `${jt} jt`
   }
@@ -127,8 +129,14 @@ export default function ServiceEstimator({
   onOpenBrief,
 }) {
   const sectionRef = useRef(null)
-  const partsTimerRef = useRef(null)
-  const modelDropdownRef = useRef(null)
+  const toolbarRef = useRef(null)
+  const vehiclePillRef = useRef(null)
+  const vehiclePopoverRef = useRef(null)
+  const customInputRef = useRef(null)
+  const vehiclePhaseRef = useRef('closed')
+  const vehicleCloseTimerRef = useRef(null)
+  const vehicleRaf1Ref = useRef(null)
+  const vehicleRaf2Ref = useRef(null)
   const detailSheetRef = useRef(null)
   const notaSheetRef = useRef(null)
   const partsSheetRef = useRef(null)
@@ -149,17 +157,25 @@ export default function ServiceEstimator({
     : { duration: 0.18, ease: panelEase }
   const morphDropTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.22, ease: panelEase }
+    : { duration: 0.24, ease: panelEase }
+  const labelEnterTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+  const labelExitTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.1, ease: [0.4, 0, 1, 1] }
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
-  const [vehicleOpen, setVehicleOpen] = useState(false)
-  const [modelMenuOpen, setModelMenuOpen] = useState(false)
-  const [highlightedIdx, setHighlightedIdx] = useState(0)
+  const [vehiclePhase, setVehiclePhase] = useState('closed')
+  const [vehicleAnchor, setVehicleAnchor] = useState({ width: 224, height: 36, originX: 1 })
+  const [groupSwitched, setGroupSwitched] = useState(false)
   const [activeCategory, setActiveCategory] = useState('harian')
   const [detailServiceId, setDetailServiceId] = useState(null)
   const [notaSheetOpen, setNotaSheetOpen] = useState(false)
   const [partsSheetOpen, setPartsSheetOpen] = useState(false)
-  const [partsLoading, setPartsLoading] = useState(false)
+
+  const vehicleOpen = vehiclePhase === 'opening' || vehiclePhase === 'open'
+  const vehicleMounted = vehiclePhase !== 'closed'
 
   // Once-only scroll reveal
   useEffect(() => {
@@ -184,9 +200,94 @@ export default function ServiceEstimator({
 
   useEffect(() => {
     return () => {
-      if (partsTimerRef.current) clearTimeout(partsTimerRef.current)
+      if (vehicleCloseTimerRef.current) clearTimeout(vehicleCloseTimerRef.current)
+      if (vehicleRaf1Ref.current !== null) cancelAnimationFrame(vehicleRaf1Ref.current)
+      if (vehicleRaf2Ref.current !== null) cancelAnimationFrame(vehicleRaf2Ref.current)
     }
   }, [])
+
+  const clearVehicleTimers = () => {
+    if (vehicleCloseTimerRef.current) {
+      clearTimeout(vehicleCloseTimerRef.current)
+      vehicleCloseTimerRef.current = null
+    }
+    if (vehicleRaf1Ref.current !== null) {
+      cancelAnimationFrame(vehicleRaf1Ref.current)
+      vehicleRaf1Ref.current = null
+    }
+    if (vehicleRaf2Ref.current !== null) {
+      cancelAnimationFrame(vehicleRaf2Ref.current)
+      vehicleRaf2Ref.current = null
+    }
+  }
+
+  const updateVehiclePhase = (next) => {
+    vehiclePhaseRef.current = next
+    setVehiclePhase(next)
+  }
+
+  const measureVehicleAnchor = () => {
+    const pill = vehiclePillRef.current
+    const bar = toolbarRef.current
+    if (!pill || !bar) return
+    const pRect = pill.getBoundingClientRect()
+    const bRect = bar.getBoundingClientRect()
+    if (pRect.width <= 0 || bRect.width <= 0) return
+    const popoverWidth = Math.min(540, bRect.width)
+    const isRightAligned = pRect.right >= bRect.right - 24
+    const originX = isRightAligned
+      ? 1
+      : Math.min(1, Math.max(0, (pRect.left - bRect.left) / Math.max(1, popoverWidth - pRect.width)))
+    setVehicleAnchor({
+      width: Math.round(pRect.width),
+      height: Math.round(pRect.height),
+      originX: Number(originX.toFixed(4)),
+    })
+  }
+
+  const openVehiclePopover = () => {
+    if (vehiclePhaseRef.current === 'open' || vehiclePhaseRef.current === 'opening') return
+    clearVehicleTimers()
+    measureVehicleAnchor()
+    setGroupSwitched(false)
+    const wasClosing = vehiclePhaseRef.current === 'closing'
+    if (prefersReducedMotion() || wasClosing) {
+      updateVehiclePhase('open')
+      return
+    }
+    updateVehiclePhase('opening')
+    vehicleRaf1Ref.current = requestAnimationFrame(() => {
+      vehicleRaf1Ref.current = null
+      vehicleRaf2Ref.current = requestAnimationFrame(() => {
+        vehicleRaf2Ref.current = null
+        updateVehiclePhase('open')
+      })
+    })
+  }
+
+  const closeVehiclePopover = ({ restoreFocus = false } = {}) => {
+    if (vehiclePhaseRef.current === 'closed' || vehiclePhaseRef.current === 'closing') return
+    clearVehicleTimers()
+    measureVehicleAnchor()
+    if (prefersReducedMotion()) {
+      updateVehiclePhase('closed')
+    } else {
+      updateVehiclePhase('closing')
+      vehicleCloseTimerRef.current = setTimeout(() => {
+        vehicleCloseTimerRef.current = null
+        updateVehiclePhase('closed')
+      }, 310)
+    }
+    if (restoreFocus) {
+      requestAnimationFrame(() => vehiclePillRef.current?.focus({ preventScroll: true }))
+    }
+  }
+
+  const setVehicleDrawerOpen = (next) => {
+    const nextOpen = typeof next === 'function' ? next(vehicleOpen) : Boolean(next)
+    if (nextOpen) openVehiclePopover()
+    else closeVehiclePopover()
+  }
 
   const { activeGroup, groupModels, activeSelectValue, activeModelMeta } = useMemo(
     () => resolveVehicleModel(vehicleType, modelId),
@@ -201,21 +302,22 @@ export default function ServiceEstimator({
   const customPlaceholder = CUSTOM_PLACEHOLDERS[activeGroup] || 'Tulis merek & model motor...'
 
   useEffect(() => {
-    if (!vehicleOpen && modelMenuOpen) setModelMenuOpen(false)
-  }, [vehicleOpen, modelMenuOpen])
-
-  useEffect(() => {
-    if (!modelMenuOpen) return undefined
+    if (!vehicleOpen) return undefined
     const onPointerDown = (e) => {
-      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target)) {
-        setModelMenuOpen(false)
+      const target = e.target
+      if (
+        vehiclePopoverRef.current?.contains(target) ||
+        vehiclePillRef.current?.contains(target)
+      ) {
+        return
       }
+      closeVehiclePopover()
     }
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
         e.preventDefault()
-        e.stopPropagation()
-        setModelMenuOpen(false)
+        closeVehiclePopover({ restoreFocus: true })
       }
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -224,52 +326,29 @@ export default function ServiceEstimator({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [modelMenuOpen])
+  }, [vehicleOpen])
 
   const handleChangeGroup = (group) => {
     if (group === activeGroup) return
-    setModelMenuOpen(false)
+    setGroupSwitched(true)
     setDetailServiceId(null)
     const first = VEHICLE_MODELS[group][0]
-    onChangeVehicleType?.(first.type)
-    onChangeModelId?.(first.id)
+    onChangeVehicleType?.(first.type, first.id)
   }
 
   const handleSelectModel = (nextId) => {
     const found = groupModels.find((m) => m.id === nextId)
     if (!found) return
     setDetailServiceId(null)
-    if (found.type !== vehicleType) onChangeVehicleType?.(found.type)
-    onChangeModelId?.(found.id)
-    setModelMenuOpen(false)
-  }
-
-  const handleModelTriggerKeyDown = (e) => {
-    const currentIdx = Math.max(
-      0,
-      groupModels.findIndex((m) => m.id === activeSelectValue)
-    )
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      if (!modelMenuOpen) {
-        setHighlightedIdx(currentIdx)
-        setModelMenuOpen(true)
-      } else {
-        setHighlightedIdx((prev) => (prev + 1) % groupModels.length)
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      if (!modelMenuOpen) {
-        setHighlightedIdx(currentIdx)
-        setModelMenuOpen(true)
-      } else {
-        setHighlightedIdx((prev) => (prev - 1 + groupModels.length) % groupModels.length)
-      }
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      if (modelMenuOpen) {
-        e.preventDefault()
-        handleSelectModel(groupModels[highlightedIdx]?.id || activeSelectValue)
-      }
+    if (found.type !== vehicleType) {
+      onChangeVehicleType?.(found.type, found.id)
+    } else {
+      onChangeModelId?.(found.id)
+    }
+    if (found.isOther) {
+      requestAnimationFrame(() => customInputRef.current?.focus({ preventScroll: true }))
+    } else {
+      closeVehiclePopover()
     }
   }
 
@@ -327,7 +406,10 @@ export default function ServiceEstimator({
       const trigger = lastSheetTriggerRef.current
       lastSheetTriggerRef.current = null
       if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
-        requestAnimationFrame(() => trigger.focus({ preventScroll: true }))
+        requestAnimationFrame(() => {
+          if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+          trigger.focus({ preventScroll: true })
+        })
       }
     }
     wasAnySheetOpenRef.current = anyOpen
@@ -393,16 +475,6 @@ export default function ServiceEstimator({
     setNotaSheetOpen(false)
     setDetailServiceId(null)
     setPartsSheetOpen(true)
-    if (prefersReducedMotion()) {
-      setPartsLoading(false)
-      return
-    }
-    if (partsTimerRef.current) clearTimeout(partsTimerRef.current)
-    setPartsLoading(true)
-    partsTimerRef.current = setTimeout(() => {
-      setPartsLoading(false)
-      partsTimerRef.current = null
-    }, 150)
   }
 
   const selectedEntries = availableServices
@@ -497,7 +569,9 @@ export default function ServiceEstimator({
           <BrandMark variant="flush" mono className="est-nota-logo" />
           <div className="est-nota-brand">
             <span className="est-nota-brand-name">{workshop.shortName.toUpperCase()}</span>
-            <span className="est-nota-brand-sub">NOTA ESTIMASI · JL. SENOPATI</span>
+            <span className="est-nota-brand-sub">
+              NOTA ESTIMASI · {(workshop.area || 'PURWOKERTO').split(',')[0].toUpperCase()}
+            </span>
           </div>
         </div>
         <span className="est-receipt-actions">
@@ -526,13 +600,22 @@ export default function ServiceEstimator({
         <div className="est-nota-motor-row">
           <span className="est-receipt-meta-label">Motor</span>
           <div className="est-receipt-meta-motor">
-            <strong>{activeVehicleLabel}</strong>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.strong
+                key={activeVehicleLabel}
+                initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0, transition: labelEnterTransition }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, transition: labelExitTransition }}
+              >
+                {activeVehicleLabel}
+              </motion.strong>
+            </AnimatePresence>
             <button
               type="button"
               className="est-receipt-change-motor"
               onClick={() => {
                 if (inSheet) setNotaSheetOpen(false)
-                setVehicleOpen(true)
+                setVehicleDrawerOpen(true)
                 sectionRef.current?.scrollIntoView({
                   behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                   block: 'start',
@@ -619,7 +702,9 @@ export default function ServiceEstimator({
             </div>
             <strong className={selectedEntries.length ? '' : 'est-receipt-total-empty'}>
               {selectedEntries.length ? (
-                allZeroTotal ? (
+                workshop.verificationStatus === 'MENUNGGU_KONFIRMASI' ? (
+                  'Konfirmasi via WA'
+                ) : allZeroTotal ? (
                   'Dicek di bengkel'
                 ) : (
                   <RollingNumber value={formatRupiahRange(totals.min, totals.max)} />
@@ -674,7 +759,9 @@ export default function ServiceEstimator({
         )}
 
         <p className="est-receipt-note">
-          Bayar di bengkel (Tunai / Transfer Bank) setelah selesai, lengkap dengan nota resmi berstempel.
+          Estimasi gambaran umum — biaya final dikonfirmasi mekanik setelah cek fisik.{' '}
+          {workshop.paymentNote ||
+            `Bayar di bengkel (${(workshop.paymentMethods || ['Tunai', 'Transfer Bank']).join(' / ')}) setelah selesai.`}
         </p>
 
         <button type="button" className="est-parts-link" onClick={openPartsSheet}>
@@ -698,13 +785,10 @@ export default function ServiceEstimator({
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
             Estimasi servis
           </h2>
-          <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Centang layanan untuk menyusun nota, atau buka detail untuk memilih paket.
-          </p>
         </div>
 
-        {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill (right) */}
-        <div className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
+        {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill & Floating Popover (right) */}
+        <div ref={toolbarRef} className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
           <FilterGridChips
             label="Kategori servis"
             filters={filterDefinitions}
@@ -715,190 +799,163 @@ export default function ServiceEstimator({
             onSelect={(id) => selectFilter(id)}
           />
           <button
+            ref={vehiclePillRef}
             type="button"
             className="est-vehicle-pill"
             aria-expanded={vehicleOpen}
             aria-controls={vehicleDrawerId}
-            onClick={() => setVehicleOpen((v) => !v)}
+            aria-haspopup="dialog"
+            onClick={() => setVehicleDrawerOpen((v) => !v)}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
             <span className="est-vehicle-pill-label">Motor:</span>
-            <strong>{activeVehicleLabel}</strong>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.strong
+                key={activeVehicleLabel}
+                initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0, transition: labelEnterTransition }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, transition: labelExitTransition }}
+              >
+                {activeVehicleLabel}
+              </motion.strong>
+            </AnimatePresence>
             <span className="est-vehicle-pill-action">
               {vehicleOpen ? 'Tutup' : 'Ganti'}
               <ChevronDown size={14} aria-hidden="true" />
             </span>
           </button>
-        </div>
 
-        <div id={vehicleDrawerId} className="est-vehicle-drawer" inert={!vehicleOpen} data-open={vehicleOpen || undefined}>
-          <div className="est-vehicle-drawer-inner">
-            <div className="est-vehicle-panel">
-              <div className={`grid gap-3.5 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
-                <div>
-                  <span className="est-field-label">Jenis motor</span>
-                  <div className="est-seg" role="group" aria-label="Jenis motor">
-                    {[
-                      ['matic', 'Matic'],
-                      ['manual', 'Manual'],
-                    ].map(([key, label]) => {
-                      const on = activeGroup === key
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => handleChangeGroup(key)}
-                          className="est-seg-btn"
-                        >
-                          {on && (
-                            <motion.span
-                              layoutId={reducedMotion ? undefined : 'est-group-thumb'}
-                              transition={segSpring}
-                              className="est-seg-thumb"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="relative z-[1]">{label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
+          {vehicleMounted && (
+            <div className="est-vehicle-popover-wrap" data-state={vehiclePhase}>
+              <div
+                ref={vehiclePopoverRef}
+                id={vehicleDrawerId}
+                role="dialog"
+                aria-label="Pilih jenis dan model motor"
+                className="est-vehicle-popover"
+                data-state={vehiclePhase}
+                data-switched={groupSwitched || undefined}
+                style={{
+                  '--est-pill-w': `${vehicleAnchor.width}px`,
+                  '--est-pill-h': `${vehicleAnchor.height}px`,
+                  '--est-origin-x': vehicleAnchor.originX,
+                }}
+              >
+              <div className="est-vehicle-pop-head">
+                <div className="est-seg est-seg--compact" role="group" aria-label="Jenis motor">
+                  {[
+                    ['matic', 'Matic'],
+                    ['manual', 'Manual'],
+                  ].map(([key, label]) => {
+                    const on = activeGroup === key
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleChangeGroup(key)}
+                        className="est-seg-btn"
+                      >
+                        {on && (
+                          <motion.span
+                            layoutId={reducedMotion || vehiclePhase !== 'open' ? undefined : 'est-group-thumb'}
+                            transition={segSpring}
+                            className="est-seg-thumb"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-[1]">{label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
-                <div>
-                  <label htmlFor="est-model-trigger" className="est-field-label">
-                    Merek dan model
-                  </label>
-                  <div
-                    ref={modelDropdownRef}
-                    className="est-select-wrap"
-                    onKeyDown={handleModelTriggerKeyDown}
-                  >
+                <button
+                  type="button"
+                  className="est-vehicle-pop-close"
+                  aria-label="Tutup pilihan motor"
+                  onClick={() => closeVehiclePopover({ restoreFocus: true })}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div
+                id="est-model-listbox"
+                role="listbox"
+                aria-label="Pilih merek dan model motor"
+                className="est-model-grid"
+                key={activeGroup}
+              >
+                {groupModels.map((m, idx) => {
+                  const isSelected = m.id === activeSelectValue
+                  return (
                     <button
-                      id="est-model-trigger"
+                      key={m.id}
                       type="button"
-                      aria-haspopup="listbox"
-                      aria-expanded={modelMenuOpen}
-                      aria-controls="est-model-listbox"
-                      onClick={() => {
-                        const idx = Math.max(
-                          0,
-                          groupModels.findIndex((m) => m.id === activeSelectValue)
-                        )
-                        setHighlightedIdx(idx)
-                        setModelMenuOpen((v) => !v)
-                      }}
-                      className="est-select-trigger"
+                      role="option"
+                      aria-selected={isSelected}
+                      style={{ '--item-index': idx }}
+                      onClick={() => handleSelectModel(m.id)}
+                      className={`est-model-opt${m.isOther ? ' est-model-opt--other' : ''}`}
                     >
-                      <Bike
-                        className="h-4 w-4 shrink-0 text-[var(--olive)]"
-                        strokeWidth={1.6}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
-                      <span className="hidden shrink-0 text-[11.5px] tabular-nums text-[var(--olive)] sm:inline">
-                        {activeModelMeta.spec}
+                      <span className="est-model-opt-main">
+                        {m.isOther ? (
+                          <PenLine className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.7} aria-hidden="true" />
+                        ) : (
+                          <Bike className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.7} aria-hidden="true" />
+                        )}
+                        <span className="truncate">{m.label}</span>
                       </span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
-                          modelMenuOpen ? 'rotate-180 text-[var(--pine)]' : ''
-                        }`}
-                        strokeWidth={1.6}
-                        aria-hidden="true"
-                      />
+                      <span className="est-model-opt-meta">
+                        <span className="tabular-nums">{m.spec}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />}
+                      </span>
                     </button>
+                  )
+                })}
+              </div>
 
-                    <AnimatePresence initial={false}>
-                      {modelMenuOpen && (
-                        <motion.div
-                          key="est-model-menu"
-                          id="est-model-listbox"
-                          role="listbox"
-                          aria-label="Pilih merek dan model motor"
-                          data-reveal="top"
-                          className="est-select-menu"
-                          initial={false}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                          transition={morphDropTransition}
-                          style={{ transformOrigin: 'top center' }}
-                        >
-                          {groupModels.map((m, idx) => {
-                            const isSelected = m.id === activeSelectValue
-                            const isHighlighted = idx === highlightedIdx
-                            return (
-                              <div key={m.id}>
-                                {m.isOther && (
-                                  <div className="est-select-divider" role="separator" />
-                                )}
-                                <button
-                                  type="button"
-                                  role="option"
-                                  style={{ '--item-index': idx }}
-                                  aria-selected={isSelected}
-                                  data-active={isHighlighted}
-                                  onMouseEnter={() => setHighlightedIdx(idx)}
-                                  onClick={() => handleSelectModel(m.id)}
-                                  className="est-select-option"
-                                >
-                                  <span className="flex min-w-0 items-center gap-2">
-                                    {m.isOther && (
-                                      <PenLine
-                                        className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]"
-                                        strokeWidth={1.6}
-                                        aria-hidden="true"
-                                      />
-                                    )}
-                                    <span className="truncate">{m.label}</span>
-                                  </span>
-                                  <span className="flex shrink-0 items-center gap-2">
-                                    <span className="text-[11.5px] tabular-nums text-[var(--olive)]">
-                                      {m.spec}
-                                    </span>
-                                    <span className="flex h-4 w-4 items-center justify-center">
-                                      {isSelected && (
-                                        <Check
-                                          className="h-3.5 w-3.5 text-[var(--pine)]"
-                                          strokeWidth={2}
-                                          aria-hidden="true"
-                                        />
-                                      )}
-                                    </span>
-                                  </span>
-                                </button>
-                              </div>
-                            )
-                          })}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
-                {isOtherModel && (
-                  <div className="sm:col-span-2 lg:col-span-1">
-                    <label htmlFor="estimator-custom-model" className="est-field-label">
-                      Tulis merek / model lainnya
-                    </label>
-                    <div className="est-field">
+              {isOtherModel && (
+                <div className="est-vehicle-custom-row">
+                  <label htmlFor="estimator-custom-model" className="est-field-label">
+                    Tulis merek / model lainnya
+                  </label>
+                  <div className="est-vehicle-custom-input">
+                    <div className="est-field flex-1">
                       <PenLine
                         className="h-4 w-4 shrink-0 text-[var(--olive)]"
                         strokeWidth={1.6}
                         aria-hidden="true"
                       />
                       <input
+                        ref={customInputRef}
                         id="estimator-custom-model"
                         type="text"
                         maxLength={60}
                         value={customModelName}
                         onChange={(e) => onChangeCustomModelName?.(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            closeVehiclePopover({ restoreFocus: true })
+                          }
+                        }}
                         placeholder={customPlaceholder}
                       />
                     </div>
+                    <button
+                      type="button"
+                      className="est-vehicle-custom-done"
+                      onClick={() => closeVehiclePopover({ restoreFocus: true })}
+                    >
+                      Selesai
+                    </button>
                   </div>
-                )}
+                </div>
+              )}
               </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Lightweight Unboxed Quick Symptom Presets ("Keluhan cepat") */}
@@ -1351,18 +1408,14 @@ export default function ServiceEstimator({
                     </button>
                   </header>
 
-                  <div className="est-parts-grid" aria-busy={partsLoading || undefined}>
-                    {partsLoading
-                      ? Array.from({ length: 6 }).map((_, i) => (
-                          <div key={i} className="est-parts-skel" aria-hidden="true" />
-                        ))
-                      : sparePartCatalog.map((part) => (
-                          <div key={part.id} className="est-parts-card">
-                            <span>{part.category}</span>
-                            <strong>{part.name}</strong>
-                            <small>{part.note}</small>
-                          </div>
-                        ))}
+                  <div className="est-parts-grid">
+                    {sparePartCatalog.map((part, idx) => (
+                      <div key={part.id} className="est-parts-card" style={{ '--item-index': idx }}>
+                        <span>{part.category}</span>
+                        <strong>{part.name}</strong>
+                        <small>{part.note}</small>
+                      </div>
+                    ))}
                   </div>
                 </motion.div>
               </motion.div>

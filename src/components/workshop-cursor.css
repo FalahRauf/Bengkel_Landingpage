@@ -60,14 +60,25 @@
   html, body, body *, dialog::backdrop {
     cursor: url('/wrench.svg') 4 4, auto !important;
   }
-  body :is(a[href], button:enabled, [role="button"], select, summary, input[type="range"], label[for]),
-  body :is(a[href], button:enabled, [role="button"], summary, label[for]) * {
+  body :is(a[href], button:enabled, [role="button"]:not(.lanyard-card), select:enabled, summary, input[type="range"]:enabled, label[for]),
+  body :is(a[href], button:enabled, [role="button"]:not(.lanyard-card), summary, label[for]) * {
     cursor: url('/wrench-hover.svg') 5 5, pointer !important;
+  }
+  body .lanyard-card,
+  body .lanyard-card * {
+    cursor: grab !important;
+  }
+  body .lanyard-card:active,
+  body .lanyard-card:active * {
+    cursor: grabbing !important;
   }
   body :is(textarea, input:not([type="range"],[type="checkbox"],[type="radio"]), [contenteditable="true"]) {
     cursor: text !important;
   }
-  body :disabled, body :disabled * { cursor: not-allowed !important }
+  body :is(:disabled, [aria-disabled="true"]),
+  body :is(:disabled, [aria-disabled="true"]) * {
+    cursor: not-allowed !important;
+  }
   body .orb-scene { cursor: grab !important }
   body .orb-scene:active { cursor: grabbing !important }
 }

@@ -642,6 +642,7 @@ export function evaluateMaintenanceByOdometer(item, odometerKm) {
   if (!Number.isFinite(km) || km <= 0) return null
 
   const safeKm = Math.min(500000, Math.round(km))
+  if (safeKm <= 0) return null
   const step = Math.max(500, Number(item.intervalKm) || 4000)
   const remainder = safeKm % step
   const distanceToNext = remainder === 0 ? 0 : step - remainder

@@ -50,17 +50,24 @@ export default function WorkshopStory({ workshop }) {
     [partOne, partTwo]
   )
 
+  const cityLabel = (workshop?.area || 'Purwokerto').split(',').at(-1)?.trim() || 'Purwokerto'
+  const districtLabel = (workshop?.area || 'Arcawinangun').split(',')[0]?.trim() || 'Arcawinangun'
+  const shortAddress = (workshop?.address || workshop?.area || 'Purwokerto')
+    .split(',')
+    .slice(0, 3)
+    .join(', ')
+
   const badgeFront = useMemo(
     () => (
       <div className="bjm-badge-front">
         <div className="bjm-badge-head">
           <span>BJM · 01</span>
-          <span>PURWOKERTO</span>
+          <span>{cityLabel.toUpperCase()}</span>
         </div>
         <div className="bjm-badge-photo">
           <img
             src="/tur/story/bjm-1774.webp"
-            alt="Spanduk Bengkel Motor Berkah Jaya di Jl. Senopati, Purwokerto"
+            alt={`Spanduk ${workshop.brandName || 'Bengkel Motor'} di ${workshop.area || 'Purwokerto'}`}
             loading="lazy"
             draggable={false}
           />
@@ -70,7 +77,7 @@ export default function WorkshopStory({ workshop }) {
         </div>
       </div>
     ),
-    []
+    [cityLabel, workshop.brandName, workshop.area]
   )
 
   const primaryHours = workshop?.hoursSummary?.[0]
@@ -90,7 +97,10 @@ export default function WorkshopStory({ workshop }) {
         <dl className="bjm-badge-meta">
           <div>
             <dt>Pemilik &amp; Mekanik</dt>
-            <dd>{workshop.ownerName || 'Mas Febri Falantin'} · 5 thn (eks Yamaha)</dd>
+            <dd>
+              {workshop.ownerName || 'Pemilik Bengkel'}
+              {workshop.experienceSummary ? ` · ${workshop.experienceSummary}` : ''}
+            </dd>
           </div>
           <div>
             <dt>Jam Buka</dt>
@@ -102,7 +112,7 @@ export default function WorkshopStory({ workshop }) {
           </div>
           <div>
             <dt>Lokasi</dt>
-            <dd>Jl. Senopati, Arcawinangun, Purwokerto</dd>
+            <dd>{shortAddress}</dd>
           </div>
         </dl>
 
@@ -111,7 +121,14 @@ export default function WorkshopStory({ workshop }) {
         </div>
       </div>
     ),
-    [workshop.shortName, workshop.ownerName, workshop.establishedYear, primaryHours]
+    [
+      workshop.shortName,
+      workshop.ownerName,
+      workshop.establishedYear,
+      workshop.experienceSummary,
+      primaryHours,
+      shortAddress,
+    ]
   )
 
   useEffect(() => {
@@ -193,7 +210,9 @@ export default function WorkshopStory({ workshop }) {
       if (
         initialized &&
         nextRowP[0] === targetRowP[0] &&
-        nextRowP[1] === targetRowP[1]
+        nextRowP[1] === targetRowP[1] &&
+        smoothRowP[0] === targetRowP[0] &&
+        smoothRowP[1] === targetRowP[1]
       ) {
         return
       }
@@ -268,8 +287,9 @@ export default function WorkshopStory({ workshop }) {
                 <LanyardBadge
                   front={badgeFront}
                   back={badgeBack}
+                  name={workshop.shortName}
                   strapText={workshop.shortName.toLowerCase()}
-                  strapLabel="ARCAWINANGUN · BJM"
+                  strapLabel={`${districtLabel.toUpperCase()} · BJM`}
                   strapColor="#0f2323"
                   inkColor="#faf5ea"
                   cardColor="#eae4d5"

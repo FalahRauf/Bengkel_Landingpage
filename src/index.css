@@ -155,8 +155,10 @@ main button.rounded-full {border-radius:999px}
 main [role=tablist] {flex-shrink:0;width:fit-content}
 main .rounded-3xl {padding:clamp(17px,2vw,30px)}
 main .rounded-3xl.overflow-hidden {padding:0}
-main input, main select {min-height:44px}
-main [role=tab],main button {min-height:44px;cursor:pointer}
+@layer base {
+  main input, main select { min-height: 44px }
+  main [role=tab], main button { min-height: 44px; cursor: pointer }
+}
 @media(max-width:1023px){
   html {scroll-padding-top:68px}
   main > section.workshop-chapter {
@@ -487,13 +489,26 @@ main .workshop-chapter h3.font-display {
 /* Rolling Mechanical Odometer Digits */
 .roll-num {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  row-gap: 0.18em;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.05;
 }
 .roll-num-chars {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  row-gap: 0.18em;
+}
+.roll-num-token {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.roll-space {
+  display: inline-block;
+  width: 0.28em;
 }
 .roll-digit-window {
   display: inline-block;
@@ -1594,9 +1609,12 @@ main .workshop-chapter h3.font-display {
   pointer-events: auto;
   width: 308px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
   border-radius: 24px;
   padding: 20px 18px 18px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--pine);
   background-image: none;
   border: 1px solid var(--line-dark);

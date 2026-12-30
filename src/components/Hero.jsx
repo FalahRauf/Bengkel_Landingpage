@@ -59,8 +59,8 @@ export default function Hero({ workshop, liveStatus }) {
     })
 
     const measure = () => {
-      const width = stage.clientWidth
-      height = stage.clientHeight
+      const width = stage.clientWidth || window.innerWidth || 1
+      height = stage.clientHeight || window.innerHeight || 1
       const bladeCount = width >= 992 ? 6 : 4
       louverClipper = createSteelLouversClipper({
         width,
@@ -182,8 +182,9 @@ export default function Hero({ workshop, liveStatus }) {
       draw()
     }
     const sync = () => {
+      if (!height) return
       const next = Math.max(0, Math.min(3.45, -section.getBoundingClientRect().top / height))
-      if (next === target) return
+      if (!Number.isFinite(next) || next === target) return
       target = next
       if (!frame) {
         lastTime = 0

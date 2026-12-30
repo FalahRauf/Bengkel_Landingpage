@@ -117,6 +117,7 @@ export function createBenchDynamics(items) {
       let shift = reach - distance
       if (!distance) {
         const nearest = Math.min(x - left, right - x, y - bottom, top - y)
+        if (!Number.isFinite(nearest)) continue
         nx = nearest === x - left ? -1 : nearest === right - x ? 1 : 0
         ny = nx ? 0 : nearest === y - bottom ? -1 : 1
         shift += nearest
@@ -266,7 +267,7 @@ export function createBenchDynamics(items) {
     const { body, direction } = grip
     const freshness = time == null ? 0 : 1 - MathUtils.smoothstep(time - grip.time, 32, 125)
     grip = null
-    if (time != null && body.item.moved) translate(body, 0, 0)
+    if (body.item.moved) translate(body, 0, 0)
     settleStack(body, direction)
     const speed = Math.hypot(body.vx, body.vy)
     if (speed * freshness < 0.65) return stop(body)

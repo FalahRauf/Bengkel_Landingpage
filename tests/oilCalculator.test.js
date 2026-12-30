@@ -259,3 +259,29 @@ test('remaining service life follows the first limit reached and stays within 0â
   assert.equal(calculate('2026-12-09', 200).remainingPercent, 0)
   assert.equal(calculate('2026-10-15', 1).remainingPercent, 0)
 })
+
+test('long-interval kuning headline does not claim 1-2 minggu lagi when ~90 days remain and DST calendar math stays exact', () => {
+  const longComp = calculateComponentStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    componentName: 'Filter Bensin',
+    intervalKm: 48000,
+    intervalDays: 730,
+    lastChangeDate: '2025-04-01',
+    dailyKm: 10,
+    now: new Date(2026, 11, 30),
+  })
+  assert.equal(longComp.status, 'kuning')
+  assert.ok(!longComp.headline.includes('1-2 minggu lagi'), `Unexpected headline: ${longComp.headline}`)
+
+  const dstSafe = calculateComponentStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-10-01',
+    dailyKm: 10,
+    now: new Date(2026, 9, 1),
+  })
+  assert.equal(dstSafe.recommendedDate.getFullYear(), 2026)
+  assert.equal(dstSafe.recommendedDate.getMonth(), 10)
+  assert.equal(dstSafe.recommendedDate.getDate(), 30)
+})

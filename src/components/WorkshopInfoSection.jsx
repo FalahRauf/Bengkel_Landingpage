@@ -61,8 +61,10 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
   }, [])
 
   const handleCopyAddress = async () => {
+    let copied = false
     try {
       await navigator.clipboard.writeText(workshop.address)
+      copied = true
     } catch {
       const textarea = document.createElement('textarea')
       textarea.value = workshop.address
@@ -72,11 +74,12 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
       document.body.appendChild(textarea)
       textarea.select()
       try {
-        document.execCommand('copy')
+        copied = Boolean(document.execCommand('copy'))
       } finally {
         document.body.removeChild(textarea)
       }
     }
+    if (!copied) return
     setCopiedAddress(true)
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     copyTimerRef.current = setTimeout(() => setCopiedAddress(false), 2200)
@@ -107,16 +110,15 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
             Lokasi bengkel
           </h2>
-          <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Lihat langsung tampilan depan bengkel di Jl. Senopati sebelum berangkat.
-          </p>
         </div>
 
         <div className="visit-layout visit-layout--street">
           <div className="visit-map-card">
             <div className="visit-map-bar">
               <span className="visit-map-badge">
-                {viewMode === 'streetview' ? 'Street View 360° · Jl. Senopati' : 'Peta Lokasi · Purwokerto Timur'}
+                {viewMode === 'streetview'
+                  ? `Street View 360° · ${(workshop.address || workshop.area || 'Lokasi Bengkel').split(',')[0].trim()}`
+                  : `Peta Lokasi · ${workshop.area || 'Purwokerto'}`}
               </span>
               <div className="visit-map-switch" role="group" aria-label="Mode tampilan lokasi">
                 <button
@@ -262,7 +264,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                       }
                     >
                       <span className="visit-contact-label">
-                        {contact.isPrimary ? contact.label : 'Cadangan (Mas Febri)'}
+                        {contact.label || (contact.isPrimary ? 'WA Bisnis' : 'Cadangan')}
                       </span>
                       <span className="visit-contact-num">
                         {contact.phoneDisplay}

@@ -29,7 +29,17 @@ export function computeTargetTop(target, id) {
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     return Math.max(0, Math.round(absTop + (shutterUnderlay ? window.innerHeight : 0)))
   }
-  if (id === 'anatomi' || id === 'galeri-bengkel' || target.classList.contains('workshop-chapter')) {
+  if (id === 'galeri-bengkel') {
+    const desktopMorph =
+      window.innerWidth >= 900 &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      target.classList.contains('galeri-oryzo')
+    const morphOffset = desktopMorph
+      ? Math.round(0.15 * Math.max(1, target.offsetHeight - window.innerHeight))
+      : 0
+    return Math.max(0, Math.round(absTop + morphOffset))
+  }
+  if (id === 'anatomi' || target.classList.contains('workshop-chapter')) {
     return Math.max(0, Math.round(absTop))
   }
   const navOffset = document.querySelector('.bjm-nav > .bjm-bar')?.offsetHeight ?? 0
@@ -64,7 +74,11 @@ export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}
   const totalMs = duration ?? Math.min(950, 290 + 7 * Math.sqrt(Math.abs(delta)))
   return new Promise((resolve) => {
     let frame
+    let finished = false
+    let cleanup = () => {}
     function finish(completed) {
+      if (finished) return
+      finished = true
       cancelAnimationFrame(frame)
       cleanup()
       cancelActive = null
@@ -73,7 +87,10 @@ export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}
     }
     const cancel = () => finish(false)
     cancelActive = cancel
-    const cleanup = interruptOnInput(cancel)
+    // Defer listener attachment so the initiating keydown/click event finishes bubbling first.
+    queueMicrotask(() => {
+      if (!finished) cleanup = interruptOnInput(cancel)
+    })
     const start = performance.now()
     function step(now) {
       const t = Math.max(0, Math.min(1, (now - start) / totalMs))
@@ -142,6 +159,8 @@ export function morphNavigate(
       Math.abs(targetTop - window.scrollY) >= 40
 
     if (canViewTransition) {
+      const jumpToken = String((Number(root.dataset.sectionJumpToken || 0) || 0) + 1)
+      root.dataset.sectionJumpToken = jumpToken
       root.dataset.sectionJump = 'on'
       const transition = document.startViewTransition(() => {
         const liveTarget = document.getElementById(id)
@@ -154,9 +173,13 @@ export function morphNavigate(
         focusTarget(liveTarget)
         onAfterCommit?.()
       })
-      transition.finished.finally(() => {
-        if (root.dataset.sectionJump === 'on') delete root.dataset.sectionJump
-      })
+      const clearJump = () => {
+        if (root.dataset.sectionJumpToken === jumpToken) {
+          delete root.dataset.sectionJump
+          delete root.dataset.sectionJumpToken
+        }
+      }
+      transition.finished.then(clearJump, clearJump)
       return
     }
 

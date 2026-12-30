@@ -4,7 +4,7 @@ const MAX_RATE_ENTRIES = 1000
 const MAX_AUDIO_BASE64_LEN = 2_000_000
 const MAX_RAW_AUDIO_BASE64_LEN = Math.ceil(MAX_AUDIO_BASE64_LEN * 1.15)
 const MODEL_NAME_RE = /^[a-zA-Z0-9._-]+$/
-const DEFAULT_AUDIO_MODEL = 'gemini-2.5-flash'
+const DEFAULT_AUDIO_MODEL = 'gemini-3.5-flash-lite'
 const CONTROL_BIDI_RE = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g
 const ALLOWED_AUDIO_MIMES = new Set([
   'audio/webm',
@@ -14,7 +14,7 @@ const ALLOWED_AUDIO_MIMES = new Set([
   'audio/wav',
   'audio/aac',
 ])
-const BASE64_RE = /^[A-Za-z0-9+/=]+$/
+const BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 const rateMap = new Map()
 
 export function normalizeAudioMime(raw) {
@@ -99,7 +99,7 @@ function cleanTranscript(raw) {
 }
 
 async function requestGeminiTranscribe(keys, model, body) {
-  const signal = AbortSignal.timeout(15000)
+  const signal = AbortSignal.timeout(12000)
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`
@@ -149,33 +149,43 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST')
     return res.status(405).end()
   }
-  if (isRateLimited(clientIp(req))) {
-    res.setHeader('Retry-After', '60')
-    return res.status(429).end()
-  }
   if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).end()
   if (req.headers?.origin) {
     const rawHost = req.headers['x-forwarded-host'] || req.headers.host
     const host = String(rawHost || '').split(',')[0].trim().toLowerCase()
-    if (host) {
-      let originHost = ''
-      try {
-        originHost = new URL(req.headers.origin).host.toLowerCase()
-      } catch {
-        return res.status(403).end()
-      }
-      if (originHost !== host) return res.status(403).end()
+    if (!host) return res.status(403).end()
+    let originUrl
+    try {
+      originUrl = new URL(req.headers.origin)
+    } catch {
+      return res.status(403).end()
     }
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase()
+    const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)
+    const allowedProto =
+      originUrl.protocol === 'https:' ||
+      (originUrl.protocol === 'http:' && (proto === 'http' || isLocalHost))
+    if (!allowedProto || originUrl.host.toLowerCase() !== host) return res.status(403).end()
   }
   const contentType = String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase()
   if (contentType !== 'application/json') {
     return res.status(415).end()
   }
-  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+  if (isRateLimited(clientIp(req))) {
+    res.setHeader('Retry-After', '60')
+    return res.status(429).end()
+  }
+  let bodyData
+  try {
+    bodyData = req.body
+  } catch {
+    return res.status(400).end()
+  }
+  if (!bodyData || typeof bodyData !== 'object' || Array.isArray(bodyData)) {
     return res.status(400).end()
   }
 
-  const { audioBase64, mimeType } = req.body
+  const { audioBase64, mimeType } = bodyData
   const cleanMime = normalizeAudioMime(mimeType)
   if (!cleanMime) return res.status(400).json({ error: 'Format audio tidak didukung.' })
   if (typeof audioBase64 !== 'string') return res.status(400).json({ error: 'Data audio kosong.' })
@@ -188,7 +198,7 @@ export default async function handler(req, res) {
   if (compact.length > MAX_AUDIO_BASE64_LEN) {
     return res.status(413).json({ error: 'Ukuran rekaman audio terlalu besar.' })
   }
-  if (!BASE64_RE.test(compact)) {
+  if (compact.length < 4 || compact.length % 4 !== 0 || !BASE64_RE.test(compact)) {
     return res.status(400).json({ error: 'Format base64 audio tidak valid.' })
   }
 
@@ -215,18 +225,24 @@ export default async function handler(req, res) {
       },
     ],
     generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens: 256,
+      maxOutputTokens: 512,
+      thinkingConfig: { thinkingLevel: 'minimal' },
     },
   })
 
   try {
     const response = await requestGeminiTranscribe(keys, model, body)
-    if (!response?.ok) return res.status(502).end()
+    if (!response?.ok) {
+      cancelBody(response)
+      return res.status(502).end()
+    }
     const payload = await response.json()
     const parts = payload?.candidates?.[0]?.content?.parts
     const rawText = Array.isArray(parts)
-      ? parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join(' ')
+      ? parts
+          .filter((p) => !p?.thought && typeof p?.text === 'string')
+          .map((p) => p.text)
+          .join(' ')
       : ''
     const transcript = cleanTranscript(rawText)
     return res.status(200).json({ transcript })

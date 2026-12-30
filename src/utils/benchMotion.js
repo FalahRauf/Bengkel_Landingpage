@@ -78,7 +78,7 @@ export function supportLevel(slices, slope) {
 }
 
 export function fallToSupport(height, speed, floor, dt) {
-  const seconds = Math.min(dt, 64) / 1000
+  const seconds = Math.max(0, Math.min(dt, 64)) / 1000
   const gravity = 18
   const next = height - seconds * (speed + 0.5 * gravity * seconds)
   if (next <= floor) return { height: floor, speed: 0 }

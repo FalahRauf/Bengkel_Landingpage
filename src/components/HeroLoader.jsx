@@ -5,17 +5,23 @@ export default function HeroLoader() {
   useEffect(() => {
     const shell = document.getElementById('bjm-boot-loader')
     const root = document.documentElement
+    let destination = location.hash && location.hash !== '#beranda' ? location.hash : ''
     if (!shell || !root.dataset.bjmLoading) {
       delete root.dataset.bjmLoading
       clearTimeout(window.__bjmBootFailsafe)
       shell?.remove()
+      if (destination) {
+        morphNavigate(destination, {
+          duration: 0,
+          onAfterCommit: () => window.dispatchEvent(new Event('bjm:menu-landed')),
+        })
+      }
       return
     }
 
     let cancelled = false
     let revealTimer
     let removeTimer
-    let destination = location.hash && location.hash !== '#beranda' ? location.hash : ''
     let ready = !!document.querySelector('.bench-render[data-ready], .bench-render[data-fallback]')
     const rotor = shell.querySelector('.bjm-loader-rotor')
     const spin = rotor?.getAnimations?.().find(animation => animation.animationName === 'bjm-rotor-spin')
@@ -23,9 +29,15 @@ export default function HeroLoader() {
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null
     let aligned = !spin
+    function detachListeners() {
+      window.removeEventListener('bjm:bench-ready', onReady)
+      window.removeEventListener('hashchange', onHashChange)
+      reducedQuery?.removeEventListener?.('change', onMotionChange)
+    }
     function reveal() {
       if (cancelled || shell.dataset.phase) return
       shell.dataset.phase = 'revealing'
+      detachListeners()
       delete root.dataset.bjmLoading
       clearTimeout(window.__bjmBootFailsafe)
       clearTimeout(revealTimer)
@@ -84,14 +96,12 @@ export default function HeroLoader() {
     window.addEventListener('hashchange', onHashChange)
     reducedQuery?.addEventListener?.('change', onMotionChange)
     revealTimer = window.setTimeout(reveal, 5100)
-    if (ready && aligned) finishJoin()
+    if ((ready || destination) && aligned) finishJoin()
     return () => {
       cancelled = true
       clearTimeout(revealTimer)
       clearTimeout(removeTimer)
-      window.removeEventListener('bjm:bench-ready', onReady)
-      window.removeEventListener('hashchange', onHashChange)
-      reducedQuery?.removeEventListener?.('change', onMotionChange)
+      detachListeners()
     }
   }, [])
   return null

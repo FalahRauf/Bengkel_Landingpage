@@ -2,6 +2,7 @@ import { material, cleanReply } from '../src/modules/assistant/knowledge.js'
 import { workshop } from '../src/data/workshop.js'
 import { services } from '../src/data/services.js'
 import { motorcycleTypes, anatomyHotspots } from '../src/data/anatomy.js'
+import { findAnyAnatomyPart } from '../src/data/anatomyCollection.js'
 import { oilSchedules } from '../src/data/oilSchedule.js'
 
 const ALL_MODELS = Object.values(oilSchedules).flatMap(s => s.models.filter(m => !m.isOther))
@@ -163,30 +164,40 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST')
     return res.status(405).end()
   }
-  if (isRateLimited(clientIp(req))) {
-    res.setHeader('Retry-After', '60')
-    return res.status(429).end()
-  }
   if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).end()
   if (req.headers?.origin) {
     const rawHost = req.headers['x-forwarded-host'] || req.headers.host
     const host = String(rawHost || '').split(',')[0].trim().toLowerCase()
-    if (host) {
-      let originHost = ''
-      try {
-        originHost = new URL(req.headers.origin).host.toLowerCase()
-      } catch {
-        return res.status(403).end()
-      }
-      if (originHost !== host) return res.status(403).end()
+    if (!host) return res.status(403).end()
+    let originUrl
+    try {
+      originUrl = new URL(req.headers.origin)
+    } catch {
+      return res.status(403).end()
     }
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase()
+    const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)
+    const allowedProto =
+      originUrl.protocol === 'https:' ||
+      (originUrl.protocol === 'http:' && (proto === 'http' || isLocalHost))
+    if (!allowedProto || originUrl.host.toLowerCase() !== host) return res.status(403).end()
   }
   const contentType = String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase()
   if (contentType !== 'application/json') return res.status(415).end()
-  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+  if (isRateLimited(clientIp(req))) {
+    res.setHeader('Retry-After', '60')
+    return res.status(429).end()
+  }
+  let payload
+  try {
+    payload = req.body
+  } catch {
     return res.status(400).end()
   }
-  const { messages, vehicle, model, part, oil } = req.body
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return res.status(400).end()
+  }
+  const { messages, vehicle, model, part, oil } = payload
   if (!Array.isArray(messages) || !messages.length || messages.length > 7 ||
       messages.length % 2 === 0 || messages.some((m, i) =>
         m?.role !== (i % 2 ? 'assistant' : 'user') || typeof m.content !== 'string' ||
@@ -203,10 +214,13 @@ export default async function handler(req, res) {
   const keys = configuredKeys()
   if (!keys.length) return res.status(503).end()
   const matchedModel = ALL_MODELS.find(m => m.id === model)
+  const resolvedPartLabel =
+    anatomyHotspots.find(p => p.id === part)?.label ||
+    findAnyAnatomyPart(part, vehicle)?.label
   const context = {
     vehicle: motorcycleTypes.find(t => t.id === vehicle)?.label,
     model: matchedModel?.name,
-    part: anatomyHotspots.find(p => p.id === part)?.label,
+    part: resolvedPartLabel,
     oil: ALLOWED_OIL_STATUS.has(oil) ? oil : undefined,
   }
   try {
@@ -231,7 +245,10 @@ Materi terkait: ${JSON.stringify(material(sanitizedMessages, part, matchedModel?
       ],
     })
     const response = await requestGemini(keys, body)
-    if (!response?.ok) return res.status(502).end()
+    if (!response?.ok) {
+      cancelBody(response)
+      return res.status(502).end()
+    }
     const reply = (await response.json()).choices?.[0]?.message?.content
     if (typeof reply !== 'string') return res.status(502).end()
     const cleaned = cleanReply(reply.replace(CONTROL_BIDI_RE, ''))

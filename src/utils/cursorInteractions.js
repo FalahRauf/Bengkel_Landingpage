@@ -209,6 +209,9 @@ export function initCursorInteractions() {
 
     // Handle magnetic pull
     const mag = target?.closest?.(MAGNETIC_SELECTOR) || null
+    if (activeMagnetic && !isMagneticEligible(activeMagnetic)) {
+      releaseMagnetic()
+    }
     if (mag !== activeMagnetic) {
       releaseMagnetic()
       if (mag && isMagneticEligible(mag)) {
@@ -238,7 +241,10 @@ export function initCursorInteractions() {
   }
 
   window.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('pointerdown', releaseMagnetic, { passive: true })
+  window.addEventListener('click', releaseMagnetic, { passive: true })
   window.addEventListener('scroll', clearAll, { passive: true })
+  window.addEventListener('resize', clearAll, { passive: true })
   window.addEventListener('blur', clearAll)
   document.documentElement.addEventListener('pointerleave', clearAll)
 
@@ -247,7 +253,10 @@ export function initCursorInteractions() {
     if (scanTimer) clearTimeout(scanTimer)
     clearAll()
     window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerdown', releaseMagnetic)
+    window.removeEventListener('click', releaseMagnetic)
     window.removeEventListener('scroll', clearAll)
+    window.removeEventListener('resize', clearAll)
     window.removeEventListener('blur', clearAll)
     document.documentElement.removeEventListener('pointerleave', clearAll)
   }

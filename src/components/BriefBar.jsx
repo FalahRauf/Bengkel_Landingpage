@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, Copy, Check, X } from 'lucide-react'
 import ObsidianDatePicker from './ObsidianDatePicker.jsx'
+import { lockPageScroll } from '../utils/scrollLock.js'
 import {
   buildWhatsAppMessage,
   buildWhatsAppUrl,
@@ -47,6 +48,7 @@ export default function BriefBar({
   oilResult,
   selectedMaintenance = [],
   selectedServices,
+  hasBriefBar = false,
   isOpen,
   onSetOpen,
 }) {
@@ -72,6 +74,9 @@ export default function BriefBar({
   const dialogRef = useRef(null)
   const previousFocusRef = useRef(null)
   const wasOpenRef = useRef(false)
+  const copyTimerRef = useRef(null)
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), [])
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -89,6 +94,7 @@ export default function BriefBar({
 
   useEffect(() => {
     if (!isOpen) return undefined
+    const unlockScroll = lockPageScroll('.brief-dialog-body, .odp-card')
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (event.defaultPrevented) return
@@ -96,6 +102,8 @@ export default function BriefBar({
         return
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
+      const active = document.activeElement
+      if (active?.closest?.('.odp-card, .odp-backdrop, .odp-layer')) return
       const focusable = Array.from(
         dialogRef.current.querySelectorAll(
           'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -104,7 +112,6 @@ export default function BriefBar({
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      const active = document.activeElement
       if (event.shiftKey) {
         if (active === first || !dialogRef.current.contains(active)) {
           event.preventDefault()
@@ -116,7 +123,10 @@ export default function BriefBar({
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      unlockScroll()
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [isOpen, onSetOpen])
 
   const todayWib = getTodayWib()
@@ -124,32 +134,56 @@ export default function BriefBar({
   const preferredVisitTime = formatPreferredVisitTime(visitDate, visitTime)
   const visitNotice = getVisitScheduleNotice(workshop, visitDate, visitTime)
 
-  const message = buildWhatsAppMessage({
-    workshop,
-    vehicleLabel,
-    selectedPart,
-    oilResult,
-    selectedMaintenance,
-    selectedServices,
-    preferredVisitTime,
-    extraNote,
-  })
-  const waUrl = buildWhatsAppUrl(activeContact?.whatsappNumber, message)
+  const queuedCount =
+    (selectedPart ? 1 : 0) +
+    (oilResult?.valid ? 1 : 0) +
+    (selectedMaintenance?.length || 0) +
+    (selectedServices?.length || 0)
+
+  const message = isOpen
+    ? buildWhatsAppMessage({
+        workshop,
+        vehicleLabel,
+        selectedPart,
+        oilResult,
+        selectedMaintenance,
+        selectedServices,
+        preferredVisitTime,
+        extraNote,
+      })
+    : ''
+  const waUrl = isOpen ? buildWhatsAppUrl(activeContact?.whatsappNumber, message) : ''
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(message)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2500)
     } catch {
       // Clipboard fallback ignored silently
     }
   }
 
-  if (!isOpen) return null
+  if (!isOpen && !hasBriefBar) return null
 
   return (
     <>
+      {!isOpen && hasBriefBar && (
+        <button
+          type="button"
+          onClick={() => onSetOpen(true)}
+          aria-label={`Buka ringkasan pesan WhatsApp (${queuedCount} item tersimpan)`}
+          className="fixed bottom-[max(18px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] z-[60] inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--peach)]/45 bg-[var(--pine)] px-3.5 py-2 text-xs font-semibold text-[var(--paper)] shadow-[0_10px_28px_rgba(7,20,20,0.34)] transition hover:bg-[#1a3333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--peach)]"
+        >
+          <MessageCircle aria-hidden="true" className="h-4 w-4 text-[var(--peach)]" />
+          <span>Brief WA</span>
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--peach)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--walnut)]">
+            {queuedCount}
+          </span>
+        </button>
+      )}
+
       {/* Expandable Brief Drawer */}
       {isOpen && (
         <div
@@ -183,7 +217,7 @@ export default function BriefBar({
               </button>
             </div>
 
-            <div className="space-y-4 overflow-y-auto p-5">
+            <div className="brief-dialog-body overscroll-contain space-y-4 overflow-y-auto p-5">
               <div className="space-y-3">
                 <div>
                   <div className="mb-1 flex items-center justify-between gap-2">

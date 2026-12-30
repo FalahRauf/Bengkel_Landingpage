@@ -148,6 +148,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
 
   const offscreen = document.createElement('canvas')
   const offCtx = offscreen.getContext('2d', { willReadFrequently: true })
+  if (!offCtx) return { resample() {}, render() {}, clear() {} }
   let dpr = 1
   let viewW = 1
   let viewH = 1
@@ -159,6 +160,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
   let dotColor = options.color || 'rgb(216, 30, 70)'
 
   const clear = () => {
+    lastProgress = -1
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }

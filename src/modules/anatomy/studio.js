@@ -200,7 +200,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   }
   const project = (p) => {
     const v = p.clone().project(camera)
-    return [((v.x + 1) * width) / 2, ((1 - v.y) * height) / 2]
+    const viewW = canvas.clientWidth || width
+    const viewH = canvas.clientHeight || height
+    return [((v.x + 1) * viewW) / 2, ((1 - v.y) * viewH) / 2]
   }
   function layout() {
     const nextW = canvas.clientWidth
@@ -258,17 +260,19 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   function setModel(nextModel, immediate = false) {
     if (!nextModel || disposed) return
     if (swap.phase === 'idle' && nextModel.id === model.id) return
-    if (swap.phase !== 'idle' && swap.pending?.id === nextModel.id) return
     if (immediate || reduced.matches) {
       swap.phase = 'idle'
       swap.pending = null
       swap.dim = 1
-      commitSwap(nextModel, 1)
+      if (nextModel.id !== model.id) {
+        commitSwap(nextModel, 1)
+      }
       resetBikeTransform()
       wantSnapshot = true
       wake()
       return
     }
+    if (swap.phase !== 'idle' && swap.pending?.id === nextModel.id) return
     swap.pending = nextModel
     const activeScale = scale || Math.min((width || 1280) / 964, (height || 720) / 775)
     swap.span = Math.max(980, ((width || 1280) / Math.max(0.2, activeScale)) * 0.5 + 460)
@@ -354,7 +358,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       return T.MathUtils.lerp(a, b, 1 - Math.exp(-dt * speed))
     }
     const [x, y, z, w, h, az, el] = open
-      ? pose(model, selected)
+      ? pose(model, selected, detail)
       : [model.type === 'matic' ? 520 : 533, 245, 0, 935, 695, -0.28, 0.085]
     const span = focus ? inspection.userData.size : 0
     const availW = area.width,
@@ -565,7 +569,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   function hit(x, y) {
     if (swap.phase !== 'idle') return null
     const r = canvas.getBoundingClientRect()
-    ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / width - 1, 1 - ((y - r.top) * 2) / height), camera)
+    if (!r.width || !r.height) return null
+    ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / r.width - 1, 1 - ((y - r.top) * 2) / r.height), camera)
     const hits = ray.intersectObject(inspection || root)
     if (!hits.length) return null
     if (inspection) return { key: state.detail, zone: state.selected, isolated: true }
@@ -616,8 +621,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
         tilt = pitchOffset
         if (reduced.matches) wake()
         else {
-          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected)[5] : -0.28) + turn
-          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected)[6] : 0.085) + tilt
+          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
+          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
           wake()
         }
       },

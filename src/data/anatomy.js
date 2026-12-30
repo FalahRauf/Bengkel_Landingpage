@@ -62,7 +62,7 @@ export const anatomyHotspots = [
       'Cek ketebalan kampas dan kebersihan kaliper secara rutin, terutama setelah musim hujan.',
       'Ganti minyak rem sesuai rekomendasi pabrikan atau saran mekanik.',
     ],
-    suggestedServiceId: 'cek-ganti-rem',
+    suggestedServiceId: 'servis-rem-ganti-kampas',
   },
   {
     id: 'ban',
@@ -89,7 +89,7 @@ export const anatomyHotspots = [
       'Hindari menghantam lubang atau polisi tidur dalam kecepatan tinggi agar pelek tidak penyok.',
       'Bersihkan pasir atau kerikil tajam yang menempel di sela alur ban.',
     ],
-    suggestedServiceId: 'cek-ganti-ban',
+    suggestedServiceId: 'tambal-ban-isi-angin',
   },
   {
     id: 'lampu',
@@ -115,7 +115,7 @@ export const anatomyHotspots = [
       'Lap mika lampu menggunakan kain lembut agar tidak cepat kusam tergores.',
       'Hindari memodifikasi daya lampu berlebihan yang bisa membebani aki dan kelistrikan.',
     ],
-    suggestedServiceId: 'cek-kelistrikan-lampu',
+    suggestedServiceId: 'perbaikan-kelistrikan-spul',
   },
   {
     id: 'oli_mesin',
@@ -141,7 +141,7 @@ export const anatomyHotspots = [
       'Gunakan spesifikasi oli yang cocok untuk tipe motor (khusus matic/kopling) sesuai rekomendasi mekanik.',
       'Panaskan motor seperlunya sebelum jalan tanpa menggeber gas berlebihan.',
     ],
-    suggestedServiceId: 'ganti-oli-mesin',
+    suggestedServiceId: 'paket-tune-up',
   },
   {
     id: 'penggerak',
@@ -210,7 +210,7 @@ export const anatomyHotspots = [
     zoomTarget: { x: 64, y: 69, scale: 2.35 },
     calloutAnchor: { x: 64, y: 69 },
     urgencyHint: 'kuning',
-    suggestedServiceId: 'servis-penggerak',
+    suggestedServiceId: 'paket-cvt-anti-gredek',
   },
   {
     id: 'aki_kelistrikan',
@@ -236,7 +236,7 @@ export const anatomyHotspots = [
       'Pastikan lampu, kontak, dan aksesoris tambahan benar-benar mati saat parkir.',
       'Periksa tegangan aki secara berkala saat servis rutin.',
     ],
-    suggestedServiceId: 'cek-ganti-aki',
+    suggestedServiceId: 'perbaikan-kelistrikan-spul',
   },
 ]
 

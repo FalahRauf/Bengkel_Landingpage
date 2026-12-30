@@ -65,7 +65,7 @@ export function resolveVehicleModelLabel(vehicleType, modelId, customModelName =
   const schedule = oilSchedules[vehicleType] || oilSchedules.matic
   const model = schedule.models.find((m) => m.id === modelId) || schedule.models[0]
   if (model?.isOther) {
-    const custom = String(customModelName || '').trim().slice(0, 60)
+    const custom = Array.from(String(customModelName || '').trim()).slice(0, 60).join('')
     if (custom) {
       const typeShort =
         vehicleType === 'matic'

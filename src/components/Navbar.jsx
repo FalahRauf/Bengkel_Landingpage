@@ -29,6 +29,17 @@ function measureActiveSection() {
   for (const [id] of links) {
     const el = document.getElementById(id)
     if (!el) continue
+    if (id === 'galeri-bengkel' && el.classList.contains('galeri-oryzo')) {
+      const stage = el.querySelector('.galeri-stage')
+      const travel = Math.max(1, el.offsetHeight - window.innerHeight)
+      const galeriP = -el.getBoundingClientRect().top / travel
+      if (galeriP >= 0.94) {
+        current = 'anatomi'
+      } else if (stage && stage.style.visibility !== 'hidden') {
+        current = 'galeri-bengkel'
+      }
+      continue
+    }
     if (el.getBoundingClientRect().top <= probeY) {
       current = id
     }
@@ -66,6 +77,7 @@ function MenuBar({ workshop, onToggle, onHomeClick, inside = false, expanded }) 
 export default function Navbar({ workshop, liveStatus }) {
   const menu = useRef(null)
   const list = useRef(null)
+  const transitionSeqRef = useRef(0)
   const [expanded, setExpanded] = useState(false)
   const [activeId, setActiveId] = useState('beranda')
   const [hoveredId, setHoveredId] = useState(null)
@@ -102,13 +114,19 @@ export default function Navbar({ workshop, liveStatus }) {
     }
     const root = document.documentElement
     const direction = show ? 'open' : 'close'
+    const seq = ++transitionSeqRef.current
+    delete root.dataset.sectionJump
+    delete root.dataset.sectionJumpToken
     root.dataset.menuMotion = direction
     const transition = document.startViewTransition(() => {
       flushSync(() => commitMenu(show, destination))
     })
-    transition.finished.finally(() => {
-      if (root.dataset.menuMotion === direction) delete root.dataset.menuMotion
-    })
+    const clearMotion = () => {
+      if (transitionSeqRef.current === seq && root.dataset.menuMotion === direction) {
+        delete root.dataset.menuMotion
+      }
+    }
+    transition.finished.then(clearMotion, clearMotion)
   }
 
   function close(event) {
@@ -146,7 +164,13 @@ export default function Navbar({ workshop, liveStatus }) {
         onHomeClick={handleMorphAnchorClick}
         expanded={expanded}
       />
-      <dialog id="bjm-menu" ref={menu} aria-label="Navigasi bengkel" onCancel={close}>
+      <dialog
+        id="bjm-menu"
+        ref={menu}
+        aria-label="Navigasi bengkel"
+        onCancel={close}
+        onClose={() => setExpanded(false)}
+      >
         <MenuBar
           workshop={workshop}
           onToggle={close}

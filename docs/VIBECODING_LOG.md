@@ -629,3 +629,6 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-30] Refresh kembali ke hero
 - Saat refresh, hapus fragmen bagian dan nonaktifkan pemulihan posisi gulir sebelum hero dimuat. Tautan yang baru dibuka tetap menuju bagian tujuan.
 - Uji Chrome dari perawatan (390×844), estimasi (360×740) dan lokasi (1440×900). Ketiganya menampilkan loading, menyatukan cakram dengan hero 3D dan berhenti di posisi gulir nol. Parameter URL tetap ada. Build berhasil.
+
+### [2026-12-30] Loading di Vercel
+- Uji Chrome sentuh pada situs produksi menunjukkan skrip pembuka inline diblokir oleh CSP. Memindahkannya ke /hero-boot.js di origin situs agar loading dan reset posisi berjalan tanpa mengubah CSP. Build berhasil.

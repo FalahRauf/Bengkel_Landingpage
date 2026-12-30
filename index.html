@@ -9,22 +9,7 @@
     <link rel="preload" as="image" href="/tur/bench.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="/tur/walnut.webp" media="(prefers-reduced-motion: no-preference)" />
     <link rel="stylesheet" href="/src/components/hero-loader.css" />
-    <script>
-      // Reset before the browser restores scroll or the hero reads the section hash.
-      if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-        history.scrollRestoration = 'manual'
-        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search)
-        window.scrollTo(0, 0)
-      }
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.dataset.bjmLoading = 'true'
-        if (!location.hash || location.hash === '#beranda') history.scrollRestoration = 'manual'
-        window.__bjmBootFailsafe = setTimeout(() => {
-          document.getElementById('bjm-boot-loader')?.remove()
-          delete document.documentElement.dataset.bjmLoading
-        }, 7500)
-      }
-    </script>
+    <script src="/hero-boot.js"></script>
     <title>Berkah Jaya Motor | Servis Kecil, Turun Mesin, Tambal Ban &amp; Anatomi 3D</title>
     <meta
       name="description"

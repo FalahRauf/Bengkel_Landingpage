@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, Copy, Check, X } from 'lucide-react'
 import ObsidianDatePicker from './ObsidianDatePicker.jsx'
+import WarmTimePicker from './WarmTimePicker.jsx'
 import { lockPageScroll } from '../utils/scrollLock.js'
 import {
   buildWhatsAppMessage,
@@ -41,6 +42,16 @@ function getTimeBounds(workshop) {
   }
 }
 
+function isHeroCoveringViewport() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return false
+  const hero = document.getElementById('beranda')
+  if (!hero) return false
+  if (hero.dataset.shutterClear === 'yes') return false
+  const rect = hero.getBoundingClientRect()
+  const vh = window.innerHeight || 1
+  return rect.top < vh && rect.bottom > vh * 0.5
+}
+
 export default function BriefBar({
   workshop,
   vehicleLabel,
@@ -56,6 +67,7 @@ export default function BriefBar({
   const [visitTime, setVisitTime] = useState('')
   const [extraNote, setExtraNote] = useState('')
   const [copied, setCopied] = useState(false)
+  const [hiddenInHero, setHiddenInHero] = useState(isHeroCoveringViewport)
   const contacts = workshop?.whatsappContacts?.length
     ? workshop.whatsappContacts
     : [
@@ -77,6 +89,40 @@ export default function BriefBar({
   const copyTimerRef = useRef(null)
 
   useEffect(() => () => clearTimeout(copyTimerRef.current), [])
+
+  useEffect(() => {
+    if (!hasBriefBar) {
+      setHiddenInHero(isHeroCoveringViewport())
+      return undefined
+    }
+    let rafId = 0
+    const sync = () => {
+      const next = isHeroCoveringViewport()
+      setHiddenInHero((prev) => (prev === next ? prev : next))
+    }
+    const onScroll = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0
+        sync()
+      })
+    }
+    sync()
+    const heroEl = document.getElementById('beranda')
+    const observer =
+      heroEl && typeof MutationObserver !== 'undefined' ? new MutationObserver(sync) : null
+    observer?.observe(heroEl, { attributes: true, attributeFilter: ['data-shutter-clear'] })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    window.addEventListener('bjm:menu-landed', sync)
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      observer?.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('bjm:menu-landed', sync)
+    }
+  }, [hasBriefBar])
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -172,9 +218,18 @@ export default function BriefBar({
       {!isOpen && hasBriefBar && (
         <button
           type="button"
-          onClick={() => onSetOpen(true)}
+          data-hero-hidden={hiddenInHero ? 'true' : 'false'}
+          aria-hidden={hiddenInHero ? 'true' : undefined}
+          tabIndex={hiddenInHero ? -1 : undefined}
+          onClick={() => {
+            if (!hiddenInHero) onSetOpen(true)
+          }}
           aria-label={`Buka pesan WhatsApp (${queuedCount} item tersimpan)`}
-          className="fixed bottom-[max(18px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] z-[60] inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--peach)]/45 bg-[var(--pine)] px-3.5 py-2 text-xs font-semibold text-[var(--paper)] shadow-[0_10px_28px_rgba(7,20,20,0.34)] transition hover:bg-[#1a3333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--peach)]"
+          className={`fixed bottom-[max(18px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] z-[60] inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--peach)]/45 bg-[var(--pine)] px-3.5 py-2 text-xs font-semibold text-[var(--paper)] shadow-[0_10px_28px_rgba(7,20,20,0.34)] transition-[opacity,transform,background-color] duration-200 ease-out hover:bg-[#1a3333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--peach)] ${
+            hiddenInHero
+              ? 'pointer-events-none translate-y-2.5 scale-95 opacity-0'
+              : 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+          }`}
         >
           <MessageCircle aria-hidden="true" className="h-4 w-4 text-[var(--peach)]" />
           <span>Pesan WA</span>
@@ -266,14 +321,15 @@ export default function BriefBar({
                       >
                         Jam (WIB)
                       </label>
-                      <input
+                      <WarmTimePicker
                         id="brief-visit-time"
-                        type="time"
+                        clearable
+                        value={visitTime}
                         min={timeBounds.min}
                         max={timeBounds.max}
-                        value={visitTime}
-                        onChange={(e) => setVisitTime(e.target.value)}
-                        className="brief-time-input"
+                        placeholder="Pilih jam"
+                        ariaLabel="Jam rencana datang (WIB)"
+                        onChange={setVisitTime}
                       />
                     </div>
                   </div>

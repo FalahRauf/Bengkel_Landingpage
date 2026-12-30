@@ -13,7 +13,8 @@ export default function HeroLoader() {
     let revealTimer
     let removeTimer
     let ready = !!document.querySelector('.bench-render[data-ready], .bench-render[data-fallback]')
-    const spin = shell.querySelector('.bjm-loader-rotor').getAnimations()[0]
+    const rotor = shell.querySelector('.bjm-loader-rotor')
+    const spin = rotor.getAnimations().find(animation => animation.animationName === 'bjm-rotor-spin')
     let aligned = !spin
     function reveal() {
       if (cancelled || shell.dataset.phase) return
@@ -23,17 +24,28 @@ export default function HeroLoader() {
       clearTimeout(revealTimer)
       removeTimer = window.setTimeout(() => shell.remove(), 820)
     }
+    function finishJoin() {
+      // On a slow first visit the metal may start appearing late. Let that
+      // transition finish before uncovering the tools and enabling interaction.
+      clearTimeout(revealTimer)
+      if (!shell.dataset.joining && document.querySelector('.bench-render[data-ready]')) {
+        shell.dataset.joining = 'true'
+      }
+      const fade = rotor.getAnimations().find(animation => animation.transitionProperty === 'opacity')
+      if (fade) fade.finished.then(reveal, reveal)
+      else reveal()
+    }
     function onReady() {
       ready = true
-      if (aligned) reveal()
+      if (aligned) finishJoin()
     }
     spin?.finished.then(() => {
       aligned = true
-      if (ready) reveal()
+      if (ready && !cancelled) finishJoin()
     }, reveal)
     window.addEventListener('bjm:bench-ready', onReady)
-    if (ready && aligned) reveal()
     revealTimer = window.setTimeout(reveal, 5100)
+    if (ready && aligned) finishJoin()
     return () => {
       cancelled = true
       clearTimeout(revealTimer)

@@ -549,12 +549,6 @@ main .workshop-chapter h3.font-display {
   stroke-width: 12;
   stroke-linecap: round;
 }
-#cek-oli .oil-dial-redline {
-  fill: none;
-  stroke: rgba(239, 68, 68, 0.24);
-  stroke-width: 12;
-  stroke-linecap: round;
-}
 #cek-oli .oil-dial-arc {
   fill: none;
   stroke-width: 12;
@@ -581,12 +575,6 @@ main .workshop-chapter h3.font-display {
   font-size: 9px;
   font-weight: 500;
   fill: #b8b8a8;
-}
-#cek-oli .oil-needle-pivot {
-  transform-box: view-box;
-  transform-origin: 110px 110px;
-  transform: rotate(var(--needle-deg, -126deg));
-  transition: transform 620ms cubic-bezier(0.22, 1.15, 0.36, 1);
 }
 #cek-oli .oil-needle-hub {
   fill: var(--moss);
@@ -785,7 +773,7 @@ main .workshop-chapter h3.font-display {
   height: 100%;
   border-radius: 999px;
   background: var(--caliper-color, #22864d);
-  transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease;
+  transition: background-color 260ms ease;
 }
 #cek-oli .oil-caliper-jaw {
   position: absolute;
@@ -796,7 +784,6 @@ main .workshop-chapter h3.font-display {
   background: var(--peach);
   box-shadow: 0 0 8px rgba(219, 159, 117, 0.55);
   transform: translateX(-50%);
-  transition: left 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #cek-oli .oil-caliper-ticks {
   display: flex;
@@ -824,7 +811,6 @@ main .workshop-chapter h3.font-display {
 @media (prefers-reduced-motion: reduce) {
   #cek-oli .oil-dial-svg stop,
   #cek-oli .oil-dial-arc,
-  #cek-oli .oil-needle-pivot,
   #cek-oli .oil-sight-fluid,
   #cek-oli .oil-sight-wave,
   #cek-oli .oil-caliper-fill,
@@ -866,6 +852,9 @@ main .workshop-chapter h3.font-display {
 #cek-oli .oil-summary-row dd strong {
   color: var(--paper);
   font-weight: 600;
+}
+#cek-oli .oil-summary-row[data-limit="true"] :is(dt, strong) {
+  color: var(--peach);
 }
 #cek-oli .oil-summary-row dd[data-urgent='true'] {
   color: #f87171;

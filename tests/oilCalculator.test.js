@@ -84,6 +84,48 @@ test('a single short weekly trip is not inflated by a daily minimum', () => {
   assert.equal(result.estimatedKm, 4)
 })
 
+test('the dial uses the smaller remaining share and service mileage stops at that limit', () => {
+  const check = dailyKm => calculateOilStatus({
+    vehicleType: 'matic', modelId: 'beat', dailyKm,
+    lastChangeDate: '2026-11-15', now: new Date(2026, 11, 30),
+  })
+  const time = check(15)
+  assert.equal(time.remainingKm, 1325)
+  assert.equal(time.remainingDaysByTime, 15)
+  assert.equal(time.distanceLeftPercent, 66)
+  assert.equal(time.timeLeftPercent, 25)
+  assert.equal(time.remainingPercent, 25)
+  assert.equal(time.kmUntilService, 225)
+  const distance = check(40)
+  assert.equal(distance.remainingPercent, 10)
+  assert.equal(distance.remainingDays, 5)
+  assert.equal(distance.kmUntilService, 200)
+  assert.equal(check(80).kmUntilService, 0)
+  assert.equal(check(80).remainingPercent, 0)
+})
+
+test('the calendar can expire with mileage left, but no mileage left until service', () => {
+  const result = calculateComponentStatus({
+    intervalDays: 120, intervalKm: 4000, dailyKm: 10,
+    lastChangeDate: '2026-09-01', now: new Date(2026, 11, 30),
+  })
+  assert.equal(result.remainingKm, 2800)
+  assert.equal(result.distanceLeftPercent, 70)
+  assert.equal(result.remainingPercent, 0)
+  assert.equal(result.kmUntilService, 0)
+})
+
+test('weekly distance cannot round up to a completed interval early', () => {
+  const result = calculateComponentStatus({
+    intervalDays: 90, intervalKm: 250, usageMode: 'weekly', weeklyTrips: 3, kmPerTrip: 53,
+    lastChangeDate: '2026-12-19', now: new Date(2026, 11, 30),
+  })
+  assert.equal(result.odometerKm, 249.9)
+  assert.equal(result.remainingKm, 0.1)
+  assert.equal(result.remainingDays, 1)
+  assert.equal(result.remainingPercent, 1)
+})
+
 test('today date stays at 0% wearPercent and hijau while cycleDays & limitingFactor update', () => {
   const now = new Date(2026, 11, 29)
   const cases = [

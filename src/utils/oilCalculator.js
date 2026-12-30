@@ -9,6 +9,13 @@ function clampFinite(value, min, max, fallback) {
   return Math.min(max, Math.max(min, n))
 }
 
+// Reserve 0 and 100 for a reached limit and a brand-new interval.
+function percentLeft(used, limit) {
+  if (used >= limit) return 0
+  if (used <= 0) return 100
+  return Math.min(99, Math.max(1, Math.round(((limit - used) * 100) / limit)))
+}
+
 function parseLocalDate(value) {
   if (typeof value === 'string') {
     const match = DATE_ONLY_RE.exec(value.trim())
@@ -92,38 +99,28 @@ export function calculateComponentStatus({
   const safeWeeklyTrips = clampFinite(weeklyTrips, 1, 30, 5)
   const safeKmPerTrip = clampFinite(kmPerTrip, 1, 10000, 10)
   const safeDailyInput = clampFinite(dailyKm, 0.5, 100000, 15)
-  const safeDailyKm =
-    usageMode === 'weekly'
-      ? (safeWeeklyTrips * safeKmPerTrip) / 7
-      : safeDailyInput
-
-  const estimatedKm = Math.round(daysElapsed * safeDailyKm)
-  const kmRatio = estimatedKm / resolvedKm
+  // Keep weekly trips as a fraction until the final display rounding.
+  const periodDays = usageMode === 'weekly' ? 7 : 1
+  const periodKm = usageMode === 'weekly' ? safeWeeklyTrips * safeKmPerTrip : safeDailyInput
+  const safeDailyKm = periodKm / periodDays
+  const distance = (daysElapsed * periodKm) / periodDays
+  const odometerKm = Math.round(distance * 10) / 10
+  const kmRatio = distance / resolvedKm
   const timeRatio = daysElapsed / resolvedDays
   const wearRatio = Math.max(kmRatio, timeRatio)
-  const wearPercent =
-    wearRatio >= 1
-      ? 100
-      : wearRatio === 0
-        ? 0
-        : Math.min(99, Math.max(1, Math.round(wearRatio * 100)))
+  const distanceLeftPercent = percentLeft(distance, resolvedKm)
+  const timeLeftPercent = percentLeft(daysElapsed, resolvedDays)
+  const remainingPercent = Math.min(distanceLeftPercent, timeLeftPercent)
 
-  const cycleDaysByKm = Math.ceil(resolvedKm / safeDailyKm)
+  const cycleDaysByKm = Math.ceil((resolvedKm * periodDays) / periodKm)
   const cycleDays = Math.max(1, Math.min(resolvedDays, cycleDaysByKm))
-  const remainingKm = Math.max(0, resolvedKm - estimatedKm)
-  const remainingDaysByKm = Math.ceil(remainingKm / safeDailyKm)
+  const remainingKm = Math.max(0, resolvedKm - distance)
   const remainingDaysByTime = Math.max(0, resolvedDays - daysElapsed)
-  const remainingDays = Math.min(remainingDaysByKm, remainingDaysByTime)
-  const overdueKm = Math.max(0, estimatedKm - resolvedKm)
+  const remainingDays = Math.max(0, cycleDays - daysElapsed)
+  const kmUntilService = Math.min(remainingKm, remainingDaysByTime * safeDailyKm)
+  const overdueKm = Math.round(Math.max(0, distance - resolvedKm) * 10) / 10
   const overdueDays = Math.max(0, daysElapsed - resolvedDays)
-  const limitingFactor =
-    daysElapsed === 0
-      ? cycleDaysByKm < resolvedDays
-        ? 'distance'
-        : 'time'
-      : kmRatio > timeRatio
-        ? 'distance'
-        : 'time'
+  const limitingFactor = resolvedKm * periodDays < resolvedDays * periodKm ? 'distance' : 'time'
 
   const rawRecommendedDate = new Date(today.getTime() + remainingDays * MS_PER_DAY)
   const recommendedDate = Number.isNaN(rawRecommendedDate.getTime()) ? today : rawRecommendedDate
@@ -172,16 +169,21 @@ export function calculateComponentStatus({
     daysElapsed,
     cycleDays,
     dailyKmEstimate: Number(safeDailyKm.toFixed(1)),
-    estimatedKm,
-    remainingKm,
+    estimatedKm: Math.round(distance),
+    odometerKm,
+    remainingKm: Math.round(remainingKm * 10) / 10,
+    remainingDaysByTime,
+    kmUntilService: Math.round(kmUntilService * 10) / 10,
     remainingDays,
     overdueKm,
     overdueDays,
     limitingFactor,
     distancePercent: Math.round(kmRatio * 1000) / 10,
     timePercent: Math.round(timeRatio * 100),
-    wearPercent,
-    remainingPercent: 100 - wearPercent,
+    distanceLeftPercent,
+    timeLeftPercent,
+    wearPercent: 100 - remainingPercent,
+    remainingPercent,
     recommendedDate,
     status,
     statusLabel,

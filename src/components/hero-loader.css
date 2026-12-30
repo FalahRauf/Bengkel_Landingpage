@@ -19,6 +19,7 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
   pointer-events: none;
 }
 
+.bjm-loader::before,
 .bjm-loader-backdrop {
   position: absolute;
   inset: 0;
@@ -26,6 +27,23 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
   transition: opacity 0.78s cubic-bezier(.35,0,.25,1);
 }
 
+/* Reveal the moving metal first. Keep the rest of the bench covered until
+   the spin settles. Only opacity changes on these full-screen layers. */
+.bjm-loader::before {
+  content: '';
+  mask-image: radial-gradient(circle at var(--rotor-cx) var(--rotor-cy),
+    transparent calc(var(--rotor-svg-size) * .436),
+    #000 calc(var(--rotor-svg-size) * .68));
+}
+.bjm-loader[data-joining] .bjm-loader-backdrop {
+  opacity: 0;
+  transition: opacity 1s cubic-bezier(.38,0,.27,1);
+}
+.bjm-loader[data-joining] .bjm-loader-rotor {
+  opacity: 0;
+  transition: opacity .92s cubic-bezier(.52,0,.34,1) .12s;
+}
+.bjm-loader[data-phase='revealing']::before,
 .bjm-loader[data-phase='revealing'] .bjm-loader-backdrop {
   opacity: 0;
 }
@@ -76,7 +94,7 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
   height: var(--rotor-svg-size);
   transform: translate(-50%, -50%);
   pointer-events: none;
-  transition: opacity 0.62s ease-in-out 0.14s;
+  transition: opacity .52s ease-in-out;
 }
 
 .bjm-loader[data-phase='revealing'] .bjm-loader-stage {
@@ -93,7 +111,7 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
 .bjm-loader-rotor {
   position:absolute;
   inset:0;
-  animation: bjm-rotor-spin var(--spin-time) cubic-bezier(.28,.1,.21,1) both;
+  animation: bjm-rotor-spin var(--spin-time) cubic-bezier(.28,.14,.31,1) both;
 }
 @keyframes bjm-rotor-spin {
   from { transform: rotate(-240deg) }

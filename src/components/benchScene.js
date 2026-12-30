@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { parseMatrixAngleDeg } from '../utils/rotorGeometry.js'
 
 const tau = Math.PI * 2
 const ease = (x, a, b) => T.MathUtils.smoothstep(x, a, b)
@@ -416,6 +417,10 @@ export function setupBench(host, texture, heroDriver, wood) {
   const hours = layer.querySelector('.bench-hours')
   const canvas = renderer.domElement
   const suppressIntroTwist = document.documentElement.dataset.bjmLoading === 'true'
+  let loader = suppressIntroTwist ? document.getElementById('bjm-boot-loader') : null
+  let blueprint = loader?.querySelector('.bjm-loader-rotor')
+  let spin = blueprint?.getAnimations().find(animation => animation.animationName === 'bjm-rotor-spin')
+  const blendAt = spin ? spin.effect.getTiming().duration * 0.52 : 0
   host.append(canvas)
   const pointer = new T.Vector2(),
     ray = new T.Raycaster()
@@ -541,8 +546,16 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
   function draw(now) {
     frame = 0
+    // Warm the renderer once, then give the compositor the full frame budget
+    // while the opaque blueprint still covers the workbench.
+    if (loader && host.dataset.ready && spin?.currentTime < blendAt &&
+        document.documentElement.dataset.bjmLoading) {
+      wake()
+      return
+    }
     // Keep the ambient light alive at a lower cadence between interactions.
     if (
+      !loader &&
       p < 1 &&
       !held &&
       !hover &&
@@ -569,6 +582,17 @@ export function setupBench(host, texture, heroDriver, wood) {
       return
     }
     if (layer.inert) layer.inert = false
+    // CSS is already spinning before Three.js loads. Follow that live angle
+    // while the metal comes through, then leave the very same mesh in place.
+    let introAngle = 0
+    if (loader) {
+      if (!document.documentElement.dataset.bjmLoading || !spin) {
+        loader = blueprint = spin = null
+      } else if (spin.currentTime >= blendAt) {
+        if (!loader.dataset.joining) loader.dataset.joining = 'true'
+        introAngle = -T.MathUtils.degToRad(parseMatrixAngleDeg(getComputedStyle(blueprint).transform))
+      }
+    }
     mx += (pointer.x - mx) * k
     my += (pointer.y - my) * k
     const lift = ease(p, 0, 0.46),
@@ -603,7 +627,7 @@ export function setupBench(host, texture, heroDriver, wood) {
         obj.rotation.set(
           (my * 0.33 * z + lift * 0.27) * (1 - dive),
           (-mx * 0.35 * z + lift * 0.52) * (1 - dive),
-          entry.angle - (suppressIntroTwist ? 0 : 0.46 * Math.exp(-time * 5)) + lift * 1.85 + dive * 2,
+          entry.angle + (suppressIntroTwist ? introAngle : -0.46 * Math.exp(-time * 5)) + lift * 1.85 + dive * 2,
         )
         obj.scale.setScalar(1 + lift * 0.22 + Math.pow(dive, 3) * Math.hypot(w, h) * 4.2)
       } else {

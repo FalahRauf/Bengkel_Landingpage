@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import ComponentPicker from './ComponentPicker'
 import ObsidianDatePicker from '../../components/ObsidianDatePicker.jsx'
-import RollingNumber from '../../components/ui/RollingNumber.jsx'
 import { oilSchedules } from '../../data/oilSchedule.js'
 import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.js'
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
@@ -59,7 +58,6 @@ const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
   }
 })
 const DIAL_TRACK_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, GAUGE_END_DEG)
-const DIAL_REDLINE_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, -75.6)
 const CALIPER_TICKS = Array.from({ length: 11 }, (_, i) => i)
 
 const QUICK_JUMP_MATCHERS = [
@@ -1040,7 +1038,7 @@ export default function OilCalculatorSection({
 
                 <div className="oil-body">
                   <div className="oil-cockpit-stage">
-                    {/* Speedometer 252deg Arc Dial + Spring Needle + Rolling Odometer */}
+                    {/* The needle, arc, readout and caliper share one percentage per render. */}
                     <div className="oil-dial-wrap">
                       <svg
                         viewBox="0 0 220 205"
@@ -1057,7 +1055,6 @@ export default function OilCalculatorSection({
                         </defs>
                         {/* Outer bezel groove */}
                         <path d={DIAL_TRACK_PATH} className="oil-dial-track" />
-                        <path d={DIAL_REDLINE_PATH} className="oil-dial-redline" />
                         {activeArcPath && (
                           <path
                             d={activeArcPath}
@@ -1081,12 +1078,12 @@ export default function OilCalculatorSection({
                               .join(' ')}
                           />
                         ))}
-                        <text x="48" y="169" className="oil-dial-scale">0</text>
-                        <text x="110" y="59" textAnchor="middle" className="oil-dial-scale">50</text>
-                        <text x="172" y="169" textAnchor="end" className="oil-dial-scale">100</text>
+                        <text x="32" y="172" textAnchor="middle" className="oil-dial-scale">0</text>
+                        <text x="110" y="16" textAnchor="middle" className="oil-dial-scale">50</text>
+                        <text x="188" y="172" textAnchor="middle" className="oil-dial-scale">100</text>
 
                         {/* Sweeping instrument needle */}
-                        <g className="oil-needle-pivot" style={{ '--needle-deg': `${needleDeg}deg` }}>
+                        <g className="oil-needle-pivot" transform={`rotate(${needleDeg} ${DIAL_CX} ${DIAL_CY})`}>
                           <polygon
                             points="107.6,114 110,43 112.4,114"
                             fill={statusKey === 'merah' ? '#ef4444' : '#db9f75'}
@@ -1132,7 +1129,7 @@ export default function OilCalculatorSection({
                             <strong className="oil-inspect-value">{fluidState.clarityLabel}</strong>
                             <span className="oil-odo-pill">
                               <span>ODO</span>
-                              <RollingNumber value={activeResult.estimatedKm.toLocaleString('id-ID')} />
+                              <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
                               <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
                             </span>
                           </div>
@@ -1164,7 +1161,7 @@ export default function OilCalculatorSection({
                           <div className="oil-caliper-foot">
                             <span className="oil-odo-pill">
                               <span>ODO</span>
-                              <RollingNumber value={activeResult.estimatedKm.toLocaleString('id-ID')} />
+                              <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
                               <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
                             </span>
                           </div>
@@ -1172,17 +1169,17 @@ export default function OilCalculatorSection({
                       )}
 
                       <dl className="oil-summary-list">
-                        <div className="oil-summary-row">
-                          <dt>Jarak tempuh</dt>
+                        <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'distance'}>
+                          <dt>Sisa jarak</dt>
                           <dd>
-                            <strong>~{activeResult.estimatedKm.toLocaleString('id-ID')}</strong> /{' '}
-                            {activeResult.intervalKm.toLocaleString('id-ID')} km
+                            {activeResult.remainingKm.toLocaleString('id-ID')} /{' '}
+                            {activeResult.intervalKm.toLocaleString('id-ID')} km · <strong>{activeResult.distanceLeftPercent}%</strong>
                           </dd>
                         </div>
-                        <div className="oil-summary-row">
-                          <dt>Waktu berjalan</dt>
+                        <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'time'}>
+                          <dt>Sisa waktu</dt>
                           <dd>
-                            <strong>{activeResult.daysElapsed}</strong> / {activeResult.intervalDays} hari
+                            {activeResult.remainingDaysByTime} / {activeResult.intervalDays} hari · <strong>{activeResult.timeLeftPercent}%</strong>
                           </dd>
                         </div>
                         {statusKey === 'merah' ? (
@@ -1190,24 +1187,17 @@ export default function OilCalculatorSection({
                             <dt>Status</dt>
                             <dd data-urgent="true">{overdueText}</dd>
                           </div>
-                        ) : activeResult.daysElapsed === 0 ? (
-                          <div className="oil-summary-row">
-                            <dt>Siklus</dt>
-                            <dd>
-                              <strong>~{activeResult.cycleDays} hari</strong>{' '}
-                              ({activeResult.limitingFactor === 'distance' ? 'jarak' : 'waktu'})
-                            </dd>
-                          </div>
                         ) : (
                           <div className="oil-summary-row">
-                            <dt>Sisa</dt>
+                            <dt>Hingga servis</dt>
                             <dd>
                               <strong>~{activeResult.remainingDays} hari</strong> ·{' '}
-                              {activeResult.remainingKm.toLocaleString('id-ID')} km
+                              ~{activeResult.kmUntilService.toLocaleString('id-ID')} km
                             </dd>
                           </div>
                         )}
                       </dl>
+                      <p className="oil-meter-note">Jarum mengikuti persentase yang lebih kecil.</p>
 
                       <div ref={detailPopoverRef} className="oil-detail-wrap">
                         <AnimatePresence initial={false}>

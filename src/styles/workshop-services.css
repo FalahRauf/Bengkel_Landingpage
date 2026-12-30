@@ -1839,7 +1839,8 @@ main > #info-bengkel.workshop-chapter {
   border: 0;
   display: block;
 }
-#info-bengkel[data-footer-overlap='on'] .visit-map-card iframe {
+#info-bengkel[data-footer-overlap='on'] .visit-map-card iframe,
+html[data-bjm-modal-open='true'] .visit-map-card iframe {
   position: absolute;
   top: 0;
   left: 0;

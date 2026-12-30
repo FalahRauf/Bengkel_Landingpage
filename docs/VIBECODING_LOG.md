@@ -625,3 +625,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-30] Loading pada tautan bagian
 - Memperbaiki loading yang terlewat saat memuat ulang tautan bagian. Setelah putaran selesai, navigasi mengarahkan pengguna ke bagian tujuan tanpa menunggu renderer hero di luar layar. Preferensi pengurangan gerakan tetap dihormati.
 - Uji refresh Chrome pada beranda 1440×900, #cek-oli 390×844 dan #estimasi 360×740. Loader muncul lalu hilang dan posisi tujuan sesuai, tanpa luapan mendatar.
+
+### [2026-12-30] Refresh kembali ke hero
+- Saat refresh, hapus fragmen bagian dan nonaktifkan pemulihan posisi gulir sebelum hero dimuat. Tautan yang baru dibuka tetap menuju bagian tujuan.
+- Uji Chrome dari perawatan (390×844), estimasi (360×740) dan lokasi (1440×900). Ketiganya menampilkan loading, menyatukan cakram dengan hero 3D dan berhenti di posisi gulir nol. Parameter URL tetap ada. Build berhasil.

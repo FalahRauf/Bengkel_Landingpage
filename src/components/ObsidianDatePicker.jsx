@@ -1,65 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
-
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-const WEEKDAYS = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN']
-const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-
-function parseYmd(str) {
-  if (typeof str !== 'string') return null
-  const m = YMD_RE.exec(str.trim())
-  if (!m) return null
-  const year = Number(m[1])
-  const month = Number(m[2]) - 1
-  const day = Number(m[3])
-  if (month < 0 || month > 11 || day < 1 || day > 31) return null
-  const d = new Date(year, month, day)
-  if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) return null
-  return d
-}
-
-function toYmd(year, month, day) {
-  return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-}
-
-function getTodayYmd() {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
-  } catch {
-    const now = new Date()
-    return toYmd(now.getFullYear(), now.getMonth(), now.getDate())
-  }
-}
-
-function formatDisplay(ymd, placeholder) {
-  const d = parseYmd(ymd)
-  if (!d) return placeholder
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
-}
-
-function buildDayCells(viewYear, viewMonth) {
-  const firstDow = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7 // Monday = 0
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
-  const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate()
-  const cells = []
-
-  for (let i = firstDow - 1; i >= 0; i--) {
-    const day = prevMonthDays - i
-    const prev = new Date(viewYear, viewMonth - 1, day)
-    cells.push({ ymd: toYmd(prev.getFullYear(), prev.getMonth(), prev.getDate()), day, outside: true })
-  }
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ ymd: toYmd(viewYear, viewMonth, day), day, outside: false })
-  }
-  let nextDay = 1
-  while (cells.length < 42) {
-    const next = new Date(viewYear, viewMonth + 1, nextDay)
-    cells.push({ ymd: toYmd(next.getFullYear(), next.getMonth(), next.getDate()), day: nextDay, outside: true })
-    nextDay += 1
-  }
-  return cells
-}
+import {
+  MONTHS_SHORT,
+  WEEKDAYS,
+  buildDayCells,
+  canStepCalendar,
+  clampYearMonth,
+  formatDisplayDate,
+  getTodayWibYmd,
+  getYearBounds,
+  isDateDisabled,
+  isMonthDisabled,
+  parseYmd,
+  stepCalendarView,
+} from '../utils/calendarDate.js'
 
 export default function ObsidianDatePicker({
   id,
@@ -70,13 +25,14 @@ export default function ObsidianDatePicker({
   ariaLabel,
   placeholder = 'Pilih tanggal',
   variant = 'dark',
+  clearable = false,
   className = '',
 }) {
-  const todayYmd = useMemo(() => getTodayYmd(), [])
-  const minDate = useMemo(() => parseYmd(min), [min])
-  const maxDate = useMemo(() => parseYmd(max), [max])
-  const minYear = minDate ? minDate.getFullYear() : 1990
-  const maxYear = maxDate ? maxDate.getFullYear() : new Date().getFullYear() + 5
+  const todayYmd = getTodayWibYmd()
+  const { minYear, maxYear } = useMemo(
+    () => getYearBounds(min, max, todayYmd),
+    [min, max, todayYmd],
+  )
 
   const [open, setOpen] = useState(false)
   const [view, setView] = useState('days') // 'days' | 'months' | 'years'
@@ -102,7 +58,7 @@ export default function ObsidianDatePicker({
       return
     }
     const cardW = 308
-    const cardH = 368
+    const cardH = 412
     const spaceBelow = vh - rect.bottom
     const openUp = spaceBelow < cardH + 16 && rect.top > cardH + 16
     const maxTop = Math.max(12, vh - cardH - 12)
@@ -112,32 +68,10 @@ export default function ObsidianDatePicker({
     setPos({ top, left, isMobile: false })
   }
 
-  const clampYearMonth = (year, month) => {
-    let y = Math.min(maxYear, Math.max(minYear, year))
-    let m = month
-    if (minDate) {
-      const minY = minDate.getFullYear()
-      const minM = minDate.getMonth()
-      if (y < minY || (y === minY && m < minM)) {
-        y = minY
-        m = minM
-      }
-    }
-    if (maxDate) {
-      const maxY = maxDate.getFullYear()
-      const maxM = maxDate.getMonth()
-      if (y > maxY || (y === maxY && m > maxM)) {
-        y = maxY
-        m = maxM
-      }
-    }
-    return [y, m]
-  }
-
   const handleToggle = () => {
     if (!open) {
       const seed = parseYmd(value) || parseYmd(todayYmd)
-      const [cy, cm] = clampYearMonth(seed.getFullYear(), seed.getMonth())
+      const [cy, cm] = clampYearMonth(seed.getFullYear(), seed.getMonth(), min, max, todayYmd)
       setViewYear(cy)
       setViewMonth(cm)
       setView('days')
@@ -151,13 +85,15 @@ export default function ObsidianDatePicker({
     syncPosition()
     const focusRaf = requestAnimationFrame(() => {
       const firstFocusable = popoverRef.current?.querySelector(
-        'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), [tabindex]:not([tabindex="-1"])',
       )
       firstFocusable?.focus({ preventScroll: true })
     })
     const onPointerDown = (e) => {
       if (triggerRef.current?.contains(e.target)) return
       if (popoverRef.current?.contains(e.target)) return
+      // On mobile, let .odp-backdrop onClick handle dismissal cleanly without leaking to parent modal.
+      if (pos.isMobile && e.target?.closest?.('.odp-backdrop')) return
       setOpen(false)
     }
     const onKeyDown = (e) => {
@@ -171,8 +107,8 @@ export default function ObsidianDatePicker({
       if (e.key === 'Tab' && popoverRef.current) {
         const focusable = Array.from(
           popoverRef.current.querySelectorAll(
-            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
+            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
         ).filter((el) => el.getClientRects().length > 0)
         if (focusable.length === 0) return
         e.stopPropagation()
@@ -208,67 +144,21 @@ export default function ObsidianDatePicker({
   const yearStart = Math.floor(viewYear / 12) * 12
   const years = useMemo(() => Array.from({ length: 12 }, (_, i) => yearStart + i), [yearStart])
 
-  const isDayDisabled = (ymd) => {
-    if (min && ymd < min) return true
-    if (max && ymd > max) return true
-    return false
-  }
-
-  const isMonthDisabled = (year, month) => {
-    const first = toYmd(year, month, 1)
-    const last = toYmd(year, month, new Date(year, month + 1, 0).getDate())
-    if (min && last < min) return true
-    if (max && first > max) return true
-    return false
-  }
-
-  const canStepPrev = () => {
-    if (view === 'days') {
-      const prevY = viewMonth === 0 ? viewYear - 1 : viewYear
-      const prevM = viewMonth === 0 ? 11 : viewMonth - 1
-      if (prevY < minYear) return false
-      if (min) {
-        const lastOfPrev = toYmd(prevY, prevM, new Date(prevY, prevM + 1, 0).getDate())
-        if (lastOfPrev < min) return false
-      }
-      return true
-    }
-    if (view === 'months') return viewYear - 1 >= minYear
-    return yearStart - 1 >= minYear
-  }
-
-  const canStepNext = () => {
-    if (view === 'days') {
-      const nextY = viewMonth === 11 ? viewYear + 1 : viewYear
-      const nextM = viewMonth === 11 ? 0 : viewMonth + 1
-      if (nextY > maxYear) return false
-      if (max) {
-        const firstOfNext = toYmd(nextY, nextM, 1)
-        if (firstOfNext > max) return false
-      }
-      return true
-    }
-    if (view === 'months') return viewYear + 1 <= maxYear
-    return yearStart + 12 <= maxYear
-  }
+  const canPrev = canStepCalendar(view, viewYear, viewMonth, -1, min, max, todayYmd)
+  const canNext = canStepCalendar(view, viewYear, viewMonth, 1, min, max, todayYmd)
+  const todayDisabled = isDateDisabled(todayYmd, min, max)
 
   const handleStep = (dir) => {
-    if (view === 'days') {
-      const next = new Date(viewYear, viewMonth + dir, 1)
-      setViewYear(next.getFullYear())
-      setViewMonth(next.getMonth())
-    } else if (view === 'months') {
-      setViewYear((y) => Math.min(maxYear, Math.max(minYear, y + dir)))
-    } else {
-      setViewYear((y) => Math.min(maxYear, Math.max(minYear, y + dir * 12)))
-    }
+    const next = stepCalendarView(view, viewYear, viewMonth, dir, min, max, todayYmd)
+    setViewYear(next.viewYear)
+    setViewMonth(next.viewMonth)
   }
 
   const handleHeaderClick = () => {
     if (view === 'days') setView('months')
     else if (view === 'months') setView('years')
     else {
-      const [cy, cm] = clampYearMonth(viewYear, viewMonth)
+      const [cy, cm] = clampYearMonth(viewYear, viewMonth, min, max, todayYmd)
       setViewYear(cy)
       setViewMonth(cm)
       setView('days')
@@ -283,16 +173,19 @@ export default function ObsidianDatePicker({
         : `${years[0]} – ${years[years.length - 1]}`
 
   const selectedDate = parseYmd(value)
+  const isLight = variant === 'light'
 
   const popover =
     open &&
     typeof document !== 'undefined' &&
     createPortal(
       <div
+        data-variant={isLight ? 'light' : 'dark'}
         className={pos.isMobile ? 'odp-backdrop' : 'odp-layer'}
         onClick={
           pos.isMobile
-            ? () => {
+            ? (e) => {
+                e.stopPropagation()
                 setOpen(false)
                 triggerRef.current?.focus({ preventScroll: true })
               }
@@ -305,7 +198,7 @@ export default function ObsidianDatePicker({
           aria-modal={pos.isMobile ? 'true' : undefined}
           aria-label={ariaLabel || 'Pilih tanggal'}
           data-reveal={pos.isMobile ? 'bottom' : 'center'}
-          className={pos.isMobile ? 'odp-card odp-card-mobile' : 'odp-card'}
+          className={`odp-card ${isLight ? 'odp-card-light' : 'odp-card-dark'}${pos.isMobile ? ' odp-card-mobile' : ''}`}
           style={pos.isMobile ? undefined : { top: `${pos.top}px`, left: `${pos.left}px` }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -314,7 +207,7 @@ export default function ObsidianDatePicker({
               type="button"
               className="odp-nav-btn"
               aria-label={view === 'days' ? 'Bulan sebelumnya' : view === 'months' ? 'Tahun sebelumnya' : '12 tahun sebelumnya'}
-              disabled={!canStepPrev()}
+              disabled={!canPrev}
               onClick={() => handleStep(-1)}
             >
               <ChevronLeft aria-hidden="true" />
@@ -337,7 +230,7 @@ export default function ObsidianDatePicker({
               type="button"
               className="odp-nav-btn"
               aria-label={view === 'days' ? 'Bulan berikutnya' : view === 'months' ? 'Tahun berikutnya' : '12 tahun berikutnya'}
-              disabled={!canStepNext()}
+              disabled={!canNext}
               onClick={() => handleStep(1)}
             >
               <ChevronRight aria-hidden="true" />
@@ -353,7 +246,7 @@ export default function ObsidianDatePicker({
               </div>
               <div className="odp-grid" role="group" aria-label={headerText}>
                 {cells.map((cell) => {
-                  const disabled = isDayDisabled(cell.ymd)
+                  const disabled = isDateDisabled(cell.ymd, min, max)
                   const isSelected = value === cell.ymd
                   const isToday = todayYmd === cell.ymd
                   return (
@@ -362,12 +255,13 @@ export default function ObsidianDatePicker({
                       type="button"
                       disabled={disabled}
                       aria-pressed={isSelected}
-                      aria-label={formatDisplay(cell.ymd, cell.ymd)}
+                      aria-label={formatDisplayDate(cell.ymd, cell.ymd)}
                       data-outside={cell.outside || undefined}
                       data-selected={isSelected || undefined}
                       data-today={isToday || undefined}
                       className="odp-day"
                       onClick={() => {
+                        if (disabled) return
                         onChange?.(cell.ymd)
                         setOpen(false)
                         triggerRef.current?.focus({ preventScroll: true })
@@ -384,7 +278,7 @@ export default function ObsidianDatePicker({
           {view === 'months' && (
             <div className="odp-picker-grid">
               {MONTHS_SHORT.map((label, idx) => {
-                const disabled = isMonthDisabled(viewYear, idx)
+                const disabled = isMonthDisabled(viewYear, idx, min, max)
                 const isSelected =
                   selectedDate &&
                   selectedDate.getFullYear() === viewYear &&
@@ -397,6 +291,7 @@ export default function ObsidianDatePicker({
                     data-selected={isSelected || undefined}
                     className="odp-picker-cell"
                     onClick={() => {
+                      if (disabled) return
                       setViewMonth(idx)
                       setView('days')
                     }}
@@ -421,6 +316,7 @@ export default function ObsidianDatePicker({
                     data-selected={isSelected || undefined}
                     className="odp-picker-cell"
                     onClick={() => {
+                      if (disabled) return
                       setViewYear(yr)
                       setView('months')
                     }}
@@ -431,12 +327,43 @@ export default function ObsidianDatePicker({
               })}
             </div>
           )}
+
+          <div className="odp-foot">
+            <button
+              type="button"
+              className="odp-foot-btn"
+              disabled={todayDisabled}
+              onClick={() => {
+                if (todayDisabled) return
+                onChange?.(todayYmd)
+                setOpen(false)
+                triggerRef.current?.focus({ preventScroll: true })
+              }}
+            >
+              Hari ini
+            </button>
+            {clearable && value ? (
+              <button
+                type="button"
+                className="odp-foot-btn odp-foot-btn-clear"
+                onClick={() => {
+                  onChange?.('')
+                  setOpen(false)
+                  triggerRef.current?.focus({ preventScroll: true })
+                }}
+              >
+                Hapus
+              </button>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+          </div>
         </div>
       </div>,
       document.body,
     )
 
-  const displayValue = formatDisplay(value, placeholder)
+  const displayValue = formatDisplayDate(value, placeholder)
 
   return (
     <div className={className}>
@@ -448,7 +375,7 @@ export default function ObsidianDatePicker({
         aria-expanded={open}
         aria-label={ariaLabel ? `${displayValue} — ${ariaLabel}` : undefined}
         data-empty={!value || undefined}
-        className={variant === 'light' ? 'odp-trigger odp-trigger-light' : 'odp-trigger odp-trigger-dark'}
+        className={isLight ? 'odp-trigger odp-trigger-light' : 'odp-trigger odp-trigger-dark'}
         onClick={handleToggle}
       >
         <Calendar className="odp-trigger-icon" strokeWidth={1.6} aria-hidden="true" />

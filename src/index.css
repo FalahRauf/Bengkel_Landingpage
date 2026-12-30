@@ -1562,7 +1562,7 @@ main .workshop-chapter h3.font-display {
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: #fffcf5;
+  background: var(--paper);
   border: 1px solid var(--rule);
   color: var(--pine);
   font-size: 14px;
@@ -1570,7 +1570,7 @@ main .workshop-chapter h3.font-display {
 }
 @media (min-width: 640px) {
   .odp-trigger-light {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 .odp-trigger-light .odp-trigger-icon {
@@ -1582,10 +1582,16 @@ main .workshop-chapter h3.font-display {
 .odp-trigger-light:hover,
 .odp-trigger-light[aria-expanded='true'] {
   border-color: var(--pine);
+  background: #fffcf5;
 }
 .odp-trigger:focus-visible,
 .odp-card button:focus-visible {
   outline: 2px solid var(--sheet);
+  outline-offset: 2px;
+}
+.odp-trigger-light:focus-visible,
+.odp-card-light button:focus-visible {
+  outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
 .odp-layer {
@@ -1604,6 +1610,9 @@ main .workshop-chapter h3.font-display {
   padding: 16px;
   background: rgba(8, 8, 8, 0.72);
 }
+.odp-backdrop[data-variant='light'] {
+  background: rgba(9, 24, 24, 0.48);
+}
 .odp-card {
   position: fixed;
   pointer-events: auto;
@@ -1611,7 +1620,7 @@ main .workshop-chapter h3.font-display {
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 24px);
   border-radius: 24px;
-  padding: 20px 18px 18px;
+  padding: 20px 18px 14px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1621,6 +1630,15 @@ main .workshop-chapter h3.font-display {
   color: var(--paper);
   font-family: var(--font-sans);
   box-shadow: 0 22px 52px rgba(0, 0, 0, 0.62);
+}
+.odp-card-light {
+  color-scheme: light;
+  background: #fffcf5;
+  border: 1px solid rgba(15, 35, 35, 0.14);
+  color: var(--pine);
+  box-shadow:
+    0 20px 48px rgba(15, 35, 35, 0.18),
+    0 2px 6px rgba(15, 35, 35, 0.06);
 }
 .odp-card-mobile {
   position: relative;
@@ -1647,6 +1665,11 @@ main .workshop-chapter h3.font-display {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
+.odp-card-light .odp-nav-btn {
+  background: var(--paper);
+  border-color: var(--rule);
+  color: var(--pine);
+}
 .odp-nav-btn svg {
   width: 16px;
   height: 16px;
@@ -1656,6 +1679,11 @@ main .workshop-chapter h3.font-display {
   border-color: var(--sheet);
   background: var(--sheet);
   color: var(--pine);
+}
+.odp-card-light .odp-nav-btn:hover:not(:disabled) {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--paper);
 }
 .odp-nav-btn:disabled {
   opacity: 0.3;
@@ -1675,9 +1703,16 @@ main .workshop-chapter h3.font-display {
   font-variant-numeric: tabular-nums;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
+.odp-card-light .odp-title-btn {
+  color: var(--pine);
+}
 .odp-title-btn:hover {
   background: var(--moss);
   border-color: rgba(255, 255, 255, 0.14);
+}
+.odp-card-light .odp-title-btn:hover {
+  background: var(--paper);
+  border-color: var(--rule);
 }
 .odp-weekdays {
   display: grid;
@@ -1689,6 +1724,9 @@ main .workshop-chapter h3.font-display {
   font-weight: 500;
   letter-spacing: 0.04em;
   color: #b5afa0;
+}
+.odp-card-light .odp-weekdays {
+  color: var(--olive);
 }
 .odp-grid {
   display: grid;
@@ -1712,15 +1750,30 @@ main .workshop-chapter h3.font-display {
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
+.odp-card-light .odp-day {
+  color: var(--pine);
+}
 .odp-day[data-outside='true'] {
   color: #9b988e;
+}
+.odp-card-light .odp-day[data-outside='true'] {
+  color: rgba(84, 87, 72, 0.46);
 }
 .odp-day[data-today='true']:not([data-selected='true']) {
   border-color: rgba(237, 237, 235, 0.36);
 }
+.odp-card-light .odp-day[data-today='true']:not([data-selected='true']) {
+  border-color: var(--copper);
+  color: var(--copper);
+  font-weight: 600;
+}
 .odp-day:hover:not(:disabled):not([data-selected='true']) {
   background: var(--moss);
   color: var(--paper);
+}
+.odp-card-light .odp-day:hover:not(:disabled):not([data-selected='true']) {
+  background: var(--sheet);
+  color: var(--pine);
 }
 .odp-day[data-selected='true'] {
   background: var(--peach);
@@ -1728,8 +1781,18 @@ main .workshop-chapter h3.font-display {
   color: var(--walnut);
   font-weight: 700;
 }
+.odp-card-light .odp-day[data-selected='true'] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
+  font-weight: 700;
+}
 .odp-day:disabled {
   color: #3c4e47;
+  cursor: not-allowed;
+}
+.odp-card-light .odp-day:disabled {
+  color: rgba(84, 87, 72, 0.28);
   cursor: not-allowed;
 }
 .odp-picker-grid {
@@ -1750,10 +1813,20 @@ main .workshop-chapter h3.font-display {
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
+.odp-card-light .odp-picker-cell {
+  background: var(--paper);
+  border-color: var(--rule-soft);
+  color: var(--pine);
+}
 .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
   border-color: rgba(255, 255, 255, 0.28);
   background: var(--moss);
   color: var(--paper);
+}
+.odp-card-light .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
+  border-color: var(--pine);
+  background: var(--sheet);
+  color: var(--pine);
 }
 .odp-picker-cell[data-selected='true'] {
   background: var(--peach);
@@ -1761,9 +1834,75 @@ main .workshop-chapter h3.font-display {
   color: var(--walnut);
   font-weight: 700;
 }
+.odp-card-light .odp-picker-cell[data-selected='true'] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
+  font-weight: 700;
+}
 .odp-picker-cell:disabled {
   opacity: 0.28;
   cursor: not-allowed;
+}
+.odp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-dark);
+}
+.odp-card-light .odp-foot {
+  border-top-color: var(--rule-soft);
+}
+.odp-foot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-dark);
+  background: transparent;
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.odp-foot-btn:hover:not(:disabled) {
+  background: var(--moss);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.odp-foot-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.odp-foot-btn-clear {
+  border-color: transparent;
+  color: var(--peach);
+}
+.odp-foot-btn-clear:hover:not(:disabled) {
+  background: rgba(219, 159, 117, 0.16);
+  border-color: transparent;
+}
+.odp-card-light .odp-foot-btn {
+  border-color: var(--rule);
+  color: var(--pine);
+}
+.odp-card-light .odp-foot-btn:hover:not(:disabled) {
+  background: var(--sheet);
+  border-color: var(--pine);
+}
+.odp-card-light .odp-foot-btn-clear {
+  border-color: transparent;
+  color: var(--copper);
+}
+.odp-card-light .odp-foot-btn-clear:hover:not(:disabled) {
+  background: var(--brand-copper-soft);
+  border-color: transparent;
+  color: var(--walnut);
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion:no-preference) {

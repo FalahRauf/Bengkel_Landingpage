@@ -65,7 +65,7 @@ export const workshop = {
   crowdPattern: [
     { window: '08.00 – 11.00', level: 'lengang', percent: 32, note: 'Waktu nyaman untuk servis rutin, cek injeksi, atau ganti oli tanpa antre panjang.' },
     { window: '11.00 – 14.00', level: 'sedang', percent: 60, note: 'Arus kedatangan stabil menjelang dan selepas jam makan siang.' },
-    { window: '14.00 – 17.00', level: 'ramai', percent: 85, note: 'Cukup padat menjelang sore, disarankan kirim brief WA terlebih dahulu.' },
+    { window: '14.00 – 17.00', level: 'ramai', percent: 85, note: 'Cukup padat menjelang sore, disarankan kirim pesan WA terlebih dahulu.' },
   ],
   commitments: [
     {

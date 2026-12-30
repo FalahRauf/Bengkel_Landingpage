@@ -780,9 +780,9 @@ export default function OilCalculatorSection({
                 type="button"
                 onClick={() => onOpenBrief?.()}
                 className="component-brief-pill"
-                aria-label={`Buka brief WA (${totalQueuedCount} item tersimpan)`}
+                aria-label={`Buka pesan WA (${totalQueuedCount} item tersimpan)`}
               >
-                {totalQueuedCount} di brief WA
+                {totalQueuedCount} di Pesan WA
               </button>
             )}
           </div>
@@ -1171,12 +1171,12 @@ export default function OilCalculatorSection({
                 {isCurrentIncluded ? (
                   <>
                     <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    Di Brief WA
+                    Tersimpan
                   </>
                 ) : (
                   <>
                     <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    Brief WA
+                    Simpan ke WA
                   </>
                 )}
               </button>

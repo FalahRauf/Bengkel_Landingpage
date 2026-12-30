@@ -181,7 +181,7 @@ export function calculateComponentStatus({
       : `Siap cek ${componentName} ${windowText}`
     advice = isOil
       ? 'Oli mulai mendekati batas pakai. Siapkan waktu mampir bengkel atau konfirmasi stok oli via WhatsApp.'
-      : `${componentName} mulai mendekati jadwal perawatan. Anda bisa memasukkannya ke Brief WA agar sekalian dicek.`
+      : `${componentName} mulai mendekati jadwal perawatan. Anda bisa memasukkannya ke Pesan WA agar sekalian dicek.`
   }
 
   return {

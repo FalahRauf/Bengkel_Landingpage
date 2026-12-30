@@ -1100,7 +1100,7 @@ export default function MotorcycleAnatomy({
                           {included ? (
                             <>
                               <Check aria-hidden="true" />
-                              Di Brief WA
+                              Tersimpan
                             </>
                           ) : (
                             <>

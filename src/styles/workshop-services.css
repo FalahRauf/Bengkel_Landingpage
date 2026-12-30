@@ -995,15 +995,7 @@
   text-underline-offset: 3px;
 }
 
-/* Bottom Sheets & Spare Part Modal (matte obsidian, zero backdrop-filter) */
-@keyframes est-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes est-sheet-in {
-  from { transform: translateY(28px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
+/* Bottom Sheets & Spare Part Modal (matte obsidian, zero backdrop-filter; animated via Motion) */
 .est-backdrop {
   position: fixed;
   inset: 0;
@@ -1012,7 +1004,8 @@
   align-items: flex-end;
   justify-content: center;
   background: rgba(9, 9, 9, 0.56);
-  animation: est-fade-in 0.2s ease both;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 .est-backdrop--center {
   z-index: 66;
@@ -1027,9 +1020,9 @@
   color: var(--pine);
   border-top: 3px solid var(--copper);
   overscroll-behavior: contain;
-}
-.est-sheet:not([data-reveal]) {
-  animation: est-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  will-change: transform, opacity;
 }
 .est-sheet .est-receipt-item-remove,
 .est-sheet .est-receipt-reset,
@@ -1069,9 +1062,9 @@
   background: var(--paper);
   color: var(--pine);
   overscroll-behavior: contain;
-}
-.est-parts-sheet:not([data-reveal]) {
-  animation: est-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  will-change: transform, opacity;
 }
 .est-parts-sheet-head {
   display: flex;
@@ -1489,9 +1482,9 @@
   background: var(--paper-bright);
   color: var(--pine);
   overscroll-behavior: contain;
-}
-.est-detail-sheet:not([data-reveal]) {
-  animation: est-sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  will-change: transform, opacity;
 }
 .est-detail-head {
   display: flex;

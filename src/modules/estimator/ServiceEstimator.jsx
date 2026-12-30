@@ -143,7 +143,10 @@ export default function ServiceEstimator({
     : selectionSpring
   const morphSheetTransition = reducedMotion
     ? { duration: 0 }
-    : { duration: 0.28, ease: panelEase }
+    : { duration: 0.24, ease: panelEase }
+  const morphSheetExitTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: panelEase }
   const morphDropTransition = reducedMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: panelEase }
@@ -1139,8 +1142,8 @@ export default function ServiceEstimator({
                   className="est-detail-sheet"
                   onClick={(e) => e.stopPropagation()}
                   initial={false}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
                   transition={morphSheetTransition}
                 >
               <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
@@ -1293,7 +1296,7 @@ export default function ServiceEstimator({
                   onClick={(e) => e.stopPropagation()}
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 28 }}
+                  exit={{ opacity: 0, y: 24, transition: morphSheetExitTransition }}
                   transition={morphSheetTransition}
                 >
                   <div className="est-sheet-handle" aria-hidden="true" />
@@ -1329,8 +1332,8 @@ export default function ServiceEstimator({
                   className="est-parts-sheet"
                   onClick={(e) => e.stopPropagation()}
                   initial={false}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
                   transition={morphSheetTransition}
                 >
                   <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />

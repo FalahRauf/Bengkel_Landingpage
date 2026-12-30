@@ -59,12 +59,14 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
   function mountBike(nextModel) {
     const built = makeBike(nextModel, lite)
+    const originals = new Set()
     for (const group of built.groups.values()) {
       const gain = { value: 1 }
       group.userData.light = gain
       const reveal = { value: 0 }
       group.userData.reveal = reveal
       for (const mesh of group.children) {
+        if (mesh.material) originals.add(mesh.material)
         const m = (mesh.material = mesh.material.clone())
         m.customProgramCacheKey = () => 'bjm-anatomy-part'
         m.onBeforeCompile = (shader) => {
@@ -92,9 +94,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       }
     }
     scene.add(built.root)
-    return built
+    return { ...built, originals }
   }
-  function disposeBike(oldRoot, oldKit) {
+  function disposeBike(oldRoot, oldKit, oldOriginals) {
     scene.remove(oldRoot)
     const resources = new Set()
     for (const parent of [oldRoot, oldKit]) {
@@ -106,9 +108,15 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
         }
       })
     }
+    if (oldOriginals) {
+      for (const m of oldOriginals) {
+        resources.add(m)
+        for (const t of Object.values(m)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+      }
+    }
     resources.forEach((r) => r.dispose())
   }
-  let { root, groups, kit, isolate } = mountBike(model)
+  let { root, groups, kit, isolate, originals } = mountBike(model)
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
     shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
@@ -171,6 +179,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     frame = 0,
     last = 0,
     disposed = false,
+    contextLost = false,
     inView = false,
     hover = null,
     inspection = null,
@@ -187,7 +196,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   const center = new V(520, 247, 0)
   const ray = new T.Raycaster()
   const wake = () => {
-    if (!frame && !disposed && inView) frame = requestAnimationFrame(draw)
+    if (!frame && !disposed && inView && !contextLost) frame = requestAnimationFrame(draw)
   }
   const project = (p) => {
     const v = p.clone().project(camera)
@@ -237,9 +246,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   }
   function commitSwap(nextModel, initialDim = 1) {
     discard()
-    disposeBike(root, kit)
+    disposeBike(root, kit, originals)
     model = nextModel
-    ;({ root, groups, kit, isolate } = mountBike(model))
+    ;({ root, groups, kit, isolate, originals } = mountBike(model))
     for (const group of groups.values()) group.userData.light.value = initialDim
     turn = 0
     tilt = 0
@@ -274,7 +283,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   }
   function draw(now) {
     frame = 0
-    if (!width || !height || !inView || disposed) return
+    if (!width || !height || !inView || disposed || contextLost) return
     const { selected, detail, zoom } = state
     const open = selected != null,
       focus = !!inspection
@@ -403,10 +412,12 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       if (lit && !focus) {
         const [px, py] = project(group.userData.center.clone().add(pos))
         const label = labels[index]
-        label.style.left = px + 'px'
-        label.style.top = py - 34 + 'px'
-        label.classList.toggle('is-hover', hover === key)
-        if (key === (detail || zone.parts[0])) {
+        if (label) {
+          label.style.left = px + 'px'
+          label.style.top = py - 34 + 'px'
+          label.classList.toggle('is-hover', hover === key)
+        }
+        if (key === (detail || zone.parts[0]) && line) {
           let x1 = width * 0.3
           let y1 = height * 0.5
           if (notes && notes.offsetWidth > 0) {
@@ -581,9 +592,22 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   if (chapter) watch.observe(chapter)
   const lost = (e) => {
     e.preventDefault()
+    contextLost = true
+    if (frame) {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
     notify('error')
   }
+  const restored = () => {
+    contextLost = false
+    if (disposed) return
+    wantSnapshot = true
+    notify('ready')
+    wake()
+  }
   canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', restored)
   layout()
   if (import.meta.env?.DEV) {
     canvas.__anatomyDebug = {
@@ -658,6 +682,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       disposed = true
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       if (import.meta.env?.DEV) delete canvas.__anatomyDebug
       notesResize.disconnect()
       resize.disconnect()
@@ -672,6 +697,10 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
             for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
           }
         })
+      for (const m of originals) {
+        resources.add(m)
+        for (const t of Object.values(m)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+      }
       resources.forEach((r) => r.dispose())
       scene.environment?.dispose()
       renderer.dispose()

@@ -533,12 +533,21 @@ export default function LanyardBadge({
       if (Math.hypot(dx, dy) > 5) drag.moved = true
     }
 
+    const releaseCapture = (pointerId) => {
+      try {
+        if (card.hasPointerCapture?.(pointerId)) {
+          card.releasePointerCapture(pointerId)
+        }
+      } catch {}
+    }
+
     const onUp = (e) => {
       if (!drag || e.pointerId !== drag.id) return
       const shouldFlip = !drag.moved
       const wasActive = drag.active
       drag = null
       if (wasActive) {
+        releaseCapture(e.pointerId)
         pts[iT].w = 0.8
         card.style.cursor = 'grab'
       }
@@ -550,6 +559,7 @@ export default function LanyardBadge({
       const wasActive = drag.active
       drag = null
       if (wasActive) {
+        releaseCapture(e.pointerId)
         pts[iT].w = 0.8
         card.style.cursor = 'grab'
       }
@@ -559,6 +569,7 @@ export default function LanyardBadge({
     card.addEventListener('pointermove', onMove)
     card.addEventListener('pointerup', onUp)
     card.addEventListener('pointercancel', onCancel)
+    card.addEventListener('lostpointercapture', onCancel)
 
     // ---- Scroll-velocity gentle sway (active only when visible) ----
     const onScroll = () => {
@@ -757,6 +768,7 @@ export default function LanyardBadge({
       card.removeEventListener('pointermove', onMove)
       card.removeEventListener('pointerup', onUp)
       card.removeEventListener('pointercancel', onCancel)
+      card.removeEventListener('lostpointercapture', onCancel)
     }
   }, [reduced, isCoarse, cardWidth, lookKey, scrollDrop])
 

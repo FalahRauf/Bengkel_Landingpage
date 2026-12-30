@@ -122,6 +122,12 @@ export default function ObsidianDatePicker({
   useEffect(() => {
     if (!open) return
     syncPosition()
+    if (pos.isMobile && popoverRef.current) {
+      const firstFocusable = popoverRef.current.querySelector(
+        'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+      firstFocusable?.focus({ preventScroll: true })
+    }
     const onPointerDown = (e) => {
       if (triggerRef.current?.contains(e.target)) return
       if (popoverRef.current?.contains(e.target)) return
@@ -129,22 +135,45 @@ export default function ObsidianDatePicker({
     }
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
         setOpen(false)
         triggerRef.current?.focus({ preventScroll: true })
+        return
+      }
+      if (e.key === 'Tab' && pos.isMobile && popoverRef.current) {
+        const focusable = Array.from(
+          popoverRef.current.querySelectorAll(
+            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.getClientRects().length > 0)
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        const active = document.activeElement
+        if (e.shiftKey) {
+          if (active === first || !popoverRef.current.contains(active)) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (active === last || !popoverRef.current.contains(active)) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
     const onViewportChange = () => syncPosition()
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('resize', onViewportChange)
     window.addEventListener('scroll', onViewportChange, true)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('resize', onViewportChange)
       window.removeEventListener('scroll', onViewportChange, true)
     }
-  }, [open])
+  }, [open, pos.isMobile])
 
   const cells = useMemo(() => buildDayCells(viewYear, viewMonth), [viewYear, viewMonth])
   const yearStart = Math.floor(viewYear / 12) * 12
@@ -209,7 +238,14 @@ export default function ObsidianDatePicker({
     createPortal(
       <div
         className={pos.isMobile ? 'odp-backdrop' : 'odp-layer'}
-        onClick={pos.isMobile ? () => setOpen(false) : undefined}
+        onClick={
+          pos.isMobile
+            ? () => {
+                setOpen(false)
+                triggerRef.current?.focus({ preventScroll: true })
+              }
+            : undefined
+        }
       >
         <div
           ref={popoverRef}

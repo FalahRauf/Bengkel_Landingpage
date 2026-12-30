@@ -159,6 +159,7 @@ main [role=tab],main button {min-height:44px;cursor:pointer}
   main h2.font-display {margin-top:10px}
   main h2.font-display + p {font-size:15px}
   main input,main select {font-size:16px}
+  #cek-oli .oil-form-card .oil-field :is(input, select) {font-size:16px}
 }
 
 /* Self-service tools */
@@ -349,7 +350,7 @@ main .workshop-chapter h3.font-display {
   letter-spacing: 0.01em;
 }
 #cek-oli .oil-form-card .oil-tray-label {
-  color: #76746e;
+  color: #5f5d57;
 }
 #cek-oli .oil-result-card .oil-tray-label {
   color: #bfbfb2;
@@ -1021,7 +1022,7 @@ main .workshop-chapter h3.font-display {
 }
 .usage-ends {
   margin-top: 2px;
-  color: #76746e;
+  color: #5f5d57;
   font-family: "Sometype Mono Variable", ui-monospace, SFMono-Regular, monospace;
   font-size: 10.5px;
 }
@@ -1036,7 +1037,7 @@ main .workshop-chapter h3.font-display {
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #76746e;
+  color: #5f5d57;
 }
 .oil-preset-row {
   display: grid;
@@ -1217,7 +1218,7 @@ main .workshop-chapter h3.font-display {
   margin: 4px 6px;
 }
 #cek-oli .oil-form-card .oil-field input::placeholder {
-  color: #76746e;
+  color: #5f5d57;
   font-weight: 400;
 }
 #cek-oli .oil-form-card .odp-trigger-light {
@@ -1239,9 +1240,17 @@ main .workshop-chapter h3.font-display {
   #cek-oli .oil-form-card .odp-trigger-light,
   #cek-oli .oil-form-card .oil-select-trigger,
   #cek-oli .oil-form-card .oil-field,
-  #cek-oli .oil-form-card .oil-seg--full {
+  #cek-oli .oil-form-card .oil-seg--full,
+  #cek-oli .oil-form-card .oil-select-option {
     min-height: 44px;
     height: auto;
+  }
+  .odp-nav-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .odp-title-btn {
+    min-height: 44px;
   }
 }
 #cek-oli .oil-form-card .oil-field input[type='number'] {
@@ -1598,7 +1607,7 @@ main .workshop-chapter h3.font-display {
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .odp-day[data-outside='true'] {
-  color: #555450;
+  color: #9b988e;
 }
 .odp-day[data-today='true']:not([data-selected='true']) {
   border-color: rgba(237, 237, 235, 0.36);

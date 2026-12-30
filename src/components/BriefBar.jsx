@@ -77,6 +77,7 @@ export default function BriefBar({
     if (!isOpen) return undefined
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
+        if (event.defaultPrevented) return
         onSetOpen(false)
         return
       }
@@ -219,7 +220,7 @@ export default function BriefBar({
                         max={timeBounds.max}
                         value={visitTime}
                         onChange={(e) => setVisitTime(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--color-workshop-steel)] sm:text-xs"
+                        className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base outline-none focus:border-[var(--color-workshop-steel)] lg:text-xs"
                       />
                     </div>
                   </div>
@@ -247,7 +248,7 @@ export default function BriefBar({
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     placeholder="Contoh: Bunyi decit pas ngerem"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base text-[var(--color-workshop-ink)] placeholder:text-slate-500 outline-none focus:border-[var(--color-workshop-accent)] sm:text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] px-3 py-2 text-base text-[var(--color-workshop-ink)] placeholder:text-slate-400 outline-none focus:border-[var(--color-workshop-accent)] lg:text-xs"
                   />
                 </div>
               </div>

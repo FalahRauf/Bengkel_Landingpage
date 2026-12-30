@@ -15,8 +15,6 @@
  *     sustained frame drops occur on integrated/low-end laptop GPUs.
  */
 
-const SVG_ID = 'bjm-liquid-glass-defs'
-
 export const LIQUID_GLASS_PRESET = Object.freeze({
   blurAmount: 0,
   refraction: 0.69,
@@ -116,68 +114,6 @@ export function selectGlassTier(env = {}) {
   if (Number.isFinite(hardwareConcurrency) && hardwareConcurrency <= 4) return 'lite'
   if (Number.isFinite(deviceMemory) && deviceMemory <= 4) return 'lite'
   return 'full'
-}
-
-/** Renders a compact 96x40 biconvex pill displacement map (GPU bilinear interpolation keeps it smooth). */
-function buildDisplacementDataUrl(width = 96, height = 40) {
-  if (typeof document === 'undefined') return ''
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const img = ctx.createImageData(width, height)
-  const data = img.data
-  const halfW = width * 0.5
-  const halfH = height * 0.5
-  // Keep cornerRadius/zRadius proportional to the 40/40 preset
-  const r = Math.min(halfW, halfH) * 0.92
-  const zR = r
-
-  for (let y = 0; y < height; y++) {
-    const py = y + 0.5 - halfH
-    for (let x = 0; x < width; x++) {
-      const px = x + 0.5 - halfW
-      const { gx, gy } = computeBevelGradient(px, py, halfW, halfH, r, zR, 1.0)
-      const idx = (y * width + x) * 4
-      data[idx] = Math.round(128 + gx * 127)
-      data[idx + 1] = Math.round(128 + gy * 127)
-      data[idx + 2] = 128
-      data[idx + 3] = 255
-    }
-  }
-  ctx.putImageData(img, 0, 0)
-  return canvas.toDataURL('image/png')
-}
-
-function removeSvgFilter() {
-  document.getElementById(SVG_ID)?.remove()
-}
-
-function mountSvgFilter() {
-  if (typeof document === 'undefined' || document.getElementById(SVG_ID)) return
-  const pillMap = buildDisplacementDataUrl(96, 40)
-  if (!pillMap) return
-
-  // Single-pass displacement (zero multi-channel feColorMatrix/feBlend overhead)
-  const pillScale = +(LIQUID_GLASS_PRESET.refraction * 36).toFixed(1) // ~24.8 px crisp bevel bend
-  const ns = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(ns, 'svg')
-  svg.id = SVG_ID
-  svg.setAttribute('aria-hidden', 'true')
-  svg.style.cssText =
-    'position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;opacity:0'
-
-  svg.innerHTML = `
-    <defs>
-      <filter id="lg-refract-pill" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage href="${pillMap}" preserveAspectRatio="none" result="dispMap" />
-        <feDisplacementMap in="SourceGraphic" in2="dispMap" scale="${pillScale}" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  `
-  document.body.appendChild(svg)
 }
 
 let mounted = false

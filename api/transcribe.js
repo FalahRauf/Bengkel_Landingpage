@@ -2,6 +2,10 @@ const RATE_WINDOW_MS = 60_000
 const RATE_LIMIT = 12
 const MAX_RATE_ENTRIES = 1000
 const MAX_AUDIO_BASE64_LEN = 2_000_000
+const MAX_RAW_AUDIO_BASE64_LEN = Math.ceil(MAX_AUDIO_BASE64_LEN * 1.15)
+const MODEL_NAME_RE = /^[a-zA-Z0-9._-]+$/
+const DEFAULT_AUDIO_MODEL = 'gemini-2.5-flash'
+const CONTROL_BIDI_RE = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g
 const ALLOWED_AUDIO_MIMES = new Set([
   'audio/webm',
   'audio/ogg',
@@ -20,29 +24,58 @@ export function normalizeAudioMime(raw) {
 }
 
 function clientIp(req) {
-  return (
-    req.headers?.['x-vercel-forwarded-for']?.split(',')[0]?.trim() ||
-    req.headers?.['x-real-ip']?.trim() ||
-    req.socket?.remoteAddress ||
-    ''
-  )
+  const vercelIp = String(req.headers?.['x-vercel-forwarded-for'] || '').split(',')[0].trim()
+  const realIp = String(req.headers?.['x-real-ip'] || '').trim()
+  const remoteIp = String(req.socket?.remoteAddress || '').trim()
+  return vercelIp || realIp || remoteIp || 'unknown'
 }
 
 function isRateLimited(ip, now = Date.now()) {
-  if (!ip) return false
+  const key = ip || 'unknown'
   if (rateMap.size >= MAX_RATE_ENTRIES) {
-    for (const [key, entry] of rateMap) {
-      if (now >= entry.resetAt) rateMap.delete(key)
+    for (const [entryKey, entry] of rateMap) {
+      if (now >= entry.resetAt) rateMap.delete(entryKey)
     }
   }
-  const current = rateMap.get(ip)
+  const current = rateMap.get(key)
   if (!current || now >= current.resetAt) {
-    if (rateMap.size >= MAX_RATE_ENTRIES) return true
-    rateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    if (current) rateMap.delete(key)
+    while (rateMap.size >= MAX_RATE_ENTRIES) {
+      const oldestKey = rateMap.keys().next().value
+      if (oldestKey === undefined) break
+      rateMap.delete(oldestKey)
+    }
+    rateMap.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS })
     return false
   }
   current.count += 1
   return current.count > RATE_LIMIT
+}
+
+function sleepAbortable(ms, signal) {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve()
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener?.('abort', onAbort, { once: true })
+  })
+}
+
+function cancelBody(response) {
+  try {
+    response?.body?.cancel?.().catch(() => {})
+  } catch {
+    // Ignore cancel errors
+  }
 }
 
 function configuredKeys() {
@@ -58,7 +91,7 @@ function cleanTranscript(raw) {
   return raw
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/[*_`#]+/g, '')
-    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(CONTROL_BIDI_RE, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
@@ -87,11 +120,16 @@ async function requestGeminiTranscribe(keys, model, body) {
     if (response.status === 429) {
       const delay = Number(response.headers?.get?.('retry-after'))
       if (delay > 0 && delay <= 2) {
-        await new Promise((resolve) => setTimeout(resolve, delay * 1000))
+        cancelBody(response)
+        await sleepAbortable(delay * 1000, signal)
+        if (signal.aborted) return null
         response = await send(key)
       }
     }
-    if ([401, 403].includes(response.status)) continue
+    if ([401, 403].includes(response.status)) {
+      cancelBody(response)
+      continue
+    }
     if (response.status === 400) {
       const errText = await response.text()
       if (/API_KEY_(INVALID|EXPIRED)|api key (not valid|expired|is invalid)/i.test(errText)) {
@@ -106,25 +144,31 @@ async function requestGeminiTranscribe(keys, model, body) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
-  if (req.method !== 'POST') return res.status(405).end()
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return res.status(405).end()
+  }
   if (isRateLimited(clientIp(req))) {
     res.setHeader('Retry-After', '60')
     return res.status(429).end()
   }
   if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).end()
   if (req.headers?.origin) {
-    const host = req.headers['x-forwarded-host'] || req.headers.host
+    const rawHost = req.headers['x-forwarded-host'] || req.headers.host
+    const host = String(rawHost || '').split(',')[0].trim().toLowerCase()
     if (host) {
       let originHost = ''
       try {
-        originHost = new URL(req.headers.origin).host
+        originHost = new URL(req.headers.origin).host.toLowerCase()
       } catch {
         return res.status(403).end()
       }
       if (originHost !== host) return res.status(403).end()
     }
   }
-  if (!req.headers?.['content-type']?.startsWith('application/json')) {
+  const contentType = String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase()
+  if (contentType !== 'application/json') {
     return res.status(415).end()
   }
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
@@ -135,6 +179,9 @@ export default async function handler(req, res) {
   const cleanMime = normalizeAudioMime(mimeType)
   if (!cleanMime) return res.status(400).json({ error: 'Format audio tidak didukung.' })
   if (typeof audioBase64 !== 'string') return res.status(400).json({ error: 'Data audio kosong.' })
+  if (audioBase64.length > MAX_RAW_AUDIO_BASE64_LEN) {
+    return res.status(413).json({ error: 'Ukuran rekaman audio terlalu besar.' })
+  }
 
   const compact = audioBase64.replace(/\s+/g, '')
   if (!compact) return res.status(400).json({ error: 'Data audio kosong.' })
@@ -148,7 +195,8 @@ export default async function handler(req, res) {
   const keys = configuredKeys()
   if (!keys.length) return res.status(503).end()
 
-  const model = process.env.GEMINI_AUDIO_MODEL || 'gemini-2.5-flash'
+  const rawModel = String(process.env.GEMINI_AUDIO_MODEL || '').trim()
+  const model = MODEL_NAME_RE.test(rawModel) ? rawModel : DEFAULT_AUDIO_MODEL
   const body = JSON.stringify({
     contents: [
       {

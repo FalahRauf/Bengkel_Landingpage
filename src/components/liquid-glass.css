@@ -116,89 +116,16 @@
 }
 
 /* ============================================================================
-   ANATOMY SECTION (#anatomi) — Crystal-Clear Liquid Glass
-   Uses #anatomi specificity so src/modules/anatomy/* remains untouched.
-   ============================================================================ */
-
-#anatomi .orb-stage .orb-pin span,
-#anatomi .orb-stage .orb-switch {
-  color: var(--paper);
-  background: rgba(15, 35, 35, 0.76);
-  border: 1.5px solid rgba(248, 250, 252, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 14px rgba(0, 0, 0, 0.55);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-#anatomi .orb-stage .glass {
-  color: var(--paper);
-  background: rgba(15, 35, 35, 0.86);
-  border: 1px solid rgba(248, 250, 252, 0.22);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 4px 16px rgba(0, 0, 0, 0.42);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-#anatomi .orb-stage .fleet-types button[aria-pressed='true'],
-#anatomi .orb-stage .fleet-models button[aria-pressed='true'] {
-  background: var(--copper);
-  color: var(--paper);
-  text-shadow: none;
-  border-color: var(--copper);
-}
-
-#anatomi .orb-stage .drop-surface,
-#anatomi .orb-stage .orb-notes .drop-surface {
-  color: var(--paper);
-  background: rgba(15, 35, 35, 0.9);
-  border: 1px solid rgba(248, 250, 252, 0.2);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.76);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 8px 24px rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-#anatomi .orb-stage .drop-surface small {
-  color: #a3b1c6;
-}
-
-#anatomi .orb-stage .orb-actions button {
-  color: var(--paper);
-}
-
-#anatomi .orb-stage .orb-actions button:first-child {
-  background: var(--copper);
-  color: var(--paper);
-  text-shadow: none;
-}
-
-#anatomi .orb-stage .orb-actions button:hover {
-  background: var(--peach);
-  color: var(--paper);
-  text-shadow: none;
-}
-
-/* ============================================================================
    FULL GPU TIER ONLY (capable desktop >= 1024px, >4 cores, >4GB RAM, smooth FPS)
    Applies single-pass SVG optical refraction to key floating hero & nav pills.
    ============================================================================ */
 html[data-glass-tier='full'] .lg-bubble,
-html[data-glass-tier='full'] .lg-nav-capsule,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-switch,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-adjust {
+html[data-glass-tier='full'] .lg-nav-capsule {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-html[data-glass-tier='full'] .lg-panel,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-overlay > div {
+html[data-glass-tier='full'] .lg-panel {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

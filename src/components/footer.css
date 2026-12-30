@@ -336,8 +336,9 @@
     grid-template-columns: 1fr;
     gap: 28px;
   }
-  .footer-nav-list a {
-    min-height: 40px;
+  .footer-nav-list a,
+  .footer-top-link {
+    min-height: 44px;
   }
   .footer-chat {
     max-width: none;

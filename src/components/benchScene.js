@@ -143,6 +143,7 @@ function spanner(parent, chrome) {
 
 // The mat is printed in world units, so ruler ticks stay square at any aspect ratio.
 function printBench(canvas, paint, wood, w, h) {
+  if (!wood?.width || !wood?.height || !paint?.width || !paint?.height || !w || !h) return
   const density = Math.min(320, 1100 / Math.max(w, h))
   canvas.width = Math.ceil(2 * w * density)
   canvas.height = Math.ceil(2 * h * density)
@@ -420,8 +421,9 @@ export function setupBench(host, texture, heroDriver, wood) {
   let loader = suppressIntroTwist && (!location.hash || location.hash === '#beranda')
     ? document.getElementById('bjm-boot-loader') : null
   let blueprint = loader?.querySelector('.bjm-loader-rotor')
-  let spin = blueprint?.getAnimations().find(animation => animation.animationName === 'bjm-rotor-spin')
-  const blendAt = spin ? spin.effect.getTiming().duration * 0.52 : 0
+  let spin = blueprint?.getAnimations?.().find(animation => animation.animationName === 'bjm-rotor-spin')
+  const timingDuration = spin?.effect?.getTiming?.().duration
+  const blendAt = typeof timingDuration === 'number' ? timingDuration * 0.52 : 0
   host.append(canvas)
   const pointer = new T.Vector2(),
     ray = new T.Raycaster()
@@ -429,19 +431,29 @@ export function setupBench(host, texture, heroDriver, wood) {
     h,
     hover,
     held,
+    activePointerId = null,
     previous,
     frame,
     readyFrame = 0,
     disposed = false,
+    contextLost = false,
+    announcedReady = false,
     time = 0,
     last = 0,
     p = 0,
     target = 0,
     mx = 0,
     my = 0
+  function notifyReady() {
+    if (announcedReady || disposed) return
+    announcedReady = true
+    window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+  }
   function resize() {
+    if (disposed) return
     const width = host.clientWidth,
       height = host.clientHeight
+    if (!width || !height) return
     const mobile = width / height < 0.94
     const radius = Math.min(width * (mobile ? 0.32 : 0.164), height * 0.276)
     for (const entry of items) {
@@ -478,6 +490,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
   function locate(e) {
     const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
     pointer.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       1 - ((e.clientY - rect.top) / rect.height) * 2,
@@ -492,6 +505,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     canvas.style.cursor = held ? 'grabbing' : hover ? 'grab' : ''
   }
   function move(e) {
+    if (contextLost) return
     locate(e)
     if (held) {
       const dx = (pointer.x - previous.x) * w,
@@ -511,24 +525,43 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   function down(e) {
+    if (contextLost) return
     locate(e)
     if (!hover || e.button !== 0) return
-    canvas.setPointerCapture(e.pointerId)
+    try {
+      canvas.setPointerCapture?.(e.pointerId)
+      activePointerId = e.pointerId
+    } catch {
+      activePointerId = null
+    }
     held = hover
     previous = pointer.clone()
     held.speed = 0.09
     canvas.style.cursor = 'grabbing'
     wake()
   }
-  function up() {
+  function up(e) {
+    if (activePointerId !== null && (!e || e.pointerId === undefined || e.pointerId === activePointerId)) {
+      if (canvas.hasPointerCapture?.(activePointerId)) {
+        try {
+          canvas.releasePointerCapture(activePointerId)
+        } catch {
+          // Pointer capture may already be released on cancel/unmount.
+        }
+      }
+      activePointerId = null
+    }
     held = null
     hover = null
     canvas.style.cursor = ''
     wake()
   }
   function scroll() {
+    const tour = host.closest('.tour')
+    const height = host.clientHeight
+    if (!tour || !height) return
     target = T.MathUtils.clamp(
-      -host.closest('.tour').getBoundingClientRect().top / host.clientHeight / 1.55,
+      -tour.getBoundingClientRect().top / height / 1.55,
       0,
       1,
     )
@@ -536,26 +569,54 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   function land() {
+    if (disposed) return
     scroll()
     p = target
     cancelAnimationFrame(frame)
+    frame = 0
     last = 0
     draw(performance.now())
   }
+  function onContextLost(e) {
+    e.preventDefault()
+    contextLost = true
+    cancelAnimationFrame(frame)
+    cancelAnimationFrame(readyFrame)
+    frame = 0
+    readyFrame = 0
+    up()
+    delete host.dataset.ready
+    host.dataset.fallback = 'true'
+    notifyReady()
+    scroll()
+  }
+  function onContextRestored() {
+    if (disposed) return
+    contextLost = false
+    delete host.dataset.fallback
+    map.needsUpdate = true
+    scratches.needsUpdate = true
+    shadeMap.needsUpdate = true
+    if (disc.material.map) disc.material.map.needsUpdate = true
+    resize()
+    wake()
+  }
   function wake() {
-    if (!frame && !document.hidden) frame = requestAnimationFrame(draw)
+    if (!disposed && !frame && !document.hidden) frame = requestAnimationFrame(draw)
   }
   function draw(now) {
     frame = 0
+    if (disposed) return
     // Warm the renderer once, then give the compositor the full frame budget
     // while the opaque blueprint still covers the workbench.
-    if (loader && host.dataset.ready && spin?.currentTime < blendAt &&
-        document.documentElement.dataset.bjmLoading) {
+    if (!contextLost && loader && host.dataset.ready && typeof spin?.currentTime === 'number' &&
+        spin.currentTime < blendAt && document.documentElement.dataset.bjmLoading) {
       wake()
       return
     }
     // Keep the ambient light alive at a lower cadence between interactions.
     if (
+      !contextLost &&
       !loader &&
       p < 1 &&
       !held &&
@@ -608,6 +669,10 @@ export function setupBench(host, texture, heroDriver, wood) {
       if (copy && copy.inert !== fade > 0.85) copy.inert = fade > 0.85
     }
     if (hours && hours.inert !== lift > 0.65) hours.inert = lift > 0.65
+    if (contextLost) {
+      if (p !== target) wake()
+      return
+    }
     const swing = Math.sin(time)
     sunlight.value = swing * 0.018 + mx * 0.035
     key.position.set(6 + mx * 4 + swing, 5 + my * 2, 2.9)
@@ -648,7 +713,7 @@ export function setupBench(host, texture, heroDriver, wood) {
       host.dataset.ready = 'true'
       readyFrame = requestAnimationFrame(() => {
         readyFrame = 0
-        if (!disposed) window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
+        notifyReady()
       })
     }
     wake()
@@ -661,6 +726,9 @@ export function setupBench(host, texture, heroDriver, wood) {
     pointerup: up,
     pointercancel: up,
     pointerleave: up,
+    lostpointercapture: up,
+    webglcontextlost: onContextLost,
+    webglcontextrestored: onContextRestored,
   }
   for (const [name, fn] of Object.entries(events)) canvas.addEventListener(name, fn)
   window.addEventListener('scroll', scroll, { passive: true })
@@ -672,17 +740,20 @@ export function setupBench(host, texture, heroDriver, wood) {
     cancelAnimationFrame(frame)
     cancelAnimationFrame(readyFrame)
     observer.disconnect()
+    for (const [name, fn] of Object.entries(events)) canvas.removeEventListener(name, fn)
     window.removeEventListener('scroll', scroll)
     window.removeEventListener('bjm:menu-landed', land)
     document.removeEventListener('visibilitychange', wake)
     heroDriver?.dispose()
     canvas.remove()
     delete host.dataset.ready
+    delete host.dataset.fallback
     scene.traverse((o) => o.geometry?.dispose())
+    scene.environment = null
     shadeMap.dispose()
     mask.dispose()
     for (const entry of items) entry.contact.material.dispose()
-    disc.material.map.dispose()
+    disc.material.map?.dispose()
     for (const mat of [steel, orange, black, chrome, surface.material]) mat.dispose()
     scratches.dispose()
     grip.dispose()

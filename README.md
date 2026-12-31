@@ -1,5 +1,7 @@
 # Landing Page Interaktif Berkah Jaya Motor Purwokerto
 
+**Judul Proyek:** Digitalisasi UMKM melalui Pengembangan Landing Page sebagai Media Informasi, Edukasi, dan Pendukung Layanan Bengkel Berkah Jaya Motor.
+
 Landing page interaktif untuk **Berkah Jaya Motor Purwokerto** (*Jl. Senopati, Arcawinangun, Purwokerto Timur*, dikelola **Mas Febri Falantin** sejak 2020). Dirancang untuk memperkuat identitas digital bengkel sekaligus membantu pengendara awam memahami komponen motor, jadwal perawatan berkala, dan perkiraan biaya servis sebelum datang langsung ke bengkel.
 
 Dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto) untuk kompetisi **VIBEIT 2026: Vibe Coding Landing Page UMKM — Informatics Expo Universitas Islam Indonesia (UII)**.

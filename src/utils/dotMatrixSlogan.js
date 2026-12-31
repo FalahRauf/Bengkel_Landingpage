@@ -171,7 +171,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
     const h = containerEl.clientHeight
     if (w < 16 || h < 16) return
 
-    dpr = Math.min(2, window.devicePixelRatio || 1)
+    dpr = Math.min(w < 768 ? 1.5 : 2, window.devicePixelRatio || 1)
     viewW = w
     viewH = h
     canvas.width = Math.round(viewW * dpr)
@@ -248,7 +248,9 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
             nextDots.push({
               line: lineIndex,
               nx,
-              ny,
+              slant: cfg.slantPct * ((ny + 0.15) / 1.3),
+              x: m.left + nx * m.width - originX,
+              y: m.top + ny * m.height - originY,
               base: 1 - globalX,
               rnd: dotHash(px, py, lineIndex),
             })
@@ -295,20 +297,15 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
       const d = dots[i]
       const m = lineMetrics[d.line]
       const lineWipe = state.lineWipes[d.line] ?? 0
-      // Match the exact slanted clip-path polygon edge at this dot's vertical position
-      const wipeEdge = lineWipe > 0
-        ? ((100 + cfg.slantPct) * lineWipe - cfg.slantPct * ((d.ny + 0.15) / 1.3)) / 100
-        : 0
+      if (lineWipe >= 1) continue
+      const sx = originX + d.x * scale
+      const sy = originY + d.y * scale
+      if (sx < -24 || sx > viewW + 24 || sy < -24 || sy > viewH + 24) continue
+
+      // Match the diagonal DOM wipe after culling offscreen dots.
+      const wipeEdge = lineWipe > 0 ? ((100 + cfg.slantPct) * lineWipe - d.slant) / 100 : 0
       const sample = computeDotSample(state.dotProgress, d.base, d.rnd, wipeEdge, d.nx, cfg)
       if (sample.alpha <= 0.02) continue
-
-      const baseX = m.left + d.nx * m.width
-      const baseY = m.top + d.ny * m.height
-      const sx = originX + (baseX - originX) * scale
-      const sy = originY + (baseY - originY) * scale
-
-      // Cull offscreen dots during oversized entrance
-      if (sx < -24 || sx > viewW + 24 || sy < -24 || sy > viewH + 24) continue
 
       const radius = Math.max(0.85, (m.height / cfg.normHeight) * m.step * cfg.dotSize * scale * (0.45 + 0.55 * sample.reveal))
       const bIdx = Math.min(bucketCount - 1, Math.max(0, Math.round(sample.alpha * bucketCount) - 1))

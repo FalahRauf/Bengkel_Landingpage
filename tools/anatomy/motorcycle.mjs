@@ -1,6 +1,13 @@
 import { assembly, around, circle, pi } from './parts.mjs'
 
 export function motorcycle(root,w,type) {
+  const steps = motorcycleSteps(root,w,type)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+export function* motorcycleSteps(root,w,type) {
   const {lite,box,oval,cyl,tube,curve,ring,plate,shell,bolt,annulus,spring}=w
   const m=type==='matic', s=type==='sport'
   const r=m?255:s?298:284, axle=m?613:s?656:626, seat=s?815:766
@@ -75,6 +82,7 @@ export function motorcycle(root,w,type) {
     }
   }
   wheel(true)
+  yield
   wheel(false)
   const frame=part('chassis')
   const fork=part('fork')
@@ -146,6 +154,7 @@ export function motorcycle(root,w,type) {
   const back=part('shellBack')
   shell(back,'black',[[-953,409,8,85],[-917,498,17,96],[-743,666,33,106],[-615,686,18,89]])
   box(back,'red',[-934,452,0],[14,26,92],-.38)
+  yield
   // Raised saddle, belly panels and the two very different step-through profiles.
   const saddle=part('shellSeat'),body=part('shellTail')
   shell(saddle,'seat',[[-873,seat+58,13,72],[-781,seat+60,35,135],[-501,seat+27,46,162],[-386,seat+6,48,165],[-317,seat-18,39,153],[-185,seat-24,39,138],[s?-48:1,seat-9,31,111],[s?-21:24,seat-21,9,77]])
@@ -225,6 +234,7 @@ export function motorcycle(root,w,type) {
     curve(cooler,'rubber',[[183,415,95],[222,349,135],[113,322,147],[34,354,94]],14)
   }
   pair(d=>oval(lamp,'amber',[s?552:466,s?832:815,201*d],[41,16,18],.18))
+  yield
   internals(part,w,type,axle,r)
 }
 

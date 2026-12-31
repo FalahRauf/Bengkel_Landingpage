@@ -152,12 +152,11 @@ export default function useChapterTransitions() {
           }
           if (!el) continue
           const rect = el.getBoundingClientRect()
-          const { enterProgress, recedeProgress } = computeChapterDeckMetrics({
+          const { recedeProgress } = computeChapterDeckMetrics({
             rectTop: rect.top,
             rectBottom: rect.bottom,
             viewportH: vh,
           })
-          setVar(el, '--chapter-in', enterProgress.toFixed(4))
 
           // Only dim departing chapter when another chapter follows it (Footer handles #info-bengkel)
           const hasNextChapter = i < CHAPTER_IDS.length - 1

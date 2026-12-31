@@ -1,10 +1,17 @@
 import { Group } from 'three'
 import { engine, drivetrain } from './engine.mjs'
-import { motorcycle } from './motorcycle.mjs'
+import { motorcycleSteps } from './motorcycle.mjs'
 import { assembly, around, circle, workshop } from './parts.mjs'
 
 // A shared construction kit, with display proportions rather than service dimensions.
 export function makeKit(model, lite) {
+  const steps = makeKitSteps(model, lite)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+export function* makeKitSteps(model, lite) {
   const kit = new Group()
   const w = workshop(
     lite,
@@ -13,8 +20,10 @@ export function makeKit(model, lite) {
       0x135bb3, 0x758c40,
     ][Number(model.id) - 1],
   )
-  motorcycle(kit, w, model.type)
+  yield* motorcycleSteps(kit, w, model.type)
+  yield
   engine(kit, w)
+  yield
   drivetrain(kit, w, model.type)
   const { box, ring, annulus, cyl, tube, bolt, curve } = w
   const node = (id) => kit.getObjectByName(id)
@@ -25,6 +34,7 @@ export function makeKit(model, lite) {
   const four = [4, 5, 8, 9, 10, 11].includes(no)
   const bore = [47, 47, 52, 60, 58, 52, 52, 57, 57, 57, 62, 58][no - 1]
   node('piston').scale.set(bore / 52, 52 / bore, bore / 52)
+  yield
   const head = make('head')
   box(head, 'dark', [0, 0, 0], [104, 62, 89], 0, 0.14)
   for (let i = 0; i < (air ? 8 : 3); i++) box(head, 'steel', [0, -25 + 6 * i, 0], [117, 3, 98], 0, 0.06)
@@ -48,6 +58,7 @@ export function makeKit(model, lite) {
   }
   for (const x of [-41, 41]) for (const z of [-33, 33]) cyl(head, 'chrome', [x, 29, z], 5, 14, 'y', 6)
   if (no === 5) cyl(head, 'gold', [45, 56, 0], 13, 35, 'x')
+  yield
   const radiator = make('radiator')
   box(radiator, 'black', [0, 0, 0], [165, 112, 28], 0, 0.06)
   for (let i = -13; i <= 13; i++) box(radiator, 'steel', [i * 5, 0, 15], [1.6, 104, 3])

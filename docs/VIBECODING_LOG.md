@@ -840,6 +840,18 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - **Interaksi Tap Ringan Hero 3D di HP (`src/components/benchScene.js`):** Menonaktifkan drag bebas dan simulasi benturan berat di perangkat mobile/sentuh agar ringan dan tidak mengganggu gulir, digantikan mikro-interaksi pegas ringan saat diketuk (perkakas mengangkat, bergeser/miring sedikit, lalu kembali mulus ke posisi semula; cakram berputar halus). Fisika drag & tumpukan penuh tetap dipertahankan di desktop.
 - **Validasi:** `npm test` (177/177 lulus), `npm run build` sukses, serta verifikasi visual browser mobile & desktop.
 
+### [2026-12-31] Footer dan nama bengkel dari partikel
+
+- Pemilik proyek memilih tulisan satu baris di desktop dan tiga baris di HP. Kontak, tautan, jadwal WIB, pembayaran, catatan edukasi dan kredit tetap tersedia.
+- Footer memakai empat kolom di desktop. Di HP, kontak dan jam buka mendahului navigasi. Nama diambil dari workshop.shortName dan digambar dengan Canvas 2D setelah font lokal siap.
+- Partikel merespons kursor dan ketukan. Usapan vertikal tetap menggulir halaman. Animasi berhenti saat diam atau di luar layar dan menghormati pengaturan pengurangan gerakan.
+- Verifikasi otomatis di Chromium pada 1440×900, 360×740 dan 390×844 tanpa gulir horizontal. Respons kursor, simulasi ketukan dan usapan, serta mode pengurangan gerakan diuji. Belum diuji di HP fisik.
+
+### [2026-12-31] Tepi kanvas partikel footer
+
+- Bersihkan seluruh permukaan kanvas dalam piksel fisik sebelum menggambar ulang. Skala gambar mengikuti ukuran kanvas setelah pembulatan.
+- Garis dari tangkapan layar belum muncul saat pengujian awal. Pada skala 125% setelah perubahan, baris terbawah dan kolom paling kanan transparan setelah animasi masuk dan setelah kursor menjauh.
+
 ### 31 Desember 2026 — Kalkulator perawatan dengan ilustrasi clay putih
 - Mengganti dial dengan angka sisa jarak, status, indikator 0–100% dan detail lipat. Rumus interval tetap memakai oilCalculator.js.
 - Ilustrasi statis WebP berganti sesuai pilihan komponen. Pada HP hasil berada di atas dan mengikuti scroll, dengan gestur geser pada gambar.
@@ -849,10 +861,22 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Satu bidang putih, formulir 26%, ilustrasi di tengah area hasil, tombol hitam, pilihan Jarak/Waktu dan skala persentase. Kalender dan info komponen tersedia di Detail perhitungan & pengingat.
 - Verifikasi Chromium pada 360×740, 390×844, 1440×900 dengan WebGL dan video dinonaktifkan untuk mengisolasi UI. Pergantian satuan, mode mingguan, menu kalender dan pilihan busi berhasil. Semua 177 tes lulus dan build berhasil.
 
+### 31 Desember 2026 — Beban render beranda di HP
+- Menyederhanakan geometri meja 3D untuk layar kecil atau perangkat dengan maksimal 4 inti logis atau RAM terlapor hingga 4 GB. Membatasi resolusi, memakai ulang bayangan saat diam dan berbagi geometri kedua kunci pas.
+- Menghindari pengukuran dan pembuatan ulang tekstur saat ukuran tetap. Animasi slogan menyimpan koordinat titik dan melewati titik di luar layar.
+- Chrome lokal 390×844 DPR 2, satu frame dengan bayangan penuh turun dari 160.266 ke 89.514 segitiga WebGL. Sampel scroll 0–3400 px selama 3,3 detik dengan CPU 4× lebih lambat menghasilkan 32 callback animasi sebelum perubahan dan 108 pada build akhir. Angka simulasi bervariasi dan belum diuji pada HP fisik.
+- 177 tes lulus, build berhasil dengan peringatan ukuran chunk Three.js. Lebar halaman sesuai viewport 360×740, 390×844 dan 1440×900. Uji scroll bolak-balik, rotasi layar dan pemulihan konteks WebGL berhasil.
+
 ### 31 Desember 2026 — Estimasi servis interaktif dan speedometer perawatan
 - Tata letak putih dengan kategori, pilihan paket, rincian biaya, durasi dan nota. Model Three.js dari Anatomi dimuat saat mendekati layar. Material putih dan sorotan oranye mengikuti pilihan layanan, termasuk beberapa pilihan sekaligus. Konsultasi umum tidak menunjuk komponen tertentu.
 - Speedometer kembali menggantikan ilustrasi di Perawatan. Perhitungan dan pilihan Jarak/Waktu tetap digunakan.
 - Validasi Chromium desktop dan simulasi HP 390×844 serta 360×740. Cek perubahan harga dan sorotan CVT, rem dan ban, nota HP, putar model dengan tombol panah, serta perubahan BeAT ke Scoopy di halaman penuh. Build produksi berhasil dengan peringatan ukuran vendor Three.js dan 178 tes lulus.
+
+### 31 Desember 2026 — Scroll galeri dan Anatomi Motor 3D
+- Menyiapkan motor lebih awal secara bertahap, membagi konstruksi geometri dan menyalin buffer tanpa membuat bentuk sementara. Model estimasi servis juga memakai proses bertahap untuk menghindari jeda tambahan setelah anatomi.
+- Menghindari pembaruan berulang saat foto diam, membatasi variabel transformasi ke dua lapisan portal, serta mengukur posisi label sebelum menulis ke DOM. Resolusi, geometri, material dan kurva animasi dipertahankan.
+- Chrome lokal 390×844 DPR 2 CPU 4× lebih lambat, jeda maksimum antar-callback animasi selama scroll galeri 4 detik dari 3033 ms (satu sampel awal) menjadi 784 dan 250 ms (dua sampel akhir). Transisi ke motor 317 ms menjadi 233 dan 100 ms. Jumlah frame bervariasi, belum diuji di HP fisik. Modul estimasi juga sedang berubah selama pengujian.
+- Perbandingan tangkapan galeri dan portal pada 45%, 72%, 81%, 90% sama di area konten. Perbedaan kecil di tombol navigasi dan animasi pin pada 100%. Uji lebar 360, 390, 1440 px tanpa overflow. Putar motor, buka/tutup zona dan putar ilustrasi estimasi berhasil. 178 tes lulus dan build berhasil dengan peringatan ukuran Three.js.
 
 ### 31 Desember 2026 — Transisi dan performa motor di Estimasi Servis
 - Menyiapkan 12 GLB terkompresi dari geometri Anatomi dengan npm run models:service. Jalankan ulang bila mesh Anatomi berubah. Setiap bagian tetap bisa disorot. Model berukuran 492–699 kB per berkas dan hanya diminta sesuai pilihan.

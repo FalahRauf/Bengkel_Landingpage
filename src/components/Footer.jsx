@@ -1,5 +1,6 @@
 import { ArrowUp, ArrowUpRight } from 'lucide-react'
 import { handleMorphAnchorClick } from '../utils/morphNavigate'
+import ParticleName from './ParticleName'
 import BrandMark from './BrandMark'
 import './footer.css'
 
@@ -158,6 +159,12 @@ export default function Footer({ workshop }) {
                     {workshop.address} <ArrowUpRight aria-hidden="true" />
                   </a>
                 </address>
+              </div>
+            </div>
+
+            <div className="footer-schedule">
+              <h2 className="footer-heading">Jam buka</h2>
+              <div>
                 <dl className="footer-hours" aria-label="Jam buka bengkel">
                   {dailyHours.map(({ dayIndex, days, time }) => {
                     const isToday = dayIndex === todayDayIndex
@@ -191,6 +198,7 @@ export default function Footer({ workshop }) {
               Kembali ke atas <ArrowUp aria-hidden="true" />
             </a>
           </div>
+          <ParticleName name={workshop.shortName} />
         </div>
       </div>
     </footer>

@@ -997,9 +997,12 @@ function buildEngineAndCVT(w, part, kit, model) {
   })
 }
 
-export function buildBeat(w, part, kit, model) {
+export function* buildBeatSteps(w, part, kit, model) {
   buildWheelsAndBrakes(w, part)
+  yield
   buildFrontEnd(w, part)
+  yield
   buildFrame(w, part)
+  yield
   buildEngineAndCVT(w, part, kit, model)
 }

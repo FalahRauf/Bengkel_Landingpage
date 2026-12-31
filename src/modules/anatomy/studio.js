@@ -3,7 +3,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { isSmoothScrolling } from '../../utils/morphNavigate.js'
 import { workArea, offset } from './exploded.js'
-import { makeBike } from './bike.js'
+import { makeBike, prepareBike as prepareModel } from './bike.js'
 import { warmGrainCache } from './surfaces.js'
 export { offset }
 
@@ -75,7 +75,11 @@ function createResilientStudioRenderer(canvas) {
   throw lastErr || new Error('WebGLRenderer unavailable')
 }
 
-export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
+export function prepareBike(model, cancelled) {
+  return prepareModel(model, isLiteDevice(), cancelled)
+}
+
+export function createStudio(canvas, initialModel, notify, onSnapshot = null, prepared = null) {
   let model = initialModel
   const lite = isLiteDevice()
   const renderer = createResilientStudioRenderer(canvas)
@@ -86,8 +90,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
   // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
-  function mountBike(nextModel) {
-    const built = makeBike(nextModel, lite)
+  function mountBike(nextModel, built = makeBike(nextModel, lite)) {
     const originals = new Set()
     for (const group of built.groups.values()) {
       const gain = { value: 1 }
@@ -146,7 +149,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     }
     resources.forEach((r) => r.dispose())
   }
-  let { root, groups, kit, isolate, originals } = mountBike(model)
+  const initialBike = prepared?.model.id === model.id && prepared.lite === lite ? prepared.bike : undefined
+  let { root, groups, kit, isolate, originals } = mountBike(model, initialBike)
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
     shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
@@ -255,12 +259,6 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     } else {
       finish()
     }
-  }
-  const project = (p) => {
-    const v = p.clone().project(camera)
-    const viewW = canvas.clientWidth || width
-    const viewH = canvas.clientHeight || height
-    return [((v.x + 1) * viewW) / 2, ((1 - v.y) * viewH) / 2]
   }
   function layout() {
     const nextW = canvas.clientWidth
@@ -467,6 +465,22 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     camera.updateMatrixWorld()
     root.visible = !focus
     shadows.forEach((s) => (s.visible = !focus))
+    // Read layout once before placing any pins or labels. Mobile toolbar changes
+    // can change CSS height without reallocating the WebGL drawing buffer.
+    const viewW = canvas.clientWidth || width
+    const viewH = canvas.clientHeight || height
+    const project = point => {
+      point.project(camera)
+      return [((point.x + 1) * viewW) / 2, ((1 - point.y) * viewH) / 2]
+    }
+    let x1 = width * 0.3
+    let y1 = height * 0.5
+    if (open && !focus && line && notes && notes.offsetWidth > 0) {
+      x1 = notes.offsetLeft + notes.offsetWidth
+      const cardEl = notes.querySelector('.orb-card')
+      const notesTop = notes.offsetTop - notes.offsetHeight * 0.5
+      y1 = cardEl ? notesTop + cardEl.offsetTop + cardEl.offsetHeight * 0.5 : notes.offsetTop
+    }
     // Open the surrounding bodywork before moving the internal assembly.
     const uncover = open && now - change > 230
     const deploy = open && now - change > 415
@@ -490,16 +504,6 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
           label.classList.toggle('is-hover', hover === key)
         }
         if (key === (detail || zone.parts[0]) && line) {
-          let x1 = width * 0.3
-          let y1 = height * 0.5
-          if (notes && notes.offsetWidth > 0) {
-            x1 = notes.offsetLeft + notes.offsetWidth
-            const cardEl = notes.querySelector('.orb-card')
-            const notesTop = notes.offsetTop - notes.offsetHeight * 0.5
-            y1 = cardEl
-              ? notesTop + cardEl.offsetTop + cardEl.offsetHeight * 0.5
-              : notes.offsetTop
-          }
           line.setAttribute('x1', x1)
           line.setAttribute('y1', y1)
           line.setAttribute('x2', px)

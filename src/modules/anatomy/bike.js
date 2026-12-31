@@ -3,10 +3,10 @@ import { variantBody } from './bodyVariants.js'
 import * as T from 'three'
 import { coachwork } from './surfaces.js'
 import { scoopyBody } from './scoopy.js'
-import { buildBeat, BEAT_MATERIALS } from './models/beat.js'
+import { buildBeatSteps, BEAT_MATERIALS } from './models/beat.js'
 import { runningGear } from './runningGear.js'
 import { powerUnit } from './powerUnit.js'
-import { makeKit } from '../../../tools/anatomy/collection.mjs'
+import { makeKitSteps } from '../../../tools/anatomy/collection.mjs'
 import { assembly } from '../../../tools/anatomy/parts.mjs'
 
 const colors = [
@@ -48,10 +48,34 @@ function finishes(id) {
     },
   }
 }
+// Prepare the initial bike in short tasks while the gallery is approaching.
+// Model swaps keep the synchronous API so their animation timing stays unchanged.
+export async function prepareBike(model, lite, cancelled) {
+  const steps = makeBikeSteps(model, lite)
+  while (!cancelled()) {
+    const deadline = performance.now() + 5
+    do {
+      const step = steps.next()
+      if (step.done) return { model, lite, bike: step.value }
+    } while (performance.now() < deadline)
+    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+    else await new Promise(resolve => setTimeout(resolve, 0))
+  }
+}
+
 export function makeBike(model, lite) {
+  const steps = makeBikeSteps(model, lite)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+export function* makeBikeSteps(model, lite) {
   const root = new T.Group()
-  const kit = makeKit(model, lite)
+  const kit = yield* makeKitSteps(model, lite)
+  yield
   const w = coachwork(lite, colors[+model.id - 1], finishes(+model.id))
+  yield
   const groups = new Map()
   function part(id, zone) {
     if (groups.has(id)) return groups.get(id)
@@ -61,16 +85,20 @@ export function makeBike(model, lite) {
     return g
   }
   if (model.id === '01') {
-    buildBeat(w, part, kit, model)
+    yield* buildBeatSteps(w, part, kit, model)
+    yield
     scooterBody(w, part, 1)
   } else {
     runningGear(w, part, model)
+    yield
     if (model.id === '02') scoopyBody(w, part)
     else if (model.type === 'matic') scooterBody(w, part, +model.id)
     else variantBody(w, part, model)
+    yield
     powerUnit(w, part, kit, model)
   }
   for (const g of groups.values()) {
+    yield
     w.finish(g)
     g.userData.center = new T.Box3().setFromObject(g, true).getCenter(new T.Vector3())
   }

@@ -355,11 +355,23 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       startW: 680,
       startH: 594,
     }
+    let lastSlideIndex = null
     let lastClip = ''
     let lastCanvasKey = ''
     let mainIsMorphed = false
     let cachedStoryPhotoEl = null
     let cachedAnatomyEl = null
+    // Only the canvas and its 2D fallback consume these properties. Setting them
+    // on the chapter would invalidate all descendants on every zoom frame.
+    let portalLayers = []
+    const clearPortal = () => {
+      for (const layer of portalLayers) {
+        for (const key of ['--portal-tx', '--portal-ty', '--portal-rot', '--portal-scale']) {
+          layer.style.removeProperty(key)
+        }
+      }
+      portalLayers = []
+    }
     let lastBackdropOp = ''
     let lastStageVis = ''
     let lastStagePtr = ''
@@ -482,6 +494,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         startH,
       }
       lastCanvasKey = ''
+      lastSlideIndex = null
       lastClip = ''
     }
 
@@ -500,6 +513,13 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         index = steppedIndex(rawIdx)
       }
       displayIndexRef.current = index
+      portalProgressRef.current = p
+      // On the flat part of each mobile step all slide transforms are identical.
+      // Keep the scroll position live for gestures, including during a reverse swipe.
+      const dwell = metrics.isMobile && !morphEnabled && enterP === 1 && p < slideEnd && index < LAST_INDEX - 1
+      const unchanged = dwell && index === lastSlideIndex && cachedAnatomyEl?.isConnected
+      lastSlideIndex = dwell ? index : null
+      if (unchanged) return
 
       const nearest = Math.min(LAST_INDEX, Math.round(index))
       if (nearest !== activeSlotRef.current) {
@@ -574,7 +594,6 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       // 2) Beat 1 — magazine typography & gallery chrome clear out completely FIRST (..0.852).
       // 3) Beat 2 — unobstructed portrait frame expands & live 3D motorcycle zooms fullscreen (0.855..0.94).
       // At p >= 0.94, gallery stage yields immediately so #anatomi is 100% clickable across the full plateau.
-      portalProgressRef.current = p
       const magStart = morphEnabled ? 0.77 : 0.76
       const fadeStart = morphEnabled ? 0.79 : 0.785
       const magExit = fit(p, magStart, 0.845, 0, 1)
@@ -762,16 +781,18 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
               : (1 - enterFrac) * -INNER_ROTATION_DEG * (1 - expand)
           const enterScale = metrics.fitScale * (1 + (1 - enterFrac) * INNER_SCALE)
           const sc = lerp(enterScale, 1, expand)
-          anatomyEl.style.setProperty('--portal-tx', `${tx.toFixed(2)}px`)
-          anatomyEl.style.setProperty('--portal-ty', `${ty.toFixed(2)}px`)
-          anatomyEl.style.setProperty('--portal-rot', `${rotDeg.toFixed(3)}deg`)
-          anatomyEl.style.setProperty('--portal-scale', sc.toFixed(4))
+          if (portalLayers.length !== 2 || !portalLayers.every(layer => layer.isConnected)) {
+            portalLayers = Array.from(anatomyEl.querySelectorAll('.orb-scene, .orb-image'))
+          }
+          for (const layer of portalLayers) {
+            layer.style.setProperty('--portal-tx', `${tx.toFixed(2)}px`)
+            layer.style.setProperty('--portal-ty', `${ty.toFixed(2)}px`)
+            layer.style.setProperty('--portal-rot', `${rotDeg.toFixed(3)}deg`)
+            layer.style.setProperty('--portal-scale', sc.toFixed(4))
+          }
         } else if (anatomyEl.dataset.portalActive) {
           delete anatomyEl.dataset.portalActive
-          anatomyEl.style.removeProperty('--portal-tx')
-          anatomyEl.style.removeProperty('--portal-ty')
-          anatomyEl.style.removeProperty('--portal-rot')
-          anatomyEl.style.removeProperty('--portal-scale')
+          clearPortal()
         }
       }
 
@@ -1126,10 +1147,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         delete anatomyEl.dataset.portalConceal
         delete anatomyEl.dataset.portalMask
         delete anatomyEl.dataset.portalActive
-        anatomyEl.style.removeProperty('--portal-tx')
-        anatomyEl.style.removeProperty('--portal-ty')
-        anatomyEl.style.removeProperty('--portal-rot')
-        anatomyEl.style.removeProperty('--portal-scale')
+        clearPortal()
       }
     }
   }, [motionEnabled])

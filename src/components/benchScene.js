@@ -36,17 +36,17 @@ function part(parent, shape, depth, material, bevel = 0.005, segments = 16) {
   return mesh
 }
 
-function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }) {
+function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }, lite) {
   const track = ring(1, 0.704)
   for (let i = 0; i < 24; i++) {
     for (let j = 0; j < 3; j++) {
       const a = ((i + j * 0.24) * tau) / 24
       const radius = 0.78 + j * 0.077
       const vent = circle(0.023, radius * Math.cos(a), radius * Math.sin(a))
-      track.holes.push(new T.Path(vent.getPoints(8)))
+      track.holes.push(new T.Path(vent.getPoints(lite ? 5 : 8)))
     }
   }
-  part(group, track, 0.038, steel, 0.004, 96)
+  part(group, track, 0.038, steel, 0.004, lite ? 64 : 96)
   const carrier = ring(0.731, 0.26)
   for (let i = 0; i < 6; i++) {
     const a = (i * tau) / 6
@@ -64,7 +64,7 @@ function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }) {
     carrier.holes.push(slot, circle(0.038, 0.334 * c, 0.334 * s))
   }
   // The machined edges catch the window independently of the orange face.
-  part(group, carrier, 0.032, [orange, rim], 0.009, 48).position.z = -0.012
+  part(group, carrier, 0.032, [orange, rim], 0.009, lite ? 12 : 48).position.z = -0.012
 
   // Repeat each piece of hardware in a single draw call.
   function mount(geometry, material, radius, height) {
@@ -80,7 +80,7 @@ function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }) {
     group.add(bolts)
   }
   const turned = (profile) => new T.LatheGeometry(
-    profile.map(([r, z]) => new T.Vector2(r, z)), 40,
+    profile.map(([r, z]) => new T.Vector2(r, z)), lite ? 20 : 40,
   ).rotateX(Math.PI / 2)
   // Recessed bolt holes in the hub, with a thin polished countersink.
   mount(turned([[.056,.028],[.052,.033],[.044,.033],[.033,.021]]), rim, .334, 0)
@@ -95,7 +95,7 @@ function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }) {
   }
   head.holes.push(socket)
   const cap = new T.ExtrudeGeometry(head, {
-    depth: .027, bevelSize: .005, bevelThickness: .006, bevelSegments: 3, curveSegments: 20,
+    depth: .027, bevelSize: .005, bevelThickness: .006, bevelSegments: lite ? 1 : 3, curveSegments: lite ? 10 : 20,
   })
   // Very slight crown on the polished head, leaving the socket walls sharp.
   const { position, normal } = cap.attributes
@@ -106,7 +106,7 @@ function makeRotor(group, { steel, orange, rim, seat }, { chrome, satin }) {
   mount(cap, chrome, .688, .052)
 }
 
-function spanner(parent, { chrome, forged }) {
+function spanner(parent, { chrome, forged }, lite) {
   const shape = new T.Shape()
   shape.moveTo(-0.084, -1)
   shape.lineTo(-0.084, 0.83)
@@ -126,7 +126,7 @@ function spanner(parent, { chrome, forged }) {
     bore[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a) - 1.3)
   }
   shape.holes.push(bore)
-  part(parent, shape, 0.075, chrome, 0.018, 32)
+  part(parent, shape, 0.075, chrome, 0.018, lite ? 12 : 32)
   const ridge = new T.Shape()
   ridge.absarc(0, 0.78, 0.05, 0, Math.PI)
   ridge.absarc(0, -0.89, 0.05, Math.PI, tau)
@@ -350,6 +350,7 @@ function screwdriver(parent, { chrome, satin, oxide, grip, rubber }) {
 
 export function setupBench(host, texture, heroDriver, wood) {
   const isCompactMobile = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+  const lite = isCompactMobile || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4
   const renderer = createResilientBenchRenderer(true)
   if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.shadowMap.enabled = true
@@ -399,11 +400,12 @@ export function setupBench(host, texture, heroDriver, wood) {
     return obj
   }
   const rotor = item(0, 0, 0)
-  makeRotor(rotor, finishes, tools)
+  makeRotor(rotor, finishes, tools, lite)
   const right = item(0.81, 0.81, -0.87, 1.32, 0.32)
-  const wrenchShape = spanner(right, tools)
+  const wrenchShape = spanner(right, tools, lite)
   const left = item(-0.94, -0.7, -1.12, 1.32, 0.32)
-  spanner(left, tools)
+  // Both wrenches use the same geometry and materials, with independent transforms.
+  for (const mesh of right.children) left.add(mesh.clone())
   for (const [x, y, h] of [
     [0.84, -0.65, 0.19],
     [0.68, -0.78, 0.14],
@@ -543,7 +545,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   const key = new T.DirectionalLight(0xffdfad, 5.0)
   key.castShadow = true
   key.shadow.intensity = 0.82
-  key.shadow.mapSize.setScalar(isCompactMobile ? 512 : 1024)
+  key.shadow.mapSize.setScalar(lite ? 512 : 1024)
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.1, far: 24 })
   key.shadow.normalBias = 0.006
   key.shadow.bias = -0.00025
@@ -568,7 +570,9 @@ export function setupBench(host, texture, heroDriver, wood) {
     ray = new T.Raycaster()
   let w,
     h,
+    hostWidth = 0,
     hostHeight = 0,
+    pixelRatio = 0,
     isMobileMode = false,
     hover,
     held,
@@ -587,6 +591,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     lastScrimO = '',
     time = 0,
     last = 0,
+    lastShadow = -Infinity,
     p = 0,
     target = 0,
     mx = 0,
@@ -619,7 +624,13 @@ export function setupBench(host, texture, heroDriver, wood) {
     const width = host.clientWidth,
       height = host.clientHeight
     if (!width || !height) return
+    // ResizeObserver also fires immediately after the initial explicit resize.
+    const ratio = Math.min(devicePixelRatio, lite ? 1.25 : 1.6, Math.sqrt((lite ? 1000000 : 2100000) / (width * height)))
+    if (width === hostWidth && height === hostHeight && ratio === pixelRatio) return
+    lastShadow = -Infinity
+    hostWidth = width
     hostHeight = height
+    pixelRatio = ratio
     if (held) up()
     const mobile = width / height < 0.94
     isMobileMode = mobile || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
@@ -653,8 +664,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     printBench(table, texture, wood || texture, w, h)
     map.needsUpdate = true
     surface.scale.set(w * 2, h * 2, 1)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(2100000 / (width * height))))
-    renderer.setSize(width, height, false)
+    renderer.setDrawingBufferSize(width, height, ratio)
     heroDriver?.measure()
     scroll()
   }
@@ -982,6 +992,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     surface.material.needsUpdate = true
     map.needsUpdate = true
     shadeMap.needsUpdate = true
+    hostWidth = 0
     resize()
     wake()
   }
@@ -1010,8 +1021,8 @@ export function setupBench(host, texture, heroDriver, wood) {
     }
     // Keep the ambient light alive at a lower cadence between interactions.
     const tapActive = hasTapMotion()
-    const idleStep = isMobileMode ? 48 : 30
-    if (
+    const idleStep = lite ? 63 : isMobileMode ? 48 : 30
+    const ambientOnly =
       !contextLost &&
       !loader &&
       p < 1 &&
@@ -1020,11 +1031,10 @@ export function setupBench(host, texture, heroDriver, wood) {
       !tapActive &&
       (p > 0 || isMobileMode || !dynamics.active()) &&
       target === p &&
-      (now - last < idleStep || isPanelMoving()) &&
       Math.abs(mx - pointer.x) < 0.01 &&
       Math.abs(my - pointer.y) < 0.01 &&
       items.every((item) => Math.abs(item.speed) < 0.001 && item.lift < 0.01)
-    ) {
+    if (ambientOnly && (now - last < idleStep || isPanelMoving())) {
       wake()
       return
     }
@@ -1160,6 +1170,9 @@ export function setupBench(host, texture, heroDriver, wood) {
 
     surface.material.opacity = 1 - ease(p, 0.6, 0.81)
     surface.visible = p < 0.84
+    // The ambient light drifts slowly. Refresh shadows immediately on interaction.
+    renderer.shadowMap.autoUpdate = !lite || !ambientOnly || now - lastShadow >= 180
+    if (renderer.shadowMap.autoUpdate) lastShadow = now
     renderer.render(scene, camera)
     if (!host.dataset.ready) {
       host.dataset.ready = 'true'

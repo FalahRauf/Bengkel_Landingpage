@@ -43,6 +43,7 @@ export default function Hero({ workshop, liveStatus }) {
     if (!section || !stage || !safe || !heading || !canvas) return
 
     const sloganStage = canvas.parentElement
+    let stageWidth, stageDpr
     let wideStage = false
     let lastSlogan = -1, lastShutter = -1
     let frame = 0,
@@ -90,6 +91,8 @@ export default function Hero({ workshop, liveStatus }) {
     const measure = (immediateSample = false) => {
       const width = stage.clientWidth || window.innerWidth || 1
       height = stage.clientHeight || window.innerHeight || 1
+      stageWidth = width
+      stageDpr = window.devicePixelRatio
       wideStage = width >= 768
       lastSlogan = lastShutter = -1
       const bladeCount = width >= 992 ? 6 : 4
@@ -249,13 +252,19 @@ export default function Hero({ workshop, liveStatus }) {
       resize()
       scheduleIdleSample()
     })
-    window.addEventListener('resize', resize)
+    // Mobile browser controls can resize the viewport without changing the 100svh stage.
+    const onResize = () => {
+      if (stage.clientWidth === stageWidth && stage.clientHeight === height && window.devicePixelRatio === stageDpr) return
+      resize()
+      scheduleIdleSample()
+    }
+    window.addEventListener('resize', onResize)
     window.addEventListener('scroll', sync, { passive: true })
     return () => {
       fontsCancelled = true
       idleSampleCancel?.()
       idleSampleCancel = null
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', sync)
       window.removeEventListener('bjm:menu-landed', land)
       cancelAnimationFrame(frame)

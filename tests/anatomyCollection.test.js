@@ -52,9 +52,37 @@ for (const bike of collection)
   })
 
 import { Box3, Vector3, OrthographicCamera, Raycaster, Matrix4 } from 'three'
-import { makeBike } from '../src/modules/anatomy/bike.js'
+import { makeBike, makeBikeSteps } from '../src/modules/anatomy/bike.js'
 import { workArea } from '../src/modules/anatomy/exploded.js'
 import { pose, offset } from '../src/modules/anatomy/studio.js'
+
+test('resuming mobile assembly preserves the complete installed geometry and material order', async () => {
+  const model = collection[0]
+  const expected = makeBike(model, true)
+  const steps = makeBikeSteps(model, true)
+  let step = steps.next()
+  let pauses = 0
+  while (!step.done) {
+    pauses++
+    await Promise.resolve()
+    step = steps.next()
+  }
+  const actual = step.value
+  assert.ok(pauses >= expected.groups.size)
+  assert.deepEqual([...actual.groups.keys()], [...expected.groups.keys()])
+  for (const [name, group] of expected.groups) {
+    const meshes = actual.groups.get(name).children
+    assert.equal(meshes.length, group.children.length)
+    group.children.forEach((mesh, i) => {
+      const other = meshes[i]
+      assert.equal(other.material.name, mesh.material.name)
+      assert.deepEqual(other.geometry.index.array, mesh.geometry.index.array)
+      for (const key of ['position', 'normal', 'uv']) {
+        assert.deepEqual(other.geometry.attributes[key].array, mesh.geometry.attributes[key].array)
+      }
+    })
+  }
+})
 
 for (const model of collection)
   test(model.name + ' has four physical 3D zones with textured, inspectable parts', () => {

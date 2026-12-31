@@ -173,54 +173,6 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--mo
   .workshop-chapter .chapter-title {grid-template-columns:1fr; gap:10px}
   main .workshop-chapter .chapter-title h2 + p {justify-self:start}
 }
-.workshop-page .workshop-footer { border-radius:0; box-shadow:none }
-.workshop-footer .footer-panel {
-  --sheet:var(--pine);
-  --ink:var(--paper);
-  --brand-copper:var(--peach);
-  border-radius:0;
-  box-shadow:none;
-  background:var(--sheet);
-  color:var(--ink);
-  padding-top:clamp(56px, 5.5vw, 84px);
-}
-.footer-panel::before {
-  display: none;
-  height: 2px;
-}
-.footer-panel .footer-brand { color:var(--ink) }
-.footer-panel .footer-chat {
-  background: var(--moss);
-  color: var(--paper);
-  border: 1px solid var(--olive);
-  border-radius: 999px;
-}
-.footer-chat span {
-  background: var(--peach);
-  color: var(--pine);
-  border-radius: 999px;
-}
-.footer-chat:hover span { background: #ff8247; color: var(--pine) }
-.footer-panel .footer-chat--backup {
-  background: rgba(234, 228, 213, 0.06);
-  border-color: rgba(234, 228, 213, 0.24);
-}
-.footer-panel .footer-chat--backup span {
-  background: var(--olive);
-  color: var(--paper);
-}
-.footer-panel .footer-chat--backup:hover {
-  border-color: var(--peach);
-}
-.footer-panel .footer-chat--backup:hover span {
-  background: var(--peach);
-  color: var(--pine);
-}
-.footer-panel .footer-address a:hover,
-.footer-panel .footer-top-link:hover { color: var(--brand-copper); text-decoration: underline }
-.footer-panel .footer-nav-list a:hover { color: var(--brand-copper); text-decoration: none }
-.footer-panel a.footer-chat:hover { color: var(--paper); text-decoration: none }
-.footer-panel a:focus-visible { outline-color: var(--brand-copper) }
 @media all {
   @keyframes index-rise { from { translate:0 110% } to { translate:0 0 } }
   .chapter-title .squish-word { overflow:clip; vertical-align:bottom; padding-bottom:.15em; margin-bottom:-.15em }

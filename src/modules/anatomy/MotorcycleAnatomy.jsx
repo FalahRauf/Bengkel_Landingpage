@@ -347,16 +347,18 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
   }, [])
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      (entries) => {
+        if (entries.some(entry => entry.isIntersecting)) {
           wake(true)
           observer.disconnect()
         }
       },
       // The sticky scene sits under #galeri-bengkel's final portal window.
-      // Observe .ride-track early so the 3D bike is ready before Slot 8 slides in.
-      { rootMargin: '0px 0px 450px 0px' },
+      // Start assembly before the first slide and cover direct jumps to the studio.
+      { rootMargin: '0px 0px 1000px 0px' },
     )
+    const gallery = document.getElementById('galeri-bengkel')
+    if (gallery) observer.observe(gallery)
     observer.observe(host.current.closest('.ride-track') ?? host.current)
     return () => observer.disconnect()
   }, [])
@@ -374,7 +376,9 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
     let onScrollEnd = null
     notify('loading')
     loadStudio()
-      .then(({ createStudio }) => {
+      .then(async ({ createStudio, prepareBike }) => {
+        if (!alive) return
+        const prepared = await prepareBike(modelRef.current, () => !alive)
         if (!alive) return
         const bootStudio = () => {
           if (!alive) return
@@ -394,7 +398,7 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
             const bootModel = modelRef.current
             const view = createStudio(host.current, bootModel, notify, (url) => {
               onSnapshotRef.current?.(url)
-            })
+            }, prepared)
             renderer.current = view
             if (modelRef.current.id !== bootModel.id) {
               view.setModel(modelRef.current, true)

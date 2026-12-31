@@ -618,7 +618,9 @@ export function coachwork(lite, paint, overrides = null) {
       const m = (o.material.name && pool.get(o.material.name)) || o.material
       // Keep shared vertices of the swept panels and lathed parts. Expanding
       // everything to triangle soup multiplies the GPU cost of UVs and normals.
-      const g = o.geometry.clone()
+      // Copy the attributes directly. Subclass clone() first constructs another
+      // procedural shape, then immediately overwrites it with the source buffers.
+      const g = new T.BufferGeometry().copy(o.geometry)
       if (!g.index) {
         const count = g.attributes.position.count
         const indices = count > 65535 ? new Uint32Array(count) : new Uint16Array(count)

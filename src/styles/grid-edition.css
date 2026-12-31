@@ -39,53 +39,8 @@
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
 .lg-bubble:hover { color:var(--paper); background:var(--moss); border-color:var(--peach) }
 .lg-bubble > svg { color:white }
-.bjm-nav #bjm-menu { background:var(--sheet); color:var(--ink) }
-#bjm-menu ul {
-  width:94%;
-  font: 400 min(5.3vw,8.6svh)/1.05 var(--font-sans);
-  text-align:left;
-  text-transform:none;
-  letter-spacing:-.05em;
-  gap:0;
-  counter-reset:page;
-  border-top:1px solid;
-}
-#bjm-menu li { border-bottom:1px solid; counter-increment:page }
-#bjm-menu li a {
-  display:flex; align-items:center; justify-content:flex-start;
-  padding: .11em 0 .14em;
-}
-#bjm-menu li a::before {
-  content:counter(page, decimal-leading-zero);
-  font-size: max(14px,.24em);
-  letter-spacing:0;
-  width:16.66%;
-  padding-left:1vw;
-}
-#bjm-menu li:nth-child(even) a::before { width:33.33% }
-#bjm-menu footer { color:var(--ink) }
-
-
 @media (max-width:767px) {
   .tour .tour-head h1 { font-size:min(10.3vw,10svh) }
-  #bjm-menu ul { font-size:min(8.3vw,6svh) }
-  #bjm-menu li a { padding-block:.36em }
-  #bjm-menu li:nth-child(even) a::before { width:22% }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  #bjm-menu ul {
-    gap: 10px 24px;
-    font-size: clamp(22px, 3.4vw, 38px);
-    border-top: 0;
-  }
-  #bjm-menu li { border-bottom: 0 }
-  #bjm-menu li a { padding: 0.14em 0.35em }
-  #bjm-menu li a::before,
-  #bjm-menu li:nth-child(even) a::before {
-    width: auto;
-    padding-left: 0;
-    margin-right: 0.4em;
-  }
 }
 @media (max-height:585px) {
   .tour .tour-head h1 { font-size:min(9vw,10svh) }
@@ -204,8 +159,6 @@ main > section.workshop-chapter > div:first-child { max-width: 1380px }
 }
 main .workshop-chapter .chapter-title h2 + p { margin:0; font-size:clamp(14px,1.02vw,16px); line-height:1.45; justify-self:end; max-width:46ch }
 main .workshop-chapter :focus-visible,
-#bjm-menu :focus-visible,
-#bjm-menu .bjm-bar :is(a, button):focus-visible,
 .est-detail-sheet :focus-visible,
 .est-sheet :focus-visible,
 .est-parts-sheet :focus-visible,

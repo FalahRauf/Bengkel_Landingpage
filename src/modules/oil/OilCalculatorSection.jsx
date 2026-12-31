@@ -1,3 +1,4 @@
+import FoldPanel from '../../components/ui/FoldPanel'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { selectionSpring, panelEase } from '../../utils/motion'
@@ -392,10 +393,24 @@ export default function OilCalculatorSection({
   const [calMenuOpen, setCalMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [highlightedIdx, setHighlightedIdx] = useState(0)
+  const sectionRef = useRef(null)
   const resultCardRef = useRef(null)
   const modelDropdownRef = useRef(null)
   const calDropdownRef = useRef(null)
   const detailPopoverRef = useRef(null)
+
+  useEffect(() => {
+    const sec = sectionRef.current
+    if (!sec || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        sec.dataset.oilPaused = entry.isIntersecting ? 'false' : 'true'
+      },
+      { threshold: 0.01 },
+    )
+    io.observe(sec)
+    return () => io.disconnect()
+  }, [])
 
   const currentSchedule = oilSchedules[vehicleType] || oilSchedules.matic
   const selectedModel = currentSchedule.models.find((m) => m.id === modelId) || currentSchedule.models[0]
@@ -618,7 +633,23 @@ export default function OilCalculatorSection({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-    if (reduced || sliderDraggingRef.current) {
+    const isSectionHidden = () => {
+      const sec = sectionRef.current
+      if (!sec || typeof window === 'undefined') return false
+      const r = sec.getBoundingClientRect()
+      const vh = window.innerHeight || 900
+      if (r.bottom <= 2 || r.top >= vh - 2) return true
+      const est = document.getElementById('estimasi')
+      if (est) {
+        const er = est.getBoundingClientRect()
+        if (er.top <= Math.max(0, r.top) + 2 && er.bottom >= Math.min(vh, r.bottom) - 2) {
+          return true
+        }
+      }
+      return false
+    }
+
+    if (reduced || sliderDraggingRef.current || isSectionHidden()) {
       if (spring.rafId) {
         cancelAnimationFrame(spring.rafId)
         spring.rafId = 0
@@ -786,6 +817,8 @@ export default function OilCalculatorSection({
   return (
     <section
       id="cek-oli"
+      data-oil-paused="true"
+      ref={sectionRef}
       className="workshop-chapter"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -840,6 +873,7 @@ export default function OilCalculatorSection({
             </div>
           )}
         </div>
+        <AnimatePresence>
         {pickerOpen && (
           <ComponentPicker
             slides={slides}
@@ -849,6 +883,7 @@ export default function OilCalculatorSection({
             onPick={(id) => changeComponent(slides.findIndex((s) => s.id === id))}
           />
         )}
+        </AnimatePresence>
 
         <div className="component-window relative mt-4">
         <div
@@ -862,7 +897,7 @@ export default function OilCalculatorSection({
               <div className="flex min-w-0 items-center gap-3">
                 <div className="oil-moto-thumb">
                   {activeModelMeta.thumb ? (
-                    <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" />
+                    <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" decoding="async" />
                   ) : (
                     <Bike className="h-4 w-4 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                   )}
@@ -954,17 +989,13 @@ export default function OilCalculatorSection({
 
                   <AnimatePresence initial={false}>
                     {modelMenuOpen && (
-                      <motion.div
+                      <FoldPanel
                         key="oil-model-menu"
                         id="oil-model-listbox"
                         role="listbox"
                         aria-label="Pilih merek dan model motor"
                         data-reveal="top"
                         className="oil-select-menu"
-                        initial={false}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                        transition={popoverTransition}
                         style={{ transformOrigin: 'top center' }}
                       >
                         {groupModels.map((m, idx) => {
@@ -1004,7 +1035,7 @@ export default function OilCalculatorSection({
                             </Fragment>
                           )
                         })}
-                      </motion.div>
+                      </FoldPanel>
                     )}
                   </AnimatePresence>
                 </div>
@@ -1462,16 +1493,12 @@ export default function OilCalculatorSection({
                       <div ref={detailPopoverRef} className="oil-detail-wrap">
                         <AnimatePresence initial={false}>
                           {showDetail && (
-                            <motion.div
+                            <FoldPanel
                               key="oil-detail-popover"
                               role="dialog"
                               aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
                               data-reveal="bottom"
                               className="oil-detail-popover space-y-2.5 text-xs leading-relaxed"
-                              initial={false}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                              transition={popoverTransition}
                               style={{ transformOrigin: 'bottom center' }}
                             >
                               <div className="oil-popover-head flex items-center justify-between gap-2 pb-2">
@@ -1496,7 +1523,7 @@ export default function OilCalculatorSection({
                                 <strong className="font-medium text-[var(--pine)]">Tanda cek:</strong> {activeSlide.warningSign}
                                 {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
                               </p>
-                            </motion.div>
+                            </FoldPanel>
                           )}
                         </AnimatePresence>
                         <div className="oil-detail-box">
@@ -1525,10 +1552,12 @@ export default function OilCalculatorSection({
                         </div>
                       </div>
 
-                      <p className="oil-meter-note">
+                      <p className="oil-meter-note oil-meter-note--disclaimer">
                         Perkiraan awal, bukan pengganti cek fisik mekanik.
-                        {activeSlide.isOil && vehicleType === 'matic'
-                          ? ' Motor matic: cek juga oli gardan secara berkala.'
+                        {activeSlide.isOil
+                          ? vehicleType === 'matic'
+                            ? ' Motor matic: cek juga oli gardan secara berkala.'
+                            : ' Motor manual: cek juga kekencangan rantai berkala.'
                           : ''}
                       </p>
                     </div>
@@ -1559,16 +1588,12 @@ export default function OilCalculatorSection({
                   <div ref={calDropdownRef} className="oil-cal-wrap">
                     <AnimatePresence initial={false}>
                       {calMenuOpen && (
-                        <motion.div
+                        <FoldPanel
                           key="oil-cal-menu"
                           role="menu"
                           aria-label="Pilih aplikasi kalender"
                           data-reveal="corner"
                           className="oil-cal-menu"
-                          initial={false}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                          transition={popoverTransition}
                           style={{ transformOrigin: 'bottom right' }}
                         >
                           <a
@@ -1602,7 +1627,7 @@ export default function OilCalculatorSection({
                             </span>
                             <Download className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
                           </button>
-                        </motion.div>
+                        </FoldPanel>
                       )}
                     </AnimatePresence>
                     <button

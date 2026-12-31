@@ -12,6 +12,18 @@ export default defineConfig({
       transformIndexHtml: (html) => html.replace('<!-- workshop-loader -->', rotorMarkup()),
     },
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (/node_modules[\\/]three[\\/]/.test(id)) return 'vendor-three'
+          if (/node_modules[\\/](motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'vendor-motion'
+          if (/node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react'
+        },
+      },
+    },
+  },
   preview: {
     headers: {
       'Cache-Control': 'no-store',

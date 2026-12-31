@@ -151,6 +151,7 @@ export default function WorkshopStory({ workshop }) {
     let rafId = 0
     let lastFrame = null
 
+    const copies = rowRefs.current.map(row => row?.querySelector('.story-copy'))
     const lastRevealed = ['', '']
 
     const applyVisuals = () => {
@@ -161,7 +162,7 @@ export default function WorkshopStory({ workshop }) {
         const rev = String(revealedWords(p, count))
         if (lastRevealed[idx] !== rev) {
           lastRevealed[idx] = rev
-          rowEl.style.setProperty('--revealed', rev)
+          copies[idx]?.style.setProperty('--revealed', rev)
         }
       })
     }
@@ -255,7 +256,7 @@ export default function WorkshopStory({ workshop }) {
       visObserver.disconnect()
       cancelAnimationFrame(rafId)
       rowRefs.current.forEach((rowEl) => {
-        rowEl?.style.removeProperty('--revealed')
+        rowEl?.querySelector('.story-copy')?.style.removeProperty('--revealed')
       })
       window.removeEventListener('scroll', syncScroll)
       window.removeEventListener('resize', resize)

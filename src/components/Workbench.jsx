@@ -25,6 +25,7 @@ function createOryzoHeroDriver(layer) {
 
   const getNavHome = () => document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
 
+  const mobileMark = document.querySelector('.bjm-mobile-mark')
   const masks = Array.from(titleEl.querySelectorAll('.bench-word-mask'))
   let metrics = null
   let isFineDesktop = false
@@ -52,12 +53,17 @@ function createOryzoHeroDriver(layer) {
     const titleSize = parseFloat(getComputedStyle(titleEl).fontSize)
     const navSize = parseFloat(getComputedStyle(navHome).fontSize)
     if (!line.width || !titleSize || !navSize) return
-    const lineWidth = Math.min(stageW * (isMobileLayout ? .74 : .274), line.width * 2.25)
+    const showLogo = getComputedStyle(navHome).visibility === 'visible'
+    // Measure the link, since the gear itself rotates while the title moves into it.
+    const home = mobileMark?.parentElement.getBoundingClientRect()
+    const toMark = !showLogo && mobileMark?.getClientRects().length > 0
+    const markScale = toMark ? parseFloat(getComputedStyle(mobileMark).width) / line.width : 1
+    const lineWidth = Math.min(stageW * (isMobileLayout ? .68 : .24), line.width * 2)
     const rowScale = lineWidth / line.width
     const rowLeft = isMobileLayout ? (stageW - lineWidth) / 2 : stageW * .04
     const rowY = Math.max(nav.bottom + navSize * rowScale * .8, stageH * .165)
     metrics = {
-      frameStart: -nav.right - 20,
+      showLogo, toMark,
       words: masks.map((mask, i) => {
         const start = mask.getBoundingClientRect()
         const end = labels[i].getBoundingClientRect()
@@ -69,7 +75,9 @@ function createOryzoHeroDriver(layer) {
           mask, label: labels[i],
           // The sticky stage may be offscreen when fonts finish or the window resizes.
           x: start.left - stageRect.left + ox, y: start.top - stageRect.top + oy,
-          tx: end.left, ty: end.top + end.height / 2,
+          tx: toMark ? home.left + home.width / 2 + (end.left - line.left - line.width / 2) * markScale : end.left,
+          ty: toMark ? home.top + home.height / 2 : end.top + end.height / 2,
+          endScale: toMark ? markScale : showLogo ? 1 : rowScale,
           rowX: rowLeft + (end.left - line.left) * rowScale,
           rowY, rowScale, ratio: navSize / titleSize,
         }
@@ -88,7 +96,7 @@ function createOryzoHeroDriver(layer) {
 
     // Fade only the edge scrim, keeping per-element Oryzo scroll choreography intact.
     const scrimO = 1 - cubicOut(fit(p, 0.06, 0.36, 0, 1))
-    layer.style.setProperty('--scrim-o', scrimO.toFixed(3))
+    copyEl?.style.setProperty('--scrim-o', scrimO.toFixed(3))
 
     const copyInert = p > 0.34
     if (copyEl && copyEl.inert !== copyInert) copyEl.inert = copyInert
@@ -158,24 +166,33 @@ function createOryzoHeroDriver(layer) {
       }
     }
 
-    // First make a horizontal wordmark, then carry that line into the sliding frame.
+    // Bring the title into one line before revealing the badge behind it.
     // The two text layers share coordinates during the handoff, including in reverse.
     const navHome = getNavHome()
     if (!metrics || !navHome) return
     const align = cubicInOut(fit(p, .045, .225))
     const rise = cubicInOut(fit(p, .126, .318))
-    const dock = cubicInOut(fit(p, .355, .61))
-    const frame = cubicOut(fit(p, .36, .575))
-    const handoff = cubicInOut(fit(p, .305, .356))
-    titleEl.style.opacity = 1 - fit(handoff, .45, 1)
+    const dock = cubicInOut(fit(p, .265, .575))
+    const reveal = cubicInOut(fit(p, .405, .575))
+    const handoff = cubicInOut(fit(p, .30, .39))
+    const { showLogo, toMark } = metrics
+    const fade = toMark ? cubicInOut(fit(p, .425, .53)) : cubicInOut(fit(p, .28, .455))
+    titleEl.style.opacity = 1 - (showLogo ? handoff : fade)
+    if (toMark) {
+      const pulse = cubicOut(fit(p, .445, .53)) - cubicInOut(fit(p, .53, .62))
+      mobileMark.style.setProperty('--mark-angle', (pulse * 35) + 'deg')
+      mobileMark.style.setProperty('--mark-scale', 1 + pulse * .10)
+    }
     titleEl.style.setProperty('--period-opacity', 1 - fit(p,.04,.18))
-    navHome.style.setProperty('--frame-x', `${metrics.frameStart * (1-frame)}px`)
-    navHome.style.opacity = fit(handoff, 0, .55)
+    navHome.style.setProperty('--dock-reveal', reveal)
+    navHome.style.opacity = handoff
     navHome.style.pointerEvents = dock > .93 ? 'auto' : 'none'
-    for (const { mask, label, x, y, tx, ty, rowX, rowY, rowScale, ratio } of metrics.words) {
-      const px = lerp(lerp(x, rowX, align), tx, dock)
-      const py = lerp(lerp(y, rowY, rise), ty, dock)
-      const scale = lerp(lerp(1, rowScale * ratio, align), ratio, dock)
+    // Keep the shrinking title below the menu until it is aligned with the gear.
+    const lift = toMark ? cubicInOut(fit(p, .36, .565)) : dock
+    for (const { mask, label, x, y, tx, ty, rowX, rowY, rowScale, ratio, endScale } of metrics.words) {
+      const px = lerp(lerp(x, rowX, align), showLogo || toMark ? tx : rowX, dock)
+      const py = lerp(lerp(y, rowY, rise), showLogo || toMark ? ty : rowY - 18, lift)
+      const scale = lerp(lerp(1, rowScale * ratio, align), endScale * ratio, dock)
       mask.style.transform = align === 0 ? '' : `translate3d(${px-x}px,${py-y}px,0) scale(${scale})`
       label.style.transform = dock === 1 ? '' : `translate3d(${px-tx}px,${py-ty}px,0) scale(${scale / ratio})`
     }
@@ -184,7 +201,9 @@ function createOryzoHeroDriver(layer) {
   function dispose() {
     if (disposed) return
     disposed = true
-    layer.style.removeProperty('--scrim-o')
+    mobileMark?.style.removeProperty('--mark-angle')
+    mobileMark?.style.removeProperty('--mark-scale')
+    copyEl?.style.removeProperty('--scrim-o')
     if (titleEl) {
       titleEl.style.removeProperty('--period-opacity')
       for (const mask of masks) {
@@ -212,7 +231,7 @@ function createOryzoHeroDriver(layer) {
     const navHome = getNavHome()
     if (navHome) {
       navHome.style.opacity = ''
-      navHome.style.removeProperty('--frame-x')
+      navHome.style.removeProperty('--dock-reveal')
       for (const word of navHome.querySelectorAll('.bjm-brand-word')) word.style.transform = ''
       navHome.style.transform = ''
       navHome.style.pointerEvents = ''
@@ -265,7 +284,7 @@ export default function Workbench({ workshop, status, motion }) {
       const lift = cubicInOut(fit(p, 0, 0.46, 0, 1))
       const fadeOut = fit(p, 0.72, 1, 0, 1)
       layer.style.opacity = (1 - fadeOut).toFixed(3)
-      layer.style.setProperty('--bench-lift', lift.toFixed(4))
+      hours?.style.setProperty('--bench-lift', lift.toFixed(4))
       if (hours) hours.inert = lift > 0.65
       layer.inert = p >= 1
       layer.style.visibility = p >= 1 ? 'hidden' : 'visible'
@@ -306,6 +325,7 @@ export default function Workbench({ workshop, status, motion }) {
       cancelled = true
       window.removeEventListener('scroll', fallback)
       window.removeEventListener('resize', onResize)
+      hours?.style.removeProperty('--bench-lift')
       dispose?.()
       heroDriver.dispose()
     }

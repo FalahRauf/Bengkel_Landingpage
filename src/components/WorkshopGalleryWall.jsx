@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { smoothScrollToY } from '../utils/morphNavigate'
+import { isSmoothScrolling, smoothScrollToY } from '../utils/morphNavigate'
 import './workshop-gallery-wall.css'
 
 const SLIDES = [
@@ -194,20 +194,24 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
   const magRightRefs = useRef([])
   const magBarcodeRef = useRef(null)
   const morphCoverRef = useRef(null)
+  const portalSlideRef = useRef(null)
 
   const [motionEnabled, setMotionEnabled] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches
       : true,
   )
-  const [activeSlot, setActiveSlot] = useState(0)
   const activeSlotRef = useRef(0)
+  const displayIndexRef = useRef(0)
+  const rawIndexRef = useRef(0)
+  const directGlideRef = useRef(null)
   const portalProgressRef = useRef(0)
   const wasSwipeRef = useRef(false)
   const phaseBoundsRef = useRef({ slideStart: 0.02, slideEnd: 0.72 })
   const autoScrollTimerRef = useRef(null)
   const isProgrammaticRef = useRef(false)
   const programmaticSeqRef = useRef(0)
+  const imagesPreloadedRef = useRef(false)
 
   const liveModelName = anatomyModel?.name || 'Honda Scoopy'
   const liveModelEngine = anatomyModel?.engine || '109,5 cc · eSP · 2 klep'
@@ -231,25 +235,41 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     }
   }
 
-  function scrollToSlot(targetIdx, duration = 640) {
+  function scrollToSlot(targetIdx, duration = null) {
     clearAutoSnap()
     const section = sectionRef.current
     if (!section) return
     const clamped = clamp(Math.round(targetIdx), 0, LAST_INDEX)
-    const sectionTop = section.getBoundingClientRect().top + window.scrollY
+    const rect = section.getBoundingClientRect()
+    const sectionTop = rect.top + window.scrollY
     const travel = Math.max(1, section.offsetHeight - window.innerHeight)
     const { slideStart, slideEnd } = phaseBoundsRef.current
+    const actualP = clamp(-rect.top / travel)
+    const fromRaw = fit(actualP, slideStart, slideEnd, 0, LAST_INDEX)
+    const fromDisplay = displayIndexRef.current
+    const steps = Math.abs(clamped - fromDisplay)
+    if (steps < 0.002 && Math.abs(clamped - fromRaw) < 0.002) return
+    const resolvedDuration =
+      duration ?? Math.round(clamp(440 + Math.sqrt(Math.max(1, steps)) * 185, 520, 960))
     const pTarget = slideStart + (clamped / LAST_INDEX) * (slideEnd - slideStart)
     const seq = ++programmaticSeqRef.current
     isProgrammaticRef.current = true
+    directGlideRef.current = {
+      fromDisplay,
+      fromRaw,
+      targetIdx: clamped,
+    }
+    const endGlide = () => {
+      if (programmaticSeqRef.current === seq) {
+        isProgrammaticRef.current = false
+        directGlideRef.current = null
+      }
+    }
     smoothScrollToY(Math.round(sectionTop + pTarget * travel), {
-      duration,
-      onDone: () => {
-        if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
-      },
-    }).then(() => {
-      if (programmaticSeqRef.current === seq) isProgrammaticRef.current = false
-    })
+      duration: resolvedDuration,
+      onDone: endGlide,
+      onCancel: endGlide,
+    }).then(endGlide)
   }
 
   function scrollToFullAnatomy() {
@@ -338,6 +358,29 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     let lastClip = ''
     let lastCanvasKey = ''
     let mainIsMorphed = false
+    let cachedStoryPhotoEl = null
+    let cachedAnatomyEl = null
+    let lastBackdropOp = ''
+    let lastStageVis = ''
+    let lastStagePtr = ''
+    let lastStageCursor = ''
+    let lastViewportVis = ''
+    let lastMorphCoverOp = ''
+    let lastMorphCoverVis = ''
+    let lastLeftOp = ''
+    let lastLeftVis = ''
+    let lastLeftPtr = ''
+    let lastRightOp = ''
+    let lastRightVis = ''
+    let lastRightPtr = ''
+    let lastCopyOp = ''
+    let lastCopyVis = ''
+    let lastCopyPtr = ''
+    let lastCopyTf = ''
+    let lastRailOp = ''
+    let lastCanvasOp = ''
+    let lastMagVis = ''
+    const lastSlideVis = []
 
     const resetMainBox = () => {
       if (!mainIsMorphed) return
@@ -446,24 +489,39 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       const p = smoothP
       const { morphEnabled, slideStart, slideEnd } = metrics
       const rawIdx = fit(p, slideStart, slideEnd, 0, LAST_INDEX)
-      const index = steppedIndex(rawIdx)
+      rawIndexRef.current = rawIdx
+      const glide = directGlideRef.current
+      let index
+      if (glide) {
+        const span = glide.targetIdx - glide.fromRaw
+        const u = Math.abs(span) > 1e-4 ? clamp((rawIdx - glide.fromRaw) / span) : 1
+        index = lerp(glide.fromDisplay, glide.targetIdx, u)
+      } else {
+        index = steppedIndex(rawIdx)
+      }
+      displayIndexRef.current = index
 
       const nearest = Math.min(LAST_INDEX, Math.round(index))
       if (nearest !== activeSlotRef.current) {
         activeSlotRef.current = nearest
-        setActiveSlot(nearest)
+        if (portalSlideRef.current) {
+          portalSlideRef.current.tabIndex = nearest === LAST_INDEX ? 0 : -1
+        }
       }
 
       // Desktop continuous morph from Tentang Bengkel Row 2 right-side photo (10.webp), crossfading into bjm-galeri-01-hub.webp.
       const morphHandover = morphEnabled && p > 0.0005 && targetP > 0
       const morphT = morphEnabled ? fit(p, 0, 0.135, 0, 1, easeCubicInOut) : 1
       if (morphCoverRef.current) {
-        if (morphEnabled && morphT < 0.995) {
-          morphCoverRef.current.style.opacity = (1 - easeCubicOut(morphT)).toFixed(3)
-          morphCoverRef.current.style.visibility = 'visible'
-        } else {
-          morphCoverRef.current.style.opacity = '0'
-          morphCoverRef.current.style.visibility = 'hidden'
+        const nextOp = morphEnabled && morphT < 0.995 ? (1 - easeCubicOut(morphT)).toFixed(3) : '0'
+        const nextVis = morphEnabled && morphT < 0.995 ? 'visible' : 'hidden'
+        if (lastMorphCoverOp !== nextOp) {
+          lastMorphCoverOp = nextOp
+          morphCoverRef.current.style.opacity = nextOp
+        }
+        if (lastMorphCoverVis !== nextVis) {
+          lastMorphCoverVis = nextVis
+          morphCoverRef.current.style.visibility = nextVis
         }
       }
       const bgAlpha = morphEnabled ? fit(p, 0, 0.075, 0, 1, easeCubicOut) : 1
@@ -478,7 +536,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         delete section.dataset.morphOver
       }
 
-      const storyPhotoEl = document.querySelector('#tentang-bengkel .story-photos--right')
+      if (!cachedStoryPhotoEl?.isConnected) {
+        cachedStoryPhotoEl = document.querySelector('#tentang-bengkel .story-photos--right')
+      }
+      const storyPhotoEl = cachedStoryPhotoEl
       if (storyPhotoEl) {
         if (morphEnabled && morphHandover) {
           if (storyPhotoEl.dataset.morphHandoff !== 'on') storyPhotoEl.dataset.morphHandoff = 'on'
@@ -522,8 +583,11 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       const stageDone = p >= 0.94
 
       // On mobile, fade the backdrop smoothly via GPU opacity during Beat 2 instead of re-rasterizing clip-path.
-      const backdropOpacity = metrics.isMobile ? bgAlpha * (1 - expand) : bgAlpha
-      backdrop.style.opacity = backdropOpacity.toFixed(3)
+      const backdropOpacity = (metrics.isMobile ? bgAlpha * (1 - expand) : bgAlpha).toFixed(3)
+      if (lastBackdropOp !== backdropOpacity) {
+        lastBackdropOp = backdropOpacity
+        backdrop.style.opacity = backdropOpacity
+      }
 
       // Hysteresis: avoid fluttering bjm:anatomy-home right around p = 0.94 on mobile momentum scroll.
       if (stageDone) {
@@ -534,17 +598,32 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       }
 
       const hideStage = stageDone || (morphEnabled && !morphHandover)
-      stage.style.visibility = hideStage ? 'hidden' : 'visible'
-      stage.style.pointerEvents = hideStage ? 'none' : 'auto'
-      stage.style.cursor = p >= slideEnd - 0.02 && !stageDone ? 'pointer' : ''
+      const nextStageVis = hideStage ? 'hidden' : 'visible'
+      const nextStagePtr = hideStage ? 'none' : 'auto'
+      const nextStageCursor = p >= slideEnd - 0.02 && !stageDone ? 'pointer' : ''
+      if (lastStageVis !== nextStageVis) {
+        lastStageVis = nextStageVis
+        stage.style.visibility = nextStageVis
+      }
+      if (lastStagePtr !== nextStagePtr) {
+        lastStagePtr = nextStagePtr
+        stage.style.pointerEvents = nextStagePtr
+      }
+      if (lastStageCursor !== nextStageCursor) {
+        lastStageCursor = nextStageCursor
+        stage.style.cursor = nextStageCursor
+      }
 
       // Horizontal main track + Oryzo per-card inner tilt (-10deg) and zoom (1.18x).
       const offsetX = index * metrics.mainW
       track.style.transform = `translate3d(${-offsetX.toFixed(2)}px, 0, 0)`
 
       if (viewportRef.current) {
-        const hideViewport = expand > 0.001 || stageDone
-        viewportRef.current.style.visibility = hideViewport ? 'hidden' : 'visible'
+        const nextViewportVis = expand > 0.001 || stageDone ? 'hidden' : 'visible'
+        if (lastViewportVis !== nextViewportVis) {
+          lastViewportVis = nextViewportVis
+          viewportRef.current.style.visibility = nextViewportVis
+        }
       }
 
       for (let i = 0; i < SLIDES.length; i++) {
@@ -554,8 +633,12 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         if (!inner) continue
         const rel = index - i
         const visible = Math.abs(rel) < 0.992 && expand <= 0.001
-        if (slideEl) slideEl.style.visibility = visible ? 'visible' : 'hidden'
-        inner.style.visibility = visible ? 'visible' : 'hidden'
+        const nextVis = visible ? 'visible' : 'hidden'
+        if (lastSlideVis[i] !== nextVis) {
+          lastSlideVis[i] = nextVis
+          if (slideEl) slideEl.style.visibility = nextVis
+          inner.style.visibility = nextVis
+        }
         if (!visible) continue
         const rot = clamp(rel, -1.2, 1.2) * INNER_ROTATION_DEG
         const sc = 1 + Math.abs(clamp(rel, -1.2, 1.2)) * INNER_SCALE
@@ -572,7 +655,11 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       // Oryzo WearableMagazine editorial overlay over the live 3D portrait window.
       if (magInnerRef.current) {
         const magVisible = enterFrac > 0.01 && magExit < 0.995 && expand <= 0.001 && !stageDone
-        magInnerRef.current.style.visibility = magVisible ? 'visible' : 'hidden'
+        const nextMagVis = magVisible ? 'visible' : 'hidden'
+        if (lastMagVis !== nextMagVis) {
+          lastMagVis = nextMagVis
+          magInnerRef.current.style.visibility = nextMagVis
+        }
         if (magVisible) {
           const pxUnit = metrics.mainW / 850
           const magEnterAlpha = fit(enterFrac, 0.12, 0.85, 0, 1, easeCubicOut)
@@ -644,7 +731,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         }
       }
 
-      const anatomyEl = document.getElementById('anatomi')
+      if (!cachedAnatomyEl?.isConnected) {
+        cachedAnatomyEl = document.getElementById('anatomi')
+      }
+      const anatomyEl = cachedAnatomyEl
       if (anatomyEl) {
         // Keep #anatomi visually concealed while browsing gallery slides 01..08 so iOS Safari's
         // collapsing bottom bar can NEVER expose #anatomi leaking underneath the bottom edge.
@@ -699,33 +789,81 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         rightTrackRef.current.style.transform = `translate3d(${(-thumbShift + enterSlide).toFixed(2)}px, -50%, 0)`
       }
       if (leftThumbsWrapRef.current) {
-        leftThumbsWrapRef.current.style.opacity = leftAlpha.toFixed(3)
-        leftThumbsWrapRef.current.style.visibility = leftAlpha > 0.004 ? 'visible' : 'hidden'
-        leftThumbsWrapRef.current.style.pointerEvents = leftAlpha > 0.25 ? 'auto' : 'none'
+        const op = leftAlpha.toFixed(3)
+        const vis = leftAlpha > 0.004 ? 'visible' : 'hidden'
+        const ptr = leftAlpha > 0.25 ? 'auto' : 'none'
+        if (lastLeftOp !== op) {
+          lastLeftOp = op
+          leftThumbsWrapRef.current.style.opacity = op
+        }
+        if (lastLeftVis !== vis) {
+          lastLeftVis = vis
+          leftThumbsWrapRef.current.style.visibility = vis
+        }
+        if (lastLeftPtr !== ptr) {
+          lastLeftPtr = ptr
+          leftThumbsWrapRef.current.style.pointerEvents = ptr
+        }
       }
       if (rightThumbsWrapRef.current) {
-        rightThumbsWrapRef.current.style.opacity = rightAlpha.toFixed(3)
-        rightThumbsWrapRef.current.style.visibility = rightAlpha > 0.004 ? 'visible' : 'hidden'
-        rightThumbsWrapRef.current.style.pointerEvents = rightAlpha > 0.25 ? 'auto' : 'none'
+        const op = rightAlpha.toFixed(3)
+        const vis = rightAlpha > 0.004 ? 'visible' : 'hidden'
+        const ptr = rightAlpha > 0.25 ? 'auto' : 'none'
+        if (lastRightOp !== op) {
+          lastRightOp = op
+          rightThumbsWrapRef.current.style.opacity = op
+        }
+        if (lastRightVis !== vis) {
+          lastRightVis = vis
+          rightThumbsWrapRef.current.style.visibility = vis
+        }
+        if (lastRightPtr !== ptr) {
+          lastRightPtr = ptr
+          rightThumbsWrapRef.current.style.pointerEvents = ptr
+        }
       }
 
       // Left heading & progress indicator arrive smoothly as the morph settles and exit cleanly before zoom.
       if (copyRef.current) {
         const copyOffsetY = (1 - uiIn) * 22 - fadeOut * 20
-        copyRef.current.style.opacity = chromeAlpha.toFixed(3)
-        copyRef.current.style.visibility = chromeAlpha <= 0.01 ? 'hidden' : 'visible'
-        copyRef.current.style.pointerEvents = chromeAlpha > 0.25 ? 'auto' : 'none'
-        copyRef.current.style.transform = `translate3d(0, ${copyOffsetY.toFixed(2)}px, 0)`
+        const op = chromeAlpha.toFixed(3)
+        const vis = chromeAlpha <= 0.01 ? 'hidden' : 'visible'
+        const ptr = chromeAlpha > 0.25 ? 'auto' : 'none'
+        const tf = `translate3d(0, ${copyOffsetY.toFixed(2)}px, 0)`
+        if (lastCopyOp !== op) {
+          lastCopyOp = op
+          copyRef.current.style.opacity = op
+        }
+        if (lastCopyVis !== vis) {
+          lastCopyVis = vis
+          copyRef.current.style.visibility = vis
+        }
+        if (lastCopyPtr !== ptr) {
+          lastCopyPtr = ptr
+          copyRef.current.style.pointerEvents = ptr
+        }
+        if (lastCopyTf !== tf) {
+          lastCopyTf = tf
+          copyRef.current.style.transform = tf
+        }
       }
       if (indicatorBarRef.current) {
         const barPct = clamp(index / LAST_INDEX) * 100
         indicatorBarRef.current.style.transform = `scaleY(${(0.12 + 0.88 * (barPct / 100)).toFixed(4)})`
-        indicatorBarRef.current.parentElement.style.opacity = chromeAlpha.toFixed(3)
+        const railOp = chromeAlpha.toFixed(3)
+        if (lastRailOp !== railOp) {
+          lastRailOp = railOp
+          indicatorBarRef.current.parentElement.style.opacity = railOp
+        }
       }
 
       // Animated crisp light-cream dashed focus frame.
       const borderProg = borderEnter
-      canvas.style.opacity = (borderProg > 0.002 ? 1 - fadeOut : 0).toFixed(3)
+      const nextCanvasOp = (borderProg > 0.002 ? 1 - fadeOut : 0).toFixed(3)
+      if (lastCanvasOp !== nextCanvasOp) {
+        lastCanvasOp = nextCanvasOp
+        canvas.style.opacity = nextCanvasOp
+      }
       const canvasKey = borderProg.toFixed(3)
       if (canvasKey !== lastCanvasKey && ctx) {
         lastCanvasKey = canvasKey
@@ -813,7 +951,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         if (targetP >= metrics.slideStart && targetP < 0.94) {
           autoScrollTimerRef.current = setTimeout(() => {
             autoScrollTimerRef.current = null
-            if (isProgrammaticRef.current) return
+            if (isProgrammaticRef.current || isSmoothScrolling()) return
             const curP = portalProgressRef.current
             const { slideStart, slideEnd } = phaseBoundsRef.current
             if (curP < slideStart || curP >= 0.94) return
@@ -838,13 +976,19 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         }
       }
 
-      // Snap cleanly back to Tentang Bengkel the instant scroll moves above #galeri-bengkel.
-      if (instant || (metrics.morphEnabled && targetP === 0 && smoothP > 0)) {
+      // Snap cleanly back to Tentang Bengkel the instant scroll moves above #galeri-bengkel,
+      // and drive thumbnail click-glides in exact 1:1 lockstep with smoothScrollToY (zero lag or dead-zone).
+      if (instant || directGlideRef.current || (metrics.morphEnabled && targetP === 0 && smoothP > 0)) {
+        if (rafId) {
+          cancelAnimationFrame(rafId)
+          rafId = 0
+        }
         smoothP = targetP
         enterP = targetEnterP
         render()
         return
       }
+      if (targetP === smoothP && targetEnterP === enterP) return
       if (!rafId) {
         lastTime = 0
         rafId = requestAnimationFrame(tick)
@@ -889,6 +1033,35 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
 
     measure()
     syncScroll(true)
+    const preloadTimers = []
+    const preloadObserver =
+      !imagesPreloadedRef.current && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (!entry.isIntersecting) return
+              preloadObserver.disconnect()
+              if (imagesPreloadedRef.current) return
+              imagesPreloadedRef.current = true
+              const slideImgs = section.querySelectorAll('.galeri-slide img, .galeri-thumb-item img')
+              // Slides and both thumbnail strips reuse the same sources.
+              // Decode each unique photo once instead of scheduling three jobs.
+              const photos = new Map()
+              for (const img of slideImgs) {
+                if (!photos.has(img.src)) photos.set(img.src, [])
+                photos.get(img.src).push(img)
+              }
+              Array.from(photos.values()).forEach((images, idx) => {
+                const timer = window.setTimeout(() => {
+                  for (const img of images) img.loading = 'eager'
+                  images[0].decode?.().catch(() => {})
+                }, idx * 25)
+                preloadTimers.push(timer)
+              })
+            },
+            { rootMargin: '600px 0px 200px 0px' },
+          )
+        : null
+    preloadObserver?.observe(section)
     const storyStageEl = document.querySelector('#tentang-bengkel .story-stage')
     const storyResizeObserver =
       storyStageEl && typeof ResizeObserver !== 'undefined'
@@ -926,6 +1099,8 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
     return () => {
       alive = false
       clearAutoSnap()
+      preloadObserver?.disconnect()
+      preloadTimers.forEach(clearTimeout)
       storyResizeObserver?.disconnect()
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
@@ -943,7 +1118,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       delete section.dataset.morphOver
       const storyPhotoEl = document.querySelector('#tentang-bengkel .story-photos--right')
       if (storyPhotoEl) delete storyPhotoEl.dataset.morphHandoff
-      const anatomyEl = document.getElementById('anatomi')
+      if (!cachedAnatomyEl?.isConnected) {
+        cachedAnatomyEl = document.getElementById('anatomi')
+      }
+      const anatomyEl = cachedAnatomyEl
       if (anatomyEl) {
         delete anatomyEl.dataset.portalConceal
         delete anatomyEl.dataset.portalMask
@@ -1081,9 +1259,10 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                 photo.isPortal ? (
                   <div
                     key={photo.file}
+                    ref={portalSlideRef}
                     className="galeri-slide galeri-slide--portal"
                     role="button"
-                    tabIndex={activeSlot === LAST_INDEX ? 0 : -1}
+                    tabIndex={-1}
                     aria-label="Buka Anatomi motor 3D layar penuh"
                     onClick={(e) => {
                       e.stopPropagation()
@@ -1236,7 +1415,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                         src={photo.file}
                         alt={photo.caption}
                         draggable={false}
-                        loading={idx < 2 ? 'eager' : 'lazy'}
+                        loading="lazy"
                         decoding="async"
                       />
                       {idx === 0 && (
@@ -1246,6 +1425,8 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
                           alt=""
                           aria-hidden="true"
                           draggable={false}
+                          loading="lazy"
+                          decoding="async"
                           style={{
                             position: 'absolute',
                             inset: 0,

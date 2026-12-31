@@ -1,7 +1,8 @@
+import FoldPanel from '../../components/ui/FoldPanel'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { selectionSpring, panelEase } from '../../utils/motion'
+import { selectionSpring } from '../../utils/motion'
 import {
   Activity,
   AlertTriangle,
@@ -22,8 +23,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import Scooter from '../../components/Scooter'
-import { morphNavigate, smoothScrollToElement } from '../../utils/morphNavigate'
+import { isSmoothScrolling, morphNavigate, smoothScrollToElement } from '../../utils/morphNavigate'
 import { lockPageScroll } from '../../utils/scrollLock.js'
 import { findPart, guideForPart, ANATOMY_SAFETY_DISCLAIMER } from '../../data/anatomy'
 import { collection, findAnatomyModel, oilModelIdForAnatomy, partsForModel, partsForZone, zoneOf } from '../../data/anatomyCollection'
@@ -300,7 +300,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
   return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }
 
-function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onSnapshot, onStatusChange }) {
+function Workshop({ solo, model, modelSource, active, detail, zoom, choose, reset, parts, onSnapshot, onStatusChange }) {
   const host = useRef(null),
     renderer = useRef(null),
     drag = useRef(null),
@@ -316,16 +316,34 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
     onStatusChange?.(status)
   }, [status, onStatusChange])
   useEffect(() => {
-    // Pre-download & parse the 3D studio chunk quietly while idle so entering #anatomi is instant.
-    let cancelIdle = null
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(() => loadStudio().catch(() => {}), { timeout: 3500 })
-      cancelIdle = () => cancelIdleCallback(id)
-    } else {
-      const id = window.setTimeout(() => loadStudio().catch(() => {}), 2600)
-      cancelIdle = () => clearTimeout(id)
+    // Texture preparation competes with the first WebGL scene even during idle
+    // callbacks. Start near the gallery, well before the motorcycle is visible.
+    let cancelIdle
+    let alive = true
+    const warm = () => {
+      loadStudio()
+        .then(({ warmStudioCache }) => { if (alive) warmStudioCache?.() })
+        .catch(() => {})
     }
-    return () => cancelIdle?.()
+    const gallery = document.getElementById('galeri-bengkel')
+    if (!gallery) return
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      preload.disconnect()
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback(warm, { timeout: 1200 })
+        cancelIdle = () => cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(warm, 100)
+        cancelIdle = () => clearTimeout(id)
+      }
+    }, { rootMargin: '2200px 0px' })
+    preload.observe(gallery)
+    return () => {
+      alive = false
+      preload.disconnect()
+      cancelIdle?.()
+    }
   }, [])
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -344,35 +362,50 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
   }, [])
   useLayoutEffect(() => {
     current.current = { selected: active, detail, zoom, solo }
-    renderer.current?.setModel?.(model, active != null || solo)
+    renderer.current?.setModel?.(model, active != null || solo, {
+      deferUntilFocused: modelSource === 'external',
+    })
     renderer.current?.set(current.current)
-  }, [model, active, detail, zoom, solo])
+  }, [model, modelSource, active, detail, zoom, solo])
   useEffect(() => {
     if (!near) return
     let alive = true
     let rafId = 0
+    let onScrollEnd = null
     notify('loading')
     loadStudio()
       .then(({ createStudio }) => {
         if (!alive) return
-        rafId = requestAnimationFrame(() => {
+        const bootStudio = () => {
           if (!alive) return
-          try {
-          const bootModel = modelRef.current
-          const view = createStudio(host.current, bootModel, notify, (url) => {
-            onSnapshotRef.current?.(url)
-          })
-          renderer.current = view
-          if (modelRef.current.id !== bootModel.id) {
-            view.setModel(modelRef.current, true)
+          // Avoid blocking a gallery thumbnail click-glide or navbar smooth scroll with synchronous mesh construction.
+          if (isSmoothScrolling()) {
+            if (!onScrollEnd) {
+              onScrollEnd = () => {
+                window.removeEventListener('bjm:smooth-scroll-end', onScrollEnd)
+                onScrollEnd = null
+                if (alive) rafId = requestAnimationFrame(bootStudio)
+              }
+              window.addEventListener('bjm:smooth-scroll-end', onScrollEnd, { once: true })
+            }
+            return
           }
-          view.set(current.current)
-          notify('ready')
+          try {
+            const bootModel = modelRef.current
+            const view = createStudio(host.current, bootModel, notify, (url) => {
+              onSnapshotRef.current?.(url)
+            })
+            renderer.current = view
+            if (modelRef.current.id !== bootModel.id) {
+              view.setModel(modelRef.current, true)
+            }
+            view.set(current.current)
           } catch (error) {
             console.warn('Mode 2D aktif', error)
             notify('error')
           }
-        })
+        }
+        rafId = requestAnimationFrame(bootStudio)
       })
       .catch((error) => {
         if (alive) {
@@ -383,6 +416,7 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
     return () => {
       alive = false
       cancelAnimationFrame(rafId)
+      if (onScrollEnd) window.removeEventListener('bjm:smooth-scroll-end', onScrollEnd)
       renderer.current?.dispose()
       renderer.current = null
     }
@@ -398,6 +432,10 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
 
   const ready = status === 'ready'
   const open = active != null
+  const [photoModel, setPhotoModel] = useState(model)
+  useEffect(() => {
+    if (!ready) setPhotoModel(model)
+  }, [model, ready])
 
   const controls = {
     onPointerDown(e) {
@@ -468,16 +506,16 @@ function Workshop({ solo, model, active, detail, zoom, choose, reset, parts, onS
         className="orb-image"
         data-ready={ready}
         aria-hidden={ready || undefined}
-        style={{ '--scale': model.scale, '--ground': model.baseline + '%' }}
+        style={{ '--scale': photoModel.scale, '--ground': photoModel.baseline + '%' }}
       >
         <img
           className="orb-photo"
-          src={asset(model, 1040)}
-          srcSet={`${asset(model, 480)} 480w, ${asset(model, 1040)} 1040w`}
+          src={asset(photoModel, 1040)}
+          srcSet={`${asset(photoModel, 480)} 480w, ${asset(photoModel, 1040)} 1040w`}
           sizes="(max-width: 768px) 92vw, 1040px"
-          loading="eager"
+          loading="lazy"
           decoding="async"
-          alt={model.name}
+          alt={photoModel.name}
         />
         {status === 'error' && !open && (
           <div className="orb-zones orb-zones--2d" aria-label="Zona motor">
@@ -608,6 +646,7 @@ export default function MotorcycleAnatomy({
   onTogglePartInBrief,
 }) {
   const [model, setModel] = useState(() => findAnatomyModel(vehicleType, modelId))
+  const [modelSource, setModelSource] = useState('initial')
   const [studioStatus, setStudioStatus] = useState('idle')
   const lastExternalRef = useRef({ vehicleType, modelId })
   useEffect(() => {
@@ -642,9 +681,6 @@ export default function MotorcycleAnatomy({
   useDialogFocus(picker, pickerRef, '.orb-overlay-close')
   useDialogFocus(guide, guideRef, '.orb-guide-close')
   const reducedMotion = useReducedMotion()
-  const cardTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.38, ease: panelEase }
   useEffect(() => {
     if (location.hash !== '#anatomi') return
     let alive = true
@@ -678,7 +714,7 @@ export default function MotorcycleAnatomy({
     const current = interrupted ? getComputedStyle(card) : null
     const start = current && {
       transform: current.transform,
-      borderRadius: current.borderRadius,
+      clipPath: current.clipPath,
       opacity: current.opacity,
     }
     previous?.cancel()
@@ -688,15 +724,31 @@ export default function MotorcycleAnatomy({
     const y = pinOrigin.current?.y ?? zone.y / 100
     const dx = bounds.left + x * bounds.width - box.left - box.width / 2
     const dy = bounds.top + y * bounds.height - box.top - box.height / 2
+    // Travel from the selected pin, unfold a band, then uncover the content.
+    // Clipping keeps text and icons at their real size during the entire move.
+    const insetX = Math.max(0, box.width / 2 - 14)
+    const insetY = Math.max(0, box.height / 2 - 14)
     const pin = {
-      transform: `translate3d(${dx}px,${dy}px,0) scale(${28 / box.width},${28 / box.height})`,
-      borderRadius: '50%',
-      opacity: 0.25,
+      transform: `translate3d(${dx}px,${dy}px,0)`,
+      clipPath: `inset(${insetY}px ${insetX}px round 14px)`,
+      opacity: .35,
     }
-    const full = start ?? { transform: 'none', borderRadius: getComputedStyle(card).borderRadius, opacity: 1 }
-    const animation = card.animate(leaving ? [full, pin] : [pin, full], {
-      duration: leaving ? 300 : 440,
-      easing: leaving ? 'cubic-bezier(.45,0,.65,1)' : 'cubic-bezier(.2,.78,.24,1)',
+    const band = {
+      transform: 'translate3d(0,0,0)',
+      clipPath: `inset(${Math.max(0, insetY - 12)}px 0px round 22px)`,
+      opacity: 1,
+    }
+    const full = {
+      transform: 'translate3d(0,0,0)',
+      clipPath: 'inset(-32px -32px round 22px)',
+      opacity: 1,
+    }
+    const frames = leaving
+      ? (start ? [start, pin] : [full, band, pin])
+      : [pin, { ...band, offset: .42 }, full]
+    const animation = card.animate(frames, {
+      duration: leaving ? 300 : 610,
+      easing: leaving ? 'cubic-bezier(.45,0,.65,1)' : 'cubic-bezier(.36,0,.19,1)',
       fill: leaving ? 'forwards' : 'none',
     })
     cardMotion.current = animation
@@ -787,6 +839,7 @@ export default function MotorcycleAnatomy({
     if (!changed) return
     const synced = findAnatomyModel(vehicleType, modelId)
     if (synced && synced.id !== model.id) {
+      setModelSource('external')
       setModel(synced)
       if (active != null) chooseRef.current(null)
     }
@@ -828,6 +881,7 @@ export default function MotorcycleAnatomy({
       if (!item) return false
       const mappedModelId = oilModelIdForAnatomy(target.id) ?? undefined
       lastExternalRef.current = { vehicleType: target.type, modelId: mappedModelId ?? modelId }
+      setModelSource('internal')
       setModel(target)
       onChangeVehicleType?.(target.type, mappedModelId)
       setMenu(false)
@@ -839,6 +893,7 @@ export default function MotorcycleAnatomy({
   function pick(next) {
     const mappedModelId = oilModelIdForAnatomy(next.id) ?? undefined
     lastExternalRef.current = { vehicleType: next.type, modelId: mappedModelId ?? modelId }
+    setModelSource('internal')
     setModel(next)
     onChangeVehicleType?.(next.type, mappedModelId)
     choose(null)
@@ -858,11 +913,23 @@ export default function MotorcycleAnatomy({
     onSelectPart(detail, model.name)
     if (included || !includePartInBrief) onTogglePartInBrief()
   }
+  useEffect(() => {
+    if (studioStatus !== 'error') return undefined
+    const el = section.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        el.dataset.studioPaused = entry.isIntersecting ? 'false' : 'true'
+      },
+      { threshold: 0.01 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [studioStatus])
   return (
-    <section id="anatomi" tabIndex={-1} ref={section} aria-labelledby="anatomi-title">
+    <section id="anatomi" data-studio-paused="true" tabIndex={-1} ref={section} aria-labelledby="anatomi-title">
       <div className="ride-track">
         <div className="anatomy-sheet">
-          <Scooter />
           <div
             ref={stageRef}
             className="orb-stage"
@@ -883,6 +950,7 @@ export default function MotorcycleAnatomy({
             <Workshop
               {...{
                 model,
+                modelSource,
                 parts,
                 active: leaving ? null : active,
                 detail: leaving ? null : detail,
@@ -1164,7 +1232,7 @@ export default function MotorcycleAnatomy({
                         exit={{ opacity: 0 }}
                         transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                       >
-                        <motion.div
+                        <FoldPanel
                           ref={pickerRef}
                           data-reveal="center"
                           className="glass"
@@ -1172,10 +1240,6 @@ export default function MotorcycleAnatomy({
                           aria-modal="true"
                           aria-label={'Daftar komponen ' + (zone?.name ?? model.name)}
                           onClick={stop}
-                          initial={false}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                          transition={cardTransition}
                         >
                           <div className="orb-overlay-head">
                             <h2>{zone?.name ?? model.name}</h2>
@@ -1204,7 +1268,7 @@ export default function MotorcycleAnatomy({
                               </button>
                             ))}
                           </div>
-                        </motion.div>
+                        </FoldPanel>
                       </motion.aside>
                     </div>
                   )}
@@ -1225,7 +1289,7 @@ export default function MotorcycleAnatomy({
                       exit={{ opacity: 0 }}
                       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
                     >
-                      <motion.div
+                      <FoldPanel
                         ref={guideRef}
                         data-reveal="bottom"
                         className="orb-guide-card"
@@ -1233,10 +1297,6 @@ export default function MotorcycleAnatomy({
                         aria-modal="true"
                         aria-label={'Panduan ' + (info?.label || '')}
                         onClick={stop}
-                        initial={false}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 14, scale: 0.96 }}
-                        transition={cardTransition}
                       >
                         <span className="orb-guide-handle" aria-hidden="true" />
                         <div className="orb-guide-head">
@@ -1299,7 +1359,7 @@ export default function MotorcycleAnatomy({
                           <Info className="orb-guide-foot-icon" aria-hidden="true" />
                           <p>{ANATOMY_SAFETY_DISCLAIMER}</p>
                         </div>
-                      </motion.div>
+                      </FoldPanel>
                     </motion.aside>
                   )}
                 </AnimatePresence>,

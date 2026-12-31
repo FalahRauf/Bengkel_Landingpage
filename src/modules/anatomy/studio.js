@@ -1,8 +1,22 @@
 import * as T from 'three'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
+import { isSmoothScrolling } from '../../utils/morphNavigate.js'
 import { workArea, offset } from './exploded.js'
 import { makeBike } from './bike.js'
+import { warmGrainCache } from './surfaces.js'
 export { offset }
+
+function isLiteDevice() {
+  return (
+    matchMedia('(max-width: 760px)').matches ||
+    navigator.hardwareConcurrency <= 4 ||
+    navigator.deviceMemory <= 4
+  )
+}
+
+export function warmStudioCache() {
+  warmGrainCache(isLiteDevice())
+}
 const V = T.Vector3
 const poses = [
   // visual centre X,Y,Z, horizontal extent, vertical extent, yaw, pitch
@@ -45,12 +59,10 @@ function contact(scene, x, z, sx, sz, strength) {
 }
 export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   let model = initialModel
-  const lite =
-    matchMedia('(max-width: 760px)').matches ||
-    navigator.hardwareConcurrency <= 4 ||
-    navigator.deviceMemory <= 4
+  const lite = isLiteDevice()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
+  if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5))
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.02
@@ -177,10 +189,19 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   let width,
     height,
     frame = 0,
+    viewportRaf = 0,
+    hdrTimer = 0,
     last = 0,
     disposed = false,
     contextLost = false,
+    compiled = false,
+    compileStarted = false,
+    hdrDone = false,
+    ioVisible = false,
     inView = false,
+    lowerActive = false,
+    deferredModel = null,
+    stateDirty = false,
     hover = null,
     inspection = null,
     state = {},
@@ -196,7 +217,26 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   const center = new V(520, 247, 0)
   const ray = new T.Raycaster()
   const wake = () => {
-    if (!frame && !disposed && inView && !contextLost) frame = requestAnimationFrame(draw)
+    if (!frame && !disposed && inView && !contextLost && compiled) frame = requestAnimationFrame(draw)
+  }
+  function startCompile() {
+    if (compileStarted || disposed || contextLost) return
+    if (anatomyRoot?.dataset.portalConceal === 'on' && isSmoothScrolling()) return
+    compileStarted = true
+    clearTimeout(hdrTimer)
+    hdrTimer = 0
+    const finish = () => {
+      if (disposed || contextLost) return
+      compiled = true
+      wantSnapshot = true
+      notify('ready')
+      wake()
+    }
+    if (typeof renderer.compileAsync === 'function') {
+      renderer.compileAsync(scene, camera).then(finish, finish)
+    } else {
+      finish()
+    }
   }
   const project = (p) => {
     const v = p.clone().project(camera)
@@ -257,8 +297,17 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     hover = null
     spread = 0
   }
-  function setModel(nextModel, immediate = false) {
+  function setModel(nextModel, immediate = false, options = {}) {
     if (!nextModel || disposed) return
+    const deferUntilFocused = Boolean(options?.deferUntilFocused)
+    if (!inView || (deferUntilFocused && lowerActive)) {
+      swap.phase = 'idle'
+      swap.pending = null
+      swap.dim = 1
+      deferredModel = nextModel.id === model.id ? null : nextModel
+      return
+    }
+    deferredModel = null
     if (swap.phase === 'idle' && nextModel.id === model.id) return
     if (immediate || reduced.matches) {
       swap.phase = 'idle'
@@ -287,7 +336,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   }
   function draw(now) {
     frame = 0
-    if (!width || !height || !inView || disposed || contextLost) return
+    if (!width || !height || !inView || disposed || contextLost || !compiled) return
+    if (anatomyRoot?.dataset.portalConceal === 'on' && isSmoothScrolling()) return
     const { selected, detail, zoom } = state
     const open = selected != null,
       focus = !!inspection
@@ -481,7 +531,10 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       pin.style.top = Math.round(py) + 'px'
     })
     renderer.render(scene, camera)
-    if (wantSnapshot && onSnapshot && !moving && swap.phase === 'idle') {
+    const portalTransitioning = Boolean(
+      anatomyRoot && (anatomyRoot.dataset.portalActive === 'on' || anatomyRoot.dataset.portalConceal === 'on'),
+    )
+    if (wantSnapshot && onSnapshot && !moving && swap.phase === 'idle' && !lowerActive && !portalTransitioning) {
       wantSnapshot = false
       if (state.selected == null && !inspection) {
         try {
@@ -535,7 +588,14 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     if (inspection.userData.ownsGeometry) inspection.traverse((o) => o.geometry?.dispose())
     inspection = null
   }
-  function set(next) {
+  function applyState(next, forceRebuild = false) {
+    const changed =
+      forceRebuild ||
+      next.selected !== state.selected ||
+      next.detail !== state.detail ||
+      next.solo !== state.solo ||
+      next.zoom !== state.zoom
+    if (!changed && !stateDirty) return
     const panel = plate.querySelector('.orb-notes,.orb-details')
     if (panel !== notes) {
       notesResize.disconnect()
@@ -549,7 +609,12 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       change = performance.now()
       hover = null
     }
-    if (next.selected !== state.selected || next.detail !== state.detail || next.solo !== state.solo) {
+    if (
+      forceRebuild ||
+      next.selected !== state.selected ||
+      next.detail !== state.detail ||
+      next.solo !== state.solo
+    ) {
       if (next.selected !== state.selected || state.solo || next.solo) turn = tilt = 0
       const wasIsolated = !!inspection
       discard()
@@ -563,10 +628,31 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       if (!inspection && wasIsolated) scale = Math.min(scale, width / 490)
     }
     state = next
+    stateDirty = false
     wantSnapshot = true
     wake()
   }
+  function set(next) {
+    if (!inView || deferredModel) {
+      if (
+        next.selected !== state.selected ||
+        next.detail !== state.detail ||
+        next.solo !== state.solo ||
+        next.zoom !== state.zoom
+      ) {
+        state = next
+        stateDirty = true
+        wantSnapshot = true
+      }
+      return
+    }
+    applyState(next)
+  }
   function hit(x, y) {
+    if (deferredModel) {
+      const swapped = flushDeferredModel()
+      if (swapped || stateDirty) applyState(state, swapped)
+    }
     if (swap.phase !== 'idle') return null
     const r = canvas.getBoundingClientRect()
     if (!r.width || !r.height) return null
@@ -584,17 +670,117 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   resize.observe(canvas)
   // Observe .ride-track so WebGL renders as soon as #galeri-bengkel's portal window opens over #anatomi.
   const chapter = canvas.closest('.ride-track') ?? canvas.closest('#anatomi')
+  const anatomyRoot = canvas.closest('#anatomi')
   const visible = new Set()
+  function readViewportFlags() {
+    const vh = window.innerHeight || 900
+    const oilEl = document.getElementById('cek-oli')
+    const estEl = document.getElementById('estimasi')
+    const oilRect = oilEl ? oilEl.getBoundingClientRect() : null
+    const estRect = estEl ? estEl.getBoundingClientRect() : null
+    const nextLowerActive =
+      (oilRect !== null && oilRect.top < vh * 0.72) ||
+      (estRect !== null && estRect.top < vh * 0.72)
+    if (!ioVisible) return { occluded: true, nextLowerActive }
+    const cRect = canvas.getBoundingClientRect()
+    const visTop = Math.max(0, cRect.top)
+    const visBottom = Math.min(vh, cRect.bottom)
+    if (visBottom <= visTop) return { occluded: true, nextLowerActive }
+    // Account for the wavy ::before top lip (~56px) and the lower/center band where the 3D bike renders.
+    const bikeCoverThreshold = Math.max(visTop + 60, vh * 0.45)
+    let occluded = false
+    if (oilRect && oilRect.top <= bikeCoverThreshold) {
+      if (oilRect.bottom >= visBottom - 2 || (estRect && estRect.bottom >= visBottom - 2)) {
+        occluded = true
+      }
+    }
+    if (!occluded && estRect && estRect.top <= bikeCoverThreshold && estRect.bottom >= visBottom - 2) {
+      occluded = true
+    }
+    return { occluded, nextLowerActive }
+  }
+  function flushDeferredModel() {
+    if (!deferredModel) return false
+    const next = deferredModel
+    deferredModel = null
+    if (next.id !== model.id) {
+      swap.phase = 'idle'
+      swap.pending = null
+      swap.dim = 1
+      commitSwap(next, 1)
+      resetBikeTransform()
+      return true
+    }
+    return false
+  }
+  function syncInView() {
+    if (disposed) return
+    const { occluded, nextLowerActive } = readViewportFlags()
+    const nextInView = ioVisible && !occluded
+    lowerActive = nextLowerActive
+    if (anatomyRoot) {
+      const paused = nextInView ? 'false' : 'true'
+      if (anatomyRoot.dataset.studioPaused !== paused) {
+        anatomyRoot.dataset.studioPaused = paused
+      }
+    }
+    if (nextInView === inView) {
+      if (inView && !lowerActive && deferredModel) {
+        const swapped = flushDeferredModel()
+        if (swapped || stateDirty) applyState(state, swapped)
+      }
+      return
+    }
+    inView = nextInView
+    if (!inView) {
+      if (frame) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
+      return
+    }
+    const swapped = !lowerActive ? flushDeferredModel() : false
+    if (swapped || stateDirty) {
+      applyState(state, swapped)
+    } else {
+      wake()
+    }
+  }
+  const onViewportChange = () => {
+    if (!ioVisible || viewportRaf || disposed) return
+    viewportRaf = requestAnimationFrame(() => {
+      viewportRaf = 0
+      if (ioVisible) syncInView()
+    })
+  }
+  const onMenuLanded = () => {
+    if (viewportRaf) {
+      cancelAnimationFrame(viewportRaf)
+      viewportRaf = 0
+    }
+    if (ioVisible) syncInView()
+  }
+  const onSmoothScrollEnd = () => {
+    if (disposed || contextLost) return
+    if (!compileStarted && hdrDone) startCompile()
+    if (ioVisible) syncInView()
+    if (inView && compiled) wake()
+  }
   const watch = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (entry.isIntersecting && entry.intersectionRect.height > 0) visible.add(entry.target)
       else visible.delete(entry.target)
     }
-    inView = visible.has(canvas) && (!chapter || visible.has(chapter))
-    wake()
+    ioVisible = visible.has(canvas) && (!chapter || visible.has(chapter))
+    syncInView()
   }, { threshold: [0, 0.001] })
   watch.observe(canvas)
   if (chapter) watch.observe(chapter)
+  lowerActive = readViewportFlags().nextLowerActive
+  window.addEventListener('scroll', onViewportChange, { passive: true })
+  window.addEventListener('resize', onViewportChange, { passive: true })
+  window.addEventListener('bjm:menu-landed', onMenuLanded)
+  window.addEventListener('bjm:smooth-scroll-end', onSmoothScrollEnd)
   const lost = (e) => {
     e.preventDefault()
     contextLost = true
@@ -606,6 +792,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   }
   const restored = () => {
     contextLost = false
+    compiled = true
+    compileStarted = true
     if (disposed) return
     wantSnapshot = true
     notify('ready')
@@ -632,9 +820,10 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
         wake()
       },
       getState() {
+        const activeModel = deferredModel || model
         return {
-          modelId: model.id,
-          modelName: model.name,
+          modelId: activeModel.id,
+          modelName: activeModel.name,
           selected: state.selected,
           detail: state.detail,
           solo: state.solo,
@@ -644,6 +833,10 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       },
     }
   }
+  hdrTimer = window.setTimeout(() => {
+    hdrDone = true
+    startCompile()
+  }, 650)
   new RGBELoader().load(
     '/anatomy/' + (lite ? 'studio-lite' : 'studio') + '.hdr',
     (map) => {
@@ -651,16 +844,28 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       map.mapping = T.EquirectangularReflectionMapping
       scene.environment = map
       scene.environmentIntensity = 0.87
-      wantSnapshot = true
-      wake()
+      hdrDone = true
+      if (!compileStarted) {
+        startCompile()
+      } else {
+        wantSnapshot = true
+        wake()
+      }
     },
     undefined,
-    () => {},
+    () => {
+      hdrDone = true
+      startCompile()
+    },
   )
   return {
     set,
     setModel,
     resetView() {
+      if (deferredModel) {
+        const swapped = flushDeferredModel()
+        if (swapped || stateDirty) applyState(state, swapped)
+      }
       turn = 0
       tilt = 0
       hover = null
@@ -679,19 +884,30 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       }
     },
     turn(dx, dy) {
+      if (deferredModel) {
+        const swapped = flushDeferredModel()
+        if (swapped || stateDirty) applyState(state, swapped)
+      }
       turn += dx
       tilt = T.MathUtils.clamp(tilt + dy, -0.61, 1.05)
       wake()
     },
     dispose() {
       disposed = true
+      clearTimeout(hdrTimer)
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(viewportRaf)
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', restored)
       if (import.meta.env?.DEV) delete canvas.__anatomyDebug
       notesResize.disconnect()
       resize.disconnect()
       watch.disconnect()
+      window.removeEventListener('scroll', onViewportChange)
+      window.removeEventListener('resize', onViewportChange)
+      window.removeEventListener('bjm:menu-landed', onMenuLanded)
+      window.removeEventListener('bjm:smooth-scroll-end', onSmoothScrollEnd)
+      if (anatomyRoot) delete anatomyRoot.dataset.studioPaused
       const resources = new Set()
       for (const parent of [scene, kit])
         parent.traverse((o) => {

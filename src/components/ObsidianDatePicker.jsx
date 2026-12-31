@@ -1,3 +1,5 @@
+import { AnimatePresence } from 'motion/react'
+import FoldPanel from './ui/FoldPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -65,7 +67,8 @@ export default function ObsidianDatePicker({
     const rawTop = openUp ? rect.top - cardH - 8 : rect.bottom + 8
     const top = Math.max(12, Math.min(maxTop, rawTop))
     const left = Math.max(12, Math.min(vw - cardW - 12, rect.left))
-    setPos({ top, left, isMobile: false })
+    const originX = Math.min(1, Math.max(0, (rect.left + rect.width / 2 - left) / cardW))
+    setPos({ top, left, isMobile: false, openUp, originX, triggerWidth: rect.width })
   }
 
   const handleToggle = () => {
@@ -176,10 +179,10 @@ export default function ObsidianDatePicker({
   const isLight = variant === 'light'
 
   const popover =
-    open &&
     typeof document !== 'undefined' &&
     createPortal(
-      <div
+      <AnimatePresence>
+      {open && <div
         data-variant={isLight ? 'light' : 'dark'}
         className={pos.isMobile ? 'odp-backdrop' : 'odp-layer'}
         onClick={
@@ -192,14 +195,17 @@ export default function ObsidianDatePicker({
             : undefined
         }
       >
-        <div
+        <FoldPanel
           ref={popoverRef}
           role="dialog"
           aria-modal={pos.isMobile ? 'true' : undefined}
           aria-label={ariaLabel || 'Pilih tanggal'}
-          data-reveal={pos.isMobile ? 'bottom' : 'center'}
+          data-reveal={pos.isMobile || pos.openUp ? 'bottom' : 'top'}
           className={`odp-card ${isLight ? 'odp-card-light' : 'odp-card-dark'}${pos.isMobile ? ' odp-card-mobile' : ''}`}
-          style={pos.isMobile ? undefined : { top: `${pos.top}px`, left: `${pos.left}px` }}
+          style={pos.isMobile ? undefined : {
+            top: pos.top, left: pos.left, '--origin-x': pos.originX,
+            '--trigger-width': Math.min(164, pos.triggerWidth) + 'px',
+          }}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="odp-head">
@@ -358,8 +364,9 @@ export default function ObsidianDatePicker({
               <span aria-hidden="true" />
             )}
           </div>
-        </div>
-      </div>,
+        </FoldPanel>
+      </div>}
+      </AnimatePresence>,
       document.body,
     )
 

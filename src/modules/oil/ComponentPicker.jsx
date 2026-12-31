@@ -1,3 +1,5 @@
+import { AnimatePresence } from 'motion/react'
+import FoldPanel from '../../components/ui/FoldPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BatteryCharging,
@@ -128,8 +130,8 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
   }
 
   const handleCancel = e => {
+    e.preventDefault()
     if (menuOpen) {
-      e.preventDefault()
       setMenuOpen(false)
       triggerRef.current?.focus({ preventScroll: true })
       return
@@ -147,7 +149,7 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
   }
 
   return (
-    <dialog
+    <FoldPanel as="dialog"
       ref={ref}
       data-reveal="center"
       className="component-picker"
@@ -183,8 +185,9 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
                 />
               </span>
             </button>
+            <AnimatePresence>
             {menuOpen && (
-              <div
+              <FoldPanel
                 id="component-filter-listbox"
                 role="listbox"
                 aria-label="Pilih kategori komponen"
@@ -222,8 +225,9 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
                     </button>
                   )
                 })}
-              </div>
+              </FoldPanel>
             )}
+            </AnimatePresence>
           </div>
           <button
             type="button"
@@ -275,6 +279,6 @@ export default function ComponentPicker({ slides, active, saved, onPick, onDismi
           })}
         </div>
       </div>
-    </dialog>
+    </FoldPanel>
   )
 }

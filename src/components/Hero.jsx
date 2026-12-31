@@ -42,6 +42,9 @@ export default function Hero({ workshop, liveStatus }) {
     const canvas = sloganCanvasRef.current
     if (!section || !stage || !safe || !heading || !canvas) return
 
+    const sloganStage = canvas.parentElement
+    let wideStage = false
+    let lastSlogan = -1, lastShutter = -1
     let frame = 0,
       height,
       louverClipper
@@ -57,10 +60,38 @@ export default function Hero({ workshop, liveStatus }) {
     const dotRenderer = createDotMatrixSloganRenderer(canvas, safe, lineEls, {
       color: getComputedStyle(section).getPropertyValue('--peach').trim(),
     })
+    let sloganSampled = false
+    let idleSampleCancel = null
+    const ensureSloganSampled = () => {
+      if (sloganSampled) return
+      dotRenderer.resample()
+      sloganSampled = true
+    }
+    const scheduleIdleSample = () => {
+      if (fontsCancelled || sloganSampled || idleSampleCancel) return
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback(
+          () => {
+            idleSampleCancel = null
+            if (!fontsCancelled) ensureSloganSampled()
+          },
+          { timeout: 2500 },
+        )
+        idleSampleCancel = () => cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(() => {
+          idleSampleCancel = null
+          if (!fontsCancelled) ensureSloganSampled()
+        }, 1400)
+        idleSampleCancel = () => clearTimeout(id)
+      }
+    }
 
-    const measure = () => {
+    const measure = (immediateSample = false) => {
       const width = stage.clientWidth || window.innerWidth || 1
       height = stage.clientHeight || window.innerHeight || 1
+      wideStage = width >= 768
+      lastSlogan = lastShutter = -1
       const bladeCount = width >= 992 ? 6 : 4
       louverClipper = createSteelLouversClipper({
         width,
@@ -74,14 +105,21 @@ export default function Hero({ workshop, liveStatus }) {
       louverRimRefs.current.forEach((rim, idx) => {
         if (rim) rim.style.display = idx < bladeCount ? '' : 'none'
       })
-      dotRenderer.resample()
+      sloganSampled = false
+      if (immediateSample || progress > 0.7) {
+        ensureSloganSampled()
+      }
     }
 
     const draw = () => {
       const sloganP = clamp((progress - 1.1) / 0.92)
-      const shutterP = louverClipper && stage.clientWidth >= 768 ? clamp(progress - 2.45) : 0
+      const shutterP = louverClipper && wideStage ? clamp(progress - 2.45) : 0
+      // The bench and slogan share the scroll driver but move in separate intervals.
+      if (sloganP === lastSlogan && shutterP === lastShutter) return
+      lastSlogan = sloganP
+      lastShutter = shutterP
       const sloganState = computeDotSloganState(sloganP, lineEls.length)
-      section.style.setProperty('--shutter-pass', shutterP)
+      sloganStage.style.setProperty('--shutter-pass', shutterP)
       // Apply scale + per-line slanted diagonal clip-path to solid DOM slogan
       const nextHeadingVis = sloganState.showDomText ? 'visible' : 'hidden'
       if (lastHeadingVis !== nextHeadingVis) {
@@ -104,6 +142,7 @@ export default function Hero({ workshop, liveStatus }) {
 
       // Render batched Canvas 2D crimson dots on deep dark carbon canvas once inside screen
       if (sloganP > 0.002 && shutterP < 0.995) {
+        ensureSloganSampled()
         dotRenderer.render(sloganState)
       } else {
         dotRenderer.clear()
@@ -192,7 +231,7 @@ export default function Hero({ workshop, liveStatus }) {
       }
     }
     const resize = () => {
-      measure()
+      measure(false)
       sync()
       progress = target
       draw()
@@ -206,17 +245,22 @@ export default function Hero({ workshop, liveStatus }) {
     let fontsCancelled = false
     resize()
     document.fonts.ready.then(() => {
-      if (!fontsCancelled) resize()
+      if (fontsCancelled) return
+      resize()
+      scheduleIdleSample()
     })
     window.addEventListener('resize', resize)
     window.addEventListener('scroll', sync, { passive: true })
     return () => {
       fontsCancelled = true
+      idleSampleCancel?.()
+      idleSampleCancel = null
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', sync)
       window.removeEventListener('bjm:menu-landed', land)
       cancelAnimationFrame(frame)
       trailTimers.forEach(clearTimeout)
+      sloganStage.style.removeProperty('--shutter-pass')
       stage.removeAttribute('style')
       delete section.dataset.shutterClear
       delete section.dataset.shutter

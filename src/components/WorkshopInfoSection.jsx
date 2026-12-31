@@ -1,3 +1,5 @@
+import { motion, useReducedMotion } from 'motion/react'
+import { selectionSpring } from '../utils/motion'
 import { useEffect, useRef, useState } from 'react'
 import {
   MapPin,
@@ -13,6 +15,7 @@ import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import { getLiveWorkshopStatus } from '../utils/liveStatus.js'
 
 export default function WorkshopInfoSection({ workshop, liveStatus }) {
+  const reduced = useReducedMotion()
   const [viewMode, setViewMode] = useState('streetview')
   const [copiedAddress, setCopiedAddress] = useState(false)
   const [status, setStatus] = useState(() => liveStatus || getLiveWorkshopStatus(workshop))
@@ -126,6 +129,10 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                   aria-pressed={viewMode === 'streetview'}
                   onClick={() => setViewMode('streetview')}
                 >
+                  {viewMode === 'streetview' && (
+                    <motion.span className="visit-map-pill" aria-hidden="true" layoutId="visit-map-mode"
+                      transition={reduced ? { duration: 0 } : selectionSpring} />
+                  )}
                   <Eye size={14} aria-hidden="true" />
                   <span>Street View</span>
                 </button>
@@ -134,6 +141,10 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
                   aria-pressed={viewMode === 'map'}
                   onClick={() => setViewMode('map')}
                 >
+                  {viewMode === 'map' && (
+                    <motion.span className="visit-map-pill" aria-hidden="true" layoutId="visit-map-mode"
+                      transition={reduced ? { duration: 0 } : selectionSpring} />
+                  )}
                   <Map size={14} aria-hidden="true" />
                   <span>Peta</span>
                 </button>

@@ -35,7 +35,7 @@ const STARTER_PROMPTS = [
   },
 ]
 
-const CLOSE_DURATION_MS = 380
+const CLOSE_DURATION_MS = 550
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -989,6 +989,7 @@ export default function AssistantShell({
       aria-expanded={isOpen}
       aria-label="Asisten AI — Konsultasi Motor"
       data-hidden={isOpen || undefined}
+      data-folding={phase === 'closing' || undefined}
       onClick={toggleOpen}
       className="bjm-ai-launcher"
     >
@@ -1028,6 +1029,10 @@ export default function AssistantShell({
               onTouchEnd={handleDialogTouchEnd}
               onTouchCancel={handleDialogTouchEnd}
             >
+              <div className="bjm-ai-launch-face" aria-hidden="true">
+                <MessageSquare size={16} />
+                <span>Asisten AI</span>
+              </div>
               <span className="bjm-ai-handle" aria-hidden="true" />
 
               <header className="bjm-ai-header">

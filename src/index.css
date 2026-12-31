@@ -715,6 +715,9 @@ main .workshop-chapter h3.font-display {
   opacity: 0.72;
   animation: oil-slosh 3.6s ease-in-out infinite;
 }
+#cek-oli[data-oil-paused='true'] .oil-sight-wave {
+  animation-play-state: paused;
+}
 #cek-oli .oil-sight-mark {
   position: absolute;
   right: 4px;
@@ -754,6 +757,9 @@ main .workshop-chapter h3.font-display {
   color: var(--olive);
 }
 #cek-oli .oil-inspect-value {
+  display: flex;
+  align-items: center;
+  min-height: 2.5em;
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.25;
@@ -917,6 +923,9 @@ main .workshop-chapter h3.font-display {
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--olive);
+}
+#cek-oli .oil-meter-note--disclaimer {
+  min-height: 2.9em;
 }
 @media (max-width: 639px) {
   #cek-oli .oil-card-head {

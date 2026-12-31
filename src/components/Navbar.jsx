@@ -1,17 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { cancelSmoothScroll, morphNavigate, handleMorphAnchorClick } from '../utils/morphNavigate'
+import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import BrandMark from './BrandMark'
 import './navbar.css'
 
 const links = [
-  ['beranda', 'Beranda'],
-  ['tentang-bengkel', 'Tentang Bengkel'],
-  ['galeri-bengkel', 'Galeri Bengkel'],
-  ['anatomi', 'Anatomi motor'],
-  ['cek-oli', 'Perawatan berkala'],
-  ['estimasi', 'Estimasi servis'],
-  ['info-bengkel', 'Lokasi bengkel'],
+  ['beranda', 'Beranda', 'Beranda'],
+  ['tentang-bengkel', 'Tentang Bengkel', 'Profil'],
+  ['galeri-bengkel', 'Galeri Bengkel', 'Galeri'],
+  ['anatomi', 'Anatomi motor', 'Anatomi'],
+  ['cek-oli', 'Perawatan berkala', 'Perawatan'],
+  ['estimasi', 'Estimasi servis', 'Estimasi'],
+  ['info-bengkel', 'Lokasi bengkel', 'Lokasi'],
 ]
 
 function measureActiveSection() {
@@ -33,9 +32,10 @@ function measureActiveSection() {
       const stage = el.querySelector('.galeri-stage')
       const travel = Math.max(1, el.offsetHeight - window.innerHeight)
       const galeriP = -el.getBoundingClientRect().top / travel
+      if (el.getBoundingClientRect().top > probeY) continue
       if (galeriP >= 0.94) {
         current = 'anatomi'
-      } else if (stage && stage.style.visibility !== 'hidden') {
+      } else if (!stage || stage.style.visibility !== 'hidden') {
         current = 'galeri-bengkel'
       }
       continue
@@ -47,166 +47,169 @@ function measureActiveSection() {
   return current
 }
 
-function MenuBar({ workshop, onToggle, onHomeClick, inside = false, expanded }) {
+function Tire() {
   return (
-    <div className="bjm-bar">
-      <a className="bjm-home" aria-label={workshop.shortName} href="#beranda" onClick={onHomeClick}>
-        <BrandMark variant="pro" className="workshop-emblem" />
-        <span className="bjm-brand-label">
-          {workshop.shortName.split(/\s+/).map((word, index) => (
-            <span className="bjm-brand-word" key={index}>{word}</span>
-          ))}
-        </span>
-      </a>
-      <button
-        type="button"
-        className="bjm-toggle"
-        aria-label={inside ? 'Tutup navigasi' : 'Navigasi'}
-        aria-controls="bjm-menu"
-        aria-haspopup={inside ? undefined : 'dialog'}
-        aria-expanded={expanded}
-        onClick={onToggle}
-      >
-        <span aria-hidden="true"><span>Navigasi</span><span>Tutup</span></span>
-        <i aria-hidden="true"><b /><b /><b /></i>
-      </button>
-    </div>
+    <svg className="bjm-tire" viewBox="-20 -20 40 40" aria-hidden="true">
+      <circle r="19" fill="#131a19" stroke="#f4eada" strokeWidth="1" />
+      <circle r="16.5" fill="none" stroke="#49514e" strokeWidth="3" strokeDasharray="2 2.32" />
+      <circle r="12" stroke="var(--peach)" strokeWidth="2" fill="#263230" />
+      {Array.from({ length: 5 }, (_, i) => (
+        <path key={i} transform={`rotate(${i * 72})`} d="M-2 0 -1 -11 3 -11 1 0Z" fill="var(--paper)" />
+      ))}
+      <circle r="4" fill="var(--peach)" stroke="#131a19" strokeWidth="1.5" />
+      <circle r="1.6" fill="#131a19" />
+      <path d="M-4 -16 Q0 -17 4 -16" stroke="var(--peach)" strokeWidth="3" fill="none" />
+    </svg>
   )
 }
 
-export default function Navbar({ workshop, liveStatus }) {
-  const menu = useRef(null)
-  const list = useRef(null)
-  const transitionSeqRef = useRef(0)
-  const [expanded, setExpanded] = useState(false)
-  const [activeId, setActiveId] = useState('beranda')
-  const [hoveredId, setHoveredId] = useState(null)
+export default function Navbar({ workshop }) {
+  const track = useRef(null)
+  const toggle = useRef(null)
+  const closeTimer = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState('beranda')
+  const [destination, setDestination] = useState(null)
+  const selected = destination ?? active
 
-  function commitMenu(show, destination) {
-    const dialog = menu.current
-    if (!dialog) return
-    cancelSmoothScroll()
-    if (show) {
-      const current = measureActiveSection()
-      setActiveId(current)
-      setHoveredId(null)
-      if (!dialog.open) dialog.showModal()
-      dialog.querySelector('.bjm-toggle')?.focus({ preventScroll: true })
-    } else {
-      if (dialog.open) dialog.close()
-      if (destination) morphNavigate(destination, {
-        duration: 0,
-        updateHash: true,
-        onAfterCommit: () => window.dispatchEvent(new Event('bjm:menu-landed')),
-      })
-      else {
-        document.querySelector('.bjm-nav > .bjm-bar .bjm-toggle')?.focus({ preventScroll: true })
-      }
-    }
-    setExpanded(show)
-  }
-
-  // Capture only the viewport. Scaling the live page would move sticky/fixed layers.
-  function toggleMenu(show, destination) {
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      commitMenu(show, destination)
-      return
-    }
-    const root = document.documentElement
-    const direction = show ? 'open' : 'close'
-    const seq = ++transitionSeqRef.current
-    delete root.dataset.sectionJump
-    delete root.dataset.sectionJumpToken
-    root.dataset.menuMotion = direction
-    const transition = document.startViewTransition(() => {
-      flushSync(() => commitMenu(show, destination))
-    })
-    const clearMotion = () => {
-      if (transitionSeqRef.current === seq && root.dataset.menuMotion === direction) {
-        delete root.dataset.menuMotion
-      }
-    }
-    transition.finished.then(clearMotion, clearMotion)
-  }
-
-  function close(event) {
-    const hash = event.currentTarget.hash
-    if (hash && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
-    event.preventDefault()
-    if (hash) setActiveId(hash.slice(1))
-    toggleMenu(false, hash)
-  }
-
-  const highlightTarget = hoveredId ?? activeId
   useLayoutEffect(() => {
-    if (!expanded) return
-    const ul = list.current
-    const link = ul.querySelector('[data-highlighted]')
-    if (!link) return
+    if (!open) return
+    const closeOutside = event => {
+      if (!track.current.contains(event.target)) setOpen(false)
+    }
+    const escape = event => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        toggle.current.focus({ preventScroll: true })
+      }
+    }
+    const close = () => setOpen(false)
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    document.addEventListener('keydown', escape)
+    const mobile = matchMedia('(max-width: 700px)')
+    mobile.addEventListener('change', close)
+    return () => {
+      clearTimeout(closeTimer.current)
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+      document.removeEventListener('keydown', escape)
+      mobile.removeEventListener('change', close)
+    }
+  }, [open])
+
+  function navigate(event) {
+    const id = event.currentTarget.hash.slice(1)
+    const indexOf = section => links.findIndex(([key]) => key === section)
+    const distance = Math.abs(indexOf(id) - indexOf(active))
+    const finish = () => {
+      setActive(measureActiveSection())
+      setDestination(null)
+    }
+    handleMorphAnchorClick(event, {
+      updateHash: true,
+      viewTransition: false,
+      duration: 850 + distance * 110,
+      onBeforeCommit: () => {
+        setDestination(id)
+        if (open) {
+          clearTimeout(closeTimer.current)
+          if (id === selected || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setOpen(false)
+          } else {
+            // Let the wheel land before folding the list back into the button.
+            closeTimer.current = setTimeout(() => setOpen(false), 420)
+          }
+        }
+      },
+      onAfterCommit: finish,
+      onCancel: finish,
+    })
+  }
+
+  useLayoutEffect(() => {
+    let frame
+    const sync = () => {
+      frame = null
+      setActive(measureActiveSection())
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(sync)
+    }
+    sync()
+    const observer = new ResizeObserver(schedule)
+    observer.observe(document.body)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const bar = track.current
     const measure = () => {
-      ul.style.setProperty('--row-x', link.offsetLeft + 'px')
-      ul.style.setProperty('--row-y', link.offsetTop + 'px')
-      ul.style.setProperty('--row-w', link.offsetWidth + 'px')
-      ul.style.setProperty('--row-h', link.offsetHeight + 'px')
+      const link = bar.querySelector('[data-selected]')
+      if (toggle.current.offsetWidth) return
+      const center = link.offsetLeft + link.offsetWidth / 2
+      const previous = parseFloat(bar.style.getPropertyValue('--center'))
+      if (Number.isFinite(previous) && previous !== center) {
+        const travel = Math.abs(center - previous) / bar.offsetWidth
+        bar.style.setProperty('--roll-time', (720 + travel * 650) + 'ms')
+      }
+      // Use the untransformed diameter so a resize mid-roll keeps the same gearing.
+      const diameter = parseFloat(getComputedStyle(bar).getPropertyValue('--diameter'))
+      bar.style.setProperty('--center', center + 'px')
+      bar.style.setProperty('--width', link.offsetWidth + 'px')
+      bar.style.setProperty('--turn', (center * 2 / diameter) + 'rad')
     }
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(ul)
-    observer.observe(link)
+    observer.observe(bar)
+    for (const link of bar.querySelectorAll('a')) observer.observe(link)
     return () => observer.disconnect()
-  }, [expanded, highlightTarget])
+  }, [selected])
 
   return (
     <header className="bjm-nav">
-      <MenuBar
-        workshop={workshop}
-        onToggle={() => toggleMenu(true)}
-        onHomeClick={handleMorphAnchorClick}
-        expanded={expanded}
-      />
-      <dialog
-        id="bjm-menu"
-        ref={menu}
-        aria-label="Navigasi bengkel"
-        onCancel={close}
-        onClose={() => setExpanded(false)}
-      >
-        <MenuBar
-          workshop={workshop}
-          onToggle={close}
-          onHomeClick={close}
-          inside
-          expanded={expanded}
-        />
-        <nav aria-label="Bagian halaman">
-          <ul ref={list} onMouseLeave={() => setHoveredId(null)}>
-            {links.map(([id, title]) => {
-              const isHighlighted = highlightTarget === id
-              const isActive = activeId === id
-              return (
-                <li key={id}>
-                  <a
-                    href={'#' + id}
-                    onClick={close}
-                    onMouseEnter={() => setHoveredId(id)}
-                    onFocus={() => setHoveredId(id)}
-                    aria-label={title}
-                    aria-current={isActive ? 'location' : undefined}
-                    data-highlighted={isHighlighted ? 'true' : undefined}
-                  >
-                    {title}
-                    {isActive && <span className="bjm-row-dot" aria-hidden="true" />}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
+      <div className="bjm-bar">
+        <a className="bjm-home" aria-label={workshop.shortName} href="#beranda" onClick={navigate}>
+          <BrandMark variant="pro" className="workshop-emblem" />
+          <span className="bjm-brand-label">
+            {workshop.shortName.split(/\s+/).map((word, index) => (
+              <span className="bjm-brand-word" key={index}>{word}</span>
+            ))}
+          </span>
+        </a>
+        <a className="bjm-mobile-home" href="#beranda" aria-label={'Beranda ' + workshop.shortName} onClick={navigate}>
+          <BrandMark className="bjm-mobile-mark" />
+        </a>
+        <nav className="bjm-track" ref={track} aria-label="Bagian halaman" data-open={open}
+          style={{ '--link-count': links.length, '--row': links.findIndex(([id]) => id === selected) }}>
+          <span className="bjm-menu-title" aria-hidden="true">Menu</span>
+          <button className="bjm-menu-button" ref={toggle} type="button"
+            aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open}
+            aria-controls="bjm-links" onClick={() => setOpen(value => !value)}>
+            <span /><span />
+          </button>
+          <span className="bjm-rail" aria-hidden="true"><span className="bjm-pill" /></span>
+          <Tire />
+          <div id="bjm-links">
+            <span className="bjm-hop" aria-hidden="true"><Tire key={selected} /></span>
+            {links.map(([id, title, label]) => (
+              <a key={id} href={'#' + id} aria-label={title}
+                aria-current={active === id ? 'location' : undefined}
+                data-selected={selected === id || undefined}
+                onClick={navigate}>
+                {label}
+              </a>
+            ))}
+          </div>
         </nav>
-        <footer>
-          <p>{workshop.area}</p>
-          <p>{liveStatus.label} · {liveStatus.detail}</p>
-        </footer>
-      </dialog>
+      </div>
     </header>
   )
 }

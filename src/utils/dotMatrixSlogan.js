@@ -160,6 +160,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
   let dotColor = options.color || 'rgb(216, 30, 70)'
 
   const clear = () => {
+    if (lastProgress === -1) return
     lastProgress = -1
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)

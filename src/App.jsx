@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
 import {
@@ -20,15 +20,21 @@ import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
 import WorkshopStory from './components/WorkshopStory.jsx'
-import MotorcycleAnatomy from './modules/anatomy/MotorcycleAnatomy.jsx'
 import Footer from './components/Footer.jsx'
 import BriefBar from './components/BriefBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 
-const OilCalculatorSection = lazy(() => import('./modules/oil/OilCalculatorSection.jsx'))
-const ServiceEstimator = lazy(() => import('./modules/estimator/ServiceEstimator.jsx'))
-const WorkshopInfoSection = lazy(() => import('./components/WorkshopInfoSection.jsx'))
+const MotorcycleAnatomy = memo(lazy(() => import('./modules/anatomy/MotorcycleAnatomy.jsx')))
+const OilCalculatorSection = memo(lazy(() => import('./modules/oil/OilCalculatorSection.jsx')))
+const ServiceEstimator = memo(lazy(() => import('./modules/estimator/ServiceEstimator.jsx')))
+const WorkshopInfoSection = memo(lazy(() => import('./components/WorkshopInfoSection.jsx')))
 const AssistantShell = lazy(() => import('./components/AssistantShell.jsx'))
+
+const MemoNavbar = memo(Navbar)
+const MemoHero = memo(Hero)
+const MemoWorkshopStory = memo(WorkshopStory)
+const MemoWorkshopGalleryWall = memo(WorkshopGalleryWall)
+const MemoFooter = memo(Footer)
 
 const OIL_DRAFT_STORAGE_KEY = 'bengkel_oil_draft_v1'
 
@@ -59,6 +65,54 @@ function loadInitialVehicleState() {
 
 const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
 
+// Keep the original anchors in the DOM so direct navigation can wait for
+// Suspense to resolve. A normal scroll gets the entire gallery as a head start.
+function ServiceChapters({ children }) {
+  const [ready, setReady] = useState(() =>
+    typeof IntersectionObserver === 'undefined' || Boolean(location.hash) || window.scrollY > 0
+  )
+  useEffect(() => {
+    if (ready) return
+    let timer
+    const load = () => setReady(true)
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        if (entry.target.id !== 'galeri-bengkel') {
+          load()
+          return
+        }
+        // Avoid mounting the service cards in the middle of a long swipe.
+        // The next observed section and direct navigation bypass this wait.
+        observer.unobserve(entry.target)
+        window.addEventListener('scrollend', load, { once: true })
+        timer = window.setTimeout(load, 1800)
+      }
+    }, { rootMargin: '1600px 0px' })
+    for (const id of ['galeri-bengkel', 'anatomi', 'cek-oli', 'estimasi', 'info-bengkel']) {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    }
+    window.addEventListener('bjm:load-services', load)
+    window.addEventListener('hashchange', load)
+    window.addEventListener('beforeprint', load)
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+      window.removeEventListener('scrollend', load)
+      window.removeEventListener('bjm:load-services', load)
+      window.removeEventListener('hashchange', load)
+      window.removeEventListener('beforeprint', load)
+    }
+  }, [ready])
+  return ready ? children : (
+    <>
+      <div id="estimasi" className="min-h-[600px] bg-[var(--sheet)]" />
+      <div id="info-bengkel" className="min-h-[600px] bg-[var(--paper)]" />
+    </>
+  )
+}
+
 export default function App() {
   const inspection = useRef(null)
   const mainRef = useRef(null)
@@ -72,21 +126,6 @@ export default function App() {
     })
     observer.observe(main)
     return () => observer.disconnect()
-  }, [])
-
-  // Preload lazy lower chapters while idle so fast scrolling avoids dark fallback jumps.
-  useEffect(() => {
-    const preload = () => {
-      import('./modules/oil/OilCalculatorSection.jsx').catch(() => {})
-      import('./modules/estimator/ServiceEstimator.jsx').catch(() => {})
-      import('./components/WorkshopInfoSection.jsx').catch(() => {})
-    }
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(preload, { timeout: 3000 })
-      return () => cancelIdleCallback(id)
-    }
-    const id = window.setTimeout(preload, 2200)
-    return () => clearTimeout(id)
   }, [])
 
   const [initialVehicle] = useState(loadInitialVehicleState)
@@ -170,13 +209,13 @@ export default function App() {
     [selectedServices, vehicleType, modelId]
   )
 
-  const handleSelectPart = (partId, motor) => {
+  const handleSelectPart = useCallback((partId, motor) => {
     setSelectedMotor(motor)
     setSelectedPartId(partId)
     if (!partId) setIncludePartInBrief(false)
-  }
+  }, [])
 
-  const handleToggleService = (serviceId, defaultOptionId) => {
+  const handleToggleService = useCallback((serviceId, defaultOptionId) => {
     setSelectedServices((prev) => {
       if (prev[serviceId]) {
         const next = { ...prev }
@@ -185,11 +224,11 @@ export default function App() {
       }
       return { ...prev, [serviceId]: defaultOptionId }
     })
-  }
+  }, [])
 
-  const handleChangePartOption = (serviceId, optionId) => {
+  const handleChangePartOption = useCallback((serviceId, optionId) => {
     setSelectedServices((prev) => ({ ...prev, [serviceId]: optionId }))
-  }
+  }, [])
 
   const handleOilResultChange = useCallback((res) => {
     setOilResult(res)
@@ -199,6 +238,27 @@ export default function App() {
     setSelectedMaintenanceIds((prev) =>
       prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
     )
+  }, [])
+
+  const handleOpenBrief = useCallback(() => {
+    setBriefOpen(true)
+  }, [])
+
+  const handleTogglePartInBrief = useCallback(() => {
+    setIncludePartInBrief((v) => !v)
+  }, [])
+
+  const handleToggleOilInBrief = useCallback(() => {
+    setIncludeOilInBrief((v) => !v)
+  }, [])
+
+  const handleAnatomyModelChange = useCallback((nextModel) => {
+    if (!nextModel) return
+    setAnatomyModel((prev) => (prev?.id === nextModel.id ? prev : nextModel))
+  }, [])
+
+  const handleAnatomySnapshotChange = useCallback((url) => {
+    setAnatomySnapshot((prev) => (prev === url ? prev : url))
   }, [])
 
   const pruneForVehicle = useCallback((nextType, nextModelId) => {
@@ -227,6 +287,11 @@ export default function App() {
 
   const handleChangeModelId = useCallback((nextModelId) => {
     setModelId(nextModelId)
+    const synced = findAnatomyModel(vehicleType, nextModelId)
+    if (synced) {
+      setAnatomyModel((prev) => (prev?.id === synced.id ? prev : synced))
+      setAnatomySnapshot((prev) => (prev === null ? prev : null))
+    }
     pruneForVehicle(vehicleType, nextModelId)
   }, [vehicleType, pruneForVehicle])
 
@@ -240,6 +305,11 @@ export default function App() {
           ? modelId
           : models[0]?.id || ''
     setModelId(nextModelId)
+    const synced = findAnatomyModel(nextType, nextModelId)
+    if (synced) {
+      setAnatomyModel((prev) => (prev?.id === synced.id ? prev : synced))
+      setAnatomySnapshot((prev) => (prev === null ? prev : null))
+    }
     pruneForVehicle(nextType, nextModelId)
   }, [modelId, pruneForVehicle])
 
@@ -285,34 +355,44 @@ export default function App() {
         Lewati ke konten utama
       </a>
       <WorkshopCursor />
-      <Navbar workshop={workshop} liveStatus={liveStatus} />
+      <MemoNavbar workshop={workshop} liveStatus={liveStatus} />
 
       <main id="main" tabIndex={-1} ref={mainRef} className="workshop-main outline-none">
-        <Hero workshop={workshop} liveStatus={liveStatus} />
+        <MemoHero workshop={workshop} liveStatus={liveStatus} />
 
-        <WorkshopStory workshop={workshop} />
+        <MemoWorkshopStory workshop={workshop} />
 
-        <WorkshopGalleryWall
+        <MemoWorkshopGalleryWall
           workshop={workshop}
           anatomyModel={anatomyModel}
           anatomySnapshot={anatomySnapshot}
         />
 
         <ErrorBoundary sectionId="anatomi" message="Tampilan 3D anatomi motor gagal dimuat.">
-          <MotorcycleAnatomy
-            ref={inspection}
-            vehicleType={vehicleType}
-            modelId={modelId}
-            onChangeVehicleType={handleChangeVehicleType}
-            hasBriefBar={hasBriefBar}
-            selectedPartId={selectedPartId}
-            selectedMotor={selectedMotor}
-            onSelectPart={handleSelectPart}
-            onModelChange={setAnatomyModel}
-            onSnapshotChange={setAnatomySnapshot}
-            includePartInBrief={includePartInBrief}
-            onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
-          />
+          <Suspense
+            fallback={
+              <div id="anatomi">
+                <div className="ride-track">
+                  <div className="anatomy-sheet" />
+                </div>
+              </div>
+            }
+          >
+            <MotorcycleAnatomy
+              ref={inspection}
+              vehicleType={vehicleType}
+              modelId={modelId}
+              onChangeVehicleType={handleChangeVehicleType}
+              hasBriefBar={hasBriefBar}
+              selectedPartId={selectedPartId}
+              selectedMotor={selectedMotor}
+              onSelectPart={handleSelectPart}
+              onModelChange={handleAnatomyModelChange}
+              onSnapshotChange={handleAnatomySnapshotChange}
+              includePartInBrief={includePartInBrief}
+              onTogglePartInBrief={handleTogglePartInBrief}
+            />
+          </Suspense>
         </ErrorBoundary>
 
         <ErrorBoundary sectionId="cek-oli" message="Kalkulator perawatan berkala gagal dimuat.">
@@ -326,40 +406,42 @@ export default function App() {
               customModelName={customModelName}
               onChangeCustomModelName={setCustomModelName}
               includeOilInBrief={includeOilInBrief}
-              onToggleOilInBrief={() => setIncludeOilInBrief((v) => !v)}
+              onToggleOilInBrief={handleToggleOilInBrief}
               onResultChange={handleOilResultChange}
               selectedMaintenanceIds={selectedMaintenanceIds}
               onToggleMaintenance={handleToggleMaintenance}
-              onOpenBrief={() => setBriefOpen(true)}
+              onOpenBrief={handleOpenBrief}
             />
           </Suspense>
         </ErrorBoundary>
 
-        <ErrorBoundary sectionId="estimasi" message="Estimator layanan servis gagal dimuat.">
-          <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[var(--sheet)]" />}>
-            <ServiceEstimator
-              vehicleType={vehicleType}
-              onChangeVehicleType={handleChangeVehicleType}
-              modelId={modelId}
-              onChangeModelId={handleChangeModelId}
-              customModelName={customModelName}
-              onChangeCustomModelName={setCustomModelName}
-              selectedServices={selectedServices}
-              onToggleService={handleToggleService}
-              onChangePartOption={handleChangePartOption}
-              onOpenBrief={() => setBriefOpen(true)}
-            />
-          </Suspense>
-        </ErrorBoundary>
+        <ServiceChapters>
+          <ErrorBoundary sectionId="estimasi" message="Estimator layanan servis gagal dimuat.">
+            <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[var(--sheet)]" />}>
+              <ServiceEstimator
+                vehicleType={vehicleType}
+                onChangeVehicleType={handleChangeVehicleType}
+                modelId={modelId}
+                onChangeModelId={handleChangeModelId}
+                customModelName={customModelName}
+                onChangeCustomModelName={setCustomModelName}
+                selectedServices={selectedServices}
+                onToggleService={handleToggleService}
+                onChangePartOption={handleChangePartOption}
+                onOpenBrief={handleOpenBrief}
+              />
+            </Suspense>
+          </ErrorBoundary>
 
-        <ErrorBoundary sectionId="info-bengkel" message="Informasi bengkel gagal dimuat.">
-          <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[var(--paper)]" />}>
-            <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
-          </Suspense>
-        </ErrorBoundary>
+          <ErrorBoundary sectionId="info-bengkel" message="Informasi bengkel gagal dimuat.">
+            <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[var(--paper)]" />}>
+              <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
+            </Suspense>
+          </ErrorBoundary>
+        </ServiceChapters>
       </main>
 
-      <Footer workshop={workshop} />
+      <MemoFooter workshop={workshop} />
 
       <BriefBar
         workshop={workshop}

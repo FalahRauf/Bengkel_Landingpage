@@ -59,6 +59,13 @@
   }
 }
 
+/* Keep the launcher clickable on reversal without showing it under the glass. */
+.bjm-ai-launcher[data-folding='true'] {
+  opacity: 0;
+  transition: none;
+}
+.bjm-ai-launcher:not([data-hidden]) { transition-duration: .2s, .2s, .2s, 0s }
+
 /* Backdrop & Portaled Dialog (aperture morph from launcher pill) */
 @keyframes bjm-ai-msg-in {
   from { transform: translateY(8px); opacity: 0; }
@@ -105,6 +112,11 @@
   --ai-right: max(16px, env(safe-area-inset-right));
   --ai-bottom: max(16px, env(safe-area-inset-bottom));
   --ai-corner: calc(23px * var(--ai-fold-y));
+  /* The launcher face stops at the padding edge. Match the exposed border
+     and the curved background to it until the sheet gains height. */
+  --ai-pill-tint: calc(var(--ai-fold-y) * 100%);
+  --ai-glass: #fffefb;
+  --ai-rim: rgb(255 255 255 / 80%);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -118,25 +130,51 @@
   box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.35);
   clip-path: inset(
     calc((100% - var(--btn-h, 46px) - var(--ai-bottom)) * var(--ai-fold-y))
-    calc(var(--ai-right) * var(--ai-fold-x))
+    calc(var(--ai-right) * var(--ai-fold-y))
     calc(var(--ai-bottom) * var(--ai-fold-y))
     calc((100% - var(--btn-w, 138px) - var(--ai-right)) * var(--ai-fold-x))
     round 24px 24px var(--ai-corner) var(--ai-corner)
   );
   transition:
-    --ai-fold-y .29s cubic-bezier(.5,0,.3,1),
-    --ai-fold-x .28s cubic-bezier(.5,0,.3,1) .08s;
+    --ai-fold-y .3s cubic-bezier(.6,0,.3,1),
+    --ai-fold-x .26s cubic-bezier(.65,0,.3,1) .27s;
 }
 
 .bjm-ai-dialog[data-state='open'] {
   --ai-fold-x: 0;
   --ai-fold-y: 0;
   transition:
-    --ai-fold-x .65s cubic-bezier(.2,0,0,1),
-    --ai-fold-y .65s cubic-bezier(.3,.65,.05,1) .12s,
+    --ai-fold-x .32s cubic-bezier(.65,0,.3,1),
+    --ai-fold-y .46s cubic-bezier(.5,0,.16,1) .29s,
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The first frame matches the pill. Keep its label at the original position
+   while the left edge extends, then crossfade into the chat surface. */
+.bjm-ai-launch-face {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  background: var(--pine);
+  color: var(--sheet);
+  padding-right: calc(var(--ai-right) + 18px);
+  padding-bottom: calc(var(--ai-bottom) + (var(--btn-h) - 16px) / 2);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 16px;
+  letter-spacing: -.01em;
+  transition: opacity .16s ease-out .13s;
+}
+.bjm-ai-dialog[data-state='open'] .bjm-ai-launch-face,
+.bjm-ai-dialog[data-dismissed='drag'] .bjm-ai-launch-face {
+  opacity: 0;
+  transition: opacity .19s ease-in-out .27s;
+}
 .bjm-ai-dialog[data-dragging='true'] {
   transition: none !important;
 }
@@ -164,7 +202,7 @@
 .bjm-ai-dialog[data-dismissed='drag'] .bjm-ai-thread,
 .bjm-ai-dialog[data-dismissed='drag'] .bjm-ai-footer {
   opacity: 1;
-  transition: opacity .3s ease-out .24s;
+  transition: opacity .28s ease-out .39s;
 }
 
 .bjm-ai-handle {
@@ -244,8 +282,8 @@
 }
 
 .bjm-ai-mark-svg {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: block;
   color: var(--paper, #faf5ea);
   --brand-mark-accent: #f06d2e;
@@ -427,7 +465,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .bjm-ai-dialog[data-state='open'] :is(.bjm-ai-starter, .bjm-ai-faq-btn) {
-    animation: bjm-ai-msg-in 1s cubic-bezier(.19,1,.22,1) calc(.32s + var(--starter-index, 0) * .006s) backwards;
+    animation: bjm-ai-msg-in 1s cubic-bezier(.19,1,.22,1) calc(.44s + var(--starter-index, 0) * .012s) backwards;
   }
 }
 
@@ -829,6 +867,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bjm-ai-launch-face { display: none }
   .bjm-ai-launcher,
   .bjm-ai-backdrop,
   .bjm-ai-dialog,
@@ -849,8 +888,8 @@
 
 /* Almost-white frosted glass panel with crisp warm-paper fallback. */
 .bjm-ai-dialog {
-  background: #fffefb;
-  border-color: rgb(255 255 255 / 80%);
+  background: color-mix(in srgb, var(--pine) var(--ai-pill-tint), var(--ai-glass));
+  border-color: color-mix(in srgb, var(--pine) var(--ai-pill-tint), var(--ai-rim));
 }
 .bjm-ai-dialog :is(.bjm-ai-header, .bjm-ai-footer) {
   background: rgb(255 255 255 / 34%);
@@ -882,10 +921,10 @@
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .bjm-ai-dialog {
-    background: rgb(255 254 251 / 78%);
+    --ai-glass: rgb(255 254 251 / 78%);
     -webkit-backdrop-filter: blur(26px) saturate(145%);
     backdrop-filter: blur(26px) saturate(145%);
-    border-color: rgb(255 255 255 / 74%);
+    --ai-rim: rgb(255 255 255 / 74%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 90%),
       0 24px 64px -20px rgb(10 27 26 / 30%);
@@ -893,7 +932,7 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .bjm-ai-dialog {
-    background: #fffefb;
+    --ai-glass: #fffefb;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

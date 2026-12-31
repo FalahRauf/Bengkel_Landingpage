@@ -698,6 +698,30 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - `npm test` lulus **161/161** (termasuk 5 test regresi baru), uji DST `TZ=America/New_York` lulus **16/16**, dan `npm run build` sukses tanpa error.
 
+### [2026-12-30] Perbaikan Clipping Kartu Lanyard Saat Ditarik (`Tentang Bengkel`)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Kartu identitas lanyard pada seksi `#tentang-bengkel` terpotong (*clipped*) oleh batas kontainer dan `<canvas>` saat ditarik ke kanan, bawah, atas, maupun kiri.
+- **Hasil Teknis:**
+  - `src/utils/lanyardPhysics.js`: mengekstrak fisika Verlet (`integrate`, `solve`, `spinStep`, `swingAngle`) serta menambahkan `computeCanvasBounds` (kalkulasi kanvas penuh selebar viewport + ruang vertikal atas/bawah dengan batas tekstur GPU `4096px`) dan `clampPointVelocities` (penjaga kecepatan pantulan saat dilepas dari tarikan jauh).
+  - `src/components/ui/LanyardBadge.jsx`: melepas `overflow-hidden`, memperluas `<canvas>` melampaui batas slot dengan *dirty-rect clearing* agar ringan, menggambar dudukan pin & kerah logam putar 360° pada pangkal tali, dan mengatur `pointer-events: none` pada wadah agar area sekitar tidak memblokir interaksi halaman.
+  - `src/components/workshop-story.css`: menambahkan `overflow-x: clip; overflow-y: visible;` pada `.story-section` (aman untuk `position: sticky` dan bebas *horizontal scroll*), mengangkat `.story-lanyard-slot` tepat ke garis pembatas `.story-heading` dengan `z-index: 5` agar kartu melayang bersih di atas teks maupun foto baris kedua.
+  - `tests/lanyardPhysics.test.js`: menambahkan 3 uji unit untuk batas kanvas, *velocity clamp*, dan stabilitas pantulan Verlet.
+- **Validasi & Koreksi Manusia:**
+  - Verifikasi visual Chrome pada `1440×900` (tarik kanan-bawah, kanan jauh, atas melewati judul, bawah melewati foto baris 2, kiri, klik balik kartu, serta morph ke `#galeri-bengkel`), `390×844` (sentuh/mobile), dan `360×740` (`prefers-reduced-motion: reduce`) tanpa clipping dan **0 px overflow horizontal**.
+  - `npm test` lulus **164/164** dan `npm run build` sukses tanpa error.
+
+### [2026-12-30] Perbaikan Stutter Saat Ganti Matic ke Manual di Estimasi Servis & Perawatan Berkala
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Perpindahan jenis motor Matic ↔ Manual pada `#estimasi` maupun `#cek-oli` terasa patah-patah (*stutter*) dan memicu loncatan layout vertikal sesaat.
+- **Hasil Teknis:**
+  - `src/modules/anatomy/studio.js`, `src/modules/anatomy/MotorcycleAnatomy.jsx`, & `src/modules/anatomy/anatomy.css`: menambahkan deteksi oklusi berbasis `--lip-height` & cakupan area motor 3D serta penanda `deferUntilFocused` untuk perubahan eksternal dari `#cek-oli`/`#estimasi` (memakai cache `inView`/`lowerActive` agar bebas *forced reflow* di `useLayoutEffect`), menonaktifkan readback `toDataURL` saat seksi bawah aktif, menunda rebuild geometri Three.js & kompilasi shader sampai `#anatomi` kembali menjadi fokus layar, menonaktifkan fetch gambar fallback `1040px` saat mode 3D aktif, dan menjeda animasi CSS dekoratif saat studio *paused*.
+  - `src/modules/oil/OilCalculatorSection.jsx` & `src/index.css`: menyeragamkan catatan disclaimer oli untuk Matic/Manual (`min-height: 2.9em` pada `.oil-meter-note--disclaimer`), menstabilkan tinggi label kondisi kaca intip (`.oil-inspect-value` `min-height: 2.5em`) agar kartu tidak melompat 17 px saat ganti model beda interval, menambahkan `decoding="async"` pada thumbnail motor, serta melewati loop spring `displayPct` ketika `#cek-oli` tertutup.
+  - `src/App.jsx`: membungkus seksi yang tidak terdampak dengan `React.memo`, menstabilkan callback (`useCallback`), dan menggabungkan pembaruan `anatomyModel` secara atomik untuk menghindari re-render beruntun lintas halaman.
+  - `src/modules/estimator/ServiceEstimator.jsx` & `src/styles/workshop-services.css`: mengganti `filter: drop-shadow` + `clip-path` popover pemilih motor ke `box-shadow` standar setelah animasi buka selesai (`data-settled="true"`) agar animasi tab & tombol di dalamnya tidak me-raster ulang drop-shadow setiap frame.
+- **Validasi & Koreksi Manusia:**
+  - Profiling Chrome produksi pada `1440×900`, `1024×980`, `390×844`, dan `360×740`: di `#estimasi` `FireAnimationFrame` turun dari **762 ms → 3,8 ms** (0 long task), di `#cek-oli` (termasuk posisi gulir `oilTop = +40/+60/+200 px`) `FireAnimationFrame` turun dari **1.185–1.368 ms → 1,7 ms** (**0 long task**, 103–104 frame lancar, dan loncatan 17 px saat ganti `NMAX → Manual` hilang total). Sinkronisasi 3D saat gulir balik ke `#anatomi` maupun ganti motor langsung di `#anatomi` tetap berjalan normal.
+  - `npm test` lulus **177/177** dan `npm run build` sukses tanpa error.
+
 ### [2026-12-31] Pembalikan Gauge Perawatan Berkala (0%→100% Redline) & `wearBasis` per Komponen
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
 - **Masalah / Target:** Pada kalkulator `#cek-oli`, tampilan `Sisa pakai (100%→0%)` membuat busur merah hampir hilang saat kondisi paling darurat dan arah jarum berlawanan dengan slider jarak. Selain itu, komponen mekanis ikut terkunci oleh batas hari padahal keausannya dominan jarak tempuh, dan label kaca intip oli tetap bertuliskan *"Keruh pekat"* meski pemicunya usia waktu.
@@ -711,3 +735,76 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Mempertahankan string status `ALLOWED_OIL_STATUS` (`Aman`, `Persiapan Ganti`, `Sudah Saatnya Ganti`) dan kontrak `AssistantShell.jsx`.
 - **Validasi & Koreksi Manusia:**
   - Menjalankan `npm test` dan `npm run build` setelah perubahan.
+
+### [2026-12-31] Navbar kapsul dan indikator ban
+- Tujuh tautan langsung menggantikan dialog navigasi. Pil memakai warna peach di atas hijau pinus. Ban berputar sesuai jarak dan arah ketika bagian aktif, hover atau fokus berubah. Mode reduced motion memindahkan penanda seketika.
+- Acuan statis menu ardanprem.space melalui REA (ev_afb6a1e3a562195dfb977a0d74a1764f621cf6d5ec5c0b6ce4325b1486e455fb). Durasi 550 ms dan kurva back.out(1.5) diadaptasi ke CSS. Ban SVG dibuat khusus untuk bengkel.
+- Validasi Chrome 360×740, 390×844 dan 1440×900. Ketujuh hash cocok dengan aria-current, tanpa overflow horizontal. npm test lulus 177/177 dan build sukses dengan peringatan ukuran chunk.
+
+### [2026-12-31] Gulir halus dan akselerasi ban navbar
+- Klik menu menggulir selama 960–1510 ms sesuai jarak antarmenu. Hover memindahkan pil saja. Ban menunggu 110 ms sebelum berakselerasi dan mengerem di tujuan.
+- Mencegah timer Galeri mengambil alih navigasi. Input manual membatalkan perjalanan dan mengembalikan penanda ke bagian yang terlihat.
+- Uji Chrome pada build produksi lebar 390 dan 1440 px dari Beranda ke Lokasi serta interupsi saat kembali. Keduanya sampai di tujuan dan penanda mengikuti posisi setelah interupsi.
+
+### [2026-12-31] Penanda navbar tetap saat kursor lewat
+- Pil dan ban memakai satu tujuan yang berubah saat aktivasi tautan atau gulir. Fokus keyboard tetap terlihat melalui outline.
+
+### [2026-12-31] Optimasi Performa Menyeluruh (Zero Perubahan Desain, UI, Fitur & Animasi)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Mempercepat waktu muat awal, menurunkan beban CPU/GPU saat idle & scroll, dan memperkecil bundel awal tanpa mengubah satu pun tampilan visual, fitur, tata letak, maupun animasi.
+- **Hasil Teknis:**
+  - **Kompilasi Shader WebGL Asinkron & Bebas Stall (`src/components/benchScene.js`, `src/modules/anatomy/studio.js`):** Menonaktifkan `renderer.debug.checkShaderErrors` pada build produksi, memanfaatkan `renderer.compileAsync(scene, camera)` (paralel di latar belakang) pada Hero Workbench maupun 3D Anatomi, menunggu HDR studio (`studio.hdr`/`studio-lite.hdr` dengan fallback 650 ms) sebelum kompilasi pertama agar shader PBR tidak dikompilasi dua kali, serta menunda readback `toDataURL` saat transisi portal galeri aktif.
+  - **Eliminasi DOM Thrashing Idle & Scroll (`src/components/benchScene.js`, `src/modules/anatomy/studio.js`, `src/components/WorkshopGalleryWall.jsx`):** Meng-cache penulisan `--bench-lift`, `opacity`, `visibility`, dan `--scrim-o` di Hero (berhenti memicu `UpdateLayoutTree`/`Layerize` tiap frame idle), melewati `wake()` Hero saat scroll di bawah Hero (`p === 1`), menyatukan pembacaan oklusi `studio.js` ke satu `requestAnimationFrame`, dan melewati `render()` `WorkshopGalleryWall` ketika seksi di luar layar (`targetP === smoothP && targetEnterP === enterP`).
+  - **Code Splitting, Lazy Media & Pemangkasan DOM Mati (`src/App.jsx`, `src/utils/morphNavigate.js`, `vite.config.js`, `src/modules/anatomy/MotorcycleAnatomy.jsx`, `src/components/WorkshopGalleryWall.jsx`):** Mengubah `MotorcycleAnatomy` ke `React.lazy` dengan placeholder `<div id="anatomi">` berdimensi identik dan stagger idle preload agar `vendor-motion` (165 kB) + `MotorcycleAnatomy` (27 kB JS + 49 kB CSS) keluar dari jalur kritis awal; memecah `vendor-react`, `vendor-motion`, dan `vendor-three` di `vite.config.js`; mengubah gambar offscreen galeri & fallback 3D ke `loading="lazy"`; serta menghapus render `<Scooter />` yang tersembunyi permanen (`display: none !important`, memangkas ~300–470 simpul SVG DOM mati).
+  - **Jeda Animasi Offscreen, Penundaan Scan Slogan & Optimasi Geometri 3D (`src/modules/anatomy/MotorcycleAnatomy.jsx`, `src/modules/oil/OilCalculatorSection.jsx`, `src/index.css`, `src/components/Hero.jsx`, `src/modules/anatomy/surfaces.js`):** Memulai `#anatomi` dengan `data-studio-paused="true"` dan menambah `IntersectionObserver` `data-oil-paused` untuk menjeda ombak oli di luar layar, menunda `dotRenderer.resample()` hingga idle/saat slogan mendekat, serta mengganti alokasi array sementara di `grain()`/`surface()`/`finish()` `surfaces.js` dengan `TypedArray` + `warmGrainCache()` bertahap saat idle.
+- **Validasi & Koreksi Manusia:**
+  - Benchmark Chrome CDP produksi (`1440×900`, uncached): FCP turun **516 ms → 316 ms** (-39%), TBT awal turun **2.054 ms → 598 ms** (-71%, *freeze* 1.655 ms hilang total), transfer awal turun **1.413,8 KB → 1.105,4 KB** (-308 KB), bundel entri utama `index-*.js` turun **589,2 KB → 232,9 KB** + `index-*.css` **245,4 KB → 202,3 KB**, idle Hero `UpdateLayoutTree` turun **152 → 0** & `Paint` **192 → 0**, idle `#estimasi` **0 ms**, dan *max frame freeze* scroll turun **1.437,6 ms → 768,3 ms** (total long task scroll -61%).
+  - Verifikasi lintas viewport (`1440×900`, `390×844`, `360×740`, dan `prefers-reduced-motion: reduce`): **0 error konsol**, **0 px overflow horizontal**, dot-matrix slogan, 3D Anatomi, serta toggle Matic ↔ Manual di `#cek-oli` dan `#estimasi` berjalan normal.
+  - `npm test` lulus **177/177** dan `npm run build` sukses tanpa error.
+
+### [2026-12-31] Ukuran logo dan transisi dari hero
+- Kapsul logo desktop setinggi 44 px, ikon 24 px dan teks 16 px. Pusat kapsul sejajar dengan navbar. Judul merapat ke posisi akhir saat bingkai dan ikon muncul bertahap.
+- Pada layar tanpa kapsul logo, judul memudar setelah tersusun sebaris agar tidak meluncur ke posisi kosong.
+- Build berhasil. Pemeriksaan visual Chrome pada 1440×900 termasuk gulir balik, 390×844 dan 360×740 menunjukkan posisi logo sesuai serta tidak ada overflow horizontal.
+
+### [2026-12-31] Navigasi bulat di HP dan transisi ke logo
+- Pada lebar hingga 700 px, logo bengkel di kiri menggantikan ikon rumah dan menjadi tujuan animasi judul hero. Tombol menu bulat kanan membuka tujuh tautan dan ban mengikuti pilihan di atas tombol.
+- Pengujian Chrome produksi 360×740 dan 390×844 mencakup buka menu, Escape, pilih Lokasi dan kembali lewat logo. Posisi gulir akhir 0, tanpa overflow horizontal. Navbar horizontal tetap tampil pada 1440×900. Build berhasil.
+
+### [2026-12-31] Panel menu HP dan lompatan ban
+- Tombol 46 px melebar ke kiri lalu memanjang ke bawah dalam satu panel. Saat menutup, urutannya terbalik. Ban muncul di sisi teks aktif dan melompat ke baris pilihan sebelum panel dilipat. Pengaturan reduced motion menonaktifkan animasi dan jeda.
+- Validasi Chrome produksi lebar 360 dan 390 px. Lebar mencapai 221 px saat tinggi masih 46 px, lalu panel terbuka penuh hingga 224 × 362 px. Pemilihan Lokasi dan Escape menutup panel kembali menjadi lingkaran. Desktop tetap memakai navbar horizontal.
+
+### [2026-12-31] Gerak panel dan pilihan lintas fitur
+- FoldPanel menyatukan 13 permukaan di Anatomi, Perawatan, Estimasi, pilihan tanggal/jam dan ringkasan WA. Lebar dibuka sebelum tinggi, isi masuk berurutan, dan penutupan membalik urutan tanpa meregangkan teks. Mode reduced motion melewati gerakan.
+- Kartu Anatomi membuka dari titik yang dipilih. Pil filter dan pengalih tampilan lokasi memakai pegas yang sama. Iframe Street View tetap punya ukuran saat tertutup panel untuk mencegah zoom NaN.
+
+### [2026-12-31] Perbaikan Stutter Klik Thumbnail Galeri Bengkel (Samping & Jauh)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Saat mengklik thumbnail foto di samping maupun yang jauh pada `#galeri-bengkel`, pergerakan terasa tersendat (*stutter*) dan berhenti-berhenti di tiap slide perantara.
+- **Hasil Teknis:**
+  - `src/components/WorkshopGalleryWall.jsx`: menambahkan mode *direct glide* terkalibrasi (`fromDisplay → targetIdx`) dengan durasi adaptif jarak saat klik thumbnail/swipe/panah agar meluncur kontinu mengikuti kurva C2 `smoothScrollToY` 1:1 tanpa dead-zone `steppedIndex` dan tanpa *double-lag* `tau=76ms` (scroll manual tetap memakai `steppedIndex` + inersia yang sama); menghapus re-render React `setActiveSlot` dengan pembaruan `tabIndex` langsung via ref; meng-cache penulisan style DOM di `render()`; serta menaikkan `loading="eager"` + `img.decode()` pada elemen `<img>` galeri saat pengguna mendekati `#galeri-bengkel`.
+  - `src/utils/morphNavigate.js`, `src/modules/anatomy/MotorcycleAnatomy.jsx`, & `src/modules/anatomy/studio.js`: memancarkan event `bjm:smooth-scroll-end` saat `smoothScrollToY` selesai/dibatalkan dan menunda konstruksi mesh `createStudio()` serta kompilasi/render 3D tersembunyi (`data-portal-conceal="on"`) selama *smooth scroll* berlangsung agar tidak memblokir transisi klik thumbnail jauh.
+- **Validasi & Koreksi Manusia:**
+  - Profiling Chrome CDP produksi (`1440×900`): klik samping `Slide 0 → 1` respons awal terpangkas **319 ms → 158 ms** (0 long task), klik jauh balik `Slide 7 → 1` turun dari **maxDt 169,6 ms + 5 jeda berhenti → maxDt 10,4 ms (0 slow frame, 0 long task, 0 jeda berhenti)**, dan klik jauh `Slide 1 → 7` / `1 → 8` tidak lagi membeku `1.313 ms` / `294 ms` di tengah transisi.
+  - `npm test` lulus **177/177** dan `npm run build` sukses tanpa error.
+- Chrome produksi pada 390×844 dan 1440×900 serta reduced motion pada 360×740. Uji mencakup pemilih komponen, filter, panel spare part, perpindahan peta dan Escape. Uji 390 px juga mencakup pembalikan cepat dropdown motor, kartu pin dan kalender. Tidak ada error zoom pada pengujian ulang. 177/177 tes lulus dan build berhasil dengan peringatan ukuran chunk.
+
+### [2026-12-31] Transisi tombol Asisten AI
+- Tombol hijau beserta label melebar ke kiri selama 320 ms, lalu panel naik mulai 290 ms. Penutupan biasa membalik urutan. Gestur geser tutup dan mode reduced motion dipertahankan.
+- Uji Chrome produksi 390×844 dan 1440×900 menunjukkan tinggi tetap hingga 280 ms. Buka ulang saat menutup dan mode reduced motion di 360×740 berfungsi. Build berhasil dengan peringatan ukuran chunk.
+
+### [2026-12-31] Transisi Pesan WA dari kiri bawah dan ukuran lambang
+- Tombol Pesan WA mempertahankan ikon, label, dan jumlah item sambil melebar ke kanan selama 320 ms. Panel mulai naik setelah 290 ms dan menyusut dalam urutan sebaliknya. Lebar awal mengikuti pengukuran tombol dan posisi mengikuti safe area.
+- Lambang navbar menjadi 34 px di HP dan 30 px di desktop, dengan bingkai tetap. Transisi hero mengukur ukuran lambang dari CSS. Lambang di header asisten menjadi 26 px.
+- Uji Chrome build produksi 390×844 dan 1440×900 menunjukkan jarak kiri 16 px dan bawah 18 px tetap sama dengan tombol. Escape mengembalikan tombol. Reduced motion 360×740 langsung terbuka. Tidak ada pesan yang dikirim.
+
+### [2026-12-31] Profiling dan optimasi tanpa menurunkan kualitas visual
+- Estimasi dan Lokasi memakai placeholder yang sudah ada sampai mendekati Galeri dan menunggu akhir gulir bila masih jauh. Tautan langsung, hash, dan bagian yang mendekati layar memicu pemuatan segera. Persiapan tekstur studio dimulai mendekati galeri. Font Inter Tight Latin diprioritaskan sejak HTML.
+- Membatasi pembaruan CSS hero, teks profil dan kilau tanda pengenal ke elemen pemakai. Melewati penggambaran slogan yang tidak berubah dan menggabungkan permintaan decode foto yang sama. Resolusi, aset, durasi dan kurva animasi dipertahankan.
+- Sampel Chrome headless build produksi lokal, satu kali sebelum dan sesudah per profil. Gulir 0–3400 px selama 3,3 detik dengan requestAnimationFrame. Pada 390×844 DPR 2 CPU 4× lebih lambat, jumlah callback 52 → 90, waktu hitung ulang gaya 873 → 540 ms, total durasi long task ketika gulir 2626 → 694 ms. Masih ada long task 407 ms setelah gulir berhenti. Pada 1440×900 DPR 1 tanpa perlambatan, callback 266 → 277, waktu hitung ulang gaya 911 → 352 ms, durasi kerja main thread 2151 → 1619 ms. Sampel ini bukan pengukuran perangkat fisik atau jaminan FPS.
+- Cek navigasi Beranda ke Lokasi dan kembali ke Galeri pada kedua ukuran, tautan langsung #estimasi pada 360×740, tanpa overflow horizontal. 177 tes lulus dan build sukses. Vite memperingatkan ukuran vendor-three sekitar 531 kB sebelum gzip.
+
+### [2026-12-31] Tepi transisi Asisten AI
+- Warna tepi dan latar panel mengikuti tinggi bukaan agar garis putih tidak terlihat di sisi kanan dan bawah saat tombol masih berbentuk pil. Tampilan panel terbuka tetap sama.
+- Build berhasil. Frame buka dan tutup diuji di Chrome desktop 1440×900 dengan transisi dijeda. Tepi dan latar sama-sama hijau saat terlipat.

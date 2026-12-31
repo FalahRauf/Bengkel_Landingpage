@@ -806,8 +806,8 @@ html:has(#anatomi:target) {
   opacity: 1;
   visibility: visible;
   transition:
-    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.22s ease 0.04s,
+    grid-template-rows .4s cubic-bezier(.3,.65,.05,1),
+    opacity .26s ease .09s,
     visibility 0s linear 0s;
 }
 .orb-guide-panel-inner {
@@ -1490,7 +1490,7 @@ html:has(#anatomi:target) {
   animation: orb-detail-pop .32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .orb-morph-from-pin .orb-card > * {
-  animation: soft-in .26s cubic-bezier(0.22, 1, 0.36, 1) .14s backwards;
+  animation: soft-in .42s cubic-bezier(.19,1,.22,1) .22s backwards;
 }
 @keyframes orb-detail-pop {
   from { opacity: 0; transform: translateY(8px) scale(.985) }
@@ -2600,6 +2600,14 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-scene:focus-visible {
   outline: 2px solid var(--pine);
   outline-offset: -4px;
+}
+
+#anatomi[data-studio-paused='true'] .orb-pin span::after,
+#anatomi[data-studio-paused='true'] .orb-switch,
+#anatomi[data-studio-paused='true'] .orb-switch::before,
+#anatomi[data-studio-paused='true'] .orb-switch::after,
+#anatomi[data-studio-paused='true'] .orb-switch svg {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

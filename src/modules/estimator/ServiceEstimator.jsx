@@ -1,3 +1,4 @@
+import FoldPanel from '../../components/ui/FoldPanel'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
@@ -135,6 +136,7 @@ export default function ServiceEstimator({
   const customInputRef = useRef(null)
   const vehiclePhaseRef = useRef('closed')
   const vehicleCloseTimerRef = useRef(null)
+  const vehicleSettleTimerRef = useRef(null)
   const vehicleRaf1Ref = useRef(null)
   const vehicleRaf2Ref = useRef(null)
   const detailSheetRef = useRef(null)
@@ -149,12 +151,6 @@ export default function ServiceEstimator({
   const segSpring = reducedMotion
     ? { duration: 0 }
     : selectionSpring
-  const morphSheetTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.24, ease: panelEase }
-  const morphSheetExitTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.18, ease: panelEase }
   const morphDropTransition = reducedMotion
     ? { duration: 0 }
     : { duration: 0.24, ease: panelEase }
@@ -167,6 +163,7 @@ export default function ServiceEstimator({
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
   const [vehiclePhase, setVehiclePhase] = useState('closed')
+  const [vehicleSettled, setVehicleSettled] = useState(false)
   const [vehicleAnchor, setVehicleAnchor] = useState({ width: 224, height: 36, originX: 1 })
   const [groupSwitched, setGroupSwitched] = useState(false)
   const [activeCategory, setActiveCategory] = useState('harian')
@@ -201,6 +198,7 @@ export default function ServiceEstimator({
   useEffect(() => {
     return () => {
       if (vehicleCloseTimerRef.current) clearTimeout(vehicleCloseTimerRef.current)
+      if (vehicleSettleTimerRef.current) clearTimeout(vehicleSettleTimerRef.current)
       if (vehicleRaf1Ref.current !== null) cancelAnimationFrame(vehicleRaf1Ref.current)
       if (vehicleRaf2Ref.current !== null) cancelAnimationFrame(vehicleRaf2Ref.current)
     }
@@ -210,6 +208,10 @@ export default function ServiceEstimator({
     if (vehicleCloseTimerRef.current) {
       clearTimeout(vehicleCloseTimerRef.current)
       vehicleCloseTimerRef.current = null
+    }
+    if (vehicleSettleTimerRef.current) {
+      clearTimeout(vehicleSettleTimerRef.current)
+      vehicleSettleTimerRef.current = null
     }
     if (vehicleRaf1Ref.current !== null) {
       cancelAnimationFrame(vehicleRaf1Ref.current)
@@ -245,14 +247,29 @@ export default function ServiceEstimator({
     })
   }
 
+  const scheduleVehicleSettle = () => {
+    if (vehicleSettleTimerRef.current) clearTimeout(vehicleSettleTimerRef.current)
+    vehicleSettleTimerRef.current = setTimeout(() => {
+      vehicleSettleTimerRef.current = null
+      if (vehiclePhaseRef.current === 'open') setVehicleSettled(true)
+    }, 780)
+  }
+
   const openVehiclePopover = () => {
     if (vehiclePhaseRef.current === 'open' || vehiclePhaseRef.current === 'opening') return
     clearVehicleTimers()
     measureVehicleAnchor()
     setGroupSwitched(false)
+    setVehicleSettled(false)
     const wasClosing = vehiclePhaseRef.current === 'closing'
-    if (prefersReducedMotion() || wasClosing) {
+    if (prefersReducedMotion()) {
       updateVehiclePhase('open')
+      setVehicleSettled(true)
+      return
+    }
+    if (wasClosing) {
+      updateVehiclePhase('open')
+      scheduleVehicleSettle()
       return
     }
     updateVehiclePhase('opening')
@@ -261,6 +278,7 @@ export default function ServiceEstimator({
       vehicleRaf2Ref.current = requestAnimationFrame(() => {
         vehicleRaf2Ref.current = null
         updateVehiclePhase('open')
+        scheduleVehicleSettle()
       })
     })
   }
@@ -269,6 +287,7 @@ export default function ServiceEstimator({
     if (vehiclePhaseRef.current === 'closed' || vehiclePhaseRef.current === 'closing') return
     clearVehicleTimers()
     measureVehicleAnchor()
+    setVehicleSettled(false)
     if (prefersReducedMotion()) {
       updateVehiclePhase('closed')
     } else {
@@ -826,7 +845,11 @@ export default function ServiceEstimator({
           </button>
 
           {vehicleMounted && (
-            <div className="est-vehicle-popover-wrap" data-state={vehiclePhase}>
+            <div
+              className="est-vehicle-popover-wrap"
+              data-state={vehiclePhase}
+              data-settled={vehicleSettled ? 'true' : undefined}
+            >
               <div
                 ref={vehiclePopoverRef}
                 id={vehicleDrawerId}
@@ -834,6 +857,7 @@ export default function ServiceEstimator({
                 aria-label="Pilih jenis dan model motor"
                 className="est-vehicle-popover"
                 data-state={vehiclePhase}
+                data-settled={vehicleSettled ? 'true' : undefined}
                 data-switched={groupSwitched || undefined}
                 style={{
                   '--est-pill-w': `${vehicleAnchor.width}px`,
@@ -1192,16 +1216,12 @@ export default function ServiceEstimator({
                 exit={{ opacity: 0 }}
                 transition={morphDropTransition}
               >
-                <motion.div
+                <FoldPanel
                   ref={detailSheetRef}
                   tabIndex={-1}
                   data-reveal="center"
                   className="est-detail-sheet"
                   onClick={(e) => e.stopPropagation()}
-                  initial={false}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
-                  transition={morphSheetTransition}
                 >
               <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
               <header className="est-detail-head">
@@ -1321,7 +1341,7 @@ export default function ServiceEstimator({
                   </>
                 )}
               </footer>
-                </motion.div>
+                </FoldPanel>
               </motion.div>
             )}
           </AnimatePresence>,
@@ -1345,20 +1365,16 @@ export default function ServiceEstimator({
                 exit={{ opacity: 0 }}
                 transition={morphDropTransition}
               >
-                <motion.div
+                <FoldPanel
                   ref={notaSheetRef}
                   tabIndex={-1}
                   data-reveal="bottom"
                   className="est-sheet est-sheet--nota"
                   onClick={(e) => e.stopPropagation()}
-                  initial={false}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 24, transition: morphSheetExitTransition }}
-                  transition={morphSheetTransition}
                 >
                   <div className="est-sheet-handle" aria-hidden="true" />
                   {renderReceiptBody({ inSheet: true })}
-                </motion.div>
+                </FoldPanel>
               </motion.div>
             )}
           </AnimatePresence>,
@@ -1382,16 +1398,12 @@ export default function ServiceEstimator({
                 exit={{ opacity: 0 }}
                 transition={morphDropTransition}
               >
-                <motion.div
+                <FoldPanel
                   ref={partsSheetRef}
                   tabIndex={-1}
                   data-reveal="center"
                   className="est-parts-sheet"
                   onClick={(e) => e.stopPropagation()}
-                  initial={false}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
-                  transition={morphSheetTransition}
                 >
                   <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
                   <header className="est-parts-sheet-head">
@@ -1417,7 +1429,7 @@ export default function ServiceEstimator({
                       </div>
                     ))}
                   </div>
-                </motion.div>
+                </FoldPanel>
               </motion.div>
             )}
           </AnimatePresence>,

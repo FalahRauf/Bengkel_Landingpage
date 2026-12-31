@@ -10,30 +10,48 @@ const signed = (n, e) => Math.sign(n) * Math.abs(n) ** e
 // A swept panel uses two independent splines for its silhouette and one for
 // its width. Duplicate seam vertices for UVs, then weld only their normals.
 function surface(rows, cols, sample) {
-  const p = [],
-    uv = [],
-    ix = []
+  const vertCount = (rows + 1) * (cols + 1)
+  const p = new Float32Array(vertCount * 3)
+  const uv = new Float32Array(vertCount * 2)
+  const ix = vertCount > 65535 ? new Uint32Array(rows * cols * 6) : new Uint16Array(rows * cols * 6)
+  let pOff = 0
+  let uvOff = 0
+  let ixOff = 0
   for (let i = 0; i <= rows; i++) {
+    const a = i / rows
     for (let j = 0; j <= cols; j++) {
-      const a = i / rows,
-        b = j / cols,
-        k = i * (cols + 1) + j
-      p.push(...sample(a, b * tau))
-      uv.push(a, b)
-      if (i && j) ix.push(k - cols - 2, k - 1, k, k - cols - 2, k, k - cols - 1)
+      const b = j / cols
+      const k = i * (cols + 1) + j
+      const pt = sample(a, b * tau)
+      p[pOff++] = pt[0]
+      p[pOff++] = pt[1]
+      p[pOff++] = pt[2]
+      uv[uvOff++] = a
+      uv[uvOff++] = b
+      if (i && j) {
+        ix[ixOff++] = k - cols - 2
+        ix[ixOff++] = k - 1
+        ix[ixOff++] = k
+        ix[ixOff++] = k - cols - 2
+        ix[ixOff++] = k
+        ix[ixOff++] = k - cols - 1
+      }
     }
   }
   const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  g.setIndex(ix)
+  g.setAttribute('position', new T.BufferAttribute(p, 3))
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  g.setIndex(new T.BufferAttribute(ix, 1))
   g.computeVertexNormals()
   const n = g.attributes.normal
+  const v = new V()
+  const v2 = new V()
   for (let i = 0; i <= rows; i++) {
     const a = i * (cols + 1),
       b = a + cols
-    const v = new V().fromBufferAttribute(n, a).add(new V().fromBufferAttribute(n, b)).normalize()
-    for (const k of [a, b]) n.setXYZ(k, v.x, v.y, v.z)
+    v.fromBufferAttribute(n, a).add(v2.fromBufferAttribute(n, b)).normalize()
+    n.setXYZ(a, v.x, v.y, v.z)
+    n.setXYZ(b, v.x, v.y, v.z)
   }
   return g
 }
@@ -52,37 +70,69 @@ function grain(kind, lite) {
   const heights = new Float32Array(n * n),
     pixels = new Uint8Array(n * n * 4),
     finish = new Uint8Array(n * n * 4)
-  const dots = Array.from({ length: 256 }, () => [random(), random()])
-  for (let y = 0; y < n; y++)
+  const dotX = new Float32Array(256)
+  const dotY = new Float32Array(256)
+  for (let i = 0; i < 256; i++) {
+    dotX[i] = random()
+    dotY[i] = random()
+  }
+  const isVinyl = kind === 'vinyl'
+  const isTurned = kind === 'turned'
+  const invN16 = 16 / n
+  const turnedFreq = (tau * 37) / n
+  for (let y = 0; y < n; y++) {
+    const rowOff = y * n
+    const turnedWave = isTurned ? 0.3 + 0.3 * Math.sin(turnedFreq * y) : 0
+    const w = y * invN16
+    const wFloor = Math.floor(w)
     for (let x = 0; x < n; x++) {
       let v = random()
-      if (kind === 'vinyl') {
-        const u = (x * 16) / n,
-          w = (y * 16) / n
+      if (isVinyl) {
+        const u = x * invN16
+        const uFloor = Math.floor(u)
         let d = 2,
           f = 2
-        for (let j = Math.floor(w) - 1; j <= Math.floor(w) + 1; j++)
-          for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
-            const [dx, dy] = dots[(j & 15) * 16 + (i & 15)]
-            const h = (u - i - dx) ** 2 + (w - j - dy) ** 2
+        for (let j = wFloor - 1; j <= wFloor + 1; j++) {
+          const jRow = (j & 15) * 16
+          const dyBase = w - j
+          for (let i = uFloor - 1; i <= uFloor + 1; i++) {
+            const idx = jRow + (i & 15)
+            const ox = u - i - dotX[idx]
+            const oy = dyBase - dotY[idx]
+            const h = ox * ox + oy * oy
             if (h < d) {
               f = d
               d = h
             } else if (h < f) f = h
           }
-        v = 0.13 * v + 0.86 * Math.min(1, Math.sqrt(f - d) * 2.25)
-      } else if (kind === 'turned') v = 0.4 * v + 0.3 + 0.3 * Math.sin((tau * y * 37) / n)
-      heights[y * n + x] = v
+        }
+        const edge = Math.sqrt(f - d) * 2.25
+        v = 0.13 * v + 0.86 * (edge < 1 ? edge : 1)
+      } else if (isTurned) {
+        v = 0.4 * v + turnedWave
+      }
+      heights[rowOff + x] = v
     }
-  for (let y = 0; y < n; y++)
+  }
+  for (let y = 0; y < n; y++) {
+    const rowOff = y * n
+    const nextRowOff = ((y + 1) % n) * n
     for (let x = 0; x < n; x++) {
-      const k = y * n + x,
+      const k = rowOff + x,
         h = heights[k]
-      const dx = h - heights[y * n + ((x + 1) % n)],
-        dy = h - heights[((y + 1) % n) * n + x]
-      pixels.set([128 + dx * 100, 128 + dy * 100, 255, 255], k * 4)
-      finish.set([255, Math.floor(190 + 65 * h), 255, 255], k * 4)
+      const dx = h - heights[rowOff + ((x + 1) % n)],
+        dy = h - heights[nextRowOff + x]
+      const o = k * 4
+      pixels[o] = 128 + dx * 100
+      pixels[o + 1] = 128 + dy * 100
+      pixels[o + 2] = 255
+      pixels[o + 3] = 255
+      finish[o] = 255
+      finish[o + 1] = (190 + 65 * h) | 0
+      finish[o + 2] = 255
+      finish[o + 3] = 255
     }
+  }
   const make = (bytes) => {
     const map = new T.DataTexture(bytes, n, n)
     map.wrapS = map.wrapT = T.RepeatWrapping
@@ -97,6 +147,21 @@ function grain(kind, lite) {
   const result = { normalMap: make(pixels), roughnessMap: make(finish) }
   GRAIN_CACHE.set(key, result)
   return result
+}
+
+export function warmGrainCache(lite) {
+  const kinds = ['flake', 'grain', 'turned', 'vinyl']
+  let idx = 0
+  const step = () => {
+    if (idx >= kinds.length) return
+    grain(kinds[idx++], lite)
+    if (idx < kinds.length) {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(step, { timeout: 1500 })
+      else window.setTimeout(step, 40)
+    }
+  }
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(step, { timeout: 1500 })
+  else window.setTimeout(step, 40)
 }
 
 export function coachwork(lite, paint, overrides = null) {
@@ -543,6 +608,7 @@ export function coachwork(lite, paint, overrides = null) {
     return put(g, 'rubber', geo)
   }
   // Batch per moving assembly and finish. Preserve UVs and smooth normals.
+  const tmpMat = new T.Matrix4()
   function finish(group) {
     const batches = new Map()
     group.updateWorldMatrix(true, true)
@@ -561,15 +627,18 @@ export function coachwork(lite, paint, overrides = null) {
       }
       if (!g.attributes.normal) g.computeVertexNormals()
       if (!g.attributes.uv || g.type === 'ExtrudeGeometry' || o.geometry.type === 'ExtrudeGeometry') {
-        const p = g.attributes.position,
-          uv = []
-        for (let i = 0; i < p.count; i++) uv.push(p.getX(i) / 96, p.getY(i) / 96)
-        g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+        const p = g.attributes.position
+        const uv = new Float32Array(p.count * 2)
+        for (let i = 0; i < p.count; i++) {
+          uv[i * 2] = p.getX(i) / 96
+          uv[i * 2 + 1] = p.getY(i) / 96
+        }
+        g.setAttribute('uv', new T.BufferAttribute(uv, 2))
       }
       for (const attr of Object.keys(g.attributes)) {
         if (!['position', 'normal', 'uv'].includes(attr)) g.deleteAttribute(attr)
       }
-      g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))
+      g.applyMatrix4(tmpMat.multiplyMatrices(inv, o.matrixWorld))
       if (!batches.has(m)) batches.set(m, [])
       batches.get(m).push(g)
     })

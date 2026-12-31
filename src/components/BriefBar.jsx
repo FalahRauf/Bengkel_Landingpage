@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import FoldPanel from './ui/FoldPanel'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MessageCircle, Copy, Check, X } from 'lucide-react'
 import ObsidianDatePicker from './ObsidianDatePicker.jsx'
 import WarmTimePicker from './WarmTimePicker.jsx'
@@ -82,6 +84,9 @@ export default function BriefBar({
       ]
   const [selectedContactId, setSelectedContactId] = useState(() => contacts[0]?.id || 'business')
   const activeContact = contacts.find((c) => c.id === selectedContactId) || contacts[0]
+  const reduced = useReducedMotion()
+  const launcherRef = useRef(null)
+  const [triggerWidth, setTriggerWidth] = useState(144)
   const closeButtonRef = useRef(null)
   const dialogRef = useRef(null)
   const previousFocusRef = useRef(null)
@@ -211,52 +216,83 @@ export default function BriefBar({
     }
   }
 
-  if (!isOpen && !hasBriefBar) return null
+  useLayoutEffect(() => {
+    const button = launcherRef.current
+    if (!button) return
+    const measure = () => setTriggerWidth(button.offsetWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [hasBriefBar])
+
+  const label = (
+    <>
+      <MessageCircle aria-hidden="true" className="h-4 w-4 text-[var(--peach)]" />
+      <span>Pesan WA</span>
+      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--peach)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--walnut)]">
+        {queuedCount}
+      </span>
+    </>
+  )
 
   return (
     <>
-      {!isOpen && hasBriefBar && (
+      {hasBriefBar && (
         <button
+          ref={launcherRef}
           type="button"
-          data-hero-hidden={hiddenInHero ? 'true' : 'false'}
-          aria-hidden={hiddenInHero ? 'true' : undefined}
-          tabIndex={hiddenInHero ? -1 : undefined}
+          data-hero-hidden={hiddenInHero}
+          aria-expanded={isOpen}
+          aria-haspopup="dialog"
+          aria-hidden={hiddenInHero || undefined}
+          tabIndex={hiddenInHero || isOpen ? -1 : undefined}
           onClick={() => {
             if (!hiddenInHero) onSetOpen(true)
           }}
           aria-label={`Buka pesan WhatsApp (${queuedCount} item tersimpan)`}
-          className={`fixed bottom-[max(18px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] z-[60] inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--peach)]/45 bg-[var(--pine)] px-3.5 py-2 text-xs font-semibold text-[var(--paper)] shadow-[0_10px_28px_rgba(7,20,20,0.34)] transition-[opacity,transform,background-color] duration-200 ease-out hover:bg-[#1a3333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--peach)] ${
-            hiddenInHero
-              ? 'pointer-events-none translate-y-2.5 scale-95 opacity-0'
-              : 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-          }`}
+          className="brief-launcher brief-label"
         >
-          <MessageCircle aria-hidden="true" className="h-4 w-4 text-[var(--peach)]" />
-          <span>Pesan WA</span>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--peach)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--walnut)]">
-            {queuedCount}
-          </span>
+          {label}
         </button>
       )}
 
       {/* Expandable Pesan WA Drawer */}
+      <AnimatePresence>
       {isOpen && (
-        <div
+        <motion.div
+          initial={{ backgroundColor: 'rgba(9,24,24,0)' }}
+          animate={{ backgroundColor: 'rgba(9,24,24,0.52)' }}
+          exit={{ backgroundColor: 'rgba(9,24,24,0)' }}
+          transition={{ duration: reduced ? 0 : .38 }}
           onClick={() => {
             if (document.querySelector('.odp-card')) return
             onSetOpen(false)
           }}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(9,24,24,0.52)] p-3 sm:items-center sm:p-5"
+          className="brief-overlay fixed inset-0 z-[70] flex items-end"
         >
-          <div
+          <FoldPanel
+            launcher
+            style={{ '--trigger-width': triggerWidth + 'px' }}
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Pesan WhatsApp ke Bengkel"
             onClick={(e) => e.stopPropagation()}
-            data-reveal="center"
-            className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[26px] border border-[rgba(15,35,35,0.14)] bg-[#fffcf5] text-[var(--pine)] shadow-[0_24px_56px_rgba(15,35,35,0.2)] [color-scheme:light] sm:rounded-[26px]"
+            data-reveal="left-bottom"
+            className="brief-sheet relative flex w-full max-w-xl flex-col overflow-hidden rounded-[24px] border border-[rgba(15,35,35,0.14)] bg-[#fffcf5] text-[var(--pine)] shadow-[0_24px_56px_rgba(15,35,35,0.2)] [color-scheme:light]"
           >
+            {!reduced && (
+              <motion.div
+                aria-hidden="true"
+                className="brief-face pointer-events-none absolute inset-0 z-10 flex items-end bg-[var(--pine)]"
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 0, transition: { delay: .27, duration: .19 } }}
+                exit={{ opacity: 1, transition: { delay: .13, duration: .16 } }}
+              >
+                <span className="brief-label">{label}</span>
+              </motion.div>
+            )}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[rgba(15,35,35,0.1)] bg-[#fffcf5] px-5 py-3.5">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--pine)]">Pesan WhatsApp ke Bengkel</p>
@@ -451,9 +487,10 @@ export default function BriefBar({
                 </p>
               )}
             </div>
-          </div>
-        </div>
+          </FoldPanel>
+        </motion.div>
       )}
+      </AnimatePresence>
     </>
   )
 }

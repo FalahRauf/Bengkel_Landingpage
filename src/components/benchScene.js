@@ -304,6 +304,7 @@ function screwdriver(parent, { chrome, satin, oxide, grip, rubber }) {
 
 export function setupBench(host, texture, heroDriver, wood) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+  if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -484,6 +485,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   scene.add(lamp)
 
   const layer = host.parentElement
+  const tour = host.closest('.tour')
   const copy = layer.querySelector('.bench-copy')
   const hours = layer.querySelector('.bench-hours')
   const canvas = renderer.domElement
@@ -499,6 +501,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     ray = new T.Raycaster()
   let w,
     h,
+    hostHeight = 0,
     hover,
     held,
     activePointerId = null,
@@ -507,13 +510,37 @@ export function setupBench(host, texture, heroDriver, wood) {
     readyFrame = 0,
     disposed = false,
     contextLost = false,
+    compiled = typeof renderer.compileAsync !== 'function',
+    compiling = false,
     announcedReady = false,
+    lastVisibility = '',
+    lastBenchLift = '',
+    lastLayerOpacity = '',
+    lastScrimO = '',
     time = 0,
     last = 0,
     p = 0,
     target = 0,
     mx = 0,
     my = 0
+  function ensureCompiled() {
+    if (compiled || compiling || disposed || contextLost) return
+    compiling = true
+    renderer.compileAsync(scene, camera).then(
+      () => {
+        compiling = false
+        if (disposed || contextLost) return
+        compiled = true
+        wake()
+      },
+      () => {
+        compiling = false
+        if (disposed || contextLost) return
+        compiled = true
+        wake()
+      },
+    )
+  }
   function notifyReady() {
     if (announcedReady || disposed) return
     announcedReady = true
@@ -524,6 +551,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     const width = host.clientWidth,
       height = host.clientHeight
     if (!width || !height) return
+    hostHeight = height
     if (held) up()
     const mobile = width / height < 0.94
     const radius = Math.min(width * (mobile ? 0.32 : 0.164), height * 0.276)
@@ -745,14 +773,15 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
   function scroll() {
     if (!w || !h) return
-    const tour = host.closest('.tour')
-    const height = host.clientHeight
+    const height = hostHeight || host.clientHeight
     if (!tour || !height) return
-    target = T.MathUtils.clamp(
+    const nextTarget = T.MathUtils.clamp(
       -tour.getBoundingClientRect().top / height / 1.55,
       0,
       1,
     )
+    if (nextTarget === target && p === target && p === 1) return
+    target = nextTarget
     if (target > 0 && p === 0) {
       if (hover || held) up()
       dynamics.halt()
@@ -788,6 +817,8 @@ export function setupBench(host, texture, heroDriver, wood) {
   function onContextRestored() {
     if (disposed) return
     contextLost = false
+    compiled = true
+    compiling = false
     delete host.dataset.fallback
     lightMap?.dispose()
     lightMap = buildEnvMap()
@@ -846,9 +877,13 @@ export function setupBench(host, texture, heroDriver, wood) {
     p += (target - p) * k
     if (Math.abs(target - p) < 0.001) p = target
 
-    layer.style.visibility = p === 1 ? 'hidden' : 'visible'
+    const nextVisibility = p === 1 ? 'hidden' : 'visible'
+    if (lastVisibility !== nextVisibility) {
+      lastVisibility = nextVisibility
+      layer.style.visibility = nextVisibility
+    }
     if (p === 1) {
-      layer.inert = true
+      if (!layer.inert) layer.inert = true
       heroDriver?.update(1)
       if (!host.dataset.ready) {
         host.dataset.ready = 'true'
@@ -874,16 +909,33 @@ export function setupBench(host, texture, heroDriver, wood) {
       dive = ease(p, 0.4, 1)
     const fade = ease(p, 0.04, 0.32)
     const exit = ease(p, 0, 0.21)
-    layer.style.setProperty('--bench-lift', lift.toFixed(4))
-    layer.style.opacity = 1 - ease(p, 0.89, 1)
+    const nextBenchLift = lift.toFixed(4)
+    if (lastBenchLift !== nextBenchLift) {
+      lastBenchLift = nextBenchLift
+      hours?.style.setProperty('--bench-lift', nextBenchLift)
+    }
+    const nextLayerOpacity = String(1 - ease(p, 0.89, 1))
+    if (lastLayerOpacity !== nextLayerOpacity) {
+      lastLayerOpacity = nextLayerOpacity
+      layer.style.opacity = nextLayerOpacity
+    }
     if (heroDriver) {
       heroDriver.update(p)
     } else {
-      layer.style.setProperty('--scrim-o', (1 - fade).toFixed(3))
+      const nextScrimO = (1 - fade).toFixed(3)
+      if (lastScrimO !== nextScrimO) {
+        lastScrimO = nextScrimO
+        copy?.style.setProperty('--scrim-o', nextScrimO)
+      }
       if (copy && copy.inert !== fade > 0.85) copy.inert = fade > 0.85
     }
     if (hours && hours.inert !== lift > 0.65) hours.inert = lift > 0.65
     if (contextLost) {
+      if (p !== target) wake()
+      return
+    }
+    if (!compiled) {
+      ensureCompiled()
       if (p !== target) wake()
       return
     }
@@ -961,6 +1013,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   window.addEventListener('blur', onBlur)
   document.addEventListener('visibilitychange', onVisibilityChange)
   resize()
+  if (p < 1) ensureCompiled()
   return () => {
     disposed = true
     cancelAnimationFrame(frame)

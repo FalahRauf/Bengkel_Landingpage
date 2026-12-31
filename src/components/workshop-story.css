@@ -6,16 +6,19 @@ main > #tentang-bengkel {
 .story-section {
   position: relative;
   z-index: 3;
+  overflow-x: clip;
+  overflow-y: visible;
   background: var(--sheet);
   color: var(--ink, var(--pine));
 }
 
 .story-stage {
   --story-pad-top: clamp(88px, 11svh, 132px);
+  --story-gap: clamp(44px, 8svh, 96px);
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: clamp(44px, 8svh, 96px);
+  gap: var(--story-gap);
   padding-top: var(--story-pad-top);
   padding-bottom: clamp(72px, 10svh, 120px);
   box-sizing: border-box;
@@ -204,21 +207,23 @@ main > #tentang-bengkel {
 /* Row 1 Interactive Lanyard Badge */
 .story-lanyard-slot {
   position: relative;
+  z-index: 5;
   width: 100%;
-  height: 400px;
-  margin-top: 0;
+  height: calc(400px + var(--story-gap));
+  margin-top: calc(-1 * var(--story-gap));
   justify-self: center;
+  overflow: visible;
 }
 
 @media (min-width: 768px) {
   .story-lanyard-slot {
-    height: 460px;
+    height: calc(460px + var(--story-gap));
   }
 }
 
 @media (min-width: 900px) {
   .story-lanyard-slot {
-    height: clamp(460px, 60svh, 560px);
+    height: calc(clamp(460px, 60svh, 560px) + var(--story-gap));
     justify-self: stretch;
     align-self: start;
   }

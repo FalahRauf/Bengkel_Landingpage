@@ -4,59 +4,35 @@ import {
   POROS_NUT_FLUSH_PATH,
   POROS_WRENCH_FLUSH_PATH,
 } from '../BrandMark'
+import {
+  clampPointVelocities,
+  computeCanvasBounds,
+  integrate,
+  solve,
+  spinStep,
+  swingAngle,
+} from '../../utils/lanyardPhysics'
+
+export {
+  clampPointVelocities,
+  computeCanvasBounds,
+  integrate,
+  solve,
+  spinStep,
+  swingAngle,
+}
 
 /**
  * LanyardBadge — interactive hanging ID badge with Verlet rope physics & CSS 3D flip.
  * Adapted from 21st.dev (@kedhareswer/lanyard-badge) for Berkah Jaya Motor:
  * - Grid Edition monochrome palette (zero backdrop-filter blur, zero shadowBlur)
- * - Cached canvas gradients + tuned Verlet solver (N=10, ITER=10, STEP=1/90)
+ * - Cached canvas gradients + tuned Verlet solver (N=10, ITER=8, STEP=1/60)
+ * - Unclipped viewport/stage-spanning canvas with tight dirty-rect clearing so dragging works in all directions
  * - Auto-pauses off-screen (IntersectionObserver) and when tab is hidden
  * - Mobile touch-scroll safe (touch-action: pan-y + horizontal swipe latch + auto-sleep)
  * - Scroll-triggered drop-in entrance + gentle scroll-velocity sway
  * - Click/tap (or Enter/Space) flips between front & back without an external button
  */
-
-// #region physics
-export function integrate(pts, dt, gravity, damping) {
-  for (const p of pts) {
-    if (!p.w) continue
-    const vx = (p.x - p.px) * damping
-    const vy = (p.y - p.py) * damping
-    p.px = p.x
-    p.py = p.y
-    p.x += vx
-    p.y += vy + gravity * dt * dt
-  }
-}
-
-export function solve(pts, links, iterations) {
-  for (let k = 0; k < iterations; k++) {
-    for (const [i, j, rest] of links) {
-      const a = pts[i]
-      const b = pts[j]
-      const ws = a.w + b.w
-      if (!ws) continue
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const d = Math.hypot(dx, dy) || 1e-6
-      const f = (d - rest) / (d * ws)
-      a.x += dx * f * a.w
-      a.y += dy * f * a.w
-      b.x -= dx * f * b.w
-      b.y -= dy * f * b.w
-    }
-  }
-}
-
-export function spinStep(s, target, dt, drive) {
-  s.v += (-(s.a - target) * 18 - s.v * 3.2 + drive) * dt
-  s.a += s.v * dt
-}
-
-export function swingAngle(top, bottom) {
-  return Math.atan2(bottom.x - top.x, bottom.y - top.y)
-}
-// #endregion
 
 const SANS_FONT = '"Inter Tight Variable", "Inter Tight", "Geist Variable", system-ui, sans-serif'
 const MONO_FONT = SANS_FONT
@@ -241,11 +217,20 @@ export default function LanyardBadge({
     let anchorTopBase = 0
     let spread = 0
     let dpr = 1
+    let canvasDpr = 1
+    let padL = 0
+    let padR = 0
+    let padT = 0
+    let padB = 0
+    let canvasW = 1
+    let canvasH = 1
+    let prevDirty = null
     let W = 1
     let H = 1
     let strapTex = null
     let plainTex = null
     let buckleGrad = null
+    let anchorGrad = null
     let ringGrad = null
 
     const spin = { a: backRef.current ? Math.PI : 0, v: 0 }
@@ -254,8 +239,7 @@ export default function LanyardBadge({
     let isVisible = false
     let isTabVisible = !document.hidden
     let hasDropped = !scrollDrop || reduced
-    let dropProgress = hasDropped ? 1 : 0
-    let dropStartOffset = 0
+    let dropStarted = hasDropped
     let prevScrollY = window.scrollY
     let drag = null
     let justStarted = false
@@ -288,12 +272,45 @@ export default function LanyardBadge({
       return g
     }
 
+    const measureBounds = () => {
+      const stageEl = root.closest('.story-stage, section')
+      const rootRect = root.getBoundingClientRect()
+      const stageRect = stageEl ? stageEl.getBoundingClientRect() : null
+      const docW = document.documentElement.clientWidth || window.innerWidth || root.clientWidth
+      const vpH = window.innerHeight || 900
+      return computeCanvasBounds({
+        rootWidth: Math.max(1, root.clientWidth),
+        rootHeight: Math.max(1, root.clientHeight),
+        rootLeft: rootRect.left,
+        viewportWidth: docW,
+        viewportHeight: vpH,
+        stageAbove: stageRect ? Math.max(0, rootRect.top - stageRect.top) : 0,
+        stageBelow: stageRect ? Math.max(0, stageRect.bottom - rootRect.bottom) : 0,
+        dpr: window.devicePixelRatio || 1,
+      })
+    }
+
     const build = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       W = Math.max(1, root.clientWidth)
       H = Math.max(1, root.clientHeight)
-      canvas.width = Math.round(W * dpr)
-      canvas.height = Math.round(H * dpr)
+
+      const bounds = measureBounds()
+      padL = bounds.padL
+      padR = bounds.padR
+      padT = bounds.padT
+      padB = bounds.padB
+      canvasW = bounds.canvasW
+      canvasH = bounds.canvasH
+      canvasDpr = bounds.canvasDpr
+      prevDirty = null
+
+      canvas.style.left = `${-padL}px`
+      canvas.style.top = `${-padT}px`
+      canvas.style.width = `${canvasW}px`
+      canvas.style.height = `${canvasH}px`
+      canvas.width = Math.max(1, Math.round(canvasW * canvasDpr))
+      canvas.height = Math.max(1, Math.round(canvasH * canvasDpr))
 
       // Fit card cleanly inside BOTH width and height budgets (prevents clipping on mobile/short screens)
       const maxCwByW = Math.floor(W * 0.72)
@@ -311,32 +328,29 @@ export default function LanyardBadge({
       // Pre-cache metal gradients once per resize instead of allocating every frame
       const u = sw / 20
       buckleGrad = buildMetalGradient(-16 * u, 0, 16 * u, 0)
+      anchorGrad = buildMetalGradient(-11.5 * u, 0, 11.5 * u, 0)
       ringGrad = buildMetalGradient(-ringR, -ringR, ringR, ringR)
 
       pts = []
       links = []
       const cx = W / 2
       spread = Math.min(W * 0.19, cw * 0.52)
-      anchorTopBase = -sw * 1.6
-      dropStartOffset = Math.min(H * 0.4, 210)
+      anchorTopBase = 0
 
       // Hang buckle so card sits comfortably centered with clear breathing room at bottom
       const bY = Math.max(
-        H * 0.14,
+        H * 0.16,
         Math.min(H * 0.34, H - (lowLen + ringR * 2 + clipH + ch) - 24)
       )
 
-      // Preserve exact mid-drop progress if a real resize occurs during entrance
-      const startOffsetY = hasDropped ? 0 : -dropStartOffset * Math.pow(1 - dropProgress, 3)
-
-      iL = add(cx - spread, anchorTopBase + startOffsetY, 0)
-      iB = add(cx, bY + startOffsetY, 1.35)
+      iL = add(cx - spread, anchorTopBase, 0)
+      iB = add(cx, bY, 1.35)
       const l = strand(iL, iB, N, 1.02)
-      iR = add(cx + spread, anchorTopBase + startOffsetY, 0)
+      iR = add(cx + spread, anchorTopBase, 0)
       const r = strand(iR, iB, N, 1.02)
-      iT = add(cx, bY + lowLen + startOffsetY, 0.8)
+      iT = add(cx, bY + lowLen, 0.8)
       const lo = strand(iB, iT, 3, 1)
-      iC = add(cx, bY + lowLen + arm + startOffsetY, 0.28)
+      iC = add(cx, bY + lowLen + arm, 0.28)
       links.push([iT, iC, arm])
 
       left = l.ids
@@ -347,10 +361,20 @@ export default function LanyardBadge({
       // Fast pre-settle pass so frame 1 has zero initial rope-stretch snap
       solve(pts, links, 24)
 
+      // Tuck lanyard up slightly before initial scroll reveal so it unfolds downward cleanly from the anchors
+      if (!hasDropped && !dropStarted) {
+        const liftY = Math.min(H * 0.26, 130)
+        for (const p of pts) {
+          if (!p.w) continue
+          p.y = Math.max(anchorTopBase + 8, p.y - liftY)
+          p.py = p.y
+        }
+      }
+
       const c = look.current
       const opts = { color: c.strapColor, ink: c.inkColor, text: c.strapText, label: c.strapLabel }
-      strapTex = makeStrap(strandRest * N + 4, sw, dpr, opts)
-      plainTex = makeStrap(lowLen + 4, sw * 0.8, dpr, { ...opts, plain: true })
+      strapTex = makeStrap(strandRest * N + 4, sw, canvasDpr, opts)
+      plainTex = makeStrap(lowLen + 4, sw * 0.8, canvasDpr, { ...opts, plain: true })
 
       if (reduced) {
         for (let i = 0; i < 420; i++) {
@@ -365,23 +389,23 @@ export default function LanyardBadge({
       for (let i = 0; i < ids.length - 1; i++) {
         const a = pts[ids[i]]
         const b = pts[ids[i + 1]]
-        const dx = (b.x - a.x) * dpr
-        const dy = (b.y - a.y) * dpr
+        const dx = (b.x - a.x) * canvasDpr
+        const dy = (b.y - a.y) * canvasDpr
         const len = Math.hypot(dx, dy) || 1e-6
         const tx = dx / len
         const ty = dy / len
         const nx = ty
         const ny = -tx
-        const v0 = i * rest * dpr
-        const dv = rest * dpr
+        const v0 = i * rest * canvasDpr
+        const dv = rest * canvasDpr
         const k = len / dv
         ctx.setTransform(
           nx,
           ny,
           tx * k,
           ty * k,
-          a.x * dpr - (nx * Wt) / 2 - tx * k * v0,
-          a.y * dpr - (ny * Wt) / 2 - ty * k * v0
+          (a.x + padL) * canvasDpr - (nx * Wt) / 2 - tx * k * v0,
+          (a.y + padT) * canvasDpr - (ny * Wt) / 2 - ty * k * v0
         )
         const src = Math.min(dv + 1.5, tex.height - v0)
         if (src > 0) ctx.drawImage(tex, 0, v0, Wt, src, 0, v0, Wt, src)
@@ -391,21 +415,98 @@ export default function LanyardBadge({
       }
     }
 
+    const drawAnchorMount = (anchorPt, nextPt) => {
+      const ang = Math.atan2(nextPt.x - anchorPt.x, nextPt.y - anchorPt.y)
+      const u = sw / 20
+      const px = (anchorPt.x + padL) * canvasDpr
+      const py = (anchorPt.y + padT) * canvasDpr
+
+      // Swivel brushed-metal collar encapsulating the strap start edge cleanly at any 360deg drag angle
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, px, py)
+      ctx.rotate(-ang)
+
+      ctx.fillStyle = 'rgba(0,0,0,0.14)'
+      ctx.beginPath()
+      ctx.roundRect(-11.5 * u + 1 * u, -2.4 * u + 1.5 * u, 23 * u, 7.6 * u, 2.2 * u)
+      ctx.fill()
+
+      ctx.fillStyle = anchorGrad
+      ctx.beginPath()
+      ctx.roundRect(-11.5 * u, -2.4 * u, 23 * u, 7.6 * u, 2.2 * u)
+      ctx.fill()
+
+      ctx.strokeStyle = 'rgba(15,35,35,0.34)'
+      ctx.lineWidth = 0.8 * u
+      ctx.stroke()
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.62)'
+      ctx.lineWidth = 0.75 * u
+      ctx.beginPath()
+      ctx.moveTo(-9.5 * u, -1.1 * u)
+      ctx.lineTo(9.5 * u, -1.1 * u)
+      ctx.stroke()
+
+      // Fixed workshop grommet pin mounted flush on the top anchor line
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, px, py)
+      ctx.fillStyle = 'rgba(0,0,0,0.14)'
+      ctx.beginPath()
+      ctx.arc(0.9 * u, 1.2 * u, 4.9 * u, 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.fillStyle = ringGrad
+      ctx.beginPath()
+      ctx.arc(0, 0, 4.8 * u, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(15,35,35,0.38)'
+      ctx.lineWidth = 0.8 * u
+      ctx.stroke()
+
+      ctx.fillStyle = '#0f2323'
+      ctx.beginPath()
+      ctx.arc(0, 0, 1.9 * u, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
     const draw = () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      if (!strapTex || !plainTex) return
+      if (prevDirty) {
+        ctx.clearRect(prevDirty.x, prevDirty.y, prevDirty.w, prevDirty.h)
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+      }
+      if (!strapTex || !plainTex || !pts.length) return
+
+      // Compute tight dirty bounding box for next frame's clear
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x
+        if (p.y < minY) minY = p.y
+        if (p.x > maxX) maxX = p.x
+        if (p.y > maxY) maxY = p.y
+      }
+      const margin = sw * 2 + ringR * 3 + 20
+      const bx0 = Math.max(0, Math.floor((minX + padL - margin) * canvasDpr))
+      const by0 = Math.max(0, Math.floor((minY + padT - margin) * canvasDpr))
+      const bx1 = Math.min(canvas.width, Math.ceil((maxX + padL + margin) * canvasDpr))
+      const by1 = Math.min(canvas.height, Math.ceil((maxY + padT + margin) * canvasDpr))
+      prevDirty = bx1 > bx0 && by1 > by0 ? { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 } : null
+
       ctx.imageSmoothingEnabled = true
       ribbon(left, strapTex, strandRest, -1)
       ribbon(right, strapTex, strandRest, 1)
       ribbon(low, plainTex, lowLen / 3, 0)
+      drawAnchorMount(pts[left[0]], pts[left[1]])
+      drawAnchorMount(pts[right[0]], pts[right[1]])
 
       // Brushed side-release buckle (lightweight solid offset shadow — zero shadowBlur cost)
       const B = pts[iB]
       const T = pts[iT]
       const ang = Math.atan2(T.x - B.x, T.y - B.y)
       const u = sw / 20
-      ctx.setTransform(dpr, 0, 0, dpr, B.x * dpr, B.y * dpr)
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, (B.x + padL) * canvasDpr, (B.y + padT) * canvasDpr)
       ctx.rotate(-ang)
 
       ctx.fillStyle = 'rgba(0,0,0,0.16)'
@@ -431,7 +532,7 @@ export default function LanyardBadge({
       ctx.stroke()
 
       // Split metal ring
-      ctx.setTransform(dpr, 0, 0, dpr, T.x * dpr, (T.y + ringR * 0.8) * dpr)
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, (T.x + padL) * canvasDpr, (T.y + ringR * 0.8 + padT) * canvasDpr)
       ctx.lineWidth = Math.max(2.4, ringR * 0.36)
       ctx.strokeStyle = ringGrad
       ctx.beginPath()
@@ -439,6 +540,7 @@ export default function LanyardBadge({
       ctx.stroke()
     }
 
+    const shades = inner.querySelectorAll('[data-lanyard-shade]')
     const place = () => {
       const T = pts[iT]
       const C = pts[iC]
@@ -453,8 +555,12 @@ export default function LanyardBadge({
         'rad)'
       inner.style.transform = 'perspective(1100px) rotateY(' + spin.a.toFixed(4) + 'rad)'
       const edge = 1 - Math.abs(Math.cos(spin.a))
-      inner.style.setProperty('--lyd-dim', (edge * 0.42).toFixed(3))
-      inner.style.setProperty('--lyd-shine', (50 + Math.sin(spin.a) * 65 + swing * 80).toFixed(1) + '%')
+      const dim = (edge * 0.42).toFixed(3)
+      const shine = (50 + Math.sin(spin.a) * 65 + swing * 80).toFixed(1) + '%'
+      for (const shade of shades) {
+        shade.style.setProperty('--lyd-dim', dim)
+        shade.style.setProperty('--lyd-shine', shine)
+      }
     }
 
     // ---- Interaction ----
@@ -609,7 +715,7 @@ export default function LanyardBadge({
 
     const tick = (now) => {
       raf = 0
-      if (!isVisible || !isTabVisible) return
+      if ((!isVisible && !drag?.active) || !isTabVisible) return
 
       const dtFrame = justStarted ? STEP : Math.min(0.05, (now - last) / 1000)
       justStarted = false
@@ -621,20 +727,6 @@ export default function LanyardBadge({
         acc -= STEP
         steps++
         t += STEP
-
-        // Scroll drop-in easing on first reveal
-        if (!hasDropped && dropProgress < 1) {
-          dropProgress = Math.min(1, dropProgress + STEP * 1.25)
-          const eased = 1 - Math.pow(1 - dropProgress, 3)
-          const currentY = anchorTopBase - dropStartOffset * (1 - eased)
-          pts[iL].y = currentY
-          pts[iL].py = currentY
-          pts[iR].y = currentY
-          pts[iR].py = currentY
-          if (dropProgress >= 1) {
-            hasDropped = true
-          }
-        }
 
         if (drag?.active) {
           const T = pts[iT]
@@ -652,6 +744,9 @@ export default function LanyardBadge({
 
         integrate(pts, STEP, GRAVITY, DAMPING)
         solve(pts, links, ITER)
+        if (!drag?.active) {
+          clampPointVelocities(pts, 34)
+        }
         const vx = (C.x - C.px) / STEP
         spinStep(
           spin,
@@ -678,7 +773,7 @@ export default function LanyardBadge({
     }
 
     const ensureLoop = () => {
-      if (!raf && isVisible && isTabVisible) {
+      if (!raf && (isVisible || drag?.active) && isTabVisible) {
         last = performance.now()
         acc = 0
         justStarted = true
@@ -694,11 +789,12 @@ export default function LanyardBadge({
     }
 
     const triggerDrop = () => {
-      if (hasDropped || reduced || dropProgress > 0) return
-      dropProgress = 0.001
+      if (hasDropped || reduced || dropStarted) return
+      dropStarted = true
+      hasDropped = true
       const C = pts[iC]
       if (C) {
-        C.px = C.x - 4.2
+        C.px = C.x - 4.8
         spin.v = 3.2
       }
     }
@@ -740,27 +836,40 @@ export default function LanyardBadge({
         } else if (!nextVis && isVisible) {
           isVisible = false
           window.removeEventListener('scroll', onScroll)
-          stopLoop()
+          if (!drag?.active) stopLoop()
         }
       },
-      { threshold: 0.08, rootMargin: '20px 0px' }
+      { threshold: 0.05, rootMargin: '80px 0px' }
     )
     visObserver.observe(root)
 
-    const resizeObserver = new ResizeObserver(() => {
-      if (Math.abs(root.clientWidth - W) <= 12 && Math.abs(root.clientHeight - H) <= 24) return
+    const needsRebuild = () => {
+      if (Math.abs(root.clientWidth - W) > 12 || Math.abs(root.clientHeight - H) > 24) return true
+      const next = measureBounds()
+      return (
+        Math.abs(next.canvasW - canvasW) > 16 ||
+        Math.abs(next.canvasH - canvasH) > 48 ||
+        Math.abs(next.padL - padL) > 12
+      )
+    }
+
+    const scheduleResize = () => {
+      if (!needsRebuild()) return
       clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
         resizeTimer = 0
-        if (Math.abs(root.clientWidth - W) <= 12 && Math.abs(root.clientHeight - H) <= 24) return
+        if (!needsRebuild()) return
         cancelActiveDrag()
         build()
         draw()
         place()
         ensureLoop()
       }, 120)
-    })
+    }
+
+    const resizeObserver = new ResizeObserver(scheduleResize)
     resizeObserver.observe(root)
+    window.addEventListener('resize', scheduleResize, { passive: true })
 
     return () => {
       isVisible = false
@@ -769,6 +878,7 @@ export default function LanyardBadge({
       stopLoop()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', scheduleResize)
       visObserver.disconnect()
       resizeObserver.disconnect()
       card.removeEventListener('pointerdown', onDown)
@@ -794,7 +904,7 @@ export default function LanyardBadge({
   }
 
   const shade = (
-    <div
+    <div data-lanyard-shade=""
       aria-hidden="true"
       style={{
         position: 'absolute',
@@ -845,15 +955,16 @@ export default function LanyardBadge({
   return (
     <div
       ref={rootRef}
-      className={'relative w-full overflow-hidden select-none ' + className}
-      style={{ height }}
+      className={'relative w-full overflow-visible select-none ' + className}
+      style={{ height, pointerEvents: 'none' }}
     >
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         style={{
           position: 'absolute',
-          inset: 0,
+          left: 0,
+          top: 0,
           width: '100%',
           height: '100%',
           maxWidth: 'none',
@@ -880,6 +991,7 @@ export default function LanyardBadge({
           height: effCh + effRingR + effClipH,
           transformOrigin: '50% 0',
           cursor: 'grab',
+          pointerEvents: 'auto',
           touchAction: isCoarse ? 'pan-y' : 'none',
           willChange: 'transform',
         }}
@@ -930,6 +1042,7 @@ export default function LanyardBadge({
           type="button"
           onClick={() => flipRef.current()}
           aria-pressed={showBack}
+          style={{ pointerEvents: 'auto' }}
           className="absolute right-4 top-4 z-10 inline-flex items-center gap-2 border border-[#111110] bg-[#f4f4f0] px-3 py-1.5 text-xs font-semibold text-[#111110]"
         >
           {showBack ? 'Tampilkan depan' : 'Tampilkan belakang'}

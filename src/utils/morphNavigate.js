@@ -8,6 +8,10 @@ function interruptOnInput(cancel) {
   return () => events.abort()
 }
 
+export function isSmoothScrolling() {
+  return cancelActive !== null
+}
+
 export function cancelSmoothScroll() {
   cancelActive?.()
 }
@@ -52,7 +56,7 @@ function focusTarget(target) {
   target.focus({ preventScroll: true })
 }
 
-export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}) {
+export function smoothScrollToY(targetY, { duration = null, onDone = null, onCancel = null } = {}) {
   cancelSmoothScroll()
   const reduced =
     typeof window !== 'undefined' &&
@@ -83,6 +87,8 @@ export function smoothScrollToY(targetY, { duration = null, onDone = null } = {}
       cleanup()
       cancelActive = null
       if (completed) onDone?.()
+      else onCancel?.()
+      window.dispatchEvent(new Event('bjm:smooth-scroll-end'))
       resolve()
     }
     const cancel = () => finish(false)
@@ -115,6 +121,7 @@ export function morphNavigate(
   {
     onBeforeCommit = null,
     onAfterCommit = null,
+    onCancel = null,
     updateHash = false,
     duration = null,
     viewTransition = false,
@@ -126,25 +133,26 @@ export function morphNavigate(
   const target = document.getElementById(id)
   if (!target) return false
 
+  if (id === 'estimasi' || id === 'info-bengkel') window.dispatchEvent(new Event('bjm:load-services'))
+
   if (updateHash && location.hash !== hash) {
     history.pushState(null, '', hash)
   }
 
-  onBeforeCommit?.()
-
   // Suspense replaces each placeholder with a section. Earlier placeholders
   // also change the destination's position, even when the target is ready.
   cancelSmoothScroll()
+  onBeforeCommit?.()
   const main = target.closest('main')
   function pending() {
     const current = document.getElementById(id)
-    return main && current && [...main.querySelectorAll(':scope > div:is(#cek-oli, #estimasi, #info-bengkel)')].some(
+    return main && current && [...main.querySelectorAll(':scope > div:is(#anatomi, #cek-oli, #estimasi, #info-bengkel)')].some(
       el => el === current || (el.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING)
     )
   }
   function navigate() {
     const section = document.getElementById(id)
-    if (!section) return
+    if (!section) return onCancel?.()
     if (section.classList.contains('workshop-chapter')) section.dataset.entered = 'true'
     const targetTop = computeTargetTop(section, id)
     const reduced =
@@ -185,9 +193,10 @@ export function morphNavigate(
 
     smoothScrollToY(targetTop, {
       duration,
+      onCancel,
       onDone: () => {
         const liveTarget = document.getElementById(id)
-        if (!liveTarget) return
+        if (!liveTarget) return onCancel?.()
         const top = computeTargetTop(liveTarget, id)
         if (Math.abs(top - window.scrollY) > 1) window.scrollTo({ top, behavior: 'instant' })
         if (reduced || duration === 0) {
@@ -208,14 +217,18 @@ export function morphNavigate(
   })
   const cleanup = interruptOnInput(cancel)
   const timeout = setTimeout(resume, 2500)
-  function cancel() {
+  function clearPending() {
     observer.disconnect()
     clearTimeout(timeout)
     cleanup()
     cancelActive = null
   }
+  function cancel() {
+    clearPending()
+    onCancel?.()
+  }
   function resume() {
-    cancel()
+    clearPending()
     navigate()
   }
   cancelActive = cancel

@@ -8,6 +8,7 @@ export default function HangingSign({ children, liveStatus }) {
     const anchor = anchorRef.current
     const heading = anchor?.closest('h1')
     if (!heading) return
+    if (matchMedia('(hover: none), (pointer: coarse)').matches) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const glyphs = [...heading.querySelectorAll('.brand-glyph')]
     if (!glyphs.length) return

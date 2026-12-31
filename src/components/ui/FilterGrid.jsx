@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -7,6 +8,23 @@ import {
 } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { selectionSpring } from '../../utils/motion'
+
+function useCoarsePointer() {
+  const [coarse, setCoarse] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(hover: none), (pointer: coarse)').matches
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)')
+    const sync = () => setCoarse(mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
+  return coarse
+}
 
 /**
  * FilterGrid — adapted from 21st.dev `filter-grid` for Berkah Jaya Motor (Grid Edition monochrome).
@@ -90,6 +108,7 @@ export function FilterGridChips({
   const uid = useId()
   const reduced = useReducedMotion()
   const chips = useRef([])
+  const groupRef = useRef(null)
 
   const index = Math.max(
     0,
@@ -99,11 +118,14 @@ export function FilterGridChips({
   const handleSelect = useCallback(
     (id, chipEl) => {
       onSelect?.(id, chipEl)
-      chipEl?.scrollIntoView({
-        behavior: reduced ? 'auto' : 'smooth',
-        inline: 'nearest',
-        block: 'nearest',
-      })
+      const container = groupRef.current
+      if (container && container.scrollWidth > container.clientWidth + 2) {
+        chipEl?.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          inline: 'nearest',
+          block: 'nearest',
+        })
+      }
     },
     [onSelect, reduced]
   )
@@ -140,6 +162,7 @@ export function FilterGridChips({
 
   return (
     <div
+      ref={groupRef}
       role="radiogroup"
       aria-label={label}
       aria-controls={gridId}
@@ -148,7 +171,7 @@ export function FilterGridChips({
       {filters.map((filter, i) => {
         const on = i === index
         return (
-          <button
+          <motion.button
             key={filter.id}
             ref={(node) => {
               chips.current[i] = node
@@ -157,9 +180,11 @@ export function FilterGridChips({
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
+            whileTap={reduced ? undefined : { scale: 0.97 }}
+            transition={reduced ? INSTANT : { duration: 0.12 }}
             onClick={(e) => handleSelect(filter.id, e.currentTarget)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className="est-fg-chip group relative inline-grid h-9 select-none place-items-center rounded-[8px] px-3 outline-none"
+            className="est-fg-chip group relative inline-grid h-9 select-none place-items-center rounded-[10px] px-3 outline-none"
             style={{ touchAction: 'manipulation' }}
           >
             {on ? (
@@ -167,16 +192,16 @@ export function FilterGridChips({
                 aria-hidden="true"
                 layoutId={reduced ? undefined : `${uid}-thumb`}
                 transition={selectionSpring}
-                className="pointer-events-none absolute inset-0 z-[1] rounded-[8px] bg-[var(--pine)]"
+                className="est-fg-chip-thumb pointer-events-none absolute inset-0 z-[1] rounded-[10px] bg-[var(--pine)]"
               />
             ) : null}
 
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 rounded-[8px] border transition-colors ${
+              className={`est-fg-chip-bg pointer-events-none absolute inset-0 rounded-[10px] border transition-colors ${
                 on
                   ? 'border-transparent'
-                  : 'border-[var(--rule)] bg-[var(--paper)] group-hover:border-[var(--pine)] group-hover:bg-[var(--paper-bright)]'
+                  : 'border-[var(--rule)] bg-[var(--paper)]'
               }`}
             />
 
@@ -209,7 +234,7 @@ export function FilterGridChips({
                 {filter.label}, {counts[filter.id]} dari {total}
               </span>
             </span>
-          </button>
+          </motion.button>
         )
       })}
     </div>
@@ -240,6 +265,7 @@ export function FilterGrid({
   const uid = useId()
   const gridId = externalGridId || `${uid}-grid`
   const reduced = useReducedMotion()
+  const coarse = useCoarsePointer()
 
   const { active, activeLabel, select, visible, counts, total } = useFilterGrid({
     items,
@@ -275,7 +301,6 @@ export function FilterGrid({
     if (grid && !grid.contains(document.activeElement)) grid.focus()
   }, [])
 
-  const step = reduced ? INSTANT : { layout: MOVE, duration: 0.22, ease: EASE }
   const leave = reduced ? INSTANT : LEAVE
 
   const capped = !autoHeight && Math.ceil(visible.length / cols) > Math.max(1, maxRows)
@@ -322,17 +347,41 @@ export function FilterGrid({
             mode="popLayout"
             onExitComplete={settle}
           >
-            {visible.map((item) => {
+            {visible.map((item, idx) => {
               const extraClass = getItemClassName?.(item) ?? ''
+              const enterDelay = coarse ? 0 : Math.min(idx * 0.024, 0.14)
               return (
                 <motion.li
                   key={getKey(item)}
-                  layout={reduced ? false : 'position'}
+                  layout={reduced || coarse ? false : 'position'}
                   layoutDependency={active}
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97, transition: leave }}
-                  transition={step}
+                  initial={
+                    reduced
+                      ? false
+                      : coarse
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: 10, scale: 0.985 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    reduced
+                      ? { opacity: 0 }
+                      : coarse
+                        ? { opacity: 0, transition: { duration: 0.1 } }
+                        : { opacity: 0, y: -6, scale: 0.985, transition: leave }
+                  }
+                  transition={
+                    reduced
+                      ? INSTANT
+                      : coarse
+                        ? { opacity: { duration: 0.14, ease: 'easeOut' } }
+                        : {
+                            layout: MOVE,
+                            opacity: { duration: 0.22, delay: enterDelay, ease: EASE },
+                            y: { duration: 0.26, delay: enterDelay, ease: EASE },
+                            scale: { duration: 0.22, delay: enterDelay, ease: EASE },
+                          }
+                  }
                   className={`est-fg-card min-w-0 overflow-hidden ${extraClass}`}
                 >
                   {renderItem(item)}

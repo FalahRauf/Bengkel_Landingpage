@@ -94,7 +94,7 @@ function enhanceSquishHeading(el) {
 
 export function initCursorInteractions() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
-  const finePointer = window.matchMedia?.('(any-hover: hover) and (any-pointer: fine)')
+  const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)')
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   if (!finePointer?.matches || reducedMotion?.matches) return () => {}
 

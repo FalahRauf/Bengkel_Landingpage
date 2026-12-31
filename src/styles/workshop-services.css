@@ -60,10 +60,12 @@
   white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-.est-symptom-chip:hover {
-  background: var(--paper-bright);
-  border-color: var(--copper);
-  color: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  .est-symptom-chip:hover {
+    background: var(--paper-bright);
+    border-color: var(--copper);
+    color: var(--copper);
+  }
 }
 .est-symptom-chip[aria-pressed='true'] {
   background: var(--copper);
@@ -104,10 +106,15 @@
   flex-shrink: 0;
   transition: background-color 0.2s, border-color 0.2s;
 }
-.est-vehicle-pill:hover,
 .est-vehicle-pill[aria-expanded='true'] {
   background: #fffcf5;
   border-color: var(--pine);
+}
+@media (hover: hover) and (pointer: fine) {
+  .est-vehicle-pill:hover {
+    background: #fffcf5;
+    border-color: var(--pine);
+  }
 }
 .est-vehicle-pill[aria-expanded='true'] {
   box-shadow: 0 6px 18px -12px rgba(15, 35, 35, 0.34);
@@ -243,10 +250,12 @@
   cursor: pointer;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
-.est-vehicle-pop-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-vehicle-pop-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 .est-model-grid {
   display: grid;
@@ -289,9 +298,11 @@
   font-weight: 500;
   color: var(--olive);
 }
-.est-model-opt:hover {
-  background: #ffffff;
-  border-color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .est-model-opt:hover {
+    background: #ffffff;
+    border-color: var(--pine);
+  }
 }
 .est-model-opt[aria-selected='true'] {
   background: var(--pine);
@@ -342,8 +353,10 @@
   cursor: pointer;
   transition: background-color 0.16s ease;
 }
-.est-vehicle-custom-done:hover {
-  background: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  .est-vehicle-custom-done:hover {
+    background: var(--moss);
+  }
 }
 @media (max-width: 639px) {
   .est-vehicle-popover-wrap {
@@ -434,10 +447,15 @@
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-.est-select-trigger:hover,
 .est-select-trigger[aria-expanded='true'] {
   border-color: var(--pine);
   background: #fffcf5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .est-select-trigger:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 .est-select-trigger:focus-visible {
   outline: 2px solid var(--pine);
@@ -513,10 +531,15 @@
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
-.est-select-option:hover,
 .est-select-option[data-active='true'] {
   background: var(--paper);
   color: var(--pine);
+}
+@media (hover: hover) and (pointer: fine) {
+  .est-select-option:hover {
+    background: var(--paper);
+    color: var(--pine);
+  }
 }
 .est-select-option[aria-selected='true'] {
   background: var(--sheet);
@@ -538,9 +561,11 @@
   border-radius: 8px;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-.est-field:hover {
-  border-color: var(--pine);
-  background: #fffcf5;
+@media (hover: hover) and (pointer: fine) {
+  .est-field:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 .est-field:focus-within {
   border-color: var(--pine);
@@ -900,8 +925,10 @@
   min-height: 28px;
   padding: 0 2px;
 }
-.est-receipt-reset:hover {
-  color: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  .est-receipt-reset:hover {
+    color: var(--copper);
+  }
 }
 
 /* Vehicle + Live Bay Duration Timeline Strip */
@@ -963,8 +990,10 @@
   min-height: 22px;
   padding: 0;
 }
-.est-receipt-change-motor:hover {
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .est-receipt-change-motor:hover {
+    color: var(--pine);
+  }
 }
 .est-bay-meter {
   display: flex;
@@ -1103,9 +1132,11 @@
   flex: none;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-.est-receipt-item-remove:hover {
-  background: #eae7dc;
-  color: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  .est-receipt-item-remove:hover {
+    background: #eae7dc;
+    color: var(--copper);
+  }
 }
 .est-receipt-footer {
   margin-top: auto;
@@ -1186,9 +1217,11 @@
   font-weight: 650;
   transition: background-color 0.16s ease, transform 0.12s ease;
 }
-.est-receipt-cta:hover {
-  background: var(--copper);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-receipt-cta:hover {
+    background: var(--copper);
+    color: var(--paper);
+  }
 }
 .est-receipt-cta:active {
   transform: scale(0.99);
@@ -1218,10 +1251,12 @@
 .est-parts-link span:first-of-type {
   flex: 1;
 }
-.est-parts-link:hover {
-  color: var(--copper);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .est-parts-link:hover {
+    color: var(--copper);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 /* Bottom Sheets & Spare Part Modal (matte obsidian, zero backdrop-filter; animated via Motion) */
@@ -1286,10 +1321,12 @@
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-sheet-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-sheet-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 .est-parts-sheet {
   width: 100%;
@@ -1343,10 +1380,12 @@
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-parts-sheet-head button:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-parts-sheet-head button:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 .est-parts-grid {
   display: grid;
@@ -1427,8 +1466,14 @@
   padding: 0;
   transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
-.est-fg-card:hover {
-  border-color: #a9a294;
+@media (hover: hover) and (pointer: fine) {
+  .est-fg-card:hover {
+    border-color: #a9a294;
+  }
+  .est-fg-chip:not([aria-checked='true']):hover .est-fg-chip-bg {
+    border-color: var(--pine);
+    background: var(--paper-bright);
+  }
 }
 .est-fg-card--selected {
   border-color: var(--pine);
@@ -1501,9 +1546,11 @@
   color: var(--pine);
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-row-toggle:hover .est-row-icon:not([data-checked='true']) {
-  border-color: var(--pine);
-  background: var(--sheet);
+@media (hover: hover) and (pointer: fine) {
+  .est-row-toggle:hover .est-row-icon:not([data-checked='true']) {
+    border-color: var(--pine);
+    background: var(--sheet);
+  }
 }
 .est-row-icon[data-checked='true'] {
   background: var(--copper);
@@ -1578,10 +1625,12 @@
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-row-info-btn:hover {
-  background: var(--paper);
-  border-color: var(--rule);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .est-row-info-btn:hover {
+    background: var(--paper);
+    border-color: var(--rule);
+    color: var(--pine);
+  }
 }
 .est-row-info-btn:focus-visible {
   outline: 2px solid var(--pine);
@@ -1644,9 +1693,11 @@
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-inline-opt:hover {
-  border-color: var(--pine);
-  background: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-inline-opt:hover {
+    border-color: var(--pine);
+    background: var(--paper);
+  }
 }
 .est-inline-opt[aria-pressed='true'] {
   background: var(--pine);
@@ -1789,10 +1840,12 @@
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.est-detail-head button:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .est-detail-head button:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 .est-detail-desc {
   margin-top: 12px;
@@ -1842,8 +1895,10 @@
   font-size: 13.5px;
   font-weight: 500;
 }
-.est-detail-btn-ghost:hover {
-  background: var(--rule-soft);
+@media (hover: hover) and (pointer: fine) {
+  .est-detail-btn-ghost:hover {
+    background: var(--rule-soft);
+  }
 }
 .est-detail-btn-primary {
   display: inline-flex;
@@ -1858,8 +1913,10 @@
   font-size: 13.5px;
   font-weight: 600;
 }
-.est-detail-btn-primary:hover {
-  background: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  .est-detail-btn-primary:hover {
+    background: var(--moss);
+  }
 }
 
 @media (min-width: 640px) {
@@ -1991,21 +2048,25 @@ main > #info-bengkel.workshop-chapter {
   justify-content: center;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.visit-actions a:hover {
-  background: var(--copper);
-  border-color: var(--copper);
-  color: var(--paper);
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  .visit-actions a:hover {
+    background: var(--copper);
+    border-color: var(--copper);
+    color: var(--paper);
+    text-decoration: none;
+  }
 }
 .visit-actions a.visit-action-secondary {
   background: var(--paper);
   border-color: var(--rule);
   color: var(--pine);
 }
-.visit-actions a.visit-action-secondary:hover {
-  background: var(--sheet);
-  border-color: var(--pine);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .visit-actions a.visit-action-secondary:hover {
+    background: var(--sheet);
+    border-color: var(--pine);
+    color: var(--pine);
+  }
 }
 
 /* Streamlined Street View + Workshop Details showcase */
@@ -2087,8 +2148,10 @@ main > #info-bengkel.workshop-chapter {
   color: var(--paper);
   font-weight: 600;
 }
-.visit-map-switch button:hover:not([aria-pressed='true']) {
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .visit-map-switch button:hover:not([aria-pressed='true']) {
+    color: var(--pine);
+  }
 }
 .visit-map-frame {
   position: relative;
@@ -2256,10 +2319,12 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.visit-copy-btn:hover {
-  border-color: var(--pine);
-  color: var(--pine);
-  background: var(--paper-bright);
+@media (hover: hover) and (pointer: fine) {
+  .visit-copy-btn:hover {
+    border-color: var(--pine);
+    color: var(--pine);
+    background: var(--paper-bright);
+  }
 }
 .visit-copy-btn[data-copied='true'] {
   background: var(--pine);
@@ -2342,12 +2407,14 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .visit-contact-line:first-child {
   border-top: 0;
 }
-.visit-contact-line:hover .visit-contact-label {
-  color: var(--pine);
-}
-.visit-contact-line:hover .visit-contact-num {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .visit-contact-line:hover .visit-contact-label {
+    color: var(--pine);
+  }
+  .visit-contact-line:hover .visit-contact-num {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .visit-contact-label {
   color: var(--moss);
@@ -2368,8 +2435,10 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .visit-contact-line--backup .visit-contact-num {
   color: var(--pine);
 }
-.visit-contact-line--backup:hover .visit-contact-num {
-  color: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  .visit-contact-line--backup:hover .visit-contact-num {
+    color: var(--copper);
+  }
 }
 .visit-card .visit-actions {
   margin-top: 4px;
@@ -2570,9 +2639,11 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .component-quick-pills{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
 .component-quick-pills::-webkit-scrollbar{display:none}
 .component-quick-pill{position:relative;isolation:isolate;flex:0 0 auto;min-height:36px;padding:0 13px;border-radius:999px;background:rgba(15,35,35,0.34);border:1px solid rgba(234,228,213,0.22);color:#e2dccb;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background-color .18s,border-color .18s,color .2s}
-.component-quick-pill:hover{background:rgba(15,35,35,0.68);border-color:rgba(234,228,213,0.48);color:var(--paper)}
 .component-quick-pill[aria-pressed="true"]{background:transparent;border-color:transparent;color:var(--pine);font-weight:600}
-.component-quick-pill[aria-pressed="true"]:hover{background:transparent;border-color:transparent;color:var(--pine)}
+@media (hover: hover) and (pointer: fine) {
+  .component-quick-pill:hover{background:rgba(15,35,35,0.68);border-color:rgba(234,228,213,0.48);color:var(--paper)}
+  .component-quick-pill[aria-pressed="true"]:hover{background:transparent;border-color:transparent;color:var(--pine)}
+}
 .component-quick-pill-bg{position:absolute;inset:-1px;z-index:0;border-radius:inherit;background:var(--paper);border:1px solid var(--paper);box-shadow:0 4px 12px -6px rgba(10,27,26,.45);pointer-events:none}
 .component-picker{position:fixed;inset:0;margin:auto;width:min(580px,calc(100vw - 24px));max-height:86dvh;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;border:1px solid var(--rule);border-radius:12px;background:#fffcf5;color:var(--pine);box-shadow:0 24px 60px rgba(15,15,14,0.24);overscroll-behavior:contain;padding:0}
 .component-picker::-webkit-scrollbar{display:none}
@@ -2592,7 +2663,9 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .component-filter-trigger[aria-expanded="true"] .component-filter-chevron{transform:rotate(180deg);color:var(--pine)}
 .component-filter-menu{position:absolute;top:calc(100% + 6px);left:0;width:max(100%,260px);max-width:min(320px,calc(100vw - 56px));max-height:296px;overflow-y:auto;overscroll-behavior:contain;background:#fffcf5;border:1px solid var(--rule);border-radius:8px;padding:4px;box-shadow:0 14px 34px rgba(15,15,14,0.16);z-index:40;display:flex;flex-direction:column;gap:2px}
 .component-filter-option{width:100%;min-height:36px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--pine);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:500;line-height:1.2;text-align:left;cursor:pointer;transition:background-color .15s,color .15s}
-.component-filter-option:hover{background:var(--paper)}
+@media (hover: hover) and (pointer: fine) {
+  .component-filter-option:hover{background:var(--paper)}
+}
 .component-filter-opt-count{font-size:12px;font-weight:500;color:var(--olive);font-variant-numeric:tabular-nums}
 .component-filter-option[aria-selected="true"]{background:var(--pine);color:#ffffff}
 .component-filter-option[aria-selected="true"] .component-filter-opt-count{color:#b4b2ac}
@@ -2667,4 +2740,44 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 }
 #info-bengkel button[aria-expanded] svg {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  #estimasi .est-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .est-vehicle-popover,
+  .est-vehicle-popover[data-state='open'],
+  .est-select-menu,
+  .est-select-menu[data-state='open'] {
+    clip-path: none;
+    transition: none;
+  }
+  .est-vehicle-popover[data-state='open'] .est-model-opt,
+  .est-select-menu[data-state='open'] .est-select-option,
+  .est-vehicle-custom-row {
+    animation: none;
+  }
+  .est-row-opts-wrap {
+    transition: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .est-vehicle-popover,
+  .est-vehicle-popover[data-state='open'],
+  .est-select-menu,
+  .est-select-menu[data-state='open'] {
+    clip-path: none;
+    transition: opacity 0.14s ease-out;
+  }
+  .est-vehicle-popover[data-state='open'] .est-model-opt,
+  .est-select-menu[data-state='open'] .est-select-option,
+  .est-vehicle-custom-row,
+  .est-parts-skel {
+    animation: none;
+  }
 }

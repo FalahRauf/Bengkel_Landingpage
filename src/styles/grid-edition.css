@@ -37,7 +37,9 @@
 .tour .monitor-bright-wash { background: var(--pine) }
 .tour .monitor-slogan { font: 400 min(9.2vw,14svh)/1 var(--font-sans); letter-spacing:-.039em }
 .bjm-nav, .lg-bubble, .skip-tour { filter:none }
-.lg-bubble:hover { color:var(--paper); background:var(--moss); border-color:var(--peach) }
+@media (hover: hover) and (pointer: fine) {
+  .lg-bubble:hover { color:var(--paper); background:var(--moss); border-color:var(--peach) }
+}
 .lg-bubble > svg { color:white }
 @media (max-width:767px) {
   .tour .tour-head h1 { font-size:min(10.3vw,10svh) }
@@ -163,11 +165,13 @@ main .workshop-chapter :focus-visible,
 .est-sheet :focus-visible,
 .est-parts-sheet :focus-visible,
 .orb-modal-portal :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px }
-main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--moss); border-color:var(--pine)}
+@media (hover: hover) and (pointer: fine) {
+  main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--moss); border-color:var(--pine)}
+  #info-bengkel button[aria-expanded]:hover { background:var(--sheet) }
+}
 #cek-oli :focus-visible { outline-color: var(--peach) }
 #cek-oli .oil-form-card :focus-visible { outline-color: var(--pine) }
 #cek-oli .oil-result-card :focus-visible { outline-color: var(--pine) }
-#info-bengkel button[aria-expanded]:hover { background:var(--sheet) }
 #info-bengkel button[aria-expanded=true] svg { transform:rotate(180deg) }
 @media(max-width:900px) {
   .workshop-chapter .chapter-title {grid-template-columns:1fr; gap:10px}

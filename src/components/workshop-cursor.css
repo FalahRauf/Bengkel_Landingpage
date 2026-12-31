@@ -56,7 +56,7 @@
   }
 }
 
-@media (any-pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
   html, body, body *, dialog::backdrop {
     cursor: url('/wrench.svg') 4 4, auto !important;
   }

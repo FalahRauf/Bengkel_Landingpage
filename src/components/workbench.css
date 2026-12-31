@@ -15,11 +15,11 @@
   height: 100%;
 }
 .bench-render {
-  background: var(--pine);
+  background: #082421 url(/tur/bench.webp) center/cover no-repeat;
 }
 .bench-render::before {
   content: '';
-  display: none;
+  display: block;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -29,21 +29,28 @@
   aspect-ratio: 1;
   background: url(/tur/disc.webp) center/contain no-repeat;
   filter: drop-shadow(-6px 12px 18px rgba(0, 0, 0, 0.58));
+  pointer-events: none;
 }
 .bench-render[data-fallback='true'] {
-  background: #082421 url(/tur/bench.webp) center/cover;
+  background: #082421 url(/tur/bench.webp) center/cover no-repeat;
 }
 .bench-render[data-fallback='true']::before {
   display: block;
 }
-.bench-render[data-ready] {
+.bench-render[data-ready='true'] {
   background: none;
 }
-.bench-render[data-ready]::before {
+.bench-render[data-ready='true']::before {
   display: none;
 }
 .bench-render canvas {
   touch-action: pan-y;
+  z-index: 1;
+}
+.bench-render:not([data-ready='true']) canvas,
+.bench-render[data-fallback='true'] canvas {
+  opacity: 0;
+  pointer-events: none;
 }
 .bench-copy {
   pointer-events: none;
@@ -171,10 +178,12 @@
   box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55);
   transition: background 0.2s, transform 0.2s;
 }
-.tour .bench-action a:hover {
-  background: #fffcf5;
-  color: var(--pine);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .tour .bench-action a:hover {
+    background: #fffcf5;
+    color: var(--pine);
+    transform: translateY(-1px);
+  }
 }
 .bench-action a:focus-visible {
   outline: 3px solid #ffffff;
@@ -220,12 +229,23 @@
   --rest-rot: 0deg;
   transition: transform 0.08s ease-out, box-shadow 0.16s ease;
 }
-.tour .bench-hours a.bench-sign:hover {
-  --rest-rot: 0deg;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 16px 28px -10px rgba(0, 0, 0, 0.82),
-    0 4px 8px rgba(0, 0, 0, 0.48);
+@media (hover: hover) and (pointer: fine) {
+  .tour .bench-hours a.bench-sign:hover {
+    --rest-rot: 0deg;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 16px 28px -10px rgba(0, 0, 0, 0.82),
+      0 4px 8px rgba(0, 0, 0, 0.48);
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .tour .bench-action a,
+  .tour .bench-hours a.bench-sign {
+    transition: none;
+  }
+  .bench-sign-face::after {
+    display: none;
+  }
 }
 .tour .bench-hours a.bench-sign:focus-visible {
   outline: 3px solid #ffffff;
@@ -426,12 +446,8 @@
   :root[data-bjm-loading='true'] {
     overflow: hidden;
   }
-  :root[data-bjm-loading='true'] .bench-render {
-    background-image: none;
-    background-color: var(--pine);
-  }
   :root[data-bjm-loading='true'] .bench-render::before {
-    opacity: 0;
+    display: none;
   }
   :root[data-bjm-loading='true'] .oryzo-word,
   :root[data-bjm-loading='true'] .bench-word-inner,

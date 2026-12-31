@@ -122,8 +122,12 @@ export default function App() {
   useEffect(() => {
     const main = mainRef.current
     if (!main) return
+    let lastHeight = -1
     const observer = new ResizeObserver(([entry]) => {
-      main.style.setProperty('--page-main-height', entry.contentRect.height + 'px')
+      const nextHeight = Math.round(entry.contentRect.height)
+      if (nextHeight === lastHeight) return
+      lastHeight = nextHeight
+      main.style.setProperty('--page-main-height', nextHeight + 'px')
     })
     observer.observe(main)
     return () => observer.disconnect()
@@ -314,7 +318,7 @@ export default function App() {
     pruneForVehicle(nextType, nextModelId)
   }, [modelId, pruneForVehicle])
 
-  const handleApplySuggestion = (suggestion) => {
+  const handleApplySuggestion = useCallback((suggestion) => {
     if (suggestion?.vehicleType) handleChangeVehicleType(suggestion.vehicleType)
     if (suggestion?.partId) {
       if (!includePartInBrief) setSelectedPartId(suggestion.partId)
@@ -323,7 +327,14 @@ export default function App() {
     if (suggestion?.sectionId) {
       morphNavigate('#' + suggestion.sectionId, { viewTransition: true })
     }
-  }
+  }, [handleChangeVehicleType, includePartInBrief, vehicleType])
+
+  const assistantContext = useMemo(() => ({
+    vehicleType,
+    modelId,
+    selectedPart: anatomyHotspots.find((h) => h.id === selectedPartObj?.topic) ?? selectedPartObj,
+    oilStatus: oilResult,
+  }), [vehicleType, modelId, selectedPartObj, oilResult])
 
   const briefVehicleLabel =
     includePartInBrief && selectedMotor && !includeOilInBrief && !briefMaintenance.length && !briefServices.length
@@ -461,12 +472,7 @@ export default function App() {
         <Suspense fallback={null}>
           <AssistantShell
             workshop={workshop}
-            activeContext={{
-              vehicleType,
-              modelId,
-              selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
-              oilStatus: oilResult,
-            }}
+            activeContext={assistantContext}
             onApplySuggestion={handleApplySuggestion}
           />
         </Suspense>

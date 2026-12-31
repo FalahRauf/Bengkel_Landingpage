@@ -374,14 +374,27 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
     let alive = true
     let rafId = 0
     let onScrollEnd = null
+    let pendingPrepared = null
+    let disposePrepared = null
     notify('loading')
     loadStudio()
-      .then(async ({ createStudio, prepareBike }) => {
+      .then(async ({ createStudio, prepareBike, disposePreparedBike }) => {
+        disposePrepared = disposePreparedBike
         if (!alive) return
         const prepared = await prepareBike(modelRef.current, () => !alive)
-        if (!alive) return
+        if (!alive) {
+          disposePreparedBike?.(prepared)
+          return
+        }
+        pendingPrepared = prepared
         const bootStudio = () => {
-          if (!alive) return
+          if (!alive) {
+            if (pendingPrepared) {
+              disposePreparedBike?.(pendingPrepared)
+              pendingPrepared = null
+            }
+            return
+          }
           // Avoid blocking a gallery thumbnail click-glide or navbar smooth scroll with synchronous mesh construction.
           if (isSmoothScrolling()) {
             if (!onScrollEnd) {
@@ -394,17 +407,20 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
             }
             return
           }
+          const readyBike = pendingPrepared
+          pendingPrepared = null
           try {
             const bootModel = modelRef.current
             const view = createStudio(host.current, bootModel, notify, (url) => {
               onSnapshotRef.current?.(url)
-            }, prepared)
+            }, readyBike)
             renderer.current = view
             if (modelRef.current.id !== bootModel.id) {
               view.setModel(modelRef.current, true)
             }
             view.set(current.current)
           } catch (error) {
+            disposePreparedBike?.(readyBike)
             console.warn('Mode 2D aktif', error)
             notify('error')
           }
@@ -421,6 +437,10 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
       alive = false
       cancelAnimationFrame(rafId)
       if (onScrollEnd) window.removeEventListener('bjm:smooth-scroll-end', onScrollEnd)
+      if (pendingPrepared) {
+        disposePrepared?.(pendingPrepared)
+        pendingPrepared = null
+      }
       renderer.current?.dispose()
       renderer.current = null
     }
@@ -610,8 +630,12 @@ function Workshop({ solo, model, modelSource, active, detail, zoom, choose, rese
                 stop(e)
                 choose(active, p.id)
               }}
-              onPointerEnter={() => renderer.current?.hover(p?.id)}
-              onPointerLeave={() => renderer.current?.hover(null)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') renderer.current?.hover(p?.id)
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType === 'mouse') renderer.current?.hover(null)
+              }}
               onFocus={() => renderer.current?.hover(p?.id)}
               onBlur={() => renderer.current?.hover(null)}
             >

@@ -72,6 +72,11 @@ export default function Footer({ workshop }) {
         days: item.days,
         time: item.time,
       }))
+  const uniformHours =
+    dailyHours.length === 7 && dailyHours.every((entry) => entry.time === dailyHours[0].time)
+      ? dailyHours[0].time
+      : null
+  const todayLabel = dailyHours.find((entry) => entry.dayIndex === todayDayIndex)?.days
   return (
     <footer className="workshop-footer" aria-label={workshop.brandName}>
       <div className="footer-panel">
@@ -165,7 +170,22 @@ export default function Footer({ workshop }) {
             <div className="footer-schedule">
               <h2 className="footer-heading">Jam buka</h2>
               <div>
-                <dl className="footer-hours" aria-label="Jam buka bengkel">
+                {uniformHours && (
+                  <p className="footer-hours-compact" aria-label="Jam buka bengkel">
+                    <span className="footer-hours-compact-day">
+                      <strong>Setiap hari</strong>
+                      {todayLabel && (
+                        <span className="footer-hours-today">{todayLabel} · Hari ini</span>
+                      )}
+                    </span>
+                    <span className="footer-hours-compact-time">{uniformHours}</span>
+                  </p>
+                )}
+                <dl
+                  className="footer-hours"
+                  data-uniform={uniformHours ? 'true' : undefined}
+                  aria-label="Jam buka bengkel"
+                >
                   {dailyHours.map(({ dayIndex, days, time }) => {
                     const isToday = dayIndex === todayDayIndex
                     return (

@@ -392,14 +392,21 @@ export default function Hero({ workshop, liveStatus }) {
       lastY = null
     }
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    const hasFineHover =
+      typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches
+
+    if (hasFineHover) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      document.addEventListener('pointerleave', onPointerLeave)
+    }
     window.addEventListener('pointerdown', onPointerDown, { passive: true })
-    document.addEventListener('pointerleave', onPointerLeave)
 
     return () => {
-      window.removeEventListener('pointermove', onPointerMove)
+      if (hasFineHover) {
+        window.removeEventListener('pointermove', onPointerMove)
+        document.removeEventListener('pointerleave', onPointerLeave)
+      }
       window.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('pointerleave', onPointerLeave)
     }
   }, [motion])
 

@@ -5,7 +5,9 @@
   color: var(--paper);
 }
 .tour :is(a,button) {display:flex;align-items:center;gap:12px;cursor:pointer}
-.tour a:hover,.tour button:hover {color:#ffffff}
+@media (hover: hover) and (pointer: fine) {
+  .tour a:hover,.tour button:hover {color:#ffffff}
+}
 
 .tour-animated {height:345svh}
 @media(min-width:768px){.tour-animated {height:445svh}}

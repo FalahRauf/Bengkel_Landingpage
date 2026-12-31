@@ -1084,10 +1084,17 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
         : null
     preloadObserver?.observe(section)
     const storyStageEl = document.querySelector('#tentang-bengkel .story-stage')
+    let lastStoryW = storyStageEl ? Math.round(storyStageEl.clientWidth) : 0
+    let lastStoryH = storyStageEl ? Math.round(storyStageEl.clientHeight) : 0
     const storyResizeObserver =
       storyStageEl && typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
+        ? new ResizeObserver(([entry]) => {
             if (window.innerWidth < MORPH_MIN_WIDTH) return
+            const nextW = Math.round(entry?.contentRect?.width ?? storyStageEl.clientWidth)
+            const nextH = Math.round(entry?.contentRect?.height ?? storyStageEl.clientHeight)
+            if (nextW === lastStoryW && nextH === lastStoryH) return
+            lastStoryW = nextW
+            lastStoryH = nextH
             measure()
             syncScroll(true)
           })

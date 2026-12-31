@@ -241,25 +241,33 @@ function createOryzoHeroDriver(layer) {
   return { measure, update, dispose }
 }
 
-function loadImageSafe(src) {
+function loadImageSafe(src, { timeoutMs = 4000, onLateLoad } = {}) {
   return new Promise((resolve) => {
     const img = new Image()
+    img.decoding = 'async'
     let settled = false
-    const done = (ok) => {
-      if (settled) return
+    let timer = 0
+    const finish = (ok) => {
+      if (settled) {
+        if (ok && img.naturalWidth > 0) onLateLoad?.(img)
+        return
+      }
       settled = true
+      clearTimeout(timer)
       resolve(ok && img.naturalWidth > 0 ? img : null)
     }
-    img.onload = () => {
+    const decodeAndFinish = () => {
       if (typeof img.decode === 'function') {
-        img.decode().then(() => done(true), () => done(true))
+        img.decode().then(() => finish(true), () => finish(true))
       } else {
-        done(true)
+        finish(true)
       }
     }
-    img.onerror = () => done(false)
+    img.onload = decodeAndFinish
+    img.onerror = () => finish(false)
+    timer = window.setTimeout(() => finish(false), timeoutMs)
     img.src = src
-    if (img.complete && img.naturalWidth > 0) done(true)
+    if (img.complete && img.naturalWidth > 0) decodeAndFinish()
   })
 }
 
@@ -271,8 +279,11 @@ export default function Workbench({ workshop, status, motion = true }) {
     if (!host || !layer) return
     let cancelled = false,
       dispose
+    let latestPhoto = null
+    let latestWood = null
     layer.removeAttribute('style')
     delete host.dataset.fallback
+    delete host.dataset.ready
     layer.inert = false
     const copy = layer.querySelector('.bench-copy')
     if (copy) copy.inert = false
@@ -281,11 +292,30 @@ export default function Workbench({ workshop, status, motion = true }) {
     const heroDriver = createOryzoHeroDriver(layer)
     heroDriver.measure()
 
-    const photoReady = loadImageSafe('/tur/bench.webp').then((img) => {
-      if (!cancelled && img) window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
+    const photoReady = loadImageSafe('/tur/bench.webp', {
+      onLateLoad(img) {
+        if (cancelled) return
+        latestPhoto = img
+        window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
+        dispose?.updateTextures?.(latestPhoto, latestWood)
+      },
+    }).then((img) => {
+      if (!cancelled && img) {
+        latestPhoto = img
+        window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
+      }
       return img
     })
-    const woodReady = loadImageSafe('/tur/walnut.webp')
+    const woodReady = loadImageSafe('/tur/walnut.webp', {
+      onLateLoad(img) {
+        if (cancelled) return
+        latestWood = img
+        dispose?.updateTextures?.(latestPhoto, latestWood)
+      },
+    }).then((img) => {
+      if (!cancelled && img) latestWood = img
+      return img
+    })
 
     const fallback = () => {
       const tour = layer.closest('.tour')
@@ -317,13 +347,15 @@ export default function Workbench({ workshop, status, motion = true }) {
     Promise.all([import('./benchScene'), photoReady, woodReady])
       .then(([{ setupBench }, photoImg, woodImg]) => {
         if (cancelled) return
-        dispose = setupBench(host, photoImg, heroDriver, woodImg)
+        dispose = setupBench(host, latestPhoto || photoImg, heroDriver, latestWood || woodImg)
         window.removeEventListener('scroll', fallback)
         window.removeEventListener('resize', onResize)
       })
       .catch((error) => {
         console.warn('WebGL fallback', error)
         if (!cancelled) {
+          host.replaceChildren()
+          delete host.dataset.ready
           host.dataset.fallback = 'true'
           window.dispatchEvent(new CustomEvent('bjm:bench-ready'))
         }
@@ -340,7 +372,13 @@ export default function Workbench({ workshop, status, motion = true }) {
   }, [motion])
 
   const handleSignMove = (e) => {
-    if (!motion || e.pointerType === 'touch') return
+    if (
+      !motion ||
+      e.pointerType === 'touch' ||
+      (typeof matchMedia === 'function' && matchMedia('(hover: none), (pointer: coarse)').matches)
+    ) {
+      return
+    }
     const el = e.currentTarget
     const rect = el.getBoundingClientRect()
     if (!rect.width || !rect.height) return

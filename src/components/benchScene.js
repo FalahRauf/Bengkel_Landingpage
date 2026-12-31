@@ -215,20 +215,48 @@ function toolShadow(outline) {
   return new T.CanvasTexture(canvas)
 }
 
-// The mat is printed in world units, so ruler ticks stay square at any aspect ratio.
-function printBench(canvas, paint, wood, w, h) {
-  if (!w || !h) return
-  const isCompact = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+// Compute bounded texture dimensions for the workbench mat so WebGL2 never exceeds GPU limits.
+export function computeBenchTableDimensions(w, h, isCompact = false, maxTexSize = 2048) {
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null
+  const maxDim = Math.max(256, Math.min(Number(maxTexSize) || 2048, 2048))
   const maxDensity = isCompact ? 190 : 320
-  const density = Math.min(maxDensity, (isCompact ? 760 : 1100) / Math.max(w, h))
-  canvas.width = Math.max(64, Math.ceil(2 * w * density))
-  canvas.height = Math.max(64, Math.ceil(2 * h * density))
+  const maxSpan = Math.max(w, h)
+  const density = Math.min(
+    maxDensity,
+    (isCompact ? 760 : 1100) / maxSpan,
+    maxDim / (2 * maxSpan),
+  )
+  return {
+    width: Math.max(64, Math.min(maxDim, Math.ceil(2 * w * density))),
+    height: Math.max(64, Math.min(maxDim, Math.ceil(2 * h * density))),
+    density,
+  }
+}
+
+// The mat is printed in world units, so ruler ticks stay square at any aspect ratio.
+function printBench(canvas, paint, wood, w, h, maxTexSize = 2048) {
+  const isCompact = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+  const dims = computeBenchTableDimensions(w, h, isCompact, maxTexSize)
+  if (!dims) return false
+  const { width: texW, height: texH, density } = dims
+  canvas.width = texW
+  canvas.height = texH
   const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  if (wood?.width && wood?.height) {
-    const scale = Math.max(canvas.width / wood.width, canvas.height / wood.height)
-    ctx.drawImage(wood, 0, 0, wood.width * scale, wood.height * scale)
-  } else {
+  if (!ctx) return false
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const woodW = wood?.naturalWidth || wood?.width || 0
+  const woodH = wood?.naturalHeight || wood?.height || 0
+  let drewWood = false
+  if (woodW && woodH) {
+    try {
+      const scale = Math.max(canvas.width / woodW, canvas.height / woodH)
+      ctx.drawImage(wood, 0, 0, woodW * scale, woodH * scale)
+      drewWood = true
+    } catch {
+      drewWood = false
+    }
+  }
+  if (!drewWood) {
     ctx.fillStyle = '#251a12'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
@@ -249,18 +277,24 @@ function printBench(canvas, paint, wood, w, h) {
   ctx.strokeStyle = '#666957'
   ctx.stroke()
   ctx.clip()
-  if (paint?.width && paint?.height) {
-    ctx.drawImage(
-      paint,
-      paint.width * 0.265,
-      paint.height * 0.17,
-      paint.width * 0.426,
-      paint.height * 0.68,
-      -side,
-      -side,
-      side * 2,
-      side * 2,
-    )
+  const paintW = paint?.naturalWidth || paint?.width || 0
+  const paintH = paint?.naturalHeight || paint?.height || 0
+  if (paintW && paintH) {
+    try {
+      ctx.drawImage(
+        paint,
+        paintW * 0.265,
+        paintH * 0.17,
+        paintW * 0.426,
+        paintH * 0.68,
+        -side,
+        -side,
+        side * 2,
+        side * 2,
+      )
+    } catch {
+      // Keep the pine mat base and technical grid if the bitmap cannot be drawn.
+    }
   }
   ctx.fillStyle = 'rgba(57,79,65,.60)'
   ctx.fillRect(-side, -side, side * 2, side * 2)
@@ -285,6 +319,7 @@ function printBench(canvas, paint, wood, w, h) {
     }
     ctx.rotate(Math.PI / 2)
   }
+  return true
 }
 
 function screwdriver(parent, { chrome, satin, oxide, grip, rubber }) {
@@ -349,27 +384,44 @@ function screwdriver(parent, { chrome, satin, oxide, grip, rubber }) {
 }
 
 export function setupBench(host, texture, heroDriver, wood) {
+  let benchTexture = texture
+  let woodTexture = wood
   const isCompactMobile = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
   const lite = isCompactMobile || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4
   const renderer = createResilientBenchRenderer(true)
+  const gl = renderer.getContext()
+  if (!gl || gl.isContextLost()) {
+    renderer.dispose()
+    throw new Error('WebGL context unavailable')
+  }
   if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.toneMapping = T.ACESFilmicToneMapping
+  const maxTexSize = renderer.capabilities.maxTextureSize || 2048
+  const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(38, 1, 0.05, 60)
   camera.position.z = 8
   const buildEnvMap = () => {
-    const env = new RoomEnvironment()
-    const pm = new T.PMREMGenerator(renderer)
-    const mapTarget = pm.fromScene(env, 0.04)
-    env.dispose()
-    pm.dispose()
-    return mapTarget
+    try {
+      const env = new RoomEnvironment()
+      const pm = new T.PMREMGenerator(renderer)
+      const mapTarget = pm.fromScene(env, 0.04)
+      env.dispose()
+      pm.dispose()
+      return mapTarget
+    } catch (err) {
+      console.warn('Bench envMap fallback', err)
+      return null
+    }
   }
   let lightMap = buildEnvMap()
-  scene.environment = lightMap.texture
+  scene.environment = lightMap?.texture ?? null
   scene.environmentIntensity = 1.05
+  const fallbackLight = new T.HemisphereLight(0xfff5e4, 0x1d3430, 1.35)
+  fallbackLight.visible = !lightMap
+  scene.add(fallbackLight)
 
   const finishes = rotorMaterials()
   const tools = makeToolMaterials()
@@ -505,17 +557,32 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
 
   // Print the mat and wood into a single shadow-receiving surface.
+  // Seed a non-empty opaque canvas first; syncTableTexture recreates the WebGL2
+  // CanvasTexture whenever resize changes dimensions so immutable texStorage2D
+  // never fails with GL_INVALID_VALUE on texSubImage2D.
   const table = document.createElement('canvas')
-  const map = new T.CanvasTexture(table)
-  map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
-  map.colorSpace = T.SRGBColorSpace
-
-  map.needsUpdate = true
+  table.width = 64
+  table.height = 64
+  const seedCtx = table.getContext('2d')
+  if (seedCtx) {
+    seedCtx.fillStyle = '#0f2323'
+    seedCtx.fillRect(0, 0, 64, 64)
+  }
+  const createTableTexture = () => {
+    const tex = new T.CanvasTexture(table)
+    tex.anisotropy = maxAnisotropy
+    tex.colorSpace = T.SRGBColorSpace
+    tex.needsUpdate = true
+    return tex
+  }
+  let map = createTableTexture()
+  let mapWidth = table.width
+  let mapHeight = table.height
   const surface = new T.Mesh(
     new T.PlaneGeometry(),
     new T.MeshStandardMaterial({
       map,
-      envMap: lightMap.texture,
+      envMap: lightMap?.texture ?? null,
       envMapIntensity: 0.17,
       transparent: true,
       roughness: 1,
@@ -524,6 +591,22 @@ export function setupBench(host, texture, heroDriver, wood) {
       color: 0x92a4a4,
     }),
   )
+  surface.material.customProgramCacheKey = () => 'bjm-bench-surface'
+  function syncTableTexture() {
+    if (!table.width || !table.height) return
+    if (map && mapWidth === table.width && mapHeight === table.height) {
+      map.needsUpdate = true
+      return
+    }
+    const prevMap = map
+    const nextMap = createTableTexture()
+    map = nextMap
+    mapWidth = table.width
+    mapHeight = table.height
+    surface.material.map = nextMap
+    surface.material.bumpMap = nextMap
+    prevMap?.dispose()
+  }
   // A diagonal stripe of window light sweeps across the worn green workshop paint.
   const sunlight = { value: 0 }
   surface.material.onBeforeCompile = (shader) => {
@@ -580,8 +663,13 @@ export function setupBench(host, texture, heroDriver, wood) {
     previous,
     frame,
     readyFrame = 0,
+    resizeRetryFrame = 0,
+    resizeRetries = 0,
+    compileTimer = 0,
     disposed = false,
     contextLost = false,
+    surfacePainted = false,
+    needsRender = true,
     compiled = typeof renderer.compileAsync !== 'function',
     compiling = false,
     announcedReady = false,
@@ -597,22 +685,20 @@ export function setupBench(host, texture, heroDriver, wood) {
     mx = 0,
     my = 0
   function ensureCompiled() {
-    if (compiled || compiling || disposed || contextLost) return
+    if (compiled || compiling || disposed || contextLost || !surfacePainted) return
     compiling = true
-    renderer.compileAsync(scene, camera).then(
-      () => {
-        compiling = false
-        if (disposed || contextLost) return
-        compiled = true
-        wake()
-      },
-      () => {
-        compiling = false
-        if (disposed || contextLost) return
-        compiled = true
-        wake()
-      },
-    )
+    const finishCompile = () => {
+      if (!compiling) return
+      clearTimeout(compileTimer)
+      compileTimer = 0
+      compiling = false
+      if (disposed || contextLost) return
+      compiled = true
+      needsRender = true
+      wake()
+    }
+    compileTimer = window.setTimeout(finishCompile, 2000)
+    renderer.compileAsync(scene, camera).then(finishCompile, finishCompile)
   }
   function notifyReady() {
     if (announcedReady || disposed) return
@@ -623,10 +709,24 @@ export function setupBench(host, texture, heroDriver, wood) {
     if (disposed) return
     const width = host.clientWidth,
       height = host.clientHeight
-    if (!width || !height) return
+    if (!width || !height) {
+      if (!resizeRetryFrame && resizeRetries < 12) {
+        resizeRetries += 1
+        resizeRetryFrame = requestAnimationFrame(() => {
+          resizeRetryFrame = 0
+          resize()
+        })
+      }
+      return
+    }
+    if (resizeRetryFrame) {
+      cancelAnimationFrame(resizeRetryFrame)
+      resizeRetryFrame = 0
+    }
+    resizeRetries = 0
     // ResizeObserver also fires immediately after the initial explicit resize.
-    const ratio = Math.min(devicePixelRatio, lite ? 1.25 : 1.6, Math.sqrt((lite ? 1000000 : 2100000) / (width * height)))
-    if (width === hostWidth && height === hostHeight && ratio === pixelRatio) return
+    const ratio = Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.6, Math.sqrt((lite ? 1000000 : 2100000) / (width * height)))
+    if (width === hostWidth && height === hostHeight && ratio === pixelRatio && surfacePainted) return
     lastShadow = -Infinity
     hostWidth = width
     hostHeight = height
@@ -661,12 +761,14 @@ export function setupBench(host, texture, heroDriver, wood) {
     camera.aspect = width / height
     camera.fov = (360 / Math.PI) * Math.atan(h / camera.position.z)
     camera.updateProjectionMatrix()
-    printBench(table, texture, wood || texture, w, h)
-    map.needsUpdate = true
+    surfacePainted = printBench(table, benchTexture, woodTexture || benchTexture, w, h, maxTexSize)
+    if (surfacePainted) syncTableTexture()
     surface.scale.set(w * 2, h * 2, 1)
     renderer.setDrawingBufferSize(width, height, ratio)
+    needsRender = true
     heroDriver?.measure()
     scroll()
+    if (p < 1 && !compiled) ensureCompiled()
   }
   function updateExit(entry) {
     const { x, y, home, halfLength, radius, obj } = entry
@@ -968,6 +1070,10 @@ export function setupBench(host, texture, heroDriver, wood) {
   function onContextLost(e) {
     e.preventDefault()
     contextLost = true
+    compiling = false
+    clearTimeout(compileTimer)
+    compileTimer = 0
+    needsRender = true
     dynamics.halt()
     cancelAnimationFrame(frame)
     cancelAnimationFrame(readyFrame)
@@ -984,15 +1090,22 @@ export function setupBench(host, texture, heroDriver, wood) {
     contextLost = false
     compiled = true
     compiling = false
-    delete host.dataset.fallback
+    clearTimeout(compileTimer)
+    compileTimer = 0
     lightMap?.dispose()
     lightMap = buildEnvMap()
-    scene.environment = lightMap.texture
-    surface.material.envMap = lightMap.texture
+    scene.environment = lightMap?.texture ?? null
+    fallbackLight.visible = !lightMap
+    surface.material.envMap = lightMap?.texture ?? null
     surface.material.needsUpdate = true
-    map.needsUpdate = true
+    mapWidth = 0
+    mapHeight = 0
     shadeMap.needsUpdate = true
+    wrenchShadow.needsUpdate = true
+    driverShadow.needsUpdate = true
     hostWidth = 0
+    needsRender = true
+    lastShadow = -Infinity
     resize()
     wake()
   }
@@ -1004,6 +1117,8 @@ export function setupBench(host, texture, heroDriver, wood) {
       if (held || activePointerId !== null) up()
       return
     }
+    last = 0
+    if (p < 1) needsRender = true
     wake()
   }
   function wake() {
@@ -1011,10 +1126,10 @@ export function setupBench(host, texture, heroDriver, wood) {
   }
   function draw(now) {
     frame = 0
-    if (disposed || !w || !h) return
+    if (disposed || !w || !h || !surfacePainted) return
     // Warm the renderer once, then give the compositor the full frame budget
     // while the opaque blueprint still covers the workbench.
-    if (!contextLost && loader && host.dataset.ready && typeof spin?.currentTime === 'number' &&
+    if (!contextLost && !needsRender && loader && host.dataset.ready === 'true' && typeof spin?.currentTime === 'number' &&
         spin.currentTime < blendAt && document.documentElement.dataset.bjmLoading) {
       wake()
       return
@@ -1024,6 +1139,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     const idleStep = lite ? 63 : isMobileMode ? 48 : 30
     const ambientOnly =
       !contextLost &&
+      !needsRender &&
       !loader &&
       p < 1 &&
       !held &&
@@ -1053,10 +1169,9 @@ export function setupBench(host, texture, heroDriver, wood) {
     if (p === 1) {
       if (!layer.inert) layer.inert = true
       heroDriver?.update(1)
-      if (!host.dataset.ready) {
-        host.dataset.ready = 'true'
-        notifyReady()
-      }
+      // Dismiss boot loader on deep links below the hero, but keep CSS fallback
+      // intact until an actual WebGL frame paints if the visitor returns to top.
+      notifyReady()
       return
     }
     if (layer.inert) layer.inert = false
@@ -1171,10 +1286,12 @@ export function setupBench(host, texture, heroDriver, wood) {
     surface.material.opacity = 1 - ease(p, 0.6, 0.81)
     surface.visible = p < 0.84
     // The ambient light drifts slowly. Refresh shadows immediately on interaction.
-    renderer.shadowMap.autoUpdate = !lite || !ambientOnly || now - lastShadow >= 180
+    renderer.shadowMap.autoUpdate = needsRender || !lite || !ambientOnly || now - lastShadow >= 180
     if (renderer.shadowMap.autoUpdate) lastShadow = now
     renderer.render(scene, camera)
-    if (!host.dataset.ready) {
+    needsRender = false
+    if (host.dataset.fallback) delete host.dataset.fallback
+    if (host.dataset.ready !== 'true') {
       host.dataset.ready = 'true'
       readyFrame = requestAnimationFrame(() => {
         readyFrame = 0
@@ -1184,28 +1301,24 @@ export function setupBench(host, texture, heroDriver, wood) {
     wake()
   }
   const observer = new ResizeObserver(resize)
-  observer.observe(host)
+  const hasFineHover =
+    typeof matchMedia === 'function' ? matchMedia('(hover: hover) and (pointer: fine)').matches : true
   const events = {
-    pointermove: move,
+    ...(hasFineHover ? { pointermove: move, pointerleave: up } : {}),
     pointerdown: down,
     pointerup: up,
     pointercancel: up,
-    pointerleave: up,
     lostpointercapture: up,
     webglcontextlost: onContextLost,
     webglcontextrestored: onContextRestored,
   }
-  for (const [name, fn] of Object.entries(events)) canvas.addEventListener(name, fn)
-  window.addEventListener('scroll', scroll, { passive: true })
-  window.addEventListener('bjm:menu-landed', land)
-  window.addEventListener('blur', onBlur)
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  resize()
-  if (p < 1) ensureCompiled()
-  return () => {
+  function cleanup() {
     disposed = true
+    clearTimeout(compileTimer)
+    compileTimer = 0
     cancelAnimationFrame(frame)
     cancelAnimationFrame(readyFrame)
+    cancelAnimationFrame(resizeRetryFrame)
     observer.disconnect()
     for (const [name, fn] of Object.entries(events)) canvas.removeEventListener(name, fn)
     window.removeEventListener('scroll', scroll)
@@ -1229,9 +1342,34 @@ export function setupBench(host, texture, heroDriver, wood) {
     finishes.dispose()
     surface.material.dispose()
     tools.dispose()
-    map.dispose()
-    lightMap.dispose()
+    map?.dispose()
+    lightMap?.dispose()
     key.shadow.dispose()
     renderer.dispose()
   }
+  cleanup.updateTextures = (nextPhoto, nextWood) => {
+    if (nextPhoto) benchTexture = nextPhoto
+    if (nextWood) woodTexture = nextWood
+    if (disposed || contextLost || !w || !h) return
+    if (printBench(table, benchTexture, woodTexture || benchTexture, w, h, maxTexSize)) {
+      surfacePainted = true
+      syncTableTexture()
+      needsRender = true
+      wake()
+    }
+  }
+  try {
+    observer.observe(host)
+    for (const [name, fn] of Object.entries(events)) canvas.addEventListener(name, fn)
+    window.addEventListener('scroll', scroll, { passive: true })
+    window.addEventListener('bjm:menu-landed', land)
+    window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    resize()
+    if (p < 1 && surfacePainted) ensureCompiled()
+  } catch (err) {
+    cleanup()
+    throw err
+  }
+  return cleanup
 }

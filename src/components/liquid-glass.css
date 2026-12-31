@@ -21,11 +21,13 @@
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-.lg-bubble:hover {
-  border-color: var(--peach);
-  background: var(--copper);
-  color: var(--paper);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .lg-bubble:hover {
+    border-color: var(--peach);
+    background: var(--copper);
+    color: var(--paper);
+    transform: translateY(-2px);
+  }
 }
 
 .lg-bubble:active {
@@ -55,9 +57,11 @@
   transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
 }
 
-.lg-nav-capsule:hover {
-  border-color: var(--peach);
-  background: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  .lg-nav-capsule:hover {
+    border-color: var(--peach);
+    background: var(--moss);
+  }
 }
 
 #bjm-menu .lg-nav-capsule {
@@ -83,10 +87,12 @@
   transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.lg-chip:hover {
-  border-color: var(--peach);
-  background: var(--pine);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .lg-chip:hover {
+    border-color: var(--peach);
+    background: var(--pine);
+    transform: translateY(-1px);
+  }
 }
 
 .lg-chip:active {
@@ -179,10 +185,12 @@
   text-shadow: none;
 }
 
-#anatomi .orb-stage .orb-actions button:hover {
-  background: var(--peach);
-  color: var(--walnut);
-  text-shadow: none;
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-actions button:hover {
+    background: var(--peach);
+    color: var(--walnut);
+    text-shadow: none;
+  }
 }
 
 /* ============================================================================

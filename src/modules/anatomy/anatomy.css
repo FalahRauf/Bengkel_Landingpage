@@ -258,9 +258,11 @@ html:has(#anatomi:target) {
   height: 14px;
   stroke-width: 2;
 }
-.orb-pin:hover span,
-.orb-switch:hover {
-  scale: 1.15;
+@media (hover: hover) and (pointer: fine) {
+  .orb-pin:hover span,
+  .orb-switch:hover {
+    scale: 1.15;
+  }
 }
 .orb-stage .orb-switch {
   position: absolute;
@@ -389,8 +391,10 @@ html:has(#anatomi:target) {
   height: clamp(50px, 9svh, 96px);
   object-fit: contain;
 }
-.fleet-models button:hover {
-  scale: 1.04;
+@media (hover: hover) and (pointer: fine) {
+  .fleet-models button:hover {
+    scale: 1.04;
+  }
 }
 .fleet-models button[aria-pressed='true'] {
   background: #fff;
@@ -553,12 +557,14 @@ html:has(#anatomi:target) {
   background: var(--walnut);
   color: white;
 }
-.orb-actions button:hover,
-.orb-adjust button:hover,
-.orb-overlay button:hover {
-  background: var(--walnut);
-  color: white;
-  border-radius: 40px;
+@media (hover: hover) and (pointer: fine) {
+  .orb-actions button:hover,
+  .orb-adjust button:hover,
+  .orb-overlay button:hover {
+    background: var(--walnut);
+    color: white;
+    border-radius: 40px;
+  }
 }
 .orb-details {
   top: auto;
@@ -702,10 +708,12 @@ html:has(#anatomi:target) {
   height: 16px;
   stroke-width: 1.6;
 }
-.orb-guide-portal .orb-guide-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .orb-guide-portal .orb-guide-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 .orb-guide-portal .orb-guide-close:focus-visible {
   outline: 2px solid var(--pine);
@@ -749,8 +757,10 @@ html:has(#anatomi:target) {
 .orb-guide-section:last-child {
   border-bottom: 0;
 }
-.orb-guide-section[data-open='false']:hover {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .orb-guide-section[data-open='false']:hover {
+    background: transparent;
+  }
 }
 .orb-guide-sec-head {
   display: flex;
@@ -769,8 +779,10 @@ html:has(#anatomi:target) {
   color: var(--pine);
   transition: color 0.16s ease;
 }
-.orb-guide-sec-head:hover {
-  color: #000000;
+@media (hover: hover) and (pointer: fine) {
+  .orb-guide-sec-head:hover {
+    color: #000000;
+  }
 }
 .orb-guide-sec-head:focus-visible {
   outline: 2px solid var(--pine);
@@ -1224,9 +1236,15 @@ html:has(#anatomi:target) {
     background 0.18s,
     color 0.18s;
 }
-.orb-part:is(:focus-visible, :hover, [aria-pressed='true']) span {
+.orb-part:is(:focus-visible, [aria-pressed='true']) span {
   background: #fff;
   color: #191919;
+}
+@media (hover: hover) and (pointer: fine) {
+  .orb-part:hover span {
+    background: #fff;
+    color: #191919;
+  }
 }
 .orb-notes,
 .orb-details {
@@ -1346,10 +1364,15 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .drop .orb-actions button {
   color: #1d1c1b;
 }
-#anatomi .orb-stage .drop .orb-actions button:first-child,
-#anatomi .orb-stage .drop .orb-actions button:hover {
+#anatomi .orb-stage .drop .orb-actions button:first-child {
   background: #21201f;
   color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .drop .orb-actions button:hover {
+    background: #21201f;
+    color: #fff;
+  }
 }
 
 #anatomi .orb-stage .orb-adjust.glass {
@@ -1533,10 +1556,12 @@ html:has(#anatomi:target) {
   height: 16px;
   stroke-width: 1.6;
 }
-#anatomi .orb-stage .orb-card-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-card-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 #anatomi .orb-stage .orb-note-blocks {
   display: flex;
@@ -1587,11 +1612,13 @@ html:has(#anatomi:target) {
   font-weight: 500;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
-#anatomi .orb-stage .orb-part-chip:hover {
-  border-color: var(--pine);
-  background: var(--pine);
-  color: var(--paper);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-part-chip:hover {
+    border-color: var(--pine);
+    background: var(--pine);
+    color: var(--paper);
+    transform: translateY(-1px);
+  }
 }
 #anatomi .orb-stage .orb-cta-primary,
 #anatomi .orb-stage .orb-cta-secondary {
@@ -1614,9 +1641,11 @@ html:has(#anatomi:target) {
   background: var(--pine);
   color: var(--paper);
 }
-#anatomi .orb-stage .orb-cta-primary:hover {
-  background: var(--moss);
-  border-color: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-cta-primary:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+  }
 }
 #anatomi .orb-stage .orb-cta-primary:active,
 #anatomi .orb-stage .orb-cta-secondary:active {
@@ -1633,9 +1662,11 @@ html:has(#anatomi:target) {
   background: var(--paper);
   color: var(--pine);
 }
-#anatomi .orb-stage .orb-cta-secondary:hover {
-  background: var(--sheet);
-  border-color: rgba(15, 35, 35, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-cta-secondary:hover {
+    background: var(--sheet);
+    border-color: rgba(15, 35, 35, 0.28);
+  }
 }
 #anatomi .orb-stage .orb-cta-primary svg,
 #anatomi .orb-stage .orb-cta-secondary svg {
@@ -1685,15 +1716,17 @@ html:has(#anatomi:target) {
   height: 16px;
   stroke-width: 1.75;
 }
-#anatomi .orb-stage .orb-adj-icon:hover {
-  background: var(--sheet);
-  border-color: rgba(15, 35, 35, 0.24);
-  color: var(--pine);
-}
-#anatomi .orb-stage .orb-adj-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-adj-icon:hover {
+    background: var(--sheet);
+    border-color: rgba(15, 35, 35, 0.24);
+    color: var(--pine);
+  }
+  #anatomi .orb-stage .orb-adj-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 #anatomi .orb-stage .orb-adj-zoom {
   display: inline-flex;
@@ -1726,9 +1759,11 @@ html:has(#anatomi:target) {
   height: 15px;
   stroke-width: 1.85;
 }
-#anatomi .orb-stage .orb-adj-zoom-btn:hover:not(:disabled) {
-  background: var(--sheet);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-adj-zoom-btn:hover:not(:disabled) {
+    background: var(--sheet);
+    color: var(--pine);
+  }
 }
 #anatomi .orb-stage .orb-adj-zoom-btn:disabled {
   opacity: 0.34;
@@ -1767,20 +1802,24 @@ html:has(#anatomi:target) {
   stroke-width: 1.8;
   flex-shrink: 0;
 }
-#anatomi .orb-stage .orb-adj-pill:hover:not([aria-pressed='true']) {
-  background: var(--sheet);
-  border-color: rgba(15, 35, 35, 0.24);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-adj-pill:hover:not([aria-pressed='true']) {
+    background: var(--sheet);
+    border-color: rgba(15, 35, 35, 0.24);
+    color: var(--pine);
+  }
 }
 #anatomi .orb-stage .orb-adj-pill[aria-pressed='true'] {
   background: var(--pine);
   border-color: var(--pine);
   color: var(--paper);
 }
-#anatomi .orb-stage .orb-adj-pill[aria-pressed='true']:hover {
-  background: var(--moss);
-  border-color: var(--moss);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-adj-pill[aria-pressed='true']:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+    color: var(--paper);
+  }
 }
 #anatomi .orb-stage .orb-detail-head {
   display: flex;
@@ -1813,10 +1852,12 @@ html:has(#anatomi:target) {
   height: 16px;
   stroke-width: 1.6;
 }
-#anatomi .orb-stage .orb-step-btn:hover {
-  border-color: var(--pine);
-  background: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-step-btn:hover {
+    border-color: var(--pine);
+    background: var(--pine);
+    color: var(--paper);
+  }
 }
 #anatomi .orb-stage .orb-detail-title {
   text-align: left;
@@ -2037,10 +2078,12 @@ html:has(#anatomi:target) {
   -webkit-backdrop-filter: none;
 }
 
-#anatomi .orb-stage .orb-retry:hover {
-  background: var(--peach);
-  border-color: var(--peach);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-retry:hover {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--pine);
+  }
 }
 
 #anatomi .orb-stage .orb-pin span,
@@ -2064,11 +2107,13 @@ html:has(#anatomi:target) {
   border-color: rgba(250, 245, 234, 0.55);
 }
 
-#anatomi .orb-stage .orb-pin:hover span,
-#anatomi .orb-stage .orb-switch:hover {
-  background: var(--peach);
-  border-color: var(--peach);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-pin:hover span,
+  #anatomi .orb-stage .orb-switch:hover {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--pine);
+  }
 }
 
 #anatomi .orb-stage .orb-switch {
@@ -2216,9 +2261,11 @@ html:has(#anatomi:target) {
   pointer-events: none;
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--paper);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button[aria-pressed='true'] {
@@ -2228,9 +2275,11 @@ html:has(#anatomi:target) {
   font-weight: 600;
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button[aria-pressed='true']:hover {
-  background: transparent;
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button[aria-pressed='true']:hover {
+    background: transparent;
+    color: var(--pine);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:last-child {
@@ -2253,10 +2302,12 @@ html:has(#anatomi:target) {
   height: 18px;
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:last-child:hover {
-  background: var(--peach);
-  border-color: var(--peach);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:last-child:hover {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--pine);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models {
@@ -2304,12 +2355,14 @@ html:has(#anatomi:target) {
   }
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models button:hover {
-  scale: 1;
-  transform: translateY(-2px);
-  background: var(--moss);
-  border-color: var(--line-dark-strong);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models button:hover {
+    scale: 1;
+    transform: translateY(-2px);
+    background: var(--moss);
+    border-color: var(--line-dark-strong);
+    color: var(--paper);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models button[aria-pressed='true'] {
@@ -2355,10 +2408,17 @@ html:has(#anatomi:target) {
   -webkit-backdrop-filter: none;
 }
 
-#anatomi .orb-stage .orb-part:is(:focus-visible, :hover, [aria-pressed='true']) span {
+#anatomi .orb-stage .orb-part:is(:focus-visible, [aria-pressed='true']) span {
   background: var(--peach);
   border-color: var(--peach);
   color: var(--pine);
+}
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-part:hover span {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--pine);
+  }
 }
 
 #anatomi .orb-stage .orb-adjust.glass {
@@ -2433,10 +2493,12 @@ html:has(#anatomi:target) {
   height: 16px;
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .orb-part-grid {
@@ -2460,10 +2522,12 @@ html:has(#anatomi:target) {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-chip:hover {
-  background: #e8e8e2;
-  border-color: rgba(15, 35, 35, 0.28);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-chip:hover {
+    background: #e8e8e2;
+    border-color: rgba(15, 35, 35, 0.28);
+    color: var(--pine);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-chip[aria-pressed='true'] {
@@ -2472,49 +2536,53 @@ html:has(#anatomi:target) {
   color: var(--paper);
 }
 
-:is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-chip[aria-pressed='true']:hover {
-  background: var(--moss);
-  border-color: var(--moss);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  :is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay-chip[aria-pressed='true']:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+    color: var(--paper);
+  }
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .orb-overlay button {
   border-radius: 999px;
 }
 
-#anatomi .orb-stage .orb-actions button:hover {
-  background: var(--pine);
-  color: var(--paper);
-  border-radius: 999px;
-}
+@media (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage .orb-actions button:hover {
+    background: var(--pine);
+    color: var(--paper);
+    border-radius: 999px;
+  }
 
-#anatomi .orb-stage .orb-adj-icon:hover {
-  background: var(--sheet);
-  border-color: rgba(15, 35, 35, 0.24);
-  color: var(--pine);
-}
+  #anatomi .orb-stage .orb-adj-icon:hover {
+    background: var(--sheet);
+    border-color: rgba(15, 35, 35, 0.24);
+    color: var(--pine);
+  }
 
-#anatomi .orb-stage .orb-adj-close:hover {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--paper);
-}
+  #anatomi .orb-stage .orb-adj-close:hover {
+    background: var(--pine);
+    border-color: var(--pine);
+    color: var(--paper);
+  }
 
-#anatomi .orb-stage .orb-adj-zoom-btn:hover:not(:disabled) {
-  background: var(--sheet);
-  color: var(--pine);
-}
+  #anatomi .orb-stage .orb-adj-zoom-btn:hover:not(:disabled) {
+    background: var(--sheet);
+    color: var(--pine);
+  }
 
-#anatomi .orb-stage .orb-adj-pill:hover:not([aria-pressed='true']) {
-  background: var(--sheet);
-  border-color: rgba(15, 35, 35, 0.24);
-  color: var(--pine);
-}
+  #anatomi .orb-stage .orb-adj-pill:hover:not([aria-pressed='true']) {
+    background: var(--sheet);
+    border-color: rgba(15, 35, 35, 0.24);
+    color: var(--pine);
+  }
 
-#anatomi .orb-stage .orb-adj-pill[aria-pressed='true']:hover {
-  background: var(--moss);
-  border-color: var(--moss);
-  color: var(--paper);
+  #anatomi .orb-stage .orb-adj-pill[aria-pressed='true']:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+    color: var(--paper);
+  }
 }
 
 @media (max-width: 850px) and (orientation: portrait), (max-width: 650px) {
@@ -2577,4 +2645,14 @@ html:has(#anatomi:target) {
 #anatomi[data-studio-paused='true'] .orb-switch::after,
 #anatomi[data-studio-paused='true'] .orb-switch svg {
   animation-play-state: paused;
+}
+
+@media (hover: none), (pointer: coarse) {
+  #anatomi .orb-pin span::after,
+  #anatomi .orb-stage .orb-switch,
+  #anatomi .orb-stage .orb-switch::before,
+  #anatomi .orb-stage .orb-switch::after,
+  #anatomi .orb-stage .orb-switch svg {
+    animation: none;
+  }
 }

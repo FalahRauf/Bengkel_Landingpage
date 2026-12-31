@@ -31,10 +31,14 @@ export default function useChapterTransitions() {
       let estEl = document.getElementById('estimasi')
       let footerEl = document.querySelector('.workshop-footer')
       let observedOilEl = null
+      let lastOilHeight = -1
+      let mapFrameEl = null
 
       const syncOilHeight = (el) => {
         if (!el) return
         const h = Math.ceil(el.getBoundingClientRect().height || el.offsetHeight || window.innerHeight || 900)
+        if (h === lastOilHeight) return
+        lastOilHeight = h
         el.style.setProperty('--oil-section-height', `${h}px`)
       }
 
@@ -42,7 +46,10 @@ export default function useChapterTransitions() {
         typeof ResizeObserver !== 'undefined'
           ? new ResizeObserver(([entry]) => {
               if (!entry?.target) return
-              const h = Math.ceil(entry.target.getBoundingClientRect().height || entry.contentRect.height)
+              const rawH = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height
+              const h = Math.ceil(rawH)
+              if (!h || h === lastOilHeight) return
+              lastOilHeight = h
               entry.target.style.setProperty('--oil-section-height', `${h}px`)
             })
           : null
@@ -176,9 +183,9 @@ export default function useChapterTransitions() {
           setVar(footerEl, '--footer-p', footerP.toFixed(4))
 
           if (infoEl) {
-            const mapFrame = infoEl.querySelector('.visit-map-frame')
+            if (!mapFrameEl?.isConnected) mapFrameEl = infoEl.querySelector('.visit-map-frame')
             const overlaps = Boolean(
-              mapFrame && fRect.top < vh && mapFrame.getBoundingClientRect().bottom > fRect.top - 2
+              mapFrameEl && fRect.top < vh && mapFrameEl.getBoundingClientRect().bottom > fRect.top - 2
             )
             if (overlaps) {
               if (infoEl.dataset.footerOverlap !== 'on') infoEl.dataset.footerOverlap = 'on'

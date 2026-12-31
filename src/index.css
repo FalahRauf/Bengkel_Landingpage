@@ -183,9 +183,11 @@ main .workshop-chapter .chapter-title h2 + p {
   color: var(--paper);
   border-color: var(--color-workshop-accent);
 }
-.workshop-chapter :is(button,a).chapter-selected:hover {
-  background: #c71e1e;
-  border-color: #c71e1e;
+@media (hover: hover) and (pointer: fine) {
+  .workshop-chapter :is(button,a).chapter-selected:hover {
+    background: #c71e1e;
+    border-color: #c71e1e;
+  }
 }
 .service-filters {
   display: flex;
@@ -200,7 +202,9 @@ main .workshop-chapter .chapter-title h2 + p {
   transition: background-color .2s, color .2s;
 }
 .service-filters button span { font-variant-numeric: tabular-nums; margin-left: 4px; font-size: .86em; opacity: .72 }
-.service-filters button:hover { background: #dedfd9; color: var(--pine) }
+@media (hover: hover) and (pointer: fine) {
+  .service-filters button:hover { background: #dedfd9; color: var(--pine) }
+}
 .service-filters button[aria-pressed=true] { background: var(--pine); color: #fff }
 .service-filters button[aria-pressed=true] span { color: #fff; opacity: .78 }
 @media (max-width: 640px) {
@@ -386,9 +390,11 @@ main .workshop-chapter h3.font-display {
   border-color: var(--pine);
   color: var(--paper);
 }
-#cek-oli .oil-form-card .oil-pill-cta:hover {
-  background: var(--moss);
-  border-color: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-pill-cta:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+  }
 }
 #cek-oli .oil-form-card .oil-pill-cta[aria-pressed='true'] {
   background: #154731;
@@ -401,10 +407,12 @@ main .workshop-chapter h3.font-display {
   color: var(--paper);
   font-weight: 600;
 }
-#cek-oli .oil-result-card .oil-pill-cta:hover {
-  background: var(--copper);
-  border-color: var(--copper);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-result-card .oil-pill-cta:hover {
+    background: var(--copper);
+    border-color: var(--copper);
+    color: var(--paper);
+  }
 }
 #cek-oli .oil-pill-cta:active {
   transform: scale(0.985);
@@ -1078,9 +1086,11 @@ main .workshop-chapter h3.font-display {
   transform: scale(1.14) rotate(calc(var(--tilt, 0deg) * 0.45));
   transition: background-color 0.14s ease;
 }
-.usage-slider input:hover::-webkit-slider-thumb {
-  background: var(--copper);
-  transform: scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .usage-slider input:hover::-webkit-slider-thumb {
+    background: var(--copper);
+    transform: scale(1.08);
+  }
 }
 .usage-slider input::-moz-range-thumb {
   width: 17px;
@@ -1161,10 +1171,12 @@ main .workshop-chapter h3.font-display {
   font-variant-numeric: tabular-nums;
   color: var(--olive);
 }
-.oil-preset-chip:hover {
-  background: #fffcf5;
-  border-color: var(--pine);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .oil-preset-chip:hover {
+    background: #fffcf5;
+    border-color: var(--pine);
+    color: var(--pine);
+  }
 }
 .oil-preset-chip[aria-pressed='true'] {
   background: var(--pine);
@@ -1200,9 +1212,11 @@ main .workshop-chapter h3.font-display {
   border-radius: 6px;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-#cek-oli .oil-form-card .oil-field:hover {
-  border-color: var(--pine);
-  background: #fffcf5;
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-field:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 #cek-oli .oil-form-card .oil-field:focus-within {
   border-color: var(--pine);
@@ -1246,9 +1260,11 @@ main .workshop-chapter h3.font-display {
   text-align: left;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-#cek-oli .oil-form-card .oil-select-trigger:hover {
-  border-color: var(--pine);
-  background: #fffcf5;
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-select-trigger:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 #cek-oli .oil-form-card .oil-select-trigger[aria-expanded='true'] {
   border-color: var(--pine);
@@ -1288,10 +1304,15 @@ main .workshop-chapter h3.font-display {
   text-align: left;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
-#cek-oli .oil-form-card .oil-select-option:hover,
 #cek-oli .oil-form-card .oil-select-option[data-active='true'] {
   background: var(--paper);
   color: var(--pine);
+}
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-select-option:hover {
+    background: var(--paper);
+    color: var(--pine);
+  }
 }
 #cek-oli .oil-form-card .oil-select-option[aria-selected='true'] {
   background: var(--sheet);
@@ -1316,10 +1337,15 @@ main .workshop-chapter h3.font-display {
   font-size: 13.5px;
   font-weight: 500;
 }
-#cek-oli .oil-form-card .odp-trigger-light:hover,
 #cek-oli .oil-form-card .odp-trigger-light[aria-expanded='true'] {
   border-color: var(--pine);
   background: #fffcf5;
+}
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .odp-trigger-light:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 @media (max-width: 639px) {
   #cek-oli .oil-form-card .odp-trigger-light,
@@ -1350,8 +1376,10 @@ main .workshop-chapter h3.font-display {
   opacity: 0.6;
   cursor: pointer;
 }
-#cek-oli .oil-form-card .oil-field input[type='date']::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.95;
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-field input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 0.95;
+  }
 }
 #cek-oli .oil-form-card .oil-cta {
   display: inline-flex;
@@ -1369,8 +1397,10 @@ main .workshop-chapter h3.font-display {
   font-weight: 600;
   transition: background-color 0.16s ease, transform 0.12s ease;
 }
-#cek-oli .oil-form-card .oil-cta:hover {
-  background: #fffcf5;
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-cta:hover {
+    background: #fffcf5;
+  }
 }
 #cek-oli .oil-form-card .oil-cta:active {
   transform: scale(0.99);
@@ -1379,8 +1409,10 @@ main .workshop-chapter h3.font-display {
   background: #e6efe9;
   color: #112419;
 }
-#cek-oli .oil-form-card .oil-cta[aria-pressed='true']:hover {
-  background: #d5e6da;
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-form-card .oil-cta[aria-pressed='true']:hover {
+    background: #d5e6da;
+  }
 }
 /* Light-surface cockpit detail & calendar popovers inside #cek-oli */
 #cek-oli .oil-result-card .oil-detail-box {
@@ -1390,15 +1422,19 @@ main .workshop-chapter h3.font-display {
   overflow: hidden;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-#cek-oli .oil-result-card .oil-detail-box:hover {
-  border-color: var(--pine);
-  background: var(--paper-bright);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-result-card .oil-detail-box:hover {
+    border-color: var(--pine);
+    background: var(--paper-bright);
+  }
 }
 #cek-oli .oil-result-card .oil-detail-trigger {
   color: var(--pine);
 }
-#cek-oli .oil-result-card .oil-detail-trigger:hover {
-  color: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-result-card .oil-detail-trigger:hover {
+    color: var(--copper);
+  }
 }
 #cek-oli .oil-result-card .oil-detail-wrap {
   position: relative;
@@ -1423,9 +1459,11 @@ main .workshop-chapter h3.font-display {
 #cek-oli .oil-popover-close {
   color: var(--olive);
 }
-#cek-oli .oil-popover-close:hover {
-  background: var(--sheet);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-popover-close:hover {
+    background: var(--sheet);
+    color: var(--pine);
+  }
 }
 @media (max-width: 639px) {
   #cek-oli .oil-result-card .oil-detail-popover {
@@ -1450,8 +1488,10 @@ main .workshop-chapter h3.font-display {
   font-weight: 600;
   transition: background-color 0.16s ease, transform 0.12s ease;
 }
-#cek-oli .oil-result-card .oil-cta:hover {
-  background: var(--copper);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-result-card .oil-cta:hover {
+    background: var(--copper);
+  }
 }
 #cek-oli .oil-result-card .oil-cta:active {
   transform: scale(0.99);
@@ -1491,8 +1531,10 @@ main .workshop-chapter h3.font-display {
   text-align: left;
   transition: background-color 0.14s ease;
 }
-#cek-oli .oil-result-card .oil-cal-option:hover {
-  background: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  #cek-oli .oil-result-card .oil-cal-option:hover {
+    background: var(--paper);
+  }
 }
 /* ============================================================================
    Obsidian Custom Date Picker (matches reference calendar, BJM palette)
@@ -1535,10 +1577,15 @@ main .workshop-chapter h3.font-display {
 .odp-trigger-dark[data-empty='true'] {
   color: #b5afa0;
 }
-.odp-trigger-dark:hover,
 .odp-trigger-dark[aria-expanded='true'] {
   border-color: rgba(255, 255, 255, 0.34);
   background: var(--moss);
+}
+@media (hover: hover) and (pointer: fine) {
+  .odp-trigger-dark:hover {
+    border-color: rgba(255, 255, 255, 0.34);
+    background: var(--moss);
+  }
 }
 .odp-trigger-light {
   box-sizing: border-box;
@@ -1563,10 +1610,15 @@ main .workshop-chapter h3.font-display {
 .odp-trigger-light[data-empty='true'] {
   color: var(--olive);
 }
-.odp-trigger-light:hover,
 .odp-trigger-light[aria-expanded='true'] {
   border-color: var(--pine);
   background: #fffcf5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .odp-trigger-light:hover {
+    border-color: var(--pine);
+    background: #fffcf5;
+  }
 }
 .wtp-ios-wrap {
   position: relative;
@@ -1733,9 +1785,11 @@ main .workshop-chapter h3.font-display {
 .wtp-item[data-outside='true']:not([data-active='true']) {
   opacity: 0.38;
 }
-.wtp-item:hover:not([data-active='true']) {
-  color: var(--pine);
-  opacity: 0.95;
+@media (hover: hover) and (pointer: fine) {
+  .wtp-item:hover:not([data-active='true']) {
+    color: var(--pine);
+    opacity: 0.95;
+  }
 }
 .wtp-item[data-active='true'] {
   color: var(--pine);
@@ -1759,9 +1813,11 @@ main .workshop-chapter h3.font-display {
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
-.wtp-confirm-btn:hover {
-  background: var(--moss);
-  border-color: var(--moss);
+@media (hover: hover) and (pointer: fine) {
+  .wtp-confirm-btn:hover {
+    background: var(--moss);
+    border-color: var(--moss);
+  }
 }
 .odp-trigger:focus-visible,
 .odp-card button:focus-visible {
@@ -1854,15 +1910,17 @@ main .workshop-chapter h3.font-display {
   height: 16px;
   stroke-width: 1.8;
 }
-.odp-nav-btn:hover:not(:disabled) {
-  border-color: var(--sheet);
-  background: var(--sheet);
-  color: var(--pine);
-}
-.odp-card-light .odp-nav-btn:hover:not(:disabled) {
-  border-color: var(--pine);
-  background: var(--pine);
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .odp-nav-btn:hover:not(:disabled) {
+    border-color: var(--sheet);
+    background: var(--sheet);
+    color: var(--pine);
+  }
+  .odp-card-light .odp-nav-btn:hover:not(:disabled) {
+    border-color: var(--pine);
+    background: var(--pine);
+    color: var(--paper);
+  }
 }
 .odp-nav-btn:disabled {
   opacity: 0.3;
@@ -1885,13 +1943,15 @@ main .workshop-chapter h3.font-display {
 .odp-card-light .odp-title-btn {
   color: var(--pine);
 }
-.odp-title-btn:hover {
-  background: var(--moss);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-.odp-card-light .odp-title-btn:hover {
-  background: var(--paper);
-  border-color: var(--rule);
+@media (hover: hover) and (pointer: fine) {
+  .odp-title-btn:hover {
+    background: var(--moss);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .odp-card-light .odp-title-btn:hover {
+    background: var(--paper);
+    border-color: var(--rule);
+  }
 }
 .odp-weekdays {
   display: grid;
@@ -1946,13 +2006,15 @@ main .workshop-chapter h3.font-display {
   color: var(--copper);
   font-weight: 600;
 }
-.odp-day:hover:not(:disabled):not([data-selected='true']) {
-  background: var(--moss);
-  color: var(--paper);
-}
-.odp-card-light .odp-day:hover:not(:disabled):not([data-selected='true']) {
-  background: var(--sheet);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .odp-day:hover:not(:disabled):not([data-selected='true']) {
+    background: var(--moss);
+    color: var(--paper);
+  }
+  .odp-card-light .odp-day:hover:not(:disabled):not([data-selected='true']) {
+    background: var(--sheet);
+    color: var(--pine);
+  }
 }
 .odp-day[data-selected='true'] {
   background: var(--peach);
@@ -1997,15 +2059,17 @@ main .workshop-chapter h3.font-display {
   border-color: var(--rule-soft);
   color: var(--pine);
 }
-.odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: var(--moss);
-  color: var(--paper);
-}
-.odp-card-light .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
-  border-color: var(--pine);
-  background: var(--sheet);
-  color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: var(--moss);
+    color: var(--paper);
+  }
+  .odp-card-light .odp-picker-cell:hover:not(:disabled):not([data-selected='true']) {
+    border-color: var(--pine);
+    background: var(--sheet);
+    color: var(--pine);
+  }
 }
 .odp-picker-cell[data-selected='true'] {
   background: var(--peach);
@@ -2050,9 +2114,11 @@ main .workshop-chapter h3.font-display {
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.odp-foot-btn:hover:not(:disabled) {
-  background: var(--moss);
-  border-color: rgba(255, 255, 255, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .odp-foot-btn:hover:not(:disabled) {
+    background: var(--moss);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
 }
 .odp-foot-btn:disabled {
   opacity: 0.35;
@@ -2062,26 +2128,38 @@ main .workshop-chapter h3.font-display {
   border-color: transparent;
   color: var(--peach);
 }
-.odp-foot-btn-clear:hover:not(:disabled) {
-  background: rgba(240, 109, 46, 0.18);
-  border-color: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .odp-foot-btn-clear:hover:not(:disabled) {
+    background: rgba(240, 109, 46, 0.18);
+    border-color: transparent;
+  }
 }
 .odp-card-light .odp-foot-btn {
   border-color: var(--rule);
   color: var(--pine);
 }
-.odp-card-light .odp-foot-btn:hover:not(:disabled) {
-  background: var(--sheet);
-  border-color: var(--pine);
+@media (hover: hover) and (pointer: fine) {
+  .odp-card-light .odp-foot-btn:hover:not(:disabled) {
+    background: var(--sheet);
+    border-color: var(--pine);
+  }
 }
 .odp-card-light .odp-foot-btn-clear {
   border-color: transparent;
   color: var(--copper);
 }
-.odp-card-light .odp-foot-btn-clear:hover:not(:disabled) {
-  background: var(--brand-copper-soft);
-  border-color: transparent;
-  color: var(--walnut);
+@media (hover: hover) and (pointer: fine) {
+  .odp-card-light .odp-foot-btn-clear:hover:not(:disabled) {
+    background: var(--brand-copper-soft);
+    border-color: transparent;
+    color: var(--walnut);
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .hotspot-pulse,
+  #cek-oli .oil-sight-wave {
+    animation: none;
+  }
 }
 @supports (animation-timeline: view()) {
   @media all {

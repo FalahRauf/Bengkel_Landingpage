@@ -35,6 +35,6 @@
   from { transform: rotate(-6deg); }
   to { transform: rotate(6deg); }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
   .shop-pendulum { animation: none; }
 }

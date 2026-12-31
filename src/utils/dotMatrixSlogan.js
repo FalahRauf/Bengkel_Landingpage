@@ -158,6 +158,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
   let lineMetrics = []
   let lastProgress = -1
   let dotColor = options.color || 'rgb(216, 30, 70)'
+  const bucketHas = new Uint8Array(cfg.alphaBuckets)
 
   const clear = () => {
     if (lastProgress === -1) return
@@ -291,7 +292,7 @@ export function createDotMatrixSloganRenderer(canvas, containerEl, lineEls, opti
     const scale = state.scale
     const bucketCount = cfg.alphaBuckets
     const buckets = Array.from({ length: bucketCount }, () => new Path2D())
-    const bucketHas = new Uint8Array(bucketCount)
+    bucketHas.fill(0)
 
     for (let i = 0; i < dots.length; i++) {
       const d = dots[i]

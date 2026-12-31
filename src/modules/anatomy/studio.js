@@ -79,6 +79,22 @@ export function prepareBike(model, cancelled) {
   return prepareModel(model, isLiteDevice(), cancelled)
 }
 
+export function disposePreparedBike(prepared) {
+  const bike = prepared?.bike
+  if (!bike) return
+  const resources = new Set()
+  for (const parent of [bike.root, bike.kit]) {
+    parent?.traverse((o) => {
+      if (o.geometry) resources.add(o.geometry)
+      if (o.material) {
+        resources.add(o.material)
+        for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+      }
+    })
+  }
+  resources.forEach((r) => r.dispose())
+}
+
 export function createStudio(canvas, initialModel, notify, onSnapshot = null, prepared = null) {
   let model = initialModel
   const lite = isLiteDevice()
@@ -150,6 +166,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     resources.forEach((r) => r.dispose())
   }
   const initialBike = prepared?.model.id === model.id && prepared.lite === lite ? prepared.bike : undefined
+  if (prepared && !initialBike) disposePreparedBike(prepared)
   let { root, groups, kit, isolate, originals } = mountBike(model, initialBike)
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
@@ -191,6 +208,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
   const pins = [...plate.querySelectorAll('.orb-pin')]
   const labels = [...plate.querySelectorAll('.orb-part')]
   let notes = null,
+    notesCard = null,
     notesHeight = 0
   function measureNotes() {
     notesHeight = notes?.offsetHeight ?? 0
@@ -213,6 +231,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     frame = 0,
     viewportRaf = 0,
     hdrTimer = 0,
+    compileTimer = 0,
     last = 0,
     disposed = false,
     contextLost = false,
@@ -237,6 +256,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     scale = 0,
     change = 0
   const center = new V(520, 247, 0)
+  const tmpTarget = new V()
+  const tmpPoint = new V()
+  const tmpPin = new V()
   const ray = new T.Raycaster()
   const wake = () => {
     if (!frame && !disposed && inView && !contextLost && compiled) frame = requestAnimationFrame(draw)
@@ -247,7 +269,12 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     compileStarted = true
     clearTimeout(hdrTimer)
     hdrTimer = 0
+    let finished = false
     const finish = () => {
+      if (finished) return
+      finished = true
+      clearTimeout(compileTimer)
+      compileTimer = 0
       if (disposed || contextLost) return
       compiled = true
       wantSnapshot = true
@@ -255,6 +282,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
       wake()
     }
     if (typeof renderer.compileAsync === 'function') {
+      compileTimer = window.setTimeout(finish, 2500)
       renderer.compileAsync(scene, camera).then(finish, finish)
     } else {
       finish()
@@ -438,15 +466,16 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     panY = ease(panY, open ? (area.top + area.height / 2) / height : 0.52)
     yaw = ease(yaw, (focus ? -0.35 : az) + turn, 0.015)
     pitch = ease(pitch, (focus ? 0.19 : el) + tilt, 0.015)
-    const target = new V(x, y, z)
+    tmpTarget.set(x, y, z)
     if (detail && !focus && groups.has(detail)) {
-      const point = groups
-        .get(detail)
-        .userData.center.clone()
-        .add(new V(...offset(selected, detail, model)))
-      target.lerp(point, 0.13 + Math.max(0, zoom - 1) * 0.86)
+      const [ox, oy, oz] = offset(selected, detail, model)
+      tmpPoint.copy(groups.get(detail).userData.center)
+      tmpPoint.x += ox
+      tmpPoint.y += oy
+      tmpPoint.z += oz
+      tmpTarget.lerp(tmpPoint, 0.13 + Math.max(0, zoom - 1) * 0.86)
     }
-    center.set(ease(center.x, target.x), ease(center.y, target.y), ease(center.z, target.z))
+    center.set(ease(center.x, tmpTarget.x), ease(center.y, tmpTarget.y), ease(center.z, tmpTarget.z))
     if (focus) inspection.position.copy(center)
     const viewWidth = width / scale,
       viewHeight = height / scale
@@ -477,9 +506,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     let y1 = height * 0.5
     if (open && !focus && line && notes && notes.offsetWidth > 0) {
       x1 = notes.offsetLeft + notes.offsetWidth
-      const cardEl = notes.querySelector('.orb-card')
+      if (!notesCard?.isConnected) notesCard = notes.querySelector('.orb-card')
       const notesTop = notes.offsetTop - notes.offsetHeight * 0.5
-      y1 = cardEl ? notesTop + cardEl.offsetTop + cardEl.offsetHeight * 0.5 : notes.offsetTop
+      y1 = notesCard ? notesTop + notesCard.offsetTop + notesCard.offsetHeight * 0.5 : notes.offsetTop
     }
     // Open the surrounding bodywork before moving the internal assembly.
     const uncover = open && now - change > 230
@@ -496,7 +525,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
       const reveal = group.userData.reveal
       reveal.value = lit && !focus ? spread : ease(reveal.value, 0, 0.02)
       if (lit && !focus) {
-        const [px, py] = project(group.userData.center.clone().add(pos))
+        tmpPoint.copy(group.userData.center).add(pos)
+        const [px, py] = project(tmpPoint)
         const label = labels[index]
         if (label) {
           label.style.left = px + 'px'
@@ -548,7 +578,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
       // At end-on angles the four anchors would otherwise stack over one another.
       pin.style.visibility =
         swap.phase !== 'idle' || (!open && Math.abs(Math.cos(yaw)) < 0.45) ? 'hidden' : ''
-      const [px, py] = project(new V(...guidePoints[i].map((v, k) => (k === 2 ? v * Math.cos(yaw) : v))))
+      const gp = guidePoints[i]
+      tmpPin.set(gp[0], gp[1], gp[2] * Math.cos(yaw))
+      const [px, py] = project(tmpPin)
       pin.style.left = Math.round(px) + 'px'
       pin.style.top = Math.round(py) + 'px'
     })
@@ -622,6 +654,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     if (panel !== notes) {
       notesResize.disconnect()
       notes = panel
+      notesCard = notes ? notes.querySelector('.orb-card') : null
       if (notes) notesResize.observe(notes)
     }
     measureNotes()
@@ -694,10 +727,14 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
   const chapter = canvas.closest('.ride-track') ?? canvas.closest('#anatomi')
   const anatomyRoot = canvas.closest('#anatomi')
   const visible = new Set()
+  let cachedOilEl = null
+  let cachedEstEl = null
   function readViewportFlags() {
     const vh = window.innerHeight || 900
-    const oilEl = document.getElementById('cek-oli')
-    const estEl = document.getElementById('estimasi')
+    if (!cachedOilEl?.isConnected) cachedOilEl = document.getElementById('cek-oli')
+    if (!cachedEstEl?.isConnected) cachedEstEl = document.getElementById('estimasi')
+    const oilEl = cachedOilEl
+    const estEl = cachedEstEl
     const oilRect = oilEl ? oilEl.getBoundingClientRect() : null
     const estRect = estEl ? estEl.getBoundingClientRect() : null
     const nextLowerActive =
@@ -806,6 +843,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
   const lost = (e) => {
     e.preventDefault()
     contextLost = true
+    clearTimeout(compileTimer)
+    compileTimer = 0
     if (frame) {
       cancelAnimationFrame(frame)
       frame = 0
@@ -817,6 +856,20 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     compiled = true
     compileStarted = true
     if (disposed) return
+    if (fallbackEnvTarget) {
+      fallbackEnvTarget.dispose()
+      fallbackEnvTarget = null
+      scene.environment = null
+      ensureFallbackEnv()
+    } else if (scene.environment) {
+      scene.environment.needsUpdate = true
+    } else {
+      ensureFallbackEnv()
+    }
+    for (const sh of shadows) {
+      if (sh.material?.map) sh.material.map.needsUpdate = true
+    }
+    if (width && height) renderer.setSize(width, height, false)
     wantSnapshot = true
     notify('ready')
     wake()
@@ -935,6 +988,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null, pr
     dispose() {
       disposed = true
       clearTimeout(hdrTimer)
+      clearTimeout(compileTimer)
       cancelAnimationFrame(frame)
       cancelAnimationFrame(viewportRaf)
       canvas.removeEventListener('webglcontextlost', lost)

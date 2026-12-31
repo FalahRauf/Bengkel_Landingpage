@@ -18,48 +18,27 @@ export function computeCollageFrame(progress) {
   return { p, enter, zoom, titleOut, subtitleIn }
 }
 
-/**
- * Computes continuous X-ray scan-line wipe state across `chapterCount` chapters.
- * As scroll advances, a scan line rises bottom (100%) -> top (0%), revealing the next photo below it.
- * @param {number} progress - Scroll progress in [0, 1]
- * @param {number} chapterCount - Number of photos/chapters (default 4)
- */
-export function computeXrayFrame(progress, chapterCount = 4) {
-  const count = Math.max(2, chapterCount)
-  const transitions = count - 1
-  const p = clamp(progress)
-  // Small hold at start and end so chapter 1 and last chapter settle comfortably
-  const scaled = clamp((p - 0.05) / 0.9) * transitions
-  const rawIdx = Math.min(transitions - 1, Math.floor(scaled))
-  const local = clamp(scaled - rawIdx)
-  // Smooth ease for the rising scan line while keeping linear responsiveness mid-wipe
-  const wipe = local < 0.06 ? 0 : local > 0.94 ? 1 : smoothstep((local - 0.06) / 0.88)
-  const scanTopPct = (1 - wipe) * 100
-  const beamIntensity = Math.sin(wipe * Math.PI)
-  const activeChapter = Math.min(count - 1, Math.round(scaled))
-  const wipes = Array.from({ length: count }, (_, idx) => {
-    if (idx === 0) return 1
-    if (idx <= rawIdx) return 1
-    if (idx === rawIdx + 1) return wipe
-    return 0
-  })
-
-  return {
-    p,
-    fromIndex: rawIdx,
-    toIndex: rawIdx + 1,
-    activeChapter,
-    wipe,
-    scanTopPct,
-    beamIntensity,
-    wipes,
-  }
+// Keep the opening words visible and leave a pause before the scooter arrives.
+export function revealedWords(progress, count) {
+  const first = Math.min(5, count + 2)
+  return first + (count + 2 - first) * clamp(progress / 0.88)
 }
 
-export function scrollProgressForChapter(index, chapterCount = 4) {
-  const count = Math.max(2, chapterCount)
-  const clamped = clamp(index, 0, count - 1)
-  if (clamped === 0) return 0.02
-  if (clamped === count - 1) return 0.96
-  return 0.05 + (clamped / (count - 1)) * 0.9
+/**
+ * Damped harmonic spring oscillator for scroll-velocity jelly ("jiggly") frame motion.
+ * Anchored cleanly at 0 when idle; oscillates and settles smoothly after scroll impulses.
+ */
+export function stepJiggleSpring(pos, vel, dtSec, stiffness = 210, damping = 11.5) {
+  const dt = Math.min(0.033, Math.max(0.001, dtSec))
+  const accel = -stiffness * pos - damping * vel
+  const nextVel = vel + accel * dt
+  const nextPos = pos + nextVel * dt
+  if (Math.abs(nextPos) < 0.0006 && Math.abs(nextVel) < 0.0006) {
+    return { pos: 0, vel: 0, settled: true }
+  }
+  return {
+    pos: Math.max(-1.35, Math.min(1.35, nextPos)),
+    vel: Math.max(-18, Math.min(18, nextVel)),
+    settled: false,
+  }
 }

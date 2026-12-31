@@ -39,15 +39,30 @@ function surface(rows, cols, sample) {
 }
 
 // Tileable microrelief. Height derivatives and roughness share the same grain.
-// Keep separate patterns for vinyl, cast metal, machined faces and rubber.
+// Keep separate patterns for vinyl, cast metal, machined faces, matte paint,
+// brushed aluminum/chrome, injection-molded PP stipple, and rubber.
+const GRAIN_CACHE = new Map()
+
 function grain(kind, lite) {
-  const n = lite ? 96 : 192
-  let seed = 40287
+  const key = `${kind}:${lite ? 1 : 0}`
+  const cached = GRAIN_CACHE.get(key)
+  if (cached) return cached
+  const n = lite ? 64 : 128
+  let seed =
+    kind === 'mattePaint'
+      ? 91823
+      : kind === 'brushedMetal'
+        ? 55109
+        : kind === 'stipplePP'
+          ? 73321
+          : 40287
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const heights = new Float32Array(n * n),
     pixels = new Uint8Array(n * n * 4),
     finish = new Uint8Array(n * n * 4)
   const dots = Array.from({ length: 256 }, () => [random(), random()])
+  const ppCells = kind === 'stipplePP' ? Array.from({ length: 1024 }, () => [random(), random()]) : null
+  const streak = kind === 'brushedMetal' ? Float32Array.from({ length: n }, () => random()) : null
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       let v = random()
@@ -66,29 +81,97 @@ function grain(kind, lite) {
             } else if (h < f) f = h
           }
         v = 0.13 * v + 0.86 * Math.min(1, Math.sqrt(f - d) * 2.25)
-      } else if (kind === 'turned') v = 0.4 * v + 0.3 + 0.3 * Math.sin((tau * y * 37) / n)
+      } else if (kind === 'turned') {
+        v = 0.4 * v + 0.3 + 0.3 * Math.sin((tau * y * 37) / n)
+      } else if (kind === 'mattePaint') {
+        const shimmer = 0.5 + 0.5 * Math.sin((tau * (x * 13 + y * 7)) / n)
+        const fine = 0.5 + 0.5 * Math.cos((tau * (x * 29 - y * 19)) / n)
+        v = 0.55 * v + 0.25 * shimmer + 0.2 * fine
+      } else if (kind === 'brushedMetal') {
+        const row = streak[y]
+        const neighbor = 0.5 * (streak[(y + 1) % n] + streak[(y + n - 1) % n])
+        const wave = 0.5 + 0.5 * Math.sin((tau * x * 2) / n + row * tau)
+        v = 0.52 * row + 0.16 * neighbor + 0.17 * wave + 0.15 * v
+      } else if (kind === 'stipplePP') {
+        const u = (x * 32) / n,
+          w = (y * 32) / n
+        let d = 2,
+          f = 2
+        for (let j = Math.floor(w) - 1; j <= Math.floor(w) + 1; j++)
+          for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
+            const [dx, dy] = ppCells[(j & 31) * 32 + (i & 31)]
+            const h = (u - i - dx) ** 2 + (w - j - dy) ** 2
+            if (h < d) {
+              f = d
+              d = h
+            } else if (h < f) f = h
+          }
+        const cell = 1 - Math.min(1, Math.sqrt(d) * 1.65)
+        const ridge = Math.min(1, Math.sqrt(f - d) * 1.8)
+        v = 0.62 * cell + 0.24 * ridge + 0.14 * v
+      }
       heights[y * n + x] = v
     }
+  const nStrength =
+    kind === 'mattePaint'
+      ? 42
+      : kind === 'brushedMetal'
+        ? 78
+        : kind === 'stipplePP'
+          ? 112
+          : 100
+  const rBase =
+    kind === 'mattePaint'
+      ? 208
+      : kind === 'brushedMetal'
+        ? 182
+        : kind === 'stipplePP'
+          ? 196
+          : 190
+  const rSpan = 255 - rBase
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       const k = y * n + x,
         h = heights[k]
       const dx = h - heights[y * n + ((x + 1) % n)],
         dy = h - heights[((y + 1) % n) * n + x]
-      pixels.set([128 + dx * 100, 128 + dy * 100, 255, 255], k * 4)
-      finish.set([255, Math.floor(190 + 65 * h), 255, 255], k * 4)
+      pixels.set(
+        [
+          Math.max(0, Math.min(255, Math.round(128 + dx * nStrength))),
+          Math.max(0, Math.min(255, Math.round(128 + dy * nStrength))),
+          255,
+          255,
+        ],
+        k * 4,
+      )
+      finish.set([255, Math.floor(rBase + rSpan * h), 255, 255], k * 4)
     }
+  const repeat =
+    kind === 'vinyl'
+      ? [13, 9]
+      : kind === 'turned'
+        ? [2, 3]
+        : kind === 'mattePaint'
+          ? [10, 10]
+          : kind === 'brushedMetal'
+            ? [1, 4]
+            : kind === 'stipplePP'
+              ? [9, 9]
+              : [6, 6]
   const make = (bytes) => {
     const map = new T.DataTexture(bytes, n, n)
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.generateMipmaps = true
     map.magFilter = T.LinearFilter
     map.minFilter = T.LinearMipmapLinearFilter
-    map.repeat.set(...(kind === 'vinyl' ? [13, 9] : kind === 'turned' ? [2, 3] : [6, 6]))
+    map.repeat.set(...repeat)
+    map.userData.shared = true
     map.needsUpdate = true
     return map
   }
-  return { normalMap: make(pixels), roughnessMap: make(finish) }
+  const result = { normalMap: make(pixels), roughnessMap: make(finish) }
+  GRAIN_CACHE.set(key, result)
+  return result
 }
 
 export function coachwork(lite, paint, overrides = null) {
@@ -214,8 +297,8 @@ export function coachwork(lite, paint, overrides = null) {
 
   // Loft across arbitrary closed cross-section vertex rings with Catmull-Rom
   // longitudinal interpolation, guaranteed outward-facing winding, seam-welded
-  // normals, and optional flat end caps.
-  function loftRings(g, m, rings, { closedCap = true, stepsPerSpan = null } = {}) {
+  // normals, optional arc-length conformal UV mapping, and optional flat end caps.
+  function loftRings(g, m, rings, { closedCap = true, stepsPerSpan = null, arcUV = false } = {}) {
     const n = rings[0].length
     const spans = rings.length - 1
     const steps = stepsPerSpan ?? (lite ? 3 : 5)
@@ -230,16 +313,39 @@ export function coachwork(lite, paint, overrides = null) {
           0.38,
         ),
     )
+    const gridPts = Array.from({ length: rows + 1 }, (_, i) => {
+      const u = i / rows
+      return Array.from({ length: n }, (_, j) => splines[j].getPoint(u))
+    })
+    let uArc = null
+    let vArc = null
+    if (arcUV) {
+      const rowCenters = gridPts.map((row) =>
+        row.reduce((acc, pt) => acc.add(pt), new V()).divideScalar(n),
+      )
+      uArc = new Float32Array(rows + 1)
+      for (let i = 1; i <= rows; i++) uArc[i] = uArc[i - 1] + rowCenters[i].distanceTo(rowCenters[i - 1])
+      const uTot = uArc[rows] || 1
+      for (let i = 1; i <= rows; i++) uArc[i] /= uTot
+      vArc = Array.from({ length: rows + 1 }, (_, i) => {
+        const arr = new Float32Array(n + 1)
+        const row = gridPts[i]
+        for (let j = 1; j <= n; j++) arr[j] = arr[j - 1] + row[j % n].distanceTo(row[j - 1])
+        const vTot = arr[n] || 1
+        for (let j = 1; j <= n; j++) arr[j] /= vTot
+        return arr
+      })
+    }
     const p = [],
       uv = [],
       ix = []
     for (let i = 0; i <= rows; i++) {
-      const u = i / rows
+      const u = arcUV ? uArc[i] : i / rows
       for (let j = 0; j <= n; j++) {
-        const pt = splines[j % n].getPoint(u)
+        const pt = gridPts[i][j % n]
         const k = i * (n + 1) + j
         p.push(pt.x, pt.y, pt.z)
-        uv.push(u, j / n)
+        uv.push(u, arcUV ? vArc[i][j] : j / n)
         if (i && j) ix.push(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1)
       }
     }
@@ -341,12 +447,32 @@ export function coachwork(lite, paint, overrides = null) {
   // Build a solid double-sided thick shell with perimeter rim walls from a
   // parametric outer surface (u, v) -> [x, y, z]. Pass `outward` vector [x,y,z]
   // to guarantee the outer face normal always points the intended direction.
-  function sheetShell(g, m, rows, cols, sampleOuter, thickness, outward = null) {
+  // Set `arcUV = true` for chord-length conformal UV mapping without stretching.
+  function sheetShell(g, m, rows, cols, sampleOuter, thickness, outward = null, { arcUV = false } = {}) {
     const r = Math.max(2, lite ? Math.ceil(rows * 0.65) : rows)
     const c = Math.max(2, lite ? Math.ceil(cols * 0.65) : cols)
     const outer = Array.from({ length: r + 1 }, (_, i) =>
       Array.from({ length: c + 1 }, (_, j) => new V(...sampleOuter(i / r, j / c))),
     )
+    let uMap = null
+    let vMap = null
+    if (arcUV) {
+      uMap = Array.from({ length: c + 1 }, (_, j) => {
+        const arr = new Float32Array(r + 1)
+        for (let i = 1; i <= r; i++) arr[i] = arr[i - 1] + outer[i][j].distanceTo(outer[i - 1][j])
+        const tot = arr[r] || 1
+        for (let i = 1; i <= r; i++) arr[i] /= tot
+        return arr
+      })
+      vMap = Array.from({ length: r + 1 }, (_, i) => {
+        const arr = new Float32Array(c + 1)
+        for (let j = 1; j <= c; j++) arr[j] = arr[j - 1] + outer[i][j].distanceTo(outer[i][j - 1])
+        const tot = arr[c] || 1
+        for (let j = 1; j <= c; j++) arr[j] /= tot
+        return arr
+      })
+    }
+    const uvAt = (i, j) => (arcUV ? [uMap[j][i], vMap[i][j]] : [i / r, j / c])
     const nrms = Array.from({ length: r + 1 }, (_, i) =>
       Array.from({ length: c + 1 }, (_, j) => {
         const i0 = Math.max(0, i - 1),
@@ -389,10 +515,10 @@ export function coachwork(lite, paint, overrides = null) {
     }
     for (let i = 0; i < r; i++) {
       for (let j = 0; j < c; j++) {
-        const u0 = i / r,
-          u1 = (i + 1) / r,
-          v0 = j / c,
-          v1 = (j + 1) / c
+        const uv00 = uvAt(i, j),
+          uv10 = uvAt(i + 1, j),
+          uv11 = uvAt(i + 1, j + 1),
+          uv01 = uvAt(i, j + 1)
         const o00 = outer[i][j],
           o10 = outer[i + 1][j],
           o11 = outer[i + 1][j + 1],
@@ -410,15 +536,15 @@ export function coachwork(lite, paint, overrides = null) {
           m11 = n11.clone().negate(),
           m01 = n01.clone().negate()
         if (!flip) {
-          tri(o00, o10, o11, n00, n10, n11, [u0, v0], [u1, v0], [u1, v1])
-          tri(o00, o11, o01, n00, n11, n01, [u0, v0], [u1, v1], [u0, v1])
-          tri(q00, q11, q10, m00, m11, m10, [u0, v0], [u1, v1], [u1, v0])
-          tri(q00, q01, q11, m00, m01, m11, [u0, v0], [u0, v1], [u1, v1])
+          tri(o00, o10, o11, n00, n10, n11, uv00, uv10, uv11)
+          tri(o00, o11, o01, n00, n11, n01, uv00, uv11, uv01)
+          tri(q00, q11, q10, m00, m11, m10, uv00, uv11, uv10)
+          tri(q00, q01, q11, m00, m01, m11, uv00, uv01, uv11)
         } else {
-          tri(o00, o11, o10, n00, n11, n10, [u0, v0], [u1, v1], [u1, v0])
-          tri(o00, o01, o11, n00, n01, n11, [u0, v0], [u0, v1], [u1, v1])
-          tri(q00, q10, q11, m00, m10, m11, [u0, v0], [u1, v0], [u1, v1])
-          tri(q00, q11, q01, m00, m11, m01, [u0, v0], [u1, v1], [u0, v1])
+          tri(o00, o11, o10, n00, n11, n10, uv00, uv11, uv10)
+          tri(o00, o01, o11, n00, n01, n11, uv00, uv01, uv11)
+          tri(q00, q10, q11, m00, m10, m11, uv00, uv10, uv11)
+          tri(q00, q11, q01, m00, m11, m01, uv00, uv11, uv01)
         }
       }
     }

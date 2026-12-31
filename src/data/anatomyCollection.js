@@ -432,19 +432,66 @@ const special = {
   ],
   seal: ['Sil', 'Bibir sil membantu menahan cairan dan mencegah kotoran masuk di sekitar poros.'],
   fan: ['Kipas radiator', 'Kipas menjaga aliran udara melalui radiator saat motor melaju pelan.'],
-  stator: ['Spul', 'Kumparan yang diam bekerja bersama rotor untuk menghasilkan arus listrik.'],
+  stator: [
+    'Spul',
+    'Kumparan yang diam bekerja bersama rotor untuk menghasilkan arus listrik.',
+    'aki_kelistrikan',
+  ],
   carb: [
     'Karburator',
     'Aliran udara melalui penyempitan saluran menarik bensin dari ruang pelampung melalui spuyer.',
   ],
 }
-export const extraParts = Object.entries(special).map(([id, [label, overview]]) => ({ id, label, overview }))
+export const extraParts = Object.entries(special).map(([id, [label, overview, topic]]) =>
+  topic ? { id, label, overview, topic } : { id, label, overview },
+)
+
+const ANATOMY_TO_OIL_MODEL_ID = {
+  '01': 'beat',
+  '02': 'scoopy',
+  '03': 'vario-125',
+  '04': 'vario-160',
+  '05': 'nmax',
+  '06': 'mio',
+  '07': 'supra-x',
+  '08': 'mx-king',
+  '09': 'cb150r',
+  '10': 'vixion',
+  '11': 'satria-f150',
+  '12': 'klx150',
+}
+
+export function oilModelIdForAnatomy(anatomyId) {
+  return ANATOMY_TO_OIL_MODEL_ID[anatomyId] ?? null
+}
+
+export function findAnatomyModel(vehicleType, modelId) {
+  const mapped = collection.find(
+    (b) => ANATOMY_TO_OIL_MODEL_ID[b.id] === modelId && (!vehicleType || b.type === vehicleType),
+  )
+  if (mapped) return mapped
+  return collection.find((b) => b.type === vehicleType) ?? collection[0]
+}
+
+export function findAnyAnatomyPart(id, vehicleType = 'matic') {
+  if (!id) return null
+  const types = vehicleType
+    ? [vehicleType, ...['matic', 'bebek', 'sport'].filter((t) => t !== vehicleType)]
+    : ['matic', 'bebek', 'sport']
+  for (const type of types) {
+    const found = catalogFor(type)
+      .flatMap((g) => g.parts)
+      .find((p) => p.id === id)
+    if (found) return found
+  }
+  return extraParts.find((p) => p.id === id) ?? null
+}
 
 // Include internal components even if the four primary hotspots focus on other systems.
 export function partsForModel(model) {
   const excluded = new Set()
   if (model.id === '12') for (const id of ['injector', 'throttle', 'ecu']) excluded.add(id)
-  if (model.id === '05') excluded.add('drum')
+  if (model.id === '05' || model.id === '07') excluded.add('drum')
   const ids = new Set(model.zones.flatMap((z) => z.parts))
   ids.add('head')
   ids.add('seal')
@@ -457,5 +504,46 @@ export function partsForModel(model) {
       .flatMap((g) => g.parts)
       .filter((p) => !excluded.has(p.id)),
     ...extraParts.filter((p) => ids.has(p.id)),
+  ]
+}
+
+// Secondary parts remain available in the catalogue of their own zone.
+// The model's four main parts always take precedence over these defaults.
+export function zoneOf(model, id) {
+  const zone = model.zones.findIndex((z) => z.parts.includes(id))
+  if (zone >= 0) return zone
+  if (['tire', 'rim', 'bearing', 'disc', 'caliper', 'pads', 'fork', 'bars', 'headlight', 'seal'].includes(id))
+    return 0
+  if (['battery', 'ecu', 'coil', 'tank', 'chassis'].includes(id)) return 1
+  if (
+    [
+      'tail',
+      'shock',
+      'swing',
+      'muffler',
+      'drum',
+      'primary',
+      'secondary',
+      'belt',
+      'roller',
+      'clutch',
+      'chain',
+      'frontGear',
+      'rearGear',
+      'gearbox',
+      'manual',
+      'auto',
+    ].includes(id)
+  )
+    return 3
+  return 2
+}
+
+export function partsForZone(model, zone) {
+  const parts = partsForModel(model)
+  const primary = model.zones[zone].parts
+  return [
+    ...primary.map((id) => parts.find((p) => p.id === id)),
+    ...parts.filter((p) => !primary.includes(p.id) && zoneOf(model, p.id) === zone),
   ]
 }

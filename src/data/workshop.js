@@ -2,7 +2,7 @@
  * SINGLE SOURCE OF TRUTH — Identitas & Data Operasional Bengkel
  *
  * Identitas, alamat, jam buka, kontak, & tautan lokasi mengikuti listing Google Maps resmi:
- * Berkah Jaya Motor Purwokerto (https://maps.app.goo.gl/wQEaHJAi3Vb8DFCb6).
+ * Berkah Jaya Motor Purwokerto (https://maps.app.goo.gl/AE18BunEBpW2HaMK8).
  * Catatan: kisaran tarif pada src/data/services.js tetap diberi label Estimasi Gambaran Umum
  * sampai dikonfirmasi langsung oleh mekanik/pemilik.
  */
@@ -11,36 +11,61 @@ export const workshop = {
   verificationStatus: 'TERVERIFIKASI', // 'GAMBARAN_UMUM' | 'TERVERIFIKASI'
   brandName: 'Berkah Jaya Motor Purwokerto',
   shortName: 'Berkah Jaya Motor',
-  tagline: 'Spesialis injeksi & matic — servis cepat, jujur, transparan, dan mudah dipahami sejak dari rumah.',
-  area: 'Bancarkembar, Purwokerto Utara',
+  ownerName: 'Mas Febri Falantin',
+  establishedYear: 2020,
+  experienceSummary: '5 tahun pengalaman mekanik sepeda motor (termasuk 2–3 tahun di bengkel resmi Yamaha)',
+  mostHandledNote: 'Menerima semua jenis motor (matic, bebek, maupun sport), dengan mayoritas servis harian motor matic.',
+  get about() {
+    return `${this.shortName} hadir sejak ${this.establishedYear} di ${this.area}, dengan pengalaman dan keahlian ${this.ownerName} di bidang mekanik. Berbekal pengalaman lebih dari 5 tahun, termasuk sebagai mekanik bengkel resmi Yamaha, kami siap memberikan layanan servis dan perawatan motor yang teliti, transparan, dan terpercaya. Kepuasan pelanggan serta kondisi motor Anda selalu menjadi prioritas kami.`
+  },
+  tagline: 'Servis kecil, tambal ban, hingga servis besar turun mesin untuk matic & manual — dikelola mekanik berpengalaman sejak 2020.',
+  area: 'Arcawinangun, Purwokerto Timur',
   whatsappNumber: '62812959777',
   phoneDisplay: '0812-959-777',
-  address: 'Jl. Prof. Dr. HR Boenyamin No. 117, Pakembaran, Bancarkembar, Kec. Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53125',
-  landmark: 'Sebelah selatan Honda Surya Agung Motor, seberang Jl. Gunung Muria (Grendeng), dekat Stadion Unsoed & Taman Mas Kemambang',
-  mapsUrl: 'https://maps.app.goo.gl/wQEaHJAi3Vb8DFCb6',
+  backupWhatsappNumber: '6287778683072',
+  backupPhoneDisplay: '+62 877-7868-3072',
+  whatsappContacts: [
+    {
+      id: 'business',
+      label: 'WA Bisnis',
+      sublabel: 'Nomor utama bengkel',
+      whatsappNumber: '62812959777',
+      phoneDisplay: '0812-959-777',
+      isPrimary: true,
+    },
+    {
+      id: 'owner',
+      label: 'WA Pemilik (Cadangan)',
+      sublabel: 'Kontak langsung Mas Febri',
+      whatsappNumber: '6287778683072',
+      phoneDisplay: '+62 877-7868-3072',
+      isPrimary: false,
+    },
+  ],
+  address: 'Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113',
+  landmark: 'Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)',
+  mapsUrl: 'https://maps.app.goo.gl/AE18BunEBpW2HaMK8',
+  mapEmbedUrl: 'https://www.google.com/maps?q=-7.415301,109.264709&z=17&hl=id&output=embed',
+  streetViewEmbedUrl: 'https://www.google.com/maps/embed?pb=!4v1798558720180!6m8!1m7!1sXOIxHQ5iBB-8Q7gL9RkFCw!2m2!1d-7.415142346623123!2d109.2646876124961!3f179.36490049436736!4f1.513911216614872!5f1.9587109090973311',
   instagramUrl: '',
   timezone: 'Asia/Jakarta',
-  // Jadwal 0 = Minggu ... 6 = Sabtu (mendukung sesi tunggal atau array sesi seperti istirahat Jumat)
+  // Jadwal 0 = Minggu ... 6 = Sabtu (buka setiap hari 08.00 – 17.00 WIB)
   hours: {
-    0: { open: '08:00', close: '20:00' },
-    1: { open: '08:00', close: '20:00' },
-    2: { open: '08:00', close: '20:00' },
-    3: { open: '08:00', close: '20:00' },
-    4: { open: '08:00', close: '20:00' },
-    5: [
-      { open: '08:00', close: '11:30' },
-      { open: '12:30', close: '20:00' },
-    ],
-    6: { open: '08:00', close: '20:00' },
+    0: { open: '08:00', close: '17:00' },
+    1: { open: '08:00', close: '17:00' },
+    2: { open: '08:00', close: '17:00' },
+    3: { open: '08:00', close: '17:00' },
+    4: { open: '08:00', close: '17:00' },
+    5: { open: '08:00', close: '17:00' },
+    6: { open: '08:00', close: '17:00' },
   },
   hoursSummary: [
-    { days: 'Senin – Kamis, Sabtu – Minggu', time: '08.00 – 20.00 WIB' },
-    { days: 'Jumat', time: '08.00 – 11.30 & 12.30 – 20.00 WIB' },
+    { days: 'Setiap Hari (Senin – Minggu)', time: '08.00 – 17.00 WIB' },
   ],
   crowdPattern: [
     { window: '08.00 – 11.00', level: 'lengang', percent: 32, note: 'Waktu nyaman untuk servis rutin, cek injeksi, atau ganti oli tanpa antre panjang.' },
-    { window: '11.00 – 15.00', level: 'sedang', percent: 60, note: 'Arus kedatangan stabil; khusus Jumat ada jeda istirahat 11.30 – 12.30 WIB.' },
-    { window: '15.00 – 20.00', level: 'ramai', percent: 85, note: 'Cukup padat sepulang kuliah/kerja hingga malam, disarankan kirim brief WA dulu.' },
+    { window: '11.00 – 14.00', level: 'sedang', percent: 60, note: 'Arus kedatangan stabil menjelang dan selepas jam makan siang.' },
+    { window: '14.00 – 17.00', level: 'ramai', percent: 85, note: 'Cukup padat menjelang sore, disarankan kirim pesan WA terlebih dahulu.' },
   ],
   commitments: [
     {
@@ -50,8 +75,8 @@ export const workshop = {
     },
     {
       icon: 'receipt-text',
-      title: 'Rincian Jasa & Komponen Jelas',
-      description: 'Biaya jasa dan part dipisah sejak awal.',
+      title: 'Rincian Jelas & Nota Berstempel',
+      description: 'Biaya jasa dan part dipisah sejak awal, dilengkapi nota berstempel resmi bengkel.',
     },
     {
       icon: 'package-check',
@@ -64,12 +89,13 @@ export const workshop = {
       description: 'Bebas tanya pakai bahasa sehari-hari.',
     },
   ],
-  paymentMethods: ['Tunai', 'Transfer Bank', 'QRIS Resmi di Kasir'],
+  paymentMethods: ['Tunai (Cash)', 'Transfer Bank'],
+  paymentNote: 'QRIS belum tersedia. Bayar di bengkel setelah servis selesai, lengkap dengan nota resmi berstempel.',
   faqs: [
     {
       category: 'Pengerjaan',
       question: 'Apakah harus booking dulu atau bisa langsung datang?',
-      answer: 'Anda bisa langsung datang (walk-in) pukul 08.00 – 20.00 WIB. Untuk menghemat waktu saat jam ramai sore/malam atau cek ketersediaan spare part tertentu, disarankan kirim ringkasan dari halaman ini ke WhatsApp terlebih dahulu.',
+      answer: 'Anda bisa langsung datang (walk-in) pukul 08.00 – 17.00 WIB, buka setiap hari. Untuk menghemat waktu saat jam ramai sore atau cek ketersediaan spare part tertentu, disarankan kirim ringkasan dari halaman ini ke WhatsApp terlebih dahulu.',
     },
     {
       category: 'Biaya & Bayar',
@@ -79,12 +105,22 @@ export const workshop = {
     {
       category: 'Pengerjaan',
       question: 'Motor jenis apa saja yang bisa diservis?',
-      answer: 'Melayani motor harian jenis matic, bebek, maupun sport — mulai dari ganti oli, tune up, diagnosa & infus injeksi, remap/reset ECU, servis CVT/rantai, rem, ban, kelistrikan dasar, hingga turun mesin.',
+      answer: 'Melayani semua jenis motor (matic, bebek, maupun sport/manual), dengan mayoritas servis harian motor matic. Pengerjaan mencakup servis kecil (ganti oli, rem, CVT, shockbreaker, cek kelistrikan), tambal ban tubeless maupun ban dalam (tube-type) serta isi angin, diagnosa injeksi, hingga servis besar turun mesin.',
+    },
+    {
+      category: 'Pengerjaan',
+      question: 'Apa bedanya servis kecil dan servis besar (turun mesin), dan apakah bisa ditunggu?',
+      answer: 'Servis kecil mencakup perawatan dan perbaikan komponen ringan seperti rem, CVT, shockbreaker, ganti oli, serta cek kelistrikan dengan kisaran mulai Rp50.000 – Rp100.000-an tergantung bagian yang dibenerin atau diganti — umumnya bisa ditunggu. Servis besar (turun mesin/overhaul) membongkar mesin secara menyeluruh untuk mengganti sparepart internal seperti piston, ring, klep, dan paking dengan estimasi bisa sampai Rp1.000.000+ tergantung kerusakan; kadang bisa ditunggu, tetapi rata-rata motor ditinggal agar pengerjaan lebih teliti.',
+    },
+    {
+      category: 'Pengerjaan',
+      question: 'Apakah melayani tambal ban dan isi angin?',
+      answer: 'Ya, tersedia tambal ban tubeless (tambal cacing/luar) maupun tambal ban dalam (tube-type/ban biasa) mulai Rp15.000 – Rp20.000, serta layanan cek tekanan dan isi angin ban.',
     },
     {
       category: 'Biaya & Bayar',
-      question: 'Kenapa tidak ada pembayaran QRIS langsung di website?',
-      answer: 'Pada servis kendaraan, kondisi tambahan sering baru terlihat setelah komponen dibongkar. Pembayaran dilakukan di bengkel setelah servis selesai dan disetujui agar terhindar dari salah transfer atau refund.',
+      question: 'Metode pembayaran apa saja yang tersedia, dan apakah dapat nota?',
+      answer: 'Pembayaran dilakukan di bengkel setelah pengerjaan selesai dan disetujui. Tersedia Tunai (Cash) dan Transfer Bank — untuk saat ini QRIS belum tersedia. Setiap servis dilengkapi nota resmi berstempel bengkel agar rincian biaya dan riwayat perawatan tercatat rapi.',
     },
     {
       category: 'Pengerjaan',

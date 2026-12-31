@@ -115,13 +115,27 @@ export function getVisitScheduleNotice(workshop, visitDate, visitTime) {
   return null
 }
 
-function sanitizeBriefText(text, maxLen) {
-  return String(text || '')
-    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen)
+// Potong berdasarkan code point dan buang lone surrogate agar encodeURIComponent
+// tidak pernah melempar URIError.
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
+function safeSlice(text, maxLen) {
+  const clean = String(text || '').replace(LONE_SURROGATE_RE, '')
+  const chars = Array.from(clean)
+  return chars.length <= maxLen ? clean : chars.slice(0, maxLen).join('')
 }
+
+function sanitizeBriefText(text, maxLen) {
+  return safeSlice(
+    String(text || '')
+      .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    maxLen,
+  )
+}
+
+const MAX_WA_MESSAGE_LEN = 2000
 
 /**
  * Menyusun pesan WhatsApp terstruktur dari seluruh modul interaktif
@@ -137,20 +151,28 @@ export function buildWhatsAppMessage({
   preferredVisitTime = '',
   extraNote = '',
 }) {
+  const safeBrand = sanitizeBriefText(workshop?.brandName, 80) || 'Bengkel'
   const safeVehicle = sanitizeBriefText(vehicleLabel, 80)
   const safePartLabel = sanitizeBriefText(selectedPart?.label, 80)
   const safeVisitTime = sanitizeBriefText(preferredVisitTime, 80)
   const safeExtraNote = sanitizeBriefText(extraNote, 250)
 
-  const lines = [`Halo ${workshop.brandName}, saya ingin konsultasi servis motor:`]
+  const lines = [`Halo ${safeBrand}, saya ingin konsultasi servis motor:`]
 
   if (safeVehicle) lines.push(`• Tipe/Model Motor: ${safeVehicle}`)
   if (safePartLabel) {
     lines.push(`• Area yang Diperiksa (Anatomi): ${safePartLabel}`)
   }
   if (oilResult?.valid) {
+    const safeStatus = sanitizeBriefText(oilResult.statusLabel, 60)
+    const safeEstKm = Number.isFinite(Number(oilResult.estimatedKm))
+      ? Math.max(0, Math.round(Number(oilResult.estimatedKm))).toLocaleString('id-ID')
+      : '0'
+    const safeDays = Number.isFinite(Number(oilResult.daysElapsed))
+      ? Math.max(0, Math.round(Number(oilResult.daysElapsed)))
+      : 0
     lines.push(
-      `• Hasil Cek Oli: ${oilResult.statusLabel} (~${Number(oilResult.estimatedKm).toLocaleString('id-ID')} km / ${oilResult.daysElapsed} hari sejak ganti terakhir)`
+      `• Hasil Cek Oli: ${safeStatus} (~${safeEstKm} km / ${safeDays} hari sejak ganti terakhir)`
     )
   }
   if (selectedMaintenance.length > 0) {
@@ -163,20 +185,26 @@ export function buildWhatsAppMessage({
   if (selectedServices.length > 0) {
     lines.push('• Rencana Layanan / Cek:')
     for (const svc of selectedServices) {
-      lines.push(`  - ${svc.name}${svc.optionLabel ? ` (${svc.optionLabel})` : ''}`)
+      const cleanName = sanitizeBriefText(svc?.name, 100)
+      const cleanOption = sanitizeBriefText(svc?.optionLabel, 80)
+      if (cleanName) lines.push(`  - ${cleanName}${cleanOption ? ` (${cleanOption})` : ''}`)
     }
   }
   if (safeVisitTime) lines.push(`• Rencana Datang: ${safeVisitTime}`)
   if (safeExtraNote) lines.push(`• Keluhan Tambahan: ${safeExtraNote}`)
 
-  lines.push('')
-  lines.push('Mohon info jadwal, stok part, dan konfirmasi biaya (estimasi web bersifat perkiraan awal). Terima kasih.')
-  return lines.join('\n')
+  const closing =
+    '\n\nMohon info jadwal, stok part, dan konfirmasi biaya (estimasi web bersifat perkiraan awal). Terima kasih.'
+  const body = lines.join('\n')
+  const maxBodyLen = Math.max(0, MAX_WA_MESSAGE_LEN - closing.length)
+  if (body.length <= maxBodyLen) return body + closing
+  const truncated = maxBodyLen > 0 ? safeSlice(body, maxBodyLen - 1).trimEnd() + '…' : ''
+  return truncated + closing
 }
 
 export function buildWhatsAppUrl(whatsappNumber, message) {
   const cleanNumber = String(whatsappNumber || '').replace(/[^\d]/g, '')
-  const encoded = encodeURIComponent(message)
-  if (!cleanNumber) return null
-  return `https://wa.me/${cleanNumber}?text=${encoded}`
+  if (cleanNumber.length < 8 || cleanNumber.length > 15) return ''
+  const capped = safeSlice(message, MAX_WA_MESSAGE_LEN)
+  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(capped)}`
 }

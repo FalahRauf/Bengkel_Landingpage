@@ -18,6 +18,13 @@ function formatSessions(sessions) {
   return `${sessions.map((s) => `${s.open.replace(':', '.')} – ${s.close.replace(':', '.')}`).join(' & ')} WIB`
 }
 
+export function getWeeklyHours(hours) {
+  return [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+    name: DAY_NAMES[day],
+    time: formatSessions(normalizeSessions(hours[day])),
+  }))
+}
+
 /**
  * Menghitung status buka/tutup bengkel saat ini dalam zona waktu WIB (Asia/Jakarta).
  * Mendukung jadwal satu sesi maupun multi-sesi per hari (misal jeda istirahat Jumat).
@@ -45,9 +52,24 @@ export function getLiveWorkshopStatus(workshop, now = new Date()) {
     minute = wib.getUTCMinutes()
   }
   const currentMins = hour * 60 + minute
+  const currentTimeLabel = `${String(hour).padStart(2, '0')}.${String(minute).padStart(2, '0')} WIB`
 
   const todaySessions = normalizeSessions(workshop?.hours?.[dayIndex])
   const todayWindow = formatSessions(todaySessions)
+  const openLabel = todaySessions.length ? todaySessions[0].open.replace(':', '.') : ''
+  const closeLabel = todaySessions.length
+    ? todaySessions[todaySessions.length - 1].close.replace(':', '.')
+    : ''
+  const dayStartMins = todaySessions.length ? toMinutes(todaySessions[0].open) : 0
+  const dayEndMins = todaySessions.length
+    ? toMinutes(todaySessions[todaySessions.length - 1].close)
+    : 0
+  const progressPct = todaySessions.length
+    ? Math.round(
+        Math.min(100, Math.max(0, ((currentMins - dayStartMins) / Math.max(1, dayEndMins - dayStartMins)) * 100))
+      )
+    : 0
+  const timelineMeta = { openLabel, closeLabel, currentTimeLabel, progressPct }
 
   for (let i = 0; i < todaySessions.length; i += 1) {
     const session = todaySessions[i]
@@ -64,6 +86,7 @@ export function getLiveWorkshopStatus(workshop, now = new Date()) {
           : `Tutup pukul ${session.close.replace(':', '.')} WIB`,
         todayWindow,
         dayName: DAY_NAMES[dayIndex],
+        ...timelineMeta,
       }
     }
 
@@ -77,6 +100,7 @@ export function getLiveWorkshopStatus(workshop, now = new Date()) {
           : `Buka hari ini ${session.open.replace(':', '.')} WIB`,
         todayWindow,
         dayName: DAY_NAMES[dayIndex],
+        ...timelineMeta,
       }
     }
   }
@@ -92,6 +116,7 @@ export function getLiveWorkshopStatus(workshop, now = new Date()) {
         detail: `Buka ${offset === 1 ? 'besok' : DAY_NAMES[nextIdx]} ${nextSessions[0].open.replace(':', '.')} WIB`,
         todayWindow,
         dayName: DAY_NAMES[dayIndex],
+        ...timelineMeta,
       }
     }
   }
@@ -102,5 +127,6 @@ export function getLiveWorkshopStatus(workshop, now = new Date()) {
     detail: 'Cek jadwal operasional',
     todayWindow: '-',
     dayName: DAY_NAMES[dayIndex],
+    ...timelineMeta,
   }
 }

@@ -1,77 +1,91 @@
 /* ============================================================================
-   GPU-OPTIMIZED LIQUID GLASS DESIGN SYSTEM (ybouane/liquidglass Crystal Preset)
+   GPU-OPTIMIZED CRYSTAL-CLEAR LIQUID GLASS (ybouane/liquidglass Exact Preset)
    Blur: 0 | Refraction: 0.69 | Chrom. Aberration: 0.05 | Edge Highlight: 0.05
    Specular: 0 | Fresnel: 1 | Corner/Z-Radius: 40 | Shadow: 0.3 / 10px
-   - Lite tier (mobile / low-spec / auto-fallback): pure CSS Fresnel glass (~0% GPU)
-   - Full tier (capable desktop): single-pass SVG displacement on hero pills ONLY
+   - Truly transparent optical crystal (NOT opaque milky fill) so background
+     colors and photos refract cleanly through the glass rim!
+   - Smoked dark crystal glass tuned for UI/UX Pro Max dark automotive surfaces.
    ============================================================================ */
 
-/* Crystal-clear Liquid Glass bubble (zero blur, Fresnel 1.0 rim + chromatic tint) */
+/* Smoked dark surface pill (Tanya AI, Brief WA, Lewati intro) — zero backdrop-filter blur for 60fps mobile scroll */
 .lg-bubble {
   position: relative;
   border-radius: 40px;
-  background: linear-gradient(
-    142deg,
-    rgba(210, 232, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(255, 224, 198, 0.08) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
-  /* Crisp Fresnel rim + exact Shadow Opacity 0.3 / Spread 10px (only 3 fast shadows) */
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.92);
+  border: 1px solid rgba(250, 245, 234, 0.22);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.56),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
-    0 2px 10px rgba(0, 0, 0, 0.3);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 24px rgba(0, 0, 0, 0.48);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .lg-bubble:hover {
-  border-color: rgba(255, 255, 255, 0.48);
-  transform: translateY(-1px);
+  border-color: var(--peach);
+  background: var(--copper);
+  color: var(--paper);
+  transform: translateY(-2px);
 }
 
 .lg-bubble:active {
   transform: scale(0.968);
 }
 
-/* Compact crystal capsule for top navbar icons & toggle (no heavy backdrop readback during scroll) */
+/* Over the dark doorway before entering the monitor, keep Skip Tour crisp */
+.tour .skip-tour.lg-bubble {
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.84);
+  border-color: rgba(250, 245, 234, 0.28);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+/* Smoked dark capsule for top navbar icons & NAVIGASI toggle — zero backdrop-filter blur for smooth scroll FPS */
 .lg-nav-capsule {
   position: relative;
+  isolation: isolate;
   border-radius: 40px;
-  background: linear-gradient(
-    145deg,
-    rgba(210, 232, 255, 0.08) 0%,
-    rgba(16, 15, 14, 0.28) 52%,
-    rgba(255, 224, 198, 0.07) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.88);
+  border: 1px solid rgba(250, 245, 234, 0.2);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.5),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.14),
-    0 2px 10px rgba(0, 0, 0, 0.3);
-  transition: border-color 0.2s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 16px rgba(0, 0, 0, 0.38);
+  transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
 }
 
 .lg-nav-capsule:hover {
-  border-color: rgba(255, 255, 255, 0.42);
+  border-color: var(--peach);
+  background: var(--moss);
 }
 
-/* Light crystal chips inside modals & assistant chat */
+#bjm-menu .lg-nav-capsule {
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(250, 245, 234, 0.26);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Dark crystal chips inside modals & assistant chat */
 .lg-chip {
   position: relative;
   border-radius: 40px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(22, 22, 22, 0.14);
+  background: var(--moss);
+  border: 1px solid var(--line-dark-strong);
+  color: var(--paper);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 1px 6px rgba(0, 0, 0, 0.08);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .lg-chip:hover {
-  border-color: rgba(65, 3, 6, 0.38);
+  border-color: var(--peach);
+  background: var(--pine);
   transform: translateY(-1px);
 }
 
@@ -79,147 +93,111 @@
   transform: scale(0.97);
 }
 
-/* Floating Dialog Panel (Assistant & Brief Drawer) — fast clean glass without SVG readback */
+/* Floating Dialog Panel (Assistant & Brief Drawer) — dark obsidian surface */
 .lg-panel {
   position: relative;
-  background: rgba(252, 251, 248, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--moss);
+  color: var(--paper);
+  border: 1px solid var(--line-dark-strong);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
-    0 12px 36px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
 .lg-panel-header {
-  background: rgba(20, 19, 18, 0.94);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: var(--pine);
+  border-bottom: 1px solid var(--line-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .lg-panel-footer {
-  background: rgba(255, 255, 255, 0.88);
-  border-top: 1px solid rgba(22, 22, 22, 0.08);
+  background: var(--pine);
+  border-top: 1px solid var(--line-dark);
 }
 
 /* ============================================================================
-   ANATOMY SECTION (#anatomi) — Lightweight Crystal Liquid Glass
+   ANATOMY SECTION (#anatomi) — Crystal-Clear Liquid Glass
    Uses #anatomi specificity so src/modules/anatomy/* remains untouched.
    ============================================================================ */
 
-/* Floating orb switcher & motorcycle hotspot pins (zero backdrop blur -> ultra fast) */
 #anatomi .orb-stage .orb-pin span,
 #anatomi .orb-stage .orb-switch {
-  color: #fff;
-  background: linear-gradient(
-    140deg,
-    rgba(215, 236, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.04) 50%,
-    rgba(255, 225, 200, 0.12) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.76);
+  border: 1.5px solid rgba(250, 245, 234, 0.68);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
-    0 2px 10px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.55);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-/* Floating glass pills: fleet type bar, model bubbles, zoom/adjust bar, retry pill */
 #anatomi .orb-stage .glass {
-  color: #f7f5f0;
-  background: linear-gradient(
-    142deg,
-    rgba(210, 232, 255, 0.09) 0%,
-    rgba(16, 15, 14, 0.34) 50%,
-    rgba(255, 224, 198, 0.08) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.86);
+  border: 1px solid rgba(250, 245, 234, 0.22);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.16),
-    0 2px 10px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 16px rgba(0, 0, 0, 0.42);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 #anatomi .orb-stage .fleet-types button[aria-pressed='true'],
 #anatomi .orb-stage .fleet-models button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #181716;
+  background: var(--copper);
+  color: var(--paper);
   text-shadow: none;
-  border-color: rgba(255, 255, 255, 0.95);
+  border-color: var(--copper);
 }
 
-/* Organic water-drop note & detail bubbles (pure crystal Fresnel, zero expensive blur/readback) */
 #anatomi .orb-stage .drop-surface,
 #anatomi .orb-stage .orb-notes .drop-surface {
-  color: #f7f5f0;
-  background: linear-gradient(
-    148deg,
-    rgba(215, 235, 255, 0.09) 0%,
-    rgba(14, 13, 12, 0.44) 48%,
-    rgba(255, 226, 200, 0.08) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.78);
+  color: var(--paper);
+  background: rgba(15, 35, 35, 0.9);
+  border: 1px solid rgba(250, 245, 234, 0.2);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.76);
   box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
-    0 4px 16px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 #anatomi .orb-stage .drop-surface small {
-  color: #d6d2ca;
+  color: var(--paper-muted);
 }
 
 #anatomi .orb-stage .orb-actions button {
-  color: #f7f5f0;
+  color: var(--paper);
 }
 
 #anatomi .orb-stage .orb-actions button:first-child {
-  background: rgba(255, 255, 255, 0.92);
-  color: #181716;
+  background: var(--copper);
+  color: var(--paper);
   text-shadow: none;
 }
 
-#anatomi .orb-stage .orb-actions button:hover,
-#anatomi .orb-stage .orb-adjust button:hover,
-#anatomi .orb-stage .orb-overlay button:hover {
-  background: #410306;
-  color: #fff;
+#anatomi .orb-stage .orb-actions button:hover {
+  background: var(--peach);
+  color: var(--walnut);
   text-shadow: none;
-}
-
-/* Scrollable Anatomy detail overlay */
-#anatomi .orb-stage .orb-overlay > div {
-  color: #f5f3ee;
-  background: rgba(16, 15, 14, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  text-shadow: none;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
-    0 12px 34px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* ============================================================================
    FULL GPU TIER ONLY (capable desktop >= 1024px, >4 cores, >4GB RAM, smooth FPS)
-   Applies single-pass SVG optical refraction ONLY to key floating hero pills.
+   Applies single-pass SVG optical refraction to key floating hero & nav pills.
    ============================================================================ */
 html[data-glass-tier='full'] .lg-bubble,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-switch,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-adjust {
-  backdrop-filter: url(#lg-refract-pill);
+html[data-glass-tier='full'] .lg-nav-capsule {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-html[data-glass-tier='full'] .lg-panel,
-html[data-glass-tier='full'] #anatomi .orb-stage .orb-overlay > div {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+html[data-glass-tier='full'] .lg-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 dist/
 dist-ssr/
+.jury/
 
 # Environment variables & secrets (NEVER commit API keys!)
 .env
@@ -21,3 +22,16 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local reference, raw photos, experiments & superseded assets (kept on disk, excluded from public repo)
+ASSET IMAGE/
+Asset Anatomi/
+foto-bengkel-tambahan/
+hero section coba-coba/
+design/
+public/tur/trail/
+public/tur/story/bjm-lanyard-engine.webp
+public/tur/story/collage-*.webp
+public/tur/story/xray-*.webp
+public/tur/fosfor.webp
+public/carbon.svg

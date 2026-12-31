@@ -230,8 +230,11 @@ export function findMotorcycleProfile(text = '', modelId = '') {
   if (modelId) {
     const normalized = String(modelId).toLowerCase()
     const byId = motorcycleProfiles.find(
-      p => p.id === normalized || (normalized === 'aerox' && p.id === 'nmax') ||
-        (normalized === 'fazzio' && p.id === 'mio') || (normalized === 'cbr150r' && p.id === 'cb150r') ||
+      p => p.id === normalized ||
+        (normalized.startsWith('vario') && p.id === 'vario') ||
+        (normalized === 'aerox' && p.id === 'nmax') ||
+        (normalized === 'fazzio' && p.id === 'mio') ||
+        (normalized === 'cbr150r' && p.id === 'cb150r') ||
         (normalized === 'r15' && p.id === 'vixion')
     )
     if (byId) return byId

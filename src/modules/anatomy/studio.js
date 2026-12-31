@@ -1,98 +1,28 @@
 import * as T from 'three'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
+import { workArea, offset } from './exploded.js'
 import { makeBike } from './bike.js'
+export { offset }
 const V = T.Vector3
 const poses = [
   // visual centre X,Y,Z, horizontal extent, vertical extent, yaw, pitch
-  [260, 138, 20, 390, 321, -0.37, 0.13],
-  [478, 157, 20, 426, 358, -0.32, 0.36],
-  [560, 131, 10, 358, 253, -0.3, 0.23],
-  [692, 101, 67, 343, 253, 0.19, 0.16],
-]
-const moves = [
-  {
-    mudguard: [0, 45, 0],
-    fork: [16, 15, 55],
-    disc: [-31, 5, 79],
-    caliper: [35, 29, 70],
-    pads: [24, 0, 54],
-    bearing: [-8, -12, 41],
-  },
-  {
-    deck: [-14, -44, 21],
-    battery: [0, 61, 53],
-    ecu: [29, 13, 84],
-    apron: [-57, 26, 0],
-    saddle: [0, 67, 0],
-    fairing: [84, 50, 0],
-  },
-  {
-    deck: [-65, -34, 0],
-    pegs: [24, -48, 48],
-    fairing: [60, 114, 0],
-    saddle: [55, 111, 0],
-    tail: [60, 105, 0],
-    tank: [59, 69, 0],
-    head: [-29, 28, 43],
-    piston: [-11, 10, 106],
-    rod: [-3, 4, 99],
-    plug: [-32, 66, 45],
-    throttle: [-34, 62, 56],
-    injector: [-48, 78, 72],
-    radiator: [18, 28, -32],
-    barrel: [5, 74, 37],
-    case: [53, -66, -62],
-    crank: [11, -2, 94],
-    lid: [82, -43, 20],
-    housing: [80, -42, 0],
-    duct: [52, 33, 0],
-    primary: [81, -42, 0],
-    secondary: [81, -42, 0],
-    belt: [81, -42, 0],
-    roller: [81, -42, 0],
-    clutch: [81, -42, 0],
-  },
-  {
-    lid: [0, -69, 69],
-    duct: [-3, 58, 8],
-    clutch: [52, 8, 63],
-    roller: [14, 53, 90],
-    primary: [0, 0, 12],
-    secondary: [0, 0, 4],
-    rearGear: [0, 0, 22],
-    pegs: [-12, 62, 35],
-    gearbox: [-37, 53, 46],
-    manual: [-24, -37, 61],
-    auto: [-24, -37, 61],
-  },
+  [289, 204, 20, 416, 458, -0.37, 0.13],
+  [548, 221, 20, 571, 430, -0.32, 0.36],
+  [569, 148, 35, 352, 266, -0.3, 0.23],
+  [699, 112, 67, 350, 246, 0.19, 0.16],
 ]
 export function pose(model, index, detail) {
   if (index === 0) {
     if (detail === 'bars' || detail === 'headlight') return [352, 379, 25, 442, 367, -0.76, 0.15]
-    if (!detail && model.zones[0].parts.includes('bars')) return [303, 249, 15, 434, 560, -0.46, 0.12]
+    if (!detail && model.zones[0].parts.includes('bars')) return [323, 282, 15, 470, 608, -0.46, 0.12]
   }
   const p = [...poses[index]]
   if (model.type !== 'matic') {
-    if (index === 1) return [560, 232, 30, 447, 365, -0.36, 0.22]
-    if (index === 2) return [489, 182, 20, 369, 336, -0.39, 0.18]
+    if (index === 1) return [550, 268, 30, 579, 438, -0.36, 0.22]
+    if (index === 2) return [477, 200, 33, 408, 318, -0.39, 0.18]
     if (index === 3) return [653, 122, 30, 445, 287, 0.25, 0.18]
   }
   return p
-}
-const gearedEngine = {
-  deck: [-69, 91, -24],
-  tank: [-45, 84, 0],
-  apron: [-61, 35, 0],
-  head: [-41, 21, 113],
-  barrel: [32, 37, 123],
-  plug: [-73, 58, 109],
-  radiator: [-56, -29, 36],
-  case: [54, -38, -62],
-}
-export function offset(index, key, model) {
-  if (model?.type === 'matic' && index === 3 && key === 'pegs') return [0, 0, 0]
-  if (model?.type !== 'matic' && index === 2 && gearedEngine[key]) return gearedEngine[key]
-  return moves[index]?.[key] ?? [0, 0, 0]
 }
 function contact(scene, x, z, sx, sz, strength) {
   const c = document.createElement('canvas')
@@ -113,23 +43,136 @@ function contact(scene, x, z, sx, sz, strength) {
   scene.add(shadow)
   return shadow
 }
-export function createStudio(canvas, model, notify) {
+export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
+  let model = initialModel
   const lite =
     matchMedia('(max-width: 760px)').matches ||
     navigator.hardwareConcurrency <= 4 ||
     navigator.deviceMemory <= 4
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.45 : 1.8))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5))
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.02
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
-  const { root, groups, kit, isolate } = makeBike(model, lite)
-  scene.add(root)
+  // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
+  const wireTopoMat = new T.LineBasicMaterial({
+    color: 0xd8c39e,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+  })
+  const wireEdgeMat = new T.LineBasicMaterial({
+    color: 0xf4d28c,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+  })
+  const overlayBuilt = new WeakSet()
+  function applyWireframeOverlay(container, enabled) {
+    if (!container) return
+    if (enabled && !overlayBuilt.has(container)) {
+      const targets = []
+      container.traverse((o) => {
+        if (o.isMesh && !o.userData?.isWireOverlay && o.geometry) targets.push(o)
+      })
+      for (const mesh of targets) {
+        const holder = new T.Group()
+        holder.name = '__wire_overlay'
+        holder.userData.isWireOverlay = true
+        holder.position.copy(mesh.position)
+        holder.rotation.copy(mesh.rotation)
+        holder.scale.copy(mesh.scale)
+        holder.raycast = () => {}
+
+        const topo = new T.LineSegments(new T.WireframeGeometry(mesh.geometry), wireTopoMat)
+        topo.userData.isWireOverlay = true
+        topo.raycast = () => {}
+        topo.renderOrder = 2
+
+        const creases = new T.LineSegments(new T.EdgesGeometry(mesh.geometry, 24), wireEdgeMat)
+        creases.userData.isWireOverlay = true
+        creases.raycast = () => {}
+        creases.renderOrder = 3
+
+        holder.add(topo, creases)
+        mesh.parent?.add(holder)
+      }
+      overlayBuilt.add(container)
+    }
+    container.traverse((o) => {
+      if (o.userData?.isWireOverlay && o.name === '__wire_overlay') {
+        o.visible = !!enabled
+      }
+    })
+  }
+  function mountBike(nextModel) {
+    const built = makeBike(nextModel, lite)
+    const originals = new Set()
+    for (const group of built.groups.values()) {
+      const gain = { value: 1 }
+      group.userData.light = gain
+      const reveal = { value: 0 }
+      group.userData.reveal = reveal
+      for (const mesh of group.children) {
+        if (mesh.material) originals.add(mesh.material)
+        const m = (mesh.material = mesh.material.clone())
+        m.customProgramCacheKey = () => 'bjm-anatomy-part'
+        m.onBeforeCompile = (shader) => {
+          shader.uniforms.emphasis = gain
+          // Orthographic depth priority keeps the opened parts visible through
+          // the far side of the bike on orbit, without changing their XYZ mounts.
+          shader.uniforms.reveal = reveal
+          shader.vertexShader =
+            'uniform float reveal;\n' +
+            shader.vertexShader.replace(
+              '#include <project_vertex>',
+              '#include <project_vertex>\n gl_Position.z -= 0.36 * reveal * gl_Position.w;',
+            )
+          shader.fragmentShader =
+            'uniform float emphasis, reveal;\n' +
+            shader.fragmentShader.replace(
+              '#include <colorspace_fragment>',
+              `#include <colorspace_fragment>
+               gl_FragColor.rgb *= emphasis;
+               // A faint rim separates dark rubber and wiring from the frame.
+               float edgeLight = pow(1.0 - min(abs(normal.z), 1.0), 2.0);
+               gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * reveal * (0.048 + 0.28 * edgeLight);`,
+            )
+        }
+      }
+    }
+    scene.add(built.root)
+    return { ...built, originals }
+  }
+  function disposeBike(oldRoot, oldKit, oldOriginals) {
+    scene.remove(oldRoot)
+    const resources = new Set()
+    for (const parent of [oldRoot, oldKit]) {
+      parent.traverse((o) => {
+        if (o.geometry) resources.add(o.geometry)
+        if (o.material && o.material !== wireTopoMat && o.material !== wireEdgeMat) {
+          resources.add(o.material)
+          for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+        }
+      })
+    }
+    if (oldOriginals) {
+      for (const m of oldOriginals) {
+        resources.add(m)
+        for (const t of Object.values(m)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+      }
+    }
+    resources.forEach((r) => r.dispose())
+  }
+  let { root, groups, kit, isolate, originals } = mountBike(model)
   const shadows = [contact(scene, 513, 0, 936, 410, 0.69), contact(scene, 511, 0, 738, 207, 0.58)]
   for (const x of [243, 757])
     shadows.push(contact(scene, x, 0, 171, 109, 0.99), contact(scene, x, 0, 103, 58, 0.98))
+  shadows.forEach((sh) => {
+    sh.userData.baseX = sh.position.x
+  })
   scene.add(new T.HemisphereLight(0xfffaff, 0xb9afa2, 0.55))
   const aim = new T.Object3D()
   aim.position.set(520, 150, 0)
@@ -157,38 +200,41 @@ export function createStudio(canvas, model, notify) {
       })
       lamp.shadow.camera.updateProjectionMatrix()
       lamp.shadow.normalBias = 1.3
-      lamp.shadow.mapSize.set(1536, 1536)
-    }
-  }
-  // Apply emphasis after tone mapping. Keep metal reflections and roughness intact.
-  for (const group of groups.values()) {
-    const gain = { value: 1 }
-    group.userData.light = gain
-    for (const mesh of group.children) {
-      const m = (mesh.material = mesh.material.clone())
-      m.onBeforeCompile = (shader) => {
-        shader.uniforms.emphasis = gain
-        shader.fragmentShader =
-          'uniform float emphasis;\n' +
-          shader.fragmentShader.replace(
-            '#include <colorspace_fragment>',
-            '#include <colorspace_fragment>\n gl_FragColor.rgb *= emphasis;',
-          )
-      }
+      lamp.shadow.mapSize.set(1024, 1024)
     }
   }
   const plate = canvas.parentElement
   const pins = [...plate.querySelectorAll('.orb-pin')]
+  const labels = [...plate.querySelectorAll('.orb-part')]
+  let notes = null,
+    notesHeight = 0
+  function measureNotes() {
+    notesHeight = notes?.offsetHeight ?? 0
+    const last = notes?.lastElementChild
+    // Offset sizes ignore the transient translations of the entrance animation.
+    if (last) notes.classList.toggle('orb-scroll', last.offsetTop + last.offsetHeight > notesHeight + 1)
+  }
+  const notesResize = new ResizeObserver(() => {
+    measureNotes()
+    wake()
+  })
+  const compact = matchMedia('(max-width: 759px), (max-aspect-ratio: 25/28)')
+  let spread = 0
   const line = plate.querySelector('.orb-line')
+  const anchorRing = plate.querySelector('.orb-anchor-ring')
+  const anchorDot = plate.querySelector('.orb-anchor-dot')
+  const cardAnchor = plate.querySelector('.orb-card-anchor')
   let width,
     height,
     frame = 0,
     last = 0,
     disposed = false,
-    inView = true,
+    contextLost = false,
+    inView = false,
     hover = null,
     inspection = null,
-    state = {}
+    state = {},
+    wantSnapshot = false
   let yaw = -0.39,
     pitch = 0.105,
     turn = 0,
@@ -198,31 +244,165 @@ export function createStudio(canvas, model, notify) {
     scale = 0,
     change = 0
   const center = new V(520, 247, 0)
-  const target = new V()
   const ray = new T.Raycaster()
   const wake = () => {
-    if (!frame && !disposed && inView) frame = requestAnimationFrame(draw)
+    if (!frame && !disposed && inView && !contextLost) frame = requestAnimationFrame(draw)
   }
   const project = (p) => {
     const v = p.clone().project(camera)
-    return [((v.x + 1) * width) / 2, ((1 - v.y) * height) / 2]
+    const viewW = canvas.clientWidth || width
+    const viewH = canvas.clientHeight || height
+    return [((v.x + 1) * viewW) / 2, ((1 - v.y) * viewH) / 2]
   }
   function layout() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    if (width && height) renderer.setSize(width, height, false)
+    const nextW = canvas.clientWidth
+    const nextH = canvas.clientHeight
+    if (!nextW || !nextH) return
+    // Guard against iOS Safari address-bar height-only twitches that reallocate the WebGL buffer and jitter.
+    if (
+      width &&
+      height &&
+      Math.abs(nextW - width) < 2 &&
+      (Math.abs(nextH - height) < 2 || (lite && Math.abs(nextH - height) < 150))
+    ) {
+      return
+    }
+    width = nextW
+    height = nextH
+    renderer.setSize(width, height, false)
+    wake()
+  }
+  const SWAP_OUT_MS = 310
+  const SWAP_IN_MS = 490
+  const PIVOT_X = 520
+  const swap = { phase: 'idle', start: 0, pending: null, dim: 1, span: 1040 }
+  function applyBikeTransform(rollX, rotY, s, rotZ = 0, shadowOpacity = 1) {
+    const cos = Math.cos(rotY)
+    const sin = Math.sin(rotY)
+    root.scale.setScalar(s)
+    root.rotation.set(0, rotY, rotZ)
+    root.position.set(PIVOT_X + rollX - s * (PIVOT_X * cos), 0, s * (PIVOT_X * sin))
+    shadows.forEach((sh) => {
+      sh.position.x = sh.userData.baseX + rollX
+      sh.material.opacity = shadowOpacity
+    })
+  }
+  function resetBikeTransform() {
+    root.position.set(0, 0, 0)
+    root.rotation.set(0, 0, 0)
+    root.scale.setScalar(1)
+    shadows.forEach((sh) => {
+      sh.position.x = sh.userData.baseX
+      sh.material.opacity = 1
+    })
+  }
+  function commitSwap(nextModel, initialDim = 1) {
+    discard()
+    disposeBike(root, kit, originals)
+    model = nextModel
+    ;({ root, groups, kit, isolate, originals } = mountBike(model))
+    for (const group of groups.values()) group.userData.light.value = initialDim
+    applyWireframeOverlay(root, !!state.wireframe)
+    turn = 0
+    tilt = 0
+    hover = null
+    spread = 0
+  }
+  function setModel(nextModel, immediate = false) {
+    if (!nextModel || disposed) return
+    if (swap.phase === 'idle' && nextModel.id === model.id) return
+    if (immediate || reduced.matches) {
+      swap.phase = 'idle'
+      swap.pending = null
+      swap.dim = 1
+      if (nextModel.id !== model.id) {
+        commitSwap(nextModel, 1)
+      }
+      resetBikeTransform()
+      wantSnapshot = true
+      wake()
+      return
+    }
+    if (swap.phase !== 'idle' && swap.pending?.id === nextModel.id) return
+    swap.pending = nextModel
+    const activeScale = scale || Math.min((width || 1280) / 964, (height || 720) / 775)
+    swap.span = Math.max(980, ((width || 1280) / Math.max(0.2, activeScale)) * 0.5 + 460)
+    // Finish the current approach before changing direction on a rapid re-selection.
+    if (swap.phase === 'idle') {
+      swap.phase = 'out'
+      swap.start = performance.now()
+      hover = null
+      discard()
+    }
     wake()
   }
   function draw(now) {
     frame = 0
-    if (!width || !height || !inView || disposed) return
+    if (!width || !height || !inView || disposed || contextLost) return
     const { selected, detail, zoom } = state
     const open = selected != null,
       focus = !!inspection
-    const narrow = width < 760 || height > width * 1.12
+    const narrow = compact.matches
+    const area = workArea(width, height, notesHeight, narrow)
+    const zone = model.zones[selected]
     const dt = Math.min(60, now - last)
     last = now
     let moving = false
+    if (swap.phase === 'out') {
+      const p = Math.min(1, (now - swap.start) / SWAP_OUT_MS)
+      const e = p * p
+      applyBikeTransform(-swap.span * e, 0.09 * e, 1 - 0.03 * e, 0, Math.max(0, 1 - p * 1.15))
+      swap.dim = 1
+      moving = true
+      if (p >= 1) {
+        const next = swap.pending
+        swap.pending = null
+        if (next) commitSwap(next, 1)
+        // Park the new bike cleanly off-screen on the right and render 1 GPU pre-warm frame
+        // so mesh creation / shader upload never eats the start of the entrance animation.
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
+        swap.phase = 'prime'
+        swap.dim = 1
+      }
+    } else if (swap.phase === 'prime') {
+      if (swap.pending) {
+        const next = swap.pending
+        swap.pending = null
+        commitSwap(next, 1)
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
+        moving = true
+      } else {
+        // Previous frame finished uploading GPU buffers while off-screen; start clock fresh now.
+        applyBikeTransform(swap.span, -0.09, 0.985, 0, 0)
+        swap.phase = 'in'
+        swap.start = now
+        swap.dim = 1
+        moving = true
+      }
+    } else if (swap.phase === 'in') {
+      const p = Math.min(1, (now - swap.start) / SWAP_IN_MS)
+      const e = 1 - Math.pow(1 - p, 3)
+      // Gentle studio brake-stop nose settle near the end of arrival.
+      const brakeDip = Math.sin(Math.min(1, Math.max(0, (p - 0.42) / 0.58)) * Math.PI) * 0.004
+      const shadowAlpha = Math.min(1, Math.pow(p, 0.7) * 1.15)
+      applyBikeTransform(swap.span * (1 - e), -0.09 * (1 - e), 0.985 + 0.015 * e, brakeDip, shadowAlpha)
+      swap.dim = 1
+      if (p >= 1) {
+        swap.phase = 'idle'
+        swap.dim = 1
+        resetBikeTransform()
+        if (swap.pending && swap.pending.id !== model.id) {
+          swap.phase = 'out'
+          swap.start = now
+          moving = true
+        } else {
+          swap.pending = null
+          wantSnapshot = true
+        }
+      } else {
+        moving = true
+      }
+    }
     const ease = (a, b, speed = 0.009) => {
       if (reduced.matches || Math.abs(a - b) < 0.0002) return b
       moving = true
@@ -232,22 +412,24 @@ export function createStudio(canvas, model, notify) {
       ? pose(model, selected, detail)
       : [model.type === 'matic' ? 520 : 533, 245, 0, 935, 695, -0.28, 0.085]
     const span = focus ? inspection.userData.size : 0
-    const availW = width * (narrow ? 0.96 : 0.6),
-      availH = narrow ? Math.max(height * 0.38, height - 424) : height * 0.72
+    const availW = area.width,
+      availH = area.height
     const fit = focus ? (Math.min(availW, availH) * 0.79) / span : Math.min(availW / w, availH / h)
     // Long rear fenders and high trail mudguards need extra room in portrait.
     const portraitSpan = model.type === 'matic' ? 822 : 898
     const full = Math.min(width / (narrow ? portraitSpan : 964), height / 775)
     scale = ease(scale || full, open ? fit * zoom : full)
-    panX = ease(panX, !open || narrow ? 0.5 : 0.671)
-    panY = ease(panY, open ? (narrow ? 0.319 : 0.495) : narrow ? 0.52 : 0.52)
+    panX = ease(panX, open ? (area.left + area.width / 2) / width : 0.5)
+    panY = ease(panY, open ? (area.top + area.height / 2) / height : 0.52)
     yaw = ease(yaw, (focus ? -0.35 : az) + turn, 0.015)
     pitch = ease(pitch, (focus ? 0.19 : el) + tilt, 0.015)
-    const activeGroup = groups.get(detail)
-    target.set(x, y, z)
-    if (activeGroup && !focus) {
-      const dest = activeGroup.userData.center.clone().add(new V(...offset(selected, detail, model)))
-      target.lerp(dest, 0.39)
+    const target = new V(x, y, z)
+    if (detail && !focus && groups.has(detail)) {
+      const point = groups
+        .get(detail)
+        .userData.center.clone()
+        .add(new V(...offset(selected, detail, model)))
+      target.lerp(point, 0.13 + Math.max(0, zoom - 1) * 0.86)
     }
     center.set(ease(center.x, target.x), ease(center.y, target.y), ease(center.z, target.z))
     if (focus) inspection.position.copy(center)
@@ -268,26 +450,68 @@ export function createStudio(canvas, model, notify) {
     camera.updateMatrixWorld()
     root.visible = !focus
     shadows.forEach((s) => (s.visible = !focus))
-    const deploy = open && (reduced.matches || now - change > 310)
+    // Open the surrounding bodywork before moving the internal assembly.
+    const uncover = open && (reduced.matches || now - change > 230)
+    const deploy = open && (reduced.matches || now - change > 415)
     if (open && !deploy) moving = true
+    spread = ease(spread, deploy ? 1 : 0, 0.013)
     for (const [key, group] of groups) {
-      const [a, b, c] = offset(deploy ? selected : null, key, model)
+      const index = zone?.parts.indexOf(key) ?? -1
+      const lit = index >= 0
       const pos = group.position
+      const move = lit ? deploy : uncover
+      const [a, b, c] = offset(move ? selected : null, key, model)
       pos.set(ease(pos.x, a), ease(pos.y, b), ease(pos.z, c))
+      const reveal = group.userData.reveal
+      reveal.value = lit && !focus ? spread : ease(reveal.value, 0, 0.02)
+      if (lit && !focus) {
+        const [px, py] = project(group.userData.center.clone().add(pos))
+        const label = labels[index]
+        if (label) {
+          label.style.left = px + 'px'
+          label.style.top = py - 34 + 'px'
+          label.classList.toggle('is-hover', hover === key)
+        }
+        if (key === (detail || zone.parts[0]) && line) {
+          let x1 = width * 0.3
+          let y1 = height * 0.5
+          if (notes && notes.offsetWidth > 0) {
+            x1 = notes.offsetLeft + notes.offsetWidth
+            const cardEl = notes.querySelector('.orb-card')
+            const notesTop = notes.offsetTop - notes.offsetHeight * 0.5
+            y1 = cardEl
+              ? notesTop + cardEl.offsetTop + cardEl.offsetHeight * 0.5
+              : notes.offsetTop
+          }
+          line.setAttribute('x1', x1)
+          line.setAttribute('y1', y1)
+          line.setAttribute('x2', px)
+          line.setAttribute('y2', py)
+          if (cardAnchor) {
+            cardAnchor.setAttribute('cx', x1)
+            cardAnchor.setAttribute('cy', y1)
+          }
+          if (anchorRing) {
+            anchorRing.setAttribute('cx', px)
+            anchorRing.setAttribute('cy', py)
+          }
+          if (anchorDot) {
+            anchorDot.setAttribute('cx', px)
+            anchorDot.setAttribute('cy', py)
+          }
+        }
+      }
       const level = group.userData.light
-      const lit =
-        group.userData.zone === selected &&
-        !(selected === 2 && ['fairing', 'tail', 'pipe'].includes(key)) &&
-        !(
-          selected === 3 &&
-          ['rearRim', 'rearTire', 'shock', 'swing', 'flap', 'drum', 'pipe', 'muffler'].includes(key)
+      if (swap.phase !== 'idle') {
+        level.value = swap.dim
+      } else {
+        const bright =
+          hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
+        level.value = ease(
+          level.value,
+          focus ? 1 : bright ? 1.3 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.9 : 1.05) : 0.55,
         )
-      const bright =
-        hover === key || (!open && hover && groups.get(hover)?.userData.zone === group.userData.zone)
-      level.value = ease(
-        level.value,
-        focus ? 1 : bright ? 1.15 : !open ? 1 : detail === key ? 1.14 : lit ? (detail ? 0.79 : 1) : 0.55,
-      )
+      }
     }
     const guidePoints = [
       [248, 110, 42],
@@ -301,37 +525,87 @@ export function createStudio(canvas, model, notify) {
     }
     pins.forEach((pin, i) => {
       // At end-on angles the four anchors would otherwise stack over one another.
-      pin.style.visibility = !open && Math.abs(Math.cos(yaw)) < 0.45 ? 'hidden' : ''
+      pin.style.visibility =
+        swap.phase !== 'idle' || (!open && Math.abs(Math.cos(yaw)) < 0.45) ? 'hidden' : ''
       const [px, py] = project(new V(...guidePoints[i].map((v, k) => (k === 2 ? v * Math.cos(yaw) : v))))
-      pin.style.left = px + 'px'
-      pin.style.top = py + 'px'
+      pin.style.left = Math.round(px) + 'px'
+      pin.style.top = Math.round(py) + 'px'
     })
-    if (line) {
-      const key = detail || model.zones[selected]?.parts[0]
-      const dest = groups.get(key)
-      const anchor = dest && !focus ? dest.userData.center.clone().add(dest.position) : target.copy(center)
-      if (key === 'belt' && !focus) anchor.y += 28
-      const [px, py] = project(anchor)
-      line.setAttribute('x2', px)
-      line.setAttribute('y2', py)
-    }
     renderer.render(scene, camera)
+    if (wantSnapshot && onSnapshot && !moving && swap.phase === 'idle') {
+      wantSnapshot = false
+      if (state.selected == null && !inspection) {
+        try {
+          const outW = 480
+          const outH = 270
+          const snap = document.createElement('canvas')
+          snap.width = outW
+          snap.height = outH
+          const sctx = snap.getContext('2d')
+          if (sctx && scale > 0) {
+            const dprX = canvas.width / width
+            const dprY = canvas.height / height
+            const cropW = 1020 * scale
+            const cropH = (cropW * outH) / outW
+            const x0 = width * panX - cropW / 2
+            const y0 = height * panY - cropH / 2
+            const sx0 = Math.max(0, x0)
+            const sy0 = Math.max(0, y0)
+            const sx1 = Math.min(width, x0 + cropW)
+            const sy1 = Math.min(height, y0 + cropH)
+            if (sx1 > sx0 && sy1 > sy0) {
+              const dx = ((sx0 - x0) / cropW) * outW
+              const dy = ((sy0 - y0) / cropH) * outH
+              const dw = ((sx1 - sx0) / cropW) * outW
+              const dh = ((sy1 - sy0) / cropH) * outH
+              sctx.drawImage(
+                canvas,
+                sx0 * dprX,
+                sy0 * dprY,
+                (sx1 - sx0) * dprX,
+                (sy1 - sy0) * dprY,
+                dx,
+                dy,
+                dw,
+                dh,
+              )
+            }
+            const url = snap.toDataURL('image/webp', 0.85)
+            if (url && url.startsWith('data:image/')) onSnapshot(url)
+          }
+        } catch {
+          // Ignore snapshot failures on restricted WebGL contexts
+        }
+      }
+    }
     if (moving) wake()
   }
   function discard() {
     if (!inspection) return
     scene.remove(inspection)
+    inspection.traverse((o) => {
+      if (o.userData?.isWireOverlay && o.geometry) o.geometry.dispose()
+    })
     if (inspection.userData.ownsGeometry) inspection.traverse((o) => o.geometry?.dispose())
     inspection = null
   }
   function set(next) {
+    const panel = plate.querySelector('.orb-notes,.orb-details')
+    if (panel !== notes) {
+      notesResize.disconnect()
+      notes = panel
+      if (notes) notesResize.observe(notes)
+    }
+    measureNotes()
+    if (next.detail !== state.detail || next.solo !== state.solo) hover = null
     if (next.selected !== state.selected) {
+      spread = 0
       change = performance.now()
       hover = null
     }
-    if (state.selected != null && next.selected == null) turn = tilt = 0
     if (next.selected !== state.selected || next.detail !== state.detail || next.solo !== state.solo) {
-      turn = tilt = 0
+      if (next.selected !== state.selected || state.solo || next.solo) turn = tilt = 0
+      const wasIsolated = !!inspection
       discard()
       if (next.detail && (next.solo || !groups.has(next.detail))) {
         inspection = isolate(next.detail)
@@ -340,32 +614,61 @@ export function createStudio(canvas, model, notify) {
           scale = (Math.min(width, height) / inspection.userData.size) * 0.52
         }
       }
-      if (!inspection && state.detail) scale = Math.min(scale, width / 490)
+      if (!inspection && wasIsolated) scale = Math.min(scale, width / 490)
     }
     state = next
+    applyWireframeOverlay(root, !!state.wireframe)
+    if (inspection) applyWireframeOverlay(inspection, !!state.wireframe)
+    wantSnapshot = true
     wake()
   }
   function hit(x, y) {
+    if (swap.phase !== 'idle') return null
     const r = canvas.getBoundingClientRect()
-    ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / width - 1, 1 - ((y - r.top) * 2) / height), camera)
-    const [first] = ray.intersectObject(inspection || root)
-    if (!first) return null
+    if (!r.width || !r.height) return null
+    ray.setFromCamera(new T.Vector2(((x - r.left) * 2) / r.width - 1, 1 - ((y - r.top) * 2) / r.height), camera)
+    const hits = ray.intersectObject(inspection || root).filter((h) => !h.object.userData?.isWireOverlay)
+    if (!hits.length) return null
     if (inspection) return { key: state.detail, zone: state.selected, isolated: true }
-    const group = first.object.parent
+    const zone = model.zones[state.selected]
+    const hit = zone ? hits.find((h) => zone.parts.includes(h.object.parent.name)) : hits[0]
+    if (!hit || (zone && spread < 0.8)) return { blocked: true }
+    const group = hit.object.parent
     return { key: group.name, zone: group.userData.zone }
   }
   const resize = new ResizeObserver(layout)
   resize.observe(canvas)
-  const watch = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting
+  // Observe .ride-track so WebGL renders as soon as #galeri-bengkel's portal window opens over #anatomi.
+  const chapter = canvas.closest('.ride-track') ?? canvas.closest('#anatomi')
+  const visible = new Set()
+  const watch = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && entry.intersectionRect.height > 0) visible.add(entry.target)
+      else visible.delete(entry.target)
+    }
+    inView = visible.has(canvas) && (!chapter || visible.has(chapter))
     wake()
-  })
+  }, { threshold: [0, 0.001] })
   watch.observe(canvas)
+  if (chapter) watch.observe(chapter)
   const lost = (e) => {
     e.preventDefault()
+    contextLost = true
+    if (frame) {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
     notify('error')
   }
+  const restored = () => {
+    contextLost = false
+    if (disposed) return
+    wantSnapshot = true
+    notify('ready')
+    wake()
+  }
   canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', restored)
   layout()
   if (import.meta.env?.DEV) {
     canvas.__anatomyDebug = {
@@ -374,24 +677,20 @@ export function createStudio(canvas, model, notify) {
         tilt = pitchOffset
         if (reduced.matches) wake()
         else {
-          yaw =
-            (inspection
-              ? -0.35
-              : state.selected != null
-                ? pose(model, state.selected, state.detail)[5]
-                : -0.28) + turn
-          pitch =
-            (inspection
-              ? 0.19
-              : state.selected != null
-                ? pose(model, state.selected, state.detail)[6]
-                : 0.085) + tilt
+          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
+          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
           wake()
         }
       },
       resetAngle() {
         turn = 0
         tilt = 0
+        wake()
+      },
+      setWireframe(enabled) {
+        state = { ...state, wireframe: !!enabled }
+        applyWireframeOverlay(root, !!enabled)
+        if (inspection) applyWireframeOverlay(inspection, !!enabled)
         wake()
       },
       getState() {
@@ -401,6 +700,7 @@ export function createStudio(canvas, model, notify) {
           selected: state.selected,
           detail: state.detail,
           solo: state.solo,
+          wireframe: !!state.wireframe,
           yaw,
           pitch,
         }
@@ -414,6 +714,7 @@ export function createStudio(canvas, model, notify) {
       map.mapping = T.EquirectangularReflectionMapping
       scene.environment = map
       scene.environmentIntensity = 0.87
+      wantSnapshot = true
       wake()
     },
     undefined,
@@ -421,6 +722,18 @@ export function createStudio(canvas, model, notify) {
   )
   return {
     set,
+    setModel,
+    resetView() {
+      turn = 0
+      tilt = 0
+      hover = null
+      wantSnapshot = true
+      wake()
+    },
+    captureSnapshot() {
+      wantSnapshot = true
+      wake()
+    },
     hit,
     hover(key) {
       if (key !== hover) {
@@ -437,7 +750,9 @@ export function createStudio(canvas, model, notify) {
       disposed = true
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       if (import.meta.env?.DEV) delete canvas.__anatomyDebug
+      notesResize.disconnect()
       resize.disconnect()
       watch.disconnect()
       const resources = new Set()
@@ -445,11 +760,17 @@ export function createStudio(canvas, model, notify) {
         parent.traverse((o) => {
           if (o.geometry) resources.add(o.geometry)
           if (o.shadow) resources.add(o.shadow)
-          if (o.material) {
+          if (o.material && o.material !== wireTopoMat && o.material !== wireEdgeMat) {
             resources.add(o.material)
-            for (const t of Object.values(o.material)) if (t?.isTexture) resources.add(t)
+            for (const t of Object.values(o.material)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
           }
         })
+      resources.add(wireTopoMat)
+      resources.add(wireEdgeMat)
+      for (const m of originals) {
+        resources.add(m)
+        for (const t of Object.values(m)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
+      }
       resources.forEach((r) => r.dispose())
       scene.environment?.dispose()
       renderer.dispose()

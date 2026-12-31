@@ -1,31 +1,104 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
-import { extraParts } from './data/anatomyCollection.js'
+import {
+  collection as anatomyCollection,
+  extraParts,
+  findAnatomyModel,
+  oilModelIdForAnatomy,
+} from './data/anatomyCollection.js'
 import { oilSchedules, resolveVehicleModelLabel } from './data/oilSchedule.js'
 import { getMaintenanceItems } from './data/maintenanceSchedule.js'
 import { services, isServiceAvailableForVehicle } from './data/services.js'
 import { getLiveWorkshopStatus } from './utils/liveStatus.js'
+import useChapterTransitions from './utils/useChapterTransitions.js'
+import { morphNavigate } from './utils/morphNavigate.js'
+import './styles/garage-transitions.css'
+import WorkshopCursor from './components/WorkshopCursor.jsx'
+import HeroLoader from './components/HeroLoader.jsx'
 import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
+import WorkshopGalleryWall from './components/WorkshopGalleryWall.jsx'
 import WorkshopStory from './components/WorkshopStory.jsx'
 import MotorcycleAnatomy from './modules/anatomy/MotorcycleAnatomy.jsx'
-import OilCalculatorSection from './modules/oil/OilCalculatorSection.jsx'
-import ServiceEstimator from './modules/estimator/ServiceEstimator.jsx'
-import WorkshopInfoSection from './components/WorkshopInfoSection.jsx'
 import Footer from './components/Footer.jsx'
 import BriefBar from './components/BriefBar.jsx'
-import AssistantShell from './components/AssistantShell.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+
+const OilCalculatorSection = lazy(() => import('./modules/oil/OilCalculatorSection.jsx'))
+const ServiceEstimator = lazy(() => import('./modules/estimator/ServiceEstimator.jsx'))
+const WorkshopInfoSection = lazy(() => import('./components/WorkshopInfoSection.jsx'))
+const AssistantShell = lazy(() => import('./components/AssistantShell.jsx'))
+
+const OIL_DRAFT_STORAGE_KEY = 'bengkel_oil_draft_v1'
+
+function loadInitialVehicleState() {
+  const fallback = { vehicleType: 'matic', modelId: 'beat', customModelName: '' }
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(OIL_DRAFT_STORAGE_KEY) : null
+    if (!raw) return fallback
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return fallback
+    const vehicleType =
+      parsed.vehicleType === 'matic' || parsed.vehicleType === 'bebek' || parsed.vehicleType === 'sport'
+        ? parsed.vehicleType
+        : 'matic'
+    const models = oilSchedules[vehicleType]?.models || []
+    let rawModelId = typeof parsed.modelId === 'string' ? parsed.modelId.trim() : ''
+    if (rawModelId === 'vario' && vehicleType === 'matic') rawModelId = 'vario-125'
+    const modelId = models.some((m) => m.id === rawModelId) ? rawModelId : models[0]?.id || 'beat'
+    const customModelName =
+      typeof parsed.customModelName === 'string'
+        ? Array.from(parsed.customModelName.trim()).slice(0, 60).join('')
+        : ''
+    return { vehicleType, modelId, customModelName }
+  } catch {
+    return fallback
+  }
+}
 
 const inspectionParts = ['matic', 'bebek', 'sport'].flatMap(type => catalogFor(type).flatMap(group => group.parts))
 
 export default function App() {
   const inspection = useRef(null)
-  const [vehicleType, setVehicleType] = useState('matic')
-  const [modelId, setModelId] = useState('beat')
-  const [customModelName, setCustomModelName] = useState('')
+  const mainRef = useRef(null)
+  useChapterTransitions()
+
+  useEffect(() => {
+    const main = mainRef.current
+    if (!main) return
+    const observer = new ResizeObserver(([entry]) => {
+      main.style.setProperty('--page-main-height', entry.contentRect.height + 'px')
+    })
+    observer.observe(main)
+    return () => observer.disconnect()
+  }, [])
+
+  // Preload lazy lower chapters while idle so fast scrolling avoids dark fallback jumps.
+  useEffect(() => {
+    const preload = () => {
+      import('./modules/oil/OilCalculatorSection.jsx').catch(() => {})
+      import('./modules/estimator/ServiceEstimator.jsx').catch(() => {})
+      import('./components/WorkshopInfoSection.jsx').catch(() => {})
+    }
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(preload, { timeout: 3000 })
+      return () => cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(preload, 2200)
+    return () => clearTimeout(id)
+  }, [])
+
+  const [initialVehicle] = useState(loadInitialVehicleState)
+  const [vehicleType, setVehicleType] = useState(initialVehicle.vehicleType)
+  const [modelId, setModelId] = useState(initialVehicle.modelId)
+  const [customModelName, setCustomModelName] = useState(initialVehicle.customModelName)
   const [selectedMotor, setSelectedMotor] = useState(null)
   const [selectedPartId, setSelectedPartId] = useState(null)
+  const [anatomyModel, setAnatomyModel] = useState(() =>
+    findAnatomyModel(initialVehicle.vehicleType, initialVehicle.modelId)
+  )
+  const [anatomySnapshot, setAnatomySnapshot] = useState(null)
   const [includePartInBrief, setIncludePartInBrief] = useState(false)
   const [oilResult, setOilResult] = useState(null)
   const [includeOilInBrief, setIncludeOilInBrief] = useState(false)
@@ -58,6 +131,14 @@ export default function App() {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', syncStatus)
     }
+  }, [])
+
+  useEffect(() => {
+    const onPopState = () => {
+      morphNavigate(window.location.hash || '#beranda', { duration: 0, updateHash: false })
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
   const selectedPartObj = useMemo(() => {
@@ -149,10 +230,15 @@ export default function App() {
     pruneForVehicle(vehicleType, nextModelId)
   }, [vehicleType, pruneForVehicle])
 
-  const handleChangeVehicleType = useCallback((nextType) => {
+  const handleChangeVehicleType = useCallback((nextType, preferredModelId) => {
     setVehicleType(nextType)
     const models = oilSchedules[nextType]?.models || []
-    const nextModelId = models.some((m) => m.id === modelId) ? modelId : models[0]?.id || ''
+    const nextModelId =
+      preferredModelId && models.some((m) => m.id === preferredModelId)
+        ? preferredModelId
+        : models.some((m) => m.id === modelId)
+          ? modelId
+          : models[0]?.id || ''
     setModelId(nextModelId)
     pruneForVehicle(nextType, nextModelId)
   }, [modelId, pruneForVehicle])
@@ -164,10 +250,27 @@ export default function App() {
       if (inspection.current?.inspect(suggestion.partId, suggestion.vehicleType ?? vehicleType)) return
     }
     if (suggestion?.sectionId) {
-      const target = document.getElementById(suggestion.sectionId)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      morphNavigate('#' + suggestion.sectionId, { viewTransition: true })
     }
   }
+
+  const briefVehicleLabel =
+    includePartInBrief && selectedMotor && !includeOilInBrief && !briefMaintenance.length && !briefServices.length
+      ? selectedMotor
+      : vehicleLabel
+
+  const briefSelectedPart = useMemo(() => {
+    if (!includePartInBrief || !selectedPartObj) return null
+    if (!selectedMotor) return selectedPartObj
+    const norm = (s) => String(s || '').toLowerCase().trim()
+    const matchesVehicle =
+      norm(selectedMotor) === norm(briefVehicleLabel) ||
+      anatomyCollection.some((m) => m.name === selectedMotor && oilModelIdForAnatomy(m.id) === modelId)
+    return {
+      ...selectedPartObj,
+      label: matchesVehicle ? selectedPartObj.label : `${selectedPartObj.label} · ${selectedMotor}`,
+    }
+  }, [includePartInBrief, selectedPartObj, selectedMotor, briefVehicleLabel, modelId])
 
   const hasBriefBar =
     includePartInBrief ||
@@ -176,83 +279,114 @@ export default function App() {
     briefServices.length > 0
 
   return (
-    <div className="min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+    <div className="workshop-page min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
+      <HeroLoader />
+      <a href="#main" className="skip-link">
+        Lewati ke konten utama
+      </a>
+      <WorkshopCursor />
       <Navbar workshop={workshop} liveStatus={liveStatus} />
 
-      <main>
+      <main id="main" tabIndex={-1} ref={mainRef} className="workshop-main outline-none">
         <Hero workshop={workshop} liveStatus={liveStatus} />
 
-        <WorkshopStory workshop={workshop} liveStatus={liveStatus} />
+        <WorkshopStory workshop={workshop} />
 
-        <MotorcycleAnatomy
-          ref={inspection}
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          hasBriefBar={hasBriefBar}
-          selectedPartId={selectedPartId}
-          selectedMotor={selectedMotor}
-          onSelectPart={handleSelectPart}
-          includePartInBrief={includePartInBrief}
-          onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
-        />
-
-        <OilCalculatorSection
+        <WorkshopGalleryWall
           workshop={workshop}
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          modelId={modelId}
-          onChangeModelId={handleChangeModelId}
-          customModelName={customModelName}
-          onChangeCustomModelName={setCustomModelName}
-          includeOilInBrief={includeOilInBrief}
-          onToggleOilInBrief={() => setIncludeOilInBrief((v) => !v)}
-          onResultChange={handleOilResultChange}
-          selectedMaintenanceIds={selectedMaintenanceIds}
-          onToggleMaintenance={handleToggleMaintenance}
+          anatomyModel={anatomyModel}
+          anatomySnapshot={anatomySnapshot}
         />
 
-        <ServiceEstimator
-          vehicleType={vehicleType}
-          onChangeVehicleType={handleChangeVehicleType}
-          modelId={modelId}
-          onChangeModelId={handleChangeModelId}
-          customModelName={customModelName}
-          onChangeCustomModelName={setCustomModelName}
-          selectedServices={selectedServices}
-          onToggleService={handleToggleService}
-          onChangePartOption={handleChangePartOption}
-          onOpenBrief={() => setBriefOpen(true)}
-        />
+        <ErrorBoundary sectionId="anatomi" message="Tampilan 3D anatomi motor gagal dimuat.">
+          <MotorcycleAnatomy
+            ref={inspection}
+            vehicleType={vehicleType}
+            modelId={modelId}
+            onChangeVehicleType={handleChangeVehicleType}
+            hasBriefBar={hasBriefBar}
+            selectedPartId={selectedPartId}
+            selectedMotor={selectedMotor}
+            onSelectPart={handleSelectPart}
+            onModelChange={setAnatomyModel}
+            onSnapshotChange={setAnatomySnapshot}
+            includePartInBrief={includePartInBrief}
+            onTogglePartInBrief={() => setIncludePartInBrief((v) => !v)}
+          />
+        </ErrorBoundary>
 
-        <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
+        <ErrorBoundary sectionId="cek-oli" message="Kalkulator perawatan berkala gagal dimuat.">
+          <Suspense fallback={<div id="cek-oli" className="min-h-[600px] bg-[var(--moss)]" />}>
+            <OilCalculatorSection
+              workshop={workshop}
+              vehicleType={vehicleType}
+              onChangeVehicleType={handleChangeVehicleType}
+              modelId={modelId}
+              onChangeModelId={handleChangeModelId}
+              customModelName={customModelName}
+              onChangeCustomModelName={setCustomModelName}
+              includeOilInBrief={includeOilInBrief}
+              onToggleOilInBrief={() => setIncludeOilInBrief((v) => !v)}
+              onResultChange={handleOilResultChange}
+              selectedMaintenanceIds={selectedMaintenanceIds}
+              onToggleMaintenance={handleToggleMaintenance}
+              onOpenBrief={() => setBriefOpen(true)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+
+        <ErrorBoundary sectionId="estimasi" message="Estimator layanan servis gagal dimuat.">
+          <Suspense fallback={<div id="estimasi" className="min-h-[600px] bg-[var(--sheet)]" />}>
+            <ServiceEstimator
+              vehicleType={vehicleType}
+              onChangeVehicleType={handleChangeVehicleType}
+              modelId={modelId}
+              onChangeModelId={handleChangeModelId}
+              customModelName={customModelName}
+              onChangeCustomModelName={setCustomModelName}
+              selectedServices={selectedServices}
+              onToggleService={handleToggleService}
+              onChangePartOption={handleChangePartOption}
+              onOpenBrief={() => setBriefOpen(true)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+
+        <ErrorBoundary sectionId="info-bengkel" message="Informasi bengkel gagal dimuat.">
+          <Suspense fallback={<div id="info-bengkel" className="min-h-[600px] bg-[var(--paper)]" />}>
+            <WorkshopInfoSection workshop={workshop} liveStatus={liveStatus} />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <Footer workshop={workshop} />
 
       <BriefBar
         workshop={workshop}
-        vehicleLabel={includePartInBrief && selectedMotor && !includeOilInBrief && !briefMaintenance.length && !briefServices.length ? selectedMotor : vehicleLabel}
-        selectedPart={includePartInBrief && selectedPartObj ? {
-          ...selectedPartObj,
-          label: selectedMotor ? selectedPartObj.label + ' · ' + selectedMotor : selectedPartObj.label,
-        } : null}
+        vehicleLabel={briefVehicleLabel}
+        selectedPart={briefSelectedPart}
         oilResult={includeOilInBrief ? oilResult : null}
         selectedMaintenance={briefMaintenance}
         selectedServices={briefServices}
+        hasBriefBar={hasBriefBar}
         isOpen={briefOpen}
         onSetOpen={setBriefOpen}
       />
 
-      <AssistantShell
-        workshop={workshop}
-        activeContext={{
-          vehicleType,
-          modelId,
-          selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
-          oilStatus: oilResult,
-        }}
-        onApplySuggestion={handleApplySuggestion}
-      />
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <AssistantShell
+            workshop={workshop}
+            activeContext={{
+              vehicleType,
+              modelId,
+              selectedPart: anatomyHotspots.find(h => h.id === selectedPartObj?.topic) ?? selectedPartObj,
+              oilStatus: oilResult,
+            }}
+            onApplySuggestion={handleApplySuggestion}
+          />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   )
 }

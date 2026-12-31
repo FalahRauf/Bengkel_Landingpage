@@ -1,0 +1,162 @@
+/* ============================================================================
+   HYDRAULIC BAY & PISTON GATE — MECHANICAL SLIDE TRANSITIONS
+   Berkah Jaya Motor Purwokerto
+   1. Slogan -> Galeri   : 6-Blade Staggered Steel Shutter Louvers
+   4. 3D -> 02 -> 03 -> 04: Hydraulic Lift Decking + Caliper Rule + Masked Title
+   5. 04 -> Footer       : Garage Roll-Down Closing Gate (in footer.css)
+   ============================================================================ */
+
+/* ---------- 1. SLOGAN -> GALERI: 6-BLADE STEEL LOUVER RIMS ---------- */
+.hero-louver-rims {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(var(--louver-count, 6), 1fr);
+  overflow: hidden;
+}
+
+.hero-louver-rim {
+  position: relative;
+  height: 100%;
+  border-right: 1px solid rgba(148, 163, 184, 0.08);
+  opacity: 0;
+}
+
+.tour[data-shutter="on"] .hero-louver-rim {
+  will-change: transform, opacity;
+}
+
+.hero-louver-rim:last-child {
+  border-right: none;
+}
+
+.hero-louver-lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--copper) 0%, var(--peach) 55%, var(--peach) 100%);
+  box-shadow:
+    0 2px 12px rgba(128, 64, 18, 0.45),
+    0 -14px 28px rgba(9, 24, 24, 0.85);
+}
+
+#anatomi .orb-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  background: var(--pine);
+  opacity: calc(0.28 * var(--anatomy-recede, 0));
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  #anatomi .orb-stage {
+    transform: scale(calc(1 - 0.045 * var(--anatomy-recede, 0))) translate3d(0, calc(-18px * var(--anatomy-recede, 0)), 0);
+    transform-origin: 50% 65%;
+  }
+}
+
+main > .workshop-chapter {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.62);
+}
+
+main > .workshop-chapter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(9, 24, 24, 0.14) 0%, rgba(9, 24, 24, 0.52) 100%);
+  opacity: calc(var(--chapter-recede, 0) * 0.72);
+}
+
+/* Keep interactive chapter content cleanly above nothing; recession veil stays pointer-events: none */
+main > .workshop-chapter > div {
+  position: relative;
+  z-index: 2;
+}
+
+/* Masked mechanical entrance for chapter headers & primary decks (never breaks sticky aside!) */
+@media (prefers-reduced-motion: no-preference) {
+  html.mech-motion-on main > .workshop-chapter .chapter-title p:first-child {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+    transition:
+      opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.mech-motion-on main > .workshop-chapter .chapter-title h2 {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 26px, 0);
+    transition:
+      opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+      clip-path 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+      transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+  }
+
+  html.mech-motion-on main > .workshop-chapter .chapter-title h2 + p {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+    transition:
+      opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.15s,
+      transform 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+  }
+
+  html.mech-motion-on main > .workshop-chapter[data-entered='true'] .chapter-title p:first-child,
+  html.mech-motion-on main > .workshop-chapter[data-entered='true'] .chapter-title h2,
+  html.mech-motion-on main > .workshop-chapter[data-entered='true'] .chapter-title h2 + p {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0);
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* Primary deck lift (applied to non-sticky inner blocks so #estimasi aside lg:sticky stays intact) */
+  html.mech-motion-on #cek-oli [role='tabpanel'],
+  html.mech-motion-on #info-bengkel .grid > article {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+      opacity 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+      transform 0.74s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+  }
+
+  html.mech-motion-on #info-bengkel .grid > article:nth-child(2) {
+    transition-delay: 0.21s;
+  }
+  html.mech-motion-on #info-bengkel .grid > article:nth-child(3) {
+    transition-delay: 0.26s;
+  }
+  html.mech-motion-on #info-bengkel .grid > article:nth-child(4) {
+    transition-delay: 0.31s;
+  }
+
+  html.mech-motion-on #cek-oli[data-entered='true'] [role='tabpanel'],
+  html.mech-motion-on #info-bengkel[data-entered='true'] .grid > article {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-louver-rims,
+  .gallery-shear-edge {
+    display: none !important;
+  }
+
+
+
+  main > .workshop-chapter::after,
+  #anatomi .orb-stage::after {
+    opacity: 0 !important;
+  }
+}

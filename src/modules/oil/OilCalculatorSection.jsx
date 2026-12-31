@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { selectionSpring, panelEase } from '../../utils/motion'
 import {
-  AlertTriangle,
   Bike,
-  Calendar,
   CalendarPlus,
   Check,
   Download,
@@ -12,47 +12,59 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Gauge,
-  OctagonAlert,
-  PanelRightOpen,
+  LayoutGrid,
   PenLine,
-  Repeat,
-  Route,
-  ShieldCheck,
   X,
 } from 'lucide-react'
+import ComponentPicker from './ComponentPicker'
+import ObsidianDatePicker from '../../components/ObsidianDatePicker.jsx'
 import { oilSchedules } from '../../data/oilSchedule.js'
+import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.js'
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
+import { getWearRingColors } from '../../utils/oilGaugeColor.js'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
+import {
+  GAUGE_END_DEG,
+  GAUGE_START_DEG,
+  OIL_DAILY_PRESETS,
+  OIL_WEEKLY_PRESETS,
+  computeGaugeNeedleAngle,
+  describeGaugeArc,
+  getComponentVisualMode,
+  getFluidSightState,
+} from '../../utils/workshopExperience.js'
 
-// Aligned 1:1 with the 12 motorcycle models in src/data/anatomyCollection.js
-const ANATOMY_MODELS = {
-  matic: [
-    { id: 'beat', label: 'Honda BeAT', type: 'matic', spec: '110 cc · eSP' },
-    { id: 'scoopy', label: 'Honda Scoopy', type: 'matic', spec: '110 cc · eSP' },
-    { id: 'vario-125', label: 'Honda Vario 125', type: 'matic', spec: '125 cc · eSP' },
-    { id: 'vario-160', label: 'Honda Vario 160', type: 'matic', spec: '160 cc · eSP+' },
-    { id: 'nmax', label: 'Yamaha NMAX 155', type: 'matic', spec: '155 cc · VVA' },
-    { id: 'mio', label: 'Yamaha Mio M3', type: 'matic', spec: '125 cc · Blue Core' },
-    { id: 'matic-lainnya', label: 'Motor Matic Lainnya', type: 'matic', spec: 'Custom', isOther: true },
-  ],
-  manual: [
-    { id: 'supra-x', label: 'Honda Supra X 125 FI', type: 'bebek', spec: '125 cc · 4 gigi' },
-    { id: 'mx-king', label: 'Yamaha MX King 150', type: 'sport', spec: '150 cc · 5 gigi' },
-    { id: 'cb150r', label: 'Honda CB150R StreetFire', type: 'sport', spec: '150 cc · DOHC' },
-    { id: 'vixion', label: 'Yamaha Vixion', type: 'sport', spec: '150 cc · 5 gigi' },
-    { id: 'satria-f150', label: 'Suzuki Satria F150', type: 'sport', spec: '150 cc · DOHC' },
-    { id: 'klx150', label: 'Kawasaki KLX 150', type: 'sport', spec: '144 cc · Trail' },
-    { id: 'sport-lainnya', label: 'Motor Manual Lainnya', type: 'sport', spec: 'Custom', isOther: true },
-  ],
-}
+const DIAL_CX = 110
+const DIAL_CY = 110
+const DIAL_RADIUS = 82
+const DIAL_TICK_COUNT = 21
+const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
+  const frac = i / (DIAL_TICK_COUNT - 1)
+  const deg = GAUGE_START_DEG + frac * (GAUGE_END_DEG - GAUGE_START_DEG)
+  const rad = ((deg - 90) * Math.PI) / 180
+  const major = i % 5 === 0
+  const redline = i >= DIAL_TICK_COUNT - 4
+  const r1 = major ? 61 : 65
+  const r2 = 71
+  return {
+    major,
+    redline,
+    x1: Number((DIAL_CX + Math.cos(rad) * r1).toFixed(2)),
+    y1: Number((DIAL_CY + Math.sin(rad) * r1).toFixed(2)),
+    x2: Number((DIAL_CX + Math.cos(rad) * r2).toFixed(2)),
+    y2: Number((DIAL_CY + Math.sin(rad) * r2).toFixed(2)),
+  }
+})
+const DIAL_TRACK_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, GAUGE_END_DEG)
+const CALIPER_TICKS = Array.from({ length: 11 }, (_, i) => i)
 
-const COMPACT_USAGE_PRESETS = [
-  { id: 'ringan', label: 'Santai · 5 km', kmPerDay: 5 },
-  { id: 'normal', label: 'Harian · 15 km', kmPerDay: 15 },
-  { id: 'padat', label: 'Kerja · 30 km', kmPerDay: 30 },
-  { id: 'ojol', label: 'Intens · 50 km', kmPerDay: 50 },
+const QUICK_JUMP_MATCHERS = [
+  (s) => s.id === 'oli-mesin',
+  (s) => s.id === 'cvt-vbelt' || s.id.startsWith('rantai-gir'),
+  (s) => s.id.startsWith('kampas-rem'),
+  (s) => s.id.startsWith('busi'),
+  (s) => s.id.startsWith('ban-'),
 ]
 
 const STORAGE_KEY = 'bengkel_oil_draft_v1'
@@ -112,6 +124,169 @@ function handleNumericKeyDown(e, commitFn) {
   }
 }
 
+function UsageSlider({ id, label, unit, value, raw, setRaw, setValue, max, limit = max, onDragStateChange }) {
+  // Keep the slider precise for everyday trips, with direct entry for longer rides.
+  const [rangeMax, setRangeMax] = useState(() => Math.max(max, value))
+  const [dragging, setDragging] = useState(false)
+  const end = Math.max(rangeMax, value)
+  const ratio = end > 1 ? Math.min(1, Math.max(0, (value - 1) / (end - 1))) : 0
+  const fillPct = (ratio * 100).toFixed(3) + '%'
+
+  const wrapRef = useRef(null)
+  const badgeRef = useRef(null)
+  const physRef = useRef({
+    tilt: 0,
+    tiltVel: 0,
+    targetTilt: 0,
+    lastRatio: ratio,
+    lastTime: 0,
+    rafId: 0,
+    hideTimer: 0,
+  })
+
+  useEffect(() => {
+    const p = physRef.current
+    return () => {
+      cancelAnimationFrame(p.rafId)
+      clearTimeout(p.hideTimer)
+    }
+  }, [])
+
+  const kickTiltSpring = () => {
+    const p = physRef.current
+    if (p.rafId) return
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      p.tilt = 0
+      p.tiltVel = 0
+      p.targetTilt = 0
+      wrapRef.current?.style.setProperty('--tilt', '0deg')
+      return
+    }
+    let prevNow = performance.now()
+    const step = (now) => {
+      p.rafId = 0
+      const dt = Math.min(0.05, Math.max(0.004, (now - prevNow) / 1000))
+      prevNow = now
+      // Decay target tilt smoothly toward 0 when movement pauses between change ticks.
+      p.targetTilt *= Math.exp(-dt * 11)
+      const stiffness = 280
+      const damping = 18.5
+      const accel = (p.targetTilt - p.tilt) * stiffness - p.tiltVel * damping
+      p.tiltVel += accel * dt
+      p.tilt += p.tiltVel * dt
+      if (Math.abs(p.tilt) < 0.04 && Math.abs(p.tiltVel) < 0.06 && Math.abs(p.targetTilt) < 0.04) {
+        p.tilt = 0
+        p.tiltVel = 0
+        p.targetTilt = 0
+        wrapRef.current?.style.setProperty('--tilt', '0deg')
+        return
+      }
+      wrapRef.current?.style.setProperty('--tilt', `${p.tilt.toFixed(2)}deg`)
+      p.rafId = requestAnimationFrame(step)
+    }
+    p.rafId = requestAnimationFrame(step)
+  }
+
+  const pushVelocity = (nextRatio) => {
+    const p = physRef.current
+    const now = performance.now()
+    const dt = p.lastTime ? Math.max(8, now - p.lastTime) : 16
+    const delta = nextRatio - p.lastRatio
+    p.lastRatio = nextRatio
+    p.lastTime = now
+    if (Math.abs(delta) < 0.0001) return
+    // Trailing inertia: moving right tilts badge slightly counter-clockwise (-deg), moving left tilts (+deg).
+    const vx = (delta / dt) * 1000
+    const clamped = Math.max(-24, Math.min(24, -vx * 8.5))
+    p.targetTilt = clamped
+    p.tiltVel += clamped * 3.2
+    kickTiltSpring()
+  }
+
+  const revealBriefly = () => {
+    const p = physRef.current
+    clearTimeout(p.hideTimer)
+    setDragging(true)
+    p.hideTimer = setTimeout(() => setDragging(false), 780)
+  }
+
+  const commit = () => commitBoundedInput(raw, 1, limit, setRaw, setValue)
+
+  return (
+    <div className="usage-slider">
+      <div className="usage-line">
+        <label htmlFor={id}>{label}</label>
+        <span>
+          <input type="number" inputMode="numeric" min={1} max={limit} value={raw}
+            aria-label={label + ' (angka)'}
+            onChange={e => updateBoundedInput(e.target.value, limit, setRaw, setValue)}
+            onBlur={() => {
+              commit()
+              setRangeMax(Math.max(max, Number(raw)))
+            }}
+            onKeyDown={e => handleNumericKeyDown(e, commit)} />
+          {unit}
+        </span>
+      </div>
+      <div
+        ref={wrapRef}
+        className="usage-range-wrap"
+        data-dragging={dragging ? 'true' : undefined}
+        style={{ '--ratio': ratio.toFixed(5), '--fill': fillPct }}
+      >
+        <div ref={badgeRef} className="usage-tilt-badge" aria-hidden="true">
+          <span>{value}</span>
+          <small>{unit}</small>
+        </div>
+        <input id={id} type="range" min={1} max={end} step={1} value={value}
+          aria-valuetext={value + ' ' + unit}
+          style={{ '--fill': fillPct }}
+          onPointerDown={() => {
+            clearTimeout(physRef.current.hideTimer)
+            physRef.current.lastRatio = ratio
+            physRef.current.lastTime = performance.now()
+            setDragging(true)
+            onDragStateChange?.(true)
+          }}
+          onPointerUp={() => {
+            clearTimeout(physRef.current.hideTimer)
+            physRef.current.hideTimer = setTimeout(() => setDragging(false), 180)
+            onDragStateChange?.(false)
+            physRef.current.targetTilt = 0
+            kickTiltSpring()
+          }}
+          onPointerCancel={() => {
+            clearTimeout(physRef.current.hideTimer)
+            setDragging(false)
+            onDragStateChange?.(false)
+            physRef.current.targetTilt = 0
+            kickTiltSpring()
+          }}
+          onBlur={() => {
+            clearTimeout(physRef.current.hideTimer)
+            setDragging(false)
+            onDragStateChange?.(false)
+          }}
+          onChange={e => {
+            const nextVal = e.target.valueAsNumber
+            const nextRatio = end > 1 ? Math.min(1, Math.max(0, (nextVal - 1) / (end - 1))) : 0
+            setValue(nextVal)
+            setRaw(e.target.value)
+            pushVelocity(nextRatio)
+            if (!dragging) revealBriefly()
+          }} />
+      </div>
+      <div className="usage-ticks" aria-hidden="true">
+        <span /><span /><span /><span /><span />
+      </div>
+      <div className="usage-ends" aria-hidden="true"><span>1</span><span>{end.toLocaleString('id-ID')}</span></div>
+    </div>
+  )
+}
+
 function loadDraft() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -122,20 +297,34 @@ function loadDraft() {
     if (parsed.vehicleType === 'matic' || parsed.vehicleType === 'bebek' || parsed.vehicleType === 'sport') {
       draft.vehicleType = parsed.vehicleType
     }
-    if (typeof parsed.modelId === 'string' && parsed.modelId.trim()) {
-      draft.modelId = parsed.modelId.trim()
+    if (typeof parsed.modelId === 'string') {
+      const cleanModelId = parsed.modelId.trim()
+      if (cleanModelId && cleanModelId.length <= 60 && /^[a-z0-9-]+$/.test(cleanModelId)) {
+        draft.modelId = cleanModelId
+      }
     }
     if (typeof parsed.customModelName === 'string') {
-      draft.customModelName = parsed.customModelName.trim().slice(0, 60)
+      draft.customModelName = Array.from(parsed.customModelName.trim()).slice(0, 60).join('')
     }
     if (typeof parsed.lastChangeDate === 'string' && DATE_RE.test(parsed.lastChangeDate)) {
       draft.lastChangeDate = parsed.lastChangeDate
     }
     if (parsed.datesByComponent && typeof parsed.datesByComponent === 'object' && !Array.isArray(parsed.datesByComponent)) {
       const cleanMap = {}
+      let count = 0
       for (const [key, val] of Object.entries(parsed.datesByComponent)) {
-        if (typeof val === 'string' && DATE_RE.test(val) && key !== '__proto__' && key !== 'constructor') {
+        if (count >= 32) break
+        if (
+          key === '__proto__' ||
+          key === 'constructor' ||
+          key === 'prototype' ||
+          !/^[a-z0-9-]+$/.test(key)
+        ) {
+          continue
+        }
+        if (typeof val === 'string' && DATE_RE.test(val)) {
           cleanMap[key] = val
+          count += 1
         }
       }
       draft.datesByComponent = cleanMap
@@ -143,14 +332,14 @@ function loadDraft() {
     if (parsed.usageMode === 'daily' || parsed.usageMode === 'weekly') {
       draft.usageMode = parsed.usageMode
     }
-    if (Number.isFinite(Number(parsed.dailyKm))) {
-      draft.dailyKm = Math.min(MAX_DAILY_KM, Math.max(1, Number(parsed.dailyKm)))
+    if (typeof parsed.dailyKm === 'number' && Number.isFinite(parsed.dailyKm)) {
+      draft.dailyKm = Math.min(MAX_DAILY_KM, Math.max(1, parsed.dailyKm))
     }
-    if (Number.isFinite(Number(parsed.weeklyTrips))) {
-      draft.weeklyTrips = Math.min(30, Math.max(1, Number(parsed.weeklyTrips)))
+    if (typeof parsed.weeklyTrips === 'number' && Number.isFinite(parsed.weeklyTrips)) {
+      draft.weeklyTrips = Math.min(30, Math.max(1, parsed.weeklyTrips))
     }
-    if (Number.isFinite(Number(parsed.kmPerTrip))) {
-      draft.kmPerTrip = Math.min(MAX_KM_PER_TRIP, Math.max(1, Number(parsed.kmPerTrip)))
+    if (typeof parsed.kmPerTrip === 'number' && Number.isFinite(parsed.kmPerTrip)) {
+      draft.kmPerTrip = Math.min(MAX_KM_PER_TRIP, Math.max(1, parsed.kmPerTrip))
     }
     return draft
   } catch {
@@ -159,9 +348,9 @@ function loadDraft() {
 }
 
 const STATUS_META = {
-  hijau: { label: 'Kondisi aman', icon: ShieldCheck },
-  kuning: { label: 'Segera jadwalkan', icon: AlertTriangle },
-  merah: { label: 'Perlu dicek', icon: OctagonAlert },
+  hijau: { label: 'Aman' },
+  kuning: { label: 'Segera' },
+  merah: { label: 'Perlu Cek', oilLabel: 'Perlu Ganti' },
 }
 
 export default function OilCalculatorSection({
@@ -177,12 +366,14 @@ export default function OilCalculatorSection({
   onResultChange,
   selectedMaintenanceIds = [],
   onToggleMaintenance,
+  onOpenBrief,
 }) {
   const saved = useMemo(() => loadDraft(), [])
+  const isHydratedRef = useRef(false)
   const [activeSlideId, setActiveSlideId] = useState('oli-mesin')
   const [datesByComponent, setDatesByComponent] = useState(() => ({
     ...(saved?.datesByComponent || {}),
-    'oli-mesin': saved?.datesByComponent?.['oli-mesin'] || saved?.lastChangeDate || defaultDateAgo(45),
+    'oli-mesin': saved?.datesByComponent?.['oli-mesin'] ?? saved?.lastChangeDate ?? defaultDateAgo(45),
   }))
   const [usageMode, setUsageMode] = useState(saved?.usageMode || 'daily')
   const [dailyKm, setDailyKm] = useState(saved?.dailyKm ?? 15)
@@ -199,9 +390,8 @@ export default function OilCalculatorSection({
   const [showDetail, setShowDetail] = useState(false)
   const [modelMenuOpen, setModelMenuOpen] = useState(false)
   const [calMenuOpen, setCalMenuOpen] = useState(false)
-  const [compDrawerOpen, setCompDrawerOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [highlightedIdx, setHighlightedIdx] = useState(0)
-  const activeTabRef = useRef(null)
   const resultCardRef = useRef(null)
   const modelDropdownRef = useRef(null)
   const calDropdownRef = useRef(null)
@@ -209,19 +399,13 @@ export default function OilCalculatorSection({
 
   const currentSchedule = oilSchedules[vehicleType] || oilSchedules.matic
   const selectedModel = currentSchedule.models.find((m) => m.id === modelId) || currentSchedule.models[0]
-  const activeGroup = vehicleType === 'matic' ? 'matic' : 'manual'
-  const groupModels = ANATOMY_MODELS[activeGroup]
-  const activeSelectValue = useMemo(() => {
-    if (groupModels.some((m) => m.id === modelId)) return modelId
-    if (modelId === 'vario') return 'vario-125'
-    if (vehicleType === 'bebek') return 'supra-x'
-    if (modelId?.endsWith('-lainnya')) return activeGroup === 'matic' ? 'matic-lainnya' : 'sport-lainnya'
-    return groupModels[0].id
-  }, [groupModels, modelId, vehicleType, activeGroup])
-  const activeModelMeta = groupModels.find((m) => m.id === activeSelectValue) || groupModels[0]
+  const { activeGroup, groupModels, activeSelectValue, activeModelMeta } = useMemo(
+    () => resolveVehicleModel(vehicleType, modelId),
+    [vehicleType, modelId]
+  )
 
   useEffect(() => {
-    if (!modelMenuOpen && !calMenuOpen && !compDrawerOpen && !showDetail) return
+    if (!modelMenuOpen && !calMenuOpen && !showDetail) return
     const onPointerDown = (e) => {
       if (modelMenuOpen && modelDropdownRef.current && !modelDropdownRef.current.contains(e.target)) {
         setModelMenuOpen(false)
@@ -237,7 +421,6 @@ export default function OilCalculatorSection({
       if (e.key === 'Escape') {
         setModelMenuOpen(false)
         setCalMenuOpen(false)
-        setCompDrawerOpen(false)
         setShowDetail(false)
       }
     }
@@ -247,21 +430,23 @@ export default function OilCalculatorSection({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [modelMenuOpen, calMenuOpen, compDrawerOpen, showDetail])
+  }, [modelMenuOpen, calMenuOpen, showDetail])
 
   const handleChangeGroup = (group) => {
     if (group === activeGroup) return
     setModelMenuOpen(false)
-    const first = ANATOMY_MODELS[group][0]
-    onChangeVehicleType?.(first.type)
-    onChangeModelId?.(first.id)
+    const first = VEHICLE_MODELS[group][0]
+    onChangeVehicleType?.(first.type, first.id)
   }
 
   const handleSelectModel = (nextId) => {
     const found = groupModels.find((m) => m.id === nextId)
     if (!found) return
-    if (found.type !== vehicleType) onChangeVehicleType?.(found.type)
-    onChangeModelId?.(found.id)
+    if (found.type !== vehicleType) {
+      onChangeVehicleType?.(found.type, found.id)
+    } else {
+      onChangeModelId?.(found.id)
+    }
     setModelMenuOpen(false)
   }
 
@@ -295,19 +480,9 @@ export default function OilCalculatorSection({
     () => getMaintenanceSlides(vehicleType, modelId),
     [vehicleType, modelId]
   )
-  const groupedSlides = useMemo(() => {
-    const groups = new Map()
-    for (const slide of slides) {
-      const key = slide.system || 'Lainnya'
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key).push(slide)
-    }
-    return [...groups.entries()]
-  }, [slides])
-
   const activeIndex = Math.max(0, slides.findIndex((s) => s.id === activeSlideId))
   const activeSlide = slides[activeIndex] || slides[0]
-  const activeDate = datesByComponent[activeSlide.id] || defaultDateAgo(activeSlide.defaultDaysAgo)
+  const activeDate = datesByComponent[activeSlide.id] ?? defaultDateAgo(activeSlide.defaultDaysAgo)
 
   // Reset active slide to engine oil if switching bike removes the current component (e.g. Air Radiator)
   useEffect(() => {
@@ -316,17 +491,10 @@ export default function OilCalculatorSection({
     }
   }, [slides, activeSlideId])
 
-  // Restore saved vehicle selection once on mount
-  useEffect(() => {
-    if (!saved) return
-    if (saved.vehicleType) onChangeVehicleType?.(saved.vehicleType)
-    if (saved.modelId) onChangeModelId?.(saved.modelId)
-    if (saved.customModelName) onChangeCustomModelName?.(saved.customModelName)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Vehicle draft is hydrated once in App.jsx initial state to avoid clobbering user selections on lazy mount.
 
   // Keep engine oil result synced with App/BriefBar/AssistantShell regardless of active slide
-  const oilDate = datesByComponent['oli-mesin'] || defaultDateAgo(45)
+  const oilDate = datesByComponent['oli-mesin'] ?? defaultDateAgo(45)
   const oilResult = useMemo(
     () =>
       calculateOilStatus({
@@ -353,6 +521,7 @@ export default function OilCalculatorSection({
       modelId,
       customModelName,
       componentName: activeSlide.name,
+      wearBasis: activeSlide.wearBasis,
       intervalKm: activeSlide.intervalKm,
       intervalDays: activeSlide.intervalDays,
       note: activeSlide.whyItMatters,
@@ -375,7 +544,24 @@ export default function OilCalculatorSection({
     kmPerTrip,
   ])
 
+  const quickSlides = useMemo(() => {
+    const picked = []
+    const seen = new Set()
+    for (const match of QUICK_JUMP_MATCHERS) {
+      const found = slides.find((s) => !seen.has(s.id) && match(s))
+      if (found) {
+        seen.add(found.id)
+        picked.push(found)
+      }
+    }
+    return picked
+  }, [slides])
+
   useEffect(() => {
+    if (!isHydratedRef.current) {
+      isHydratedRef.current = true
+      return
+    }
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -398,19 +584,133 @@ export default function OilCalculatorSection({
 
   useEffect(() => {
     setShowDetail(false)
-    // Only move the horizontal tab strip. Scrolling the page here overrides deep links.
-    const tab = activeTabRef.current
-    if (!tab) return
-    const strip = tab.parentElement
-    const bounds = strip.getBoundingClientRect()
-    const item = tab.getBoundingClientRect()
-    const left = Math.min(0, item.left - bounds.left) + Math.max(0, item.right - bounds.right)
-    if (left) strip.scrollBy({ left, behavior: 'auto' })
   }, [activeSlideId])
 
   const statusKey = activeResult.valid ? (STATUS_META[activeResult.status] ? activeResult.status : 'hijau') : 'hijau'
   const statusMeta = activeResult.valid ? (STATUS_META[statusKey] || STATUS_META.hijau) : STATUS_META.hijau
-  const StatusIcon = statusMeta.icon
+  const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
+  const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
+  // For 'both' components the interval ends at the first distance or calendar limit;
+  // for 'distance' components mileage drives the gauge and calendar days are advisory.
+  const wearPct = activeResult.valid ? activeResult.wearPercent : 0
+  const isTimeDriven = activeResult.valid && activeResult.wearBasis === 'both' && activeResult.limitingFactor === 'time'
+  const dialCaption = isTimeDriven ? 'Usia pakai' : 'Terpakai'
+  const dialDriverTag =
+    activeResult.wearBasis === 'distance' ? 'Acuan jarak' : isTimeDriven ? 'Batas hari' : 'Batas jarak'
+  const [slideDir, setSlideDir] = useState(1)
+  const sliderDraggingRef = useRef(false)
+  const handleSliderDragState = (isDragging) => {
+    sliderDraggingRef.current = isDragging
+  }
+  const [displayPct, setDisplayPct] = useState(wearPct)
+  const displaySpringRef = useRef({
+    pos: wearPct,
+    vel: 0,
+    target: wearPct,
+    rafId: 0,
+    lastTime: 0,
+  })
+
+  useEffect(() => {
+    const spring = displaySpringRef.current
+    spring.target = wearPct
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    if (reduced || sliderDraggingRef.current) {
+      if (spring.rafId) {
+        cancelAnimationFrame(spring.rafId)
+        spring.rafId = 0
+      }
+      spring.pos = wearPct
+      spring.vel = 0
+      setDisplayPct(wearPct)
+      return undefined
+    }
+
+    if (Math.abs(spring.pos - wearPct) < 0.05 && Math.abs(spring.vel) < 0.1) {
+      spring.pos = wearPct
+      spring.vel = 0
+      setDisplayPct(wearPct)
+      return undefined
+    }
+
+    if (!spring.rafId) {
+      spring.lastTime = performance.now()
+      const step = (now) => {
+        const dt = Math.min(0.04, Math.max(0.004, (now - spring.lastTime) / 1000))
+        spring.lastTime = now
+        const displacement = spring.pos - spring.target
+        const stiffness = 115
+        const damping = 19.5
+        const accel = -stiffness * displacement - damping * spring.vel
+        spring.vel += accel * dt
+        spring.pos += spring.vel * dt
+        const clamped = Math.min(100, Math.max(0, spring.pos))
+        spring.pos = clamped
+
+        if (Math.abs(spring.target - clamped) < 0.06 && Math.abs(spring.vel) < 0.35) {
+          spring.pos = spring.target
+          spring.vel = 0
+          spring.rafId = 0
+          setDisplayPct(spring.target)
+          return
+        }
+
+        setDisplayPct(clamped)
+        spring.rafId = requestAnimationFrame(step)
+      }
+      spring.rafId = requestAnimationFrame(step)
+    }
+
+    return undefined
+  }, [wearPct])
+
+  useEffect(() => {
+    const spring = displaySpringRef.current
+    return () => {
+      if (spring.rafId) cancelAnimationFrame(spring.rafId)
+    }
+  }, [])
+
+  const shownPct = Math.round(displayPct)
+  const shownWear = displayPct / 100
+  const ringColors = getWearRingColors(shownWear)
+  const needleDeg = computeGaugeNeedleAngle(shownWear)
+  const activeArcPath = displayPct > 0.25
+    ? describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, needleDeg)
+    : ''
+  const visualMode = getComponentVisualMode(activeSlide.id)
+  const fluidState = getFluidSightState(
+    shownWear,
+    visualMode === 'coolant' ? 'coolant' : 'oil',
+    isTimeDriven ? 'time' : 'distance'
+  )
+  const overdueText =
+    activeResult.wearBasis === 'distance'
+      ? activeResult.overdueKm > 0
+        ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
+        : 'Batas jarak tercapai'
+      : activeResult.overdueKm > 0
+        ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
+        : activeResult.overdueDays > 0
+          ? `Lewat ${activeResult.overdueDays} hari`
+          : 'Batas tercapai'
+  const remainingDaysDisplay =
+    activeResult.remainingDays > 730
+      ? `~${Math.round(activeResult.remainingDays / 365)} thn`
+      : `~${activeResult.remainingDays.toLocaleString('id-ID')} hari`
+  const meterNoteText =
+    activeResult.wearBasis === 'distance'
+      ? activeResult.calendarCheckDue
+        ? 'Jarum mengikuti jarak tempuh. Waktu cek berkala sudah lewat — tetap cek fisik saat ke bengkel.'
+        : 'Jarum mengikuti jarak tempuh; batas hari hanya pengingat cek visual berkala.'
+      : isTimeDriven
+        ? activeSlide.isOil
+          ? 'Jarum mengikuti batas tertinggi (waktu) — oli tetap teroksidasi meski motor jarang dipakai.'
+          : 'Jarum mengikuti batas tertinggi (waktu), karena komponen ini menua seiring waktu.'
+        : 'Jarum mengikuti batas tertinggi antara jarak atau waktu (mana tercapai lebih dulu).'
 
   const formattedRecDate = activeResult.valid
     ? new Intl.DateTimeFormat('id-ID', {
@@ -447,9 +747,16 @@ export default function OilCalculatorSection({
     setDatesByComponent((prev) => ({ ...prev, [activeSlide.id]: nextDate }))
   }
 
+  function changeComponent(index, direction = Math.sign(index - activeIndex)) {
+    setPickerOpen(false)
+    const id = slides[index]?.id
+    if (!id || id === activeSlide.id) return
+    setSlideDir(direction === 0 ? 1 : direction)
+    setActiveSlideId(id)
+  }
+
   const handleStepSlide = (delta) => {
-    const nextIdx = (activeIndex + delta + slides.length) % slides.length
-    setActiveSlideId(slides[nextIdx].id)
+    changeComponent((activeIndex + delta + slides.length) % slides.length, delta)
   }
 
   const handleDownloadICS = () => {
@@ -461,6 +768,20 @@ export default function OilCalculatorSection({
   }
 
   const totalQueuedCount = (includeOilInBrief ? 1 : 0) + selectedMaintenanceIds.length
+  const reducedMotion = useReducedMotion()
+  const segSpring = reducedMotion
+    ? { duration: 0 }
+    : selectionSpring
+  const popoverTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.22, ease: panelEase }
+  const swapEnterTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+  const swapExitTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.13, ease: [0.4, 0, 1, 1] }
+  const swapOffset = reducedMotion ? 0 : 14 * slideDir
 
   return (
     <section
@@ -469,681 +790,870 @@ export default function OilCalculatorSection({
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="chapter-title">
-          <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
-            02 / Perawatan
-          </p>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Perawatan berkala motor Anda
+            Perawatan berkala
           </h2>
-          <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-            Cek jadwal oli mesin & komponen berkala dalam satu kartu.
-          </p>
         </div>
 
-        {/* Interactive 2-Column Card */}
+        <div className="component-dock">
+          <div className="component-dock-main">
+            <button type="button" aria-haspopup="dialog" aria-expanded={pickerOpen} onClick={() => setPickerOpen(true)}>
+              <LayoutGrid size={18} /> Komponen berkala <span>{activeIndex + 1}/{slides.length}</span><ChevronDown size={16} />
+            </button>
+            <button type="button" onClick={() => handleStepSlide(-1)} aria-label="Komponen sebelumnya"><ChevronLeft size={18} /></button>
+            <button type="button" onClick={() => handleStepSlide(1)} aria-label="Komponen berikutnya"><ChevronRight size={18} /></button>
+            {totalQueuedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenBrief?.()}
+                className="component-brief-pill"
+                aria-label={`Buka pesan WA (${totalQueuedCount} item tersimpan)`}
+              >
+                {totalQueuedCount} di Pesan WA
+              </button>
+            )}
+          </div>
+          {quickSlides.length > 0 && (
+            <div className="component-quick-pills" role="group" aria-label="Pintasan komponen umum">
+              {quickSlides.map((slide) => {
+                const isActive = slide.id === activeSlide.id
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className="component-quick-pill"
+                    onClick={() => changeComponent(slides.findIndex((s) => s.id === slide.id))}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId={reducedMotion ? undefined : 'oil-quick-pill-bg'}
+                        transition={segSpring}
+                        className="component-quick-pill-bg"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-[1]">{slide.shortLabel}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+        {pickerOpen && (
+          <ComponentPicker
+            slides={slides}
+            active={activeSlide.id}
+            saved={(s) => (s.isOil ? includeOilInBrief : selectedMaintenanceIds.includes(s.id))}
+            onDismiss={() => setPickerOpen(false)}
+            onPick={(id) => changeComponent(slides.findIndex((s) => s.id === id))}
+          />
+        )}
+
+        <div className="component-window relative mt-4">
         <div
-          role="tabpanel"
+          role="region"
           aria-label={`Kalkulator perawatan ${activeSlide.name}`}
-          className="mt-8 grid items-stretch gap-6 lg:grid-cols-12"
+          className="grid items-stretch gap-6 lg:grid-cols-12"
         >
-          {/* Form Inputs */}
-          <div className="oil-form-card flex flex-col gap-6 lg:col-span-6">
-            {/* Minimal Component Context Header */}
-            <div className="flex items-baseline justify-between gap-3 border-b border-white/[0.08] pb-3.5">
-              <h3 className="truncate text-[15px] font-semibold tracking-tight text-[#f2f1ed]">
-                {activeSlide.name}
-              </h3>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-[#8f8d88]">
-                {activeIndex + 1}/{slides.length} · ~{activeSlide.intervalKm.toLocaleString('id-ID')} km
-              </span>
+          {/* Left Card — Light Grid Edition Input Card */}
+          <div className="oil-shell oil-form-card min-w-0 lg:col-span-6">
+            <div className="oil-card-head">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="oil-moto-thumb">
+                  {activeModelMeta.thumb ? (
+                    <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" />
+                  ) : (
+                    <Bike className="h-4 w-4 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                  )}
+                </div>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeSlide.id}
+                    initial={{ opacity: 0, x: swapOffset }}
+                    animate={{ opacity: 1, x: 0, transition: swapEnterTransition }}
+                    exit={{ opacity: 0, x: -swapOffset * 0.65, transition: swapExitTransition }}
+                    className="min-w-0"
+                  >
+                    <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[var(--pine)]">
+                      {activeSlide.name}
+                    </h3>
+                    <span className="mt-0.5 block truncate text-[11.5px] tabular-nums text-[var(--olive)]">
+                      {activeIndex + 1}/{slides.length} · ~{activeSlide.intervalKm.toLocaleString('id-ID')} km
+                    </span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+              <div className="oil-seg shrink-0" role="group" aria-label="Jenis motor">
+                {[
+                  ['matic', 'Matic'],
+                  ['manual', 'Manual'],
+                ].map(([key, label]) => {
+                  const on = activeGroup === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => handleChangeGroup(key)}
+                      className="oil-seg-btn cursor-pointer"
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId={reducedMotion ? undefined : 'oil-group-thumb'}
+                          transition={segSpring}
+                          className="oil-seg-thumb"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-[1]">{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            {/* Motor (mirrors Destinations block) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="oil-model" className="text-sm font-medium text-[#f2f1ed]">
-                  Motor
+            <div className="oil-body space-y-4">
+              {/* Row 1: Model Motor Dropdown */}
+              <div className="space-y-1.5">
+                <label htmlFor="oil-model" className="block text-xs font-medium text-[var(--olive)]">
+                  Model motor
                 </label>
-                <div className="oil-seg" role="group" aria-label="Jenis motor">
-                  <button
-                    type="button"
-                    aria-pressed={activeGroup === 'matic'}
-                    onClick={() => handleChangeGroup('matic')}
-                    className="oil-seg-btn cursor-pointer"
-                  >
-                    Matic
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeGroup === 'manual'}
-                    onClick={() => handleChangeGroup('manual')}
-                    className="oil-seg-btn cursor-pointer"
-                  >
-                    Manual
-                  </button>
-                </div>
-              </div>
 
-              <div
-                ref={modelDropdownRef}
-                className="oil-select-wrap"
-                onKeyDown={handleModelTriggerKeyDown}
-              >
-                <button
-                  id="oil-model"
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={modelMenuOpen}
-                  aria-controls="oil-model-listbox"
-                  onClick={() => {
-                    const idx = Math.max(0, groupModels.findIndex((m) => m.id === activeSelectValue))
-                    setHighlightedIdx(idx)
-                    setModelMenuOpen((v) => !v)
-                  }}
-                  className="oil-select-trigger cursor-pointer"
+                <div
+                  ref={modelDropdownRef}
+                  className="oil-select-wrap"
                 >
-                  <Bike className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
-                  <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#7c7a75] sm:inline">
-                    {activeModelMeta.spec}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#8f8d88] transition-transform duration-200 ${
-                      modelMenuOpen ? 'rotate-180 text-[#f2f1ed]' : ''
-                    }`}
-                    strokeWidth={1.6}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {modelMenuOpen && (
-                  <div
-                    id="oil-model-listbox"
-                    role="listbox"
-                    aria-label="Pilih merek dan model motor"
-                    className="oil-select-menu"
+                  <button
+                    id="oil-model"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={modelMenuOpen}
+                    aria-controls="oil-model-listbox"
+                    onKeyDown={handleModelTriggerKeyDown}
+                    onClick={() => {
+                      const idx = Math.max(0, groupModels.findIndex((m) => m.id === activeSelectValue))
+                      setHighlightedIdx(idx)
+                      setModelMenuOpen((v) => !v)
+                    }}
+                    className="oil-select-trigger cursor-pointer"
                   >
-                    {groupModels.map((m, idx) => {
-                      const isSelected = m.id === activeSelectValue
-                      const isHighlighted = idx === highlightedIdx
-                      return (
-                        <div key={m.id}>
-                          {m.isOther && <div className="oil-select-divider" role="separator" />}
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            data-active={isHighlighted}
-                            onMouseEnter={() => setHighlightedIdx(idx)}
-                            onClick={() => handleSelectModel(m.id)}
-                            className="oil-select-option cursor-pointer"
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              {m.isOther && (
-                                <PenLine className="h-3.5 w-3.5 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                              )}
-                              <span className="truncate">{m.label}</span>
-                            </span>
-                            <span className="flex shrink-0 items-center gap-2">
-                              <span className="font-mono text-[11px] tabular-nums text-[#7c7a75]">
-                                {m.spec}
-                              </span>
-                              <span className="flex h-4 w-4 items-center justify-center">
-                                {isSelected && (
-                                  <Check className="h-3.5 w-3.5 text-[#f2f1ed]" strokeWidth={2} aria-hidden="true" />
-                                )}
-                              </span>
-                            </span>
-                          </button>
-                        </div>
-                      )
-                    })}
+                    <Bike className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">{activeModelMeta.label}</span>
+                    <span className="hidden shrink-0 text-[11.5px] tabular-nums text-[var(--olive)] sm:inline">
+                      {activeModelMeta.spec}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
+                        modelMenuOpen ? 'rotate-180 text-[var(--pine)]' : ''
+                      }`}
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {modelMenuOpen && (
+                      <motion.div
+                        key="oil-model-menu"
+                        id="oil-model-listbox"
+                        role="listbox"
+                        aria-label="Pilih merek dan model motor"
+                        data-reveal="top"
+                        className="oil-select-menu"
+                        initial={false}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                        transition={popoverTransition}
+                        style={{ transformOrigin: 'top center' }}
+                      >
+                        {groupModels.map((m, idx) => {
+                          const isSelected = m.id === activeSelectValue
+                          const isHighlighted = idx === highlightedIdx
+                          return (
+                            <Fragment key={m.id}>
+                              {m.isOther && <div className="oil-select-divider" role="presentation" aria-hidden="true" />}
+                              <button
+                                type="button"
+                                role="option"
+                                style={{ '--item-index': idx }}
+                                aria-selected={isSelected}
+                                data-active={isHighlighted}
+                                onMouseEnter={() => setHighlightedIdx(idx)}
+                                onFocus={() => setHighlightedIdx(idx)}
+                                onClick={() => handleSelectModel(m.id)}
+                                className="oil-select-option cursor-pointer"
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {m.isOther && (
+                                    <PenLine className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                                  )}
+                                  <span className="truncate">{m.label}</span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-2">
+                                  <span className="text-[11.5px] tabular-nums text-[var(--olive)]">
+                                    {m.spec}
+                                  </span>
+                                  <span className="flex h-4 w-4 items-center justify-center">
+                                    {isSelected && (
+                                      <Check className="h-3.5 w-3.5 text-[var(--pine)]" strokeWidth={2} aria-hidden="true" />
+                                    )}
+                                  </span>
+                                </span>
+                              </button>
+                            </Fragment>
+                          )
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {selectedModel?.isOther && (
+                  <div className="oil-field">
+                    <PenLine className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                    <input
+                      id="oil-custom-model"
+                      type="text"
+                      maxLength={60}
+                      aria-label="Tulis merek dan model motor lainnya"
+                      value={customModelName}
+                      onChange={(e) => onChangeCustomModelName?.(e.target.value)}
+                      placeholder={
+                        activeGroup === 'matic'
+                          ? 'Tulis merek & model, mis. Vespa Sprint'
+                          : 'Tulis merek & model, mis. Kawasaki W175'
+                      }
+                    />
                   </div>
                 )}
               </div>
 
-              {selectedModel?.isOther && (
-                <div className="oil-field">
-                  <PenLine className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                  <input
-                    id="oil-custom-model"
-                    type="text"
-                    maxLength={60}
-                    aria-label="Tulis merek dan model motor lainnya"
-                    value={customModelName}
-                    onChange={(e) => onChangeCustomModelName?.(e.target.value)}
-                    placeholder={
-                      activeGroup === 'matic'
-                        ? 'Tulis merek & model, mis. Vespa Sprint'
-                        : 'Tulis merek & model, mis. Kawasaki W175'
-                    }
+              {/* Row 2: Compact Date + Mode Grid */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label htmlFor="oil-date" className="block text-xs font-medium text-[var(--olive)]">
+                    {activeSlide.isOil ? 'Terakhir ganti' : 'Terakhir cek'}
+                  </label>
+                  <ObsidianDatePicker
+                    id="oil-date"
+                    variant="light"
+                    value={activeDate}
+                    min="2000-01-01"
+                    max={defaultDateAgo(0)}
+                    ariaLabel={activeSlide.isOil ? 'Terakhir ganti oli' : 'Terakhir cek ' + activeSlide.shortLabel}
+                    onChange={handleChangeDate}
                   />
                 </div>
-              )}
-            </div>
-
-            {/* Detail pemakaian (mirrors Details row of icon pills) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-[#f2f1ed]">Detail pemakaian</span>
-                <div className="oil-seg" role="group" aria-label="Mode perkiraan pemakaian">
-                  <button
-                    type="button"
-                    aria-pressed={usageMode === 'daily'}
-                    onClick={() => setUsageMode('daily')}
-                    className="oil-seg-btn cursor-pointer"
-                  >
-                    Harian
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={usageMode === 'weekly'}
-                    onClick={() => setUsageMode('weekly')}
-                    className="oil-seg-btn cursor-pointer"
-                  >
-                    Mingguan
-                  </button>
-                </div>
-              </div>
-
-              {usageMode === 'daily' ? (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                    <div className="oil-field sm:col-span-7">
-                      <Calendar className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                      <input
-                        id="oil-date"
-                        type="date"
-                        min="2000-01-01"
-                        max={defaultDateAgo(0)}
-                        aria-label={`Terakhir ${activeSlide.isOil ? 'ganti oli' : `cek ${activeSlide.shortLabel}`}`}
-                        value={activeDate}
-                        onChange={(e) => handleChangeDate(e.target.value)}
-                      />
-                    </div>
-                    <div className="oil-field sm:col-span-5">
-                      <Gauge className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                      <input
-                        id="daily-km"
-                        type="number"
-                        min={1}
-                        max={MAX_DAILY_KM}
-                        step={1}
-                        inputMode="numeric"
-                        aria-label="Jarak manual per hari (km)"
-                        value={dailyKmInput}
-                        onChange={(e) => updateBoundedInput(e.target.value, MAX_DAILY_KM, setDailyKmInput, setDailyKm)}
-                        onBlur={() => commitBoundedInput(dailyKmInput, 1, MAX_DAILY_KM, setDailyKmInput, setDailyKm)}
-                        onKeyDown={(e) =>
-                          handleNumericKeyDown(e, () =>
-                            commitBoundedInput(dailyKmInput, 1, MAX_DAILY_KM, setDailyKmInput, setDailyKm)
-                          )
-                        }
-                      />
-                      <span className="shrink-0 text-xs text-[#8f8d88]">km/hr</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Pilih jarak harian cepat">
-                    {COMPACT_USAGE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={Number(dailyKmInput) === preset.kmPerDay}
-                        onClick={() => {
-                          setDailyKm(preset.kmPerDay)
-                          setDailyKmInput(String(preset.kmPerDay))
-                        }}
-                        className="oil-chip cursor-pointer text-center"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
-                  <div className="oil-field col-span-2 sm:col-span-6">
-                    <Calendar className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                    <input
-                      id="oil-date"
-                      type="date"
-                      min="2000-01-01"
-                      max={defaultDateAgo(0)}
-                      aria-label={`Terakhir ${activeSlide.isOil ? 'ganti oli' : `cek ${activeSlide.shortLabel}`}`}
-                      value={activeDate}
-                      onChange={(e) => handleChangeDate(e.target.value)}
-                    />
-                  </div>
-                  <div className="oil-field col-span-1 sm:col-span-3">
-                    <Repeat className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                    <input
-                      id="weekly-trips"
-                      type="number"
-                      min={1}
-                      max={30}
-                      step={1}
-                      inputMode="numeric"
-                      aria-label="Kali pakai per minggu"
-                      value={weeklyTripsInput}
-                      onChange={(e) => updateBoundedInput(e.target.value, 30, setWeeklyTripsInput, setWeeklyTrips)}
-                      onBlur={() => commitBoundedInput(weeklyTripsInput, 1, 30, setWeeklyTripsInput, setWeeklyTrips)}
-                      onKeyDown={(e) =>
-                        handleNumericKeyDown(e, () =>
-                          commitBoundedInput(weeklyTripsInput, 1, 30, setWeeklyTripsInput, setWeeklyTrips)
-                        )
-                      }
-                    />
-                    <span className="shrink-0 text-xs text-[#8f8d88]">×</span>
-                  </div>
-                  <div className="oil-field col-span-1 sm:col-span-3">
-                    <Route className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                    <input
-                      id="km-per-trip"
-                      type="number"
-                      min={1}
-                      max={MAX_KM_PER_TRIP}
-                      step={1}
-                      inputMode="numeric"
-                      aria-label="Jarak rata-rata per pergi (km)"
-                      value={kmPerTripInput}
-                      onChange={(e) => updateBoundedInput(e.target.value, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)}
-                      onBlur={() => commitBoundedInput(kmPerTripInput, 1, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)}
-                      onKeyDown={(e) =>
-                        handleNumericKeyDown(e, () =>
-                          commitBoundedInput(kmPerTripInput, 1, MAX_KM_PER_TRIP, setKmPerTripInput, setKmPerTrip)
-                        )
-                      }
-                    />
-                    <span className="shrink-0 text-xs text-[#8f8d88]">km</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Primary CTA (mirrors Check Availability button) */}
-            <button
-              type="button"
-              aria-pressed={isCurrentIncluded}
-              onClick={() => {
-                handleToggleCurrentBrief()
-                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                  resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-                }
-              }}
-              className="oil-cta mt-auto cursor-pointer"
-            >
-              {isCurrentIncluded ? (
-                <>
-                  <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  Tercatat di Brief WA
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  Simpan ke Brief WA
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Result Card */}
-          <div ref={resultCardRef} className="flex lg:col-span-6">
-            {activeResult.valid && isUsageReady ? (
-              <div className="oil-result-card flex w-full flex-col gap-5">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
-                  <span className="oil-status-inline" data-status={statusKey}>
-                    <StatusIcon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                    {statusMeta.label}
-                  </span>
-                  <span className="truncate font-mono text-xs text-[#8f8d88]">
-                    {(activeModelMeta.isOther ? activeResult.modelName : activeModelMeta.label)} · {activeSlide.shortLabel}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-[30px] font-normal leading-[1.08] tracking-[-0.03em] text-[#f2f1ed] sm:text-[34px]">
-                  {activeResult.headline}
-                </h3>
-
-                {/* Progress Meter & Key Figures */}
-                <div className="oil-telemetry space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#a8a6a1]">
-                        Pemakaian {activeSlide.shortLabel.toLowerCase()}
-                      </span>
-                      <span className="font-mono font-medium tabular-nums text-[#f2f1ed]">
-                        {activeResult.wearPercent}%
-                      </span>
-                    </div>
-                    <div className="oil-meter-track">
-                      <div
-                        className="oil-meter-fill"
-                        data-status={statusKey}
-                        style={{ width: `${activeResult.wearPercent}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 divide-x divide-white/[0.08] pt-1">
-                    <div className="pr-3">
-                      <p className="text-[11px] text-[#8f8d88]">Estimasi jarak</p>
-                      <p className="mt-1 font-mono text-sm font-medium tabular-nums text-[#f2f1ed]">
-                        ~{activeResult.estimatedKm.toLocaleString('id-ID')} km
-                      </p>
-                    </div>
-                    <div className="px-3">
-                      <p className="text-[11px] text-[#8f8d88]">Berlalu</p>
-                      <p className="mt-1 font-mono text-sm font-medium tabular-nums text-[#f2f1ed]">
-                        {activeResult.daysElapsed} hari
-                      </p>
-                    </div>
-                    <div className="pl-3">
-                      <p className="text-[11px] text-[#8f8d88]">Jadwal berikut</p>
-                      <p className="mt-1 font-mono text-sm font-medium tabular-nums text-[#f2f1ed]">
-                        {activeResult.status === 'merah' ? 'Segera' : formattedRecDate}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Component Notes & Warning Signs Popover */}
-                <div className="space-y-2.5">
-                  <div ref={detailPopoverRef} className="oil-detail-wrap">
-                    {showDetail && (
-                      <div
-                        role="dialog"
-                        aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
-                        className="oil-detail-popover space-y-2.5 text-xs leading-relaxed text-[#a8a6a1]"
-                      >
-                        <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-                          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#f2f1ed]">
-                            <Info className="h-3.5 w-3.5 shrink-0 text-[#8f8d88]" strokeWidth={1.8} aria-hidden="true" />
-                            Info & tanda cek {activeSlide.shortLabel}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="Tutup info komponen"
-                            onClick={() => setShowDetail(false)}
-                            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#8f8d88] transition hover:bg-white/[0.08] hover:text-[#f2f1ed]"
-                          >
-                            <X className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                          </button>
-                        </div>
-                        <p>
-                          <strong className="font-medium text-[#f2f1ed]">Acuan:</strong> {activeSlide.intervalLabel}
-                        </p>
-                        <p>{activeSlide.whyItMatters}</p>
-                        <p>
-                          <strong className="font-medium text-[#f2f1ed]">Tanda cek:</strong> {activeSlide.warningSign}
-                          {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
-                        </p>
-                      </div>
-                    )}
-                    <div className="oil-detail-box">
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-expanded={showDetail}
-                        onClick={() => {
-                          setCalMenuOpen(false)
-                          setShowDetail((v) => !v)
-                        }}
-                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-left text-xs font-medium text-[#d4d2cd] transition hover:text-[#f2f1ed]"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Info className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                          Info & tanda cek {activeSlide.shortLabel}
-                        </span>
-                        <ChevronDown
-                          strokeWidth={1.6}
-                          aria-hidden="true"
-                          className={`h-4 w-4 shrink-0 text-[#8f8d88] transition-transform duration-200 ${
-                            showDetail ? 'rotate-180 text-[#f2f1ed]' : ''
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-[#7c7a75]">
-                    Estimasi awal (~{activeResult.intervalKm.toLocaleString('id-ID')} km / {activeResult.intervalDays} hari). Pastikan kondisi fisik dengan mekanik.
-                  </p>
-                </div>
-
-                {/* Calendar Reminder Action (Google Calendar + .ics for Apple/Outlook) */}
-                <div ref={calDropdownRef} className="oil-cal-wrap mt-auto">
-                  {calMenuOpen && (
-                    <div
-                      role="menu"
-                      aria-label="Pilih aplikasi kalender"
-                      className="oil-cal-menu"
-                    >
-                      <a
-                        href={googleCalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        role="menuitem"
-                        onClick={() => setCalMenuOpen(false)}
-                        className="oil-cal-option"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-medium text-[#f2f1ed]">Google Calendar</span>
-                          <span className="block text-[11px] text-[#8f8d88]">
-                            Android & desktop · langsung simpan
-                          </span>
-                        </span>
-                        <ExternalLink className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                      </a>
-                      <div className="mx-2 my-1 h-px bg-white/[0.08]" role="separator" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={handleDownloadICS}
-                        className="oil-cal-option cursor-pointer"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-medium text-[#f2f1ed]">Apple / Outlook (.ics)</span>
-                          <span className="block text-[11px] text-[#8f8d88]">
-                            iPhone, Mac & Windows · alarm H-1
-                          </span>
-                        </span>
-                        <Download className="h-4 w-4 shrink-0 text-[#8f8d88]" strokeWidth={1.6} aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={calMenuOpen}
-                    onClick={() => {
-                      setShowDetail(false)
-                      setCalMenuOpen((v) => !v)
-                    }}
-                    className="oil-cta cursor-pointer"
-                  >
-                    {icsSaved ? (
-                      <>
-                        <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                        Pengingat .ics Terunduh
-                      </>
-                    ) : (
-                      <>
-                        <CalendarPlus className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                        Simpan Pengingat Kalender
-                        <ChevronDown
-                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                            calMenuOpen ? 'rotate-180' : ''
-                          }`}
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="oil-result-card flex w-full items-center text-sm text-[#a8a6a1]">
-                {!activeResult.valid
-                  ? `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
-                  : `Masukkan perkiraan pemakaian (minimal 1) untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Component Dock (changes content inside the cards above) */}
-        <div className="oil-comp-dock mt-6 space-y-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-baseline gap-2.5">
-              <span className="text-sm font-medium text-[#f2f1ed]">Komponen berkala</span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-[#8f8d88]">
-                {activeIndex + 1}/{slides.length}
-                {totalQueuedCount > 0 ? ` · ${totalQueuedCount} di Brief WA` : ''}
-              </span>
-            </div>
-            <div className="oil-dock-nav">
-              <button
-                type="button"
-                onClick={() => setCompDrawerOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={compDrawerOpen}
-                className="oil-dock-all-btn cursor-pointer"
-              >
-                <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-[#8f8d88]" strokeWidth={1.7} aria-hidden="true" />
-                Semua
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStepSlide(-1)}
-                aria-label="Komponen sebelumnya"
-                className="oil-dock-arrow cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStepSlide(1)}
-                aria-label="Komponen berikutnya"
-                className="oil-dock-arrow cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Pilih komponen perawatan"
-            className="oil-dock-rail"
-          >
-            {slides.map((slide) => {
-              const isActive = slide.id === activeSlide.id
-              const isSavedInBrief = slide.isOil
-                ? includeOilInBrief
-                : selectedMaintenanceIds.includes(slide.id)
-              return (
-                <button
-                  key={slide.id}
-                  ref={isActive ? activeTabRef : null}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveSlideId(slide.id)}
-                  className="oil-dock-tab cursor-pointer"
-                >
-                  {isSavedInBrief && (
-                    <Check
-                      className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-emerald-700' : 'text-emerald-400'}`}
-                      strokeWidth={2.2}
-                      aria-hidden="true"
-                    />
-                  )}
-                  {slide.shortLabel}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Drop-Side Drawer for browsing all periodic components grouped by system */}
-      {compDrawerOpen && (
-        <div
-          className="oil-drawer-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCompDrawerOpen(false)
-          }}
-        >
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Daftar komponen perawatan berkala"
-            className="oil-drawer-panel"
-          >
-            <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
-              <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold tracking-tight text-[#f2f1ed]">
-                  Komponen berkala
-                </h3>
-                <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-[#8f8d88]">
-                  {slides.length} titik cek · {activeModelMeta.label}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCompDrawerOpen(false)}
-                aria-label="Tutup daftar komponen"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#0d0d0d] text-[#a8a6a1] transition hover:border-white/25 hover:text-[#f2f1ed]"
-              >
-                <X className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </header>
-
-            <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
-              {groupedSlides.map(([systemName, items]) => (
-                <div key={systemName} className="space-y-2">
-                  <p className="px-1 text-xs font-medium text-[#8f8d88]">{systemName}</p>
-                  <div className="space-y-1.5">
-                    {items.map((slide) => {
-                      const isActive = slide.id === activeSlide.id
-                      const isSavedInBrief = slide.isOil
-                        ? includeOilInBrief
-                        : selectedMaintenanceIds.includes(slide.id)
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[var(--olive)]">Mode pemakaian</span>
+                  <div className="oil-seg oil-seg--full" role="group" aria-label="Mode perkiraan pemakaian">
+                    {[
+                      ['daily', 'Harian'],
+                      ['weekly', 'Mingguan'],
+                    ].map(([key, label]) => {
+                      const on = usageMode === key
                       return (
                         <button
-                          key={slide.id}
+                          key={key}
                           type="button"
-                          aria-current={isActive ? 'true' : undefined}
-                          onClick={() => {
-                            setActiveSlideId(slide.id)
-                            setCompDrawerOpen(false)
-                          }}
-                          className="oil-drawer-item cursor-pointer"
+                          aria-pressed={on}
+                          onClick={() => setUsageMode(key)}
+                          className="oil-seg-btn cursor-pointer"
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            {isSavedInBrief && (
-                              <Check
-                                className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-emerald-700' : 'text-emerald-400'}`}
-                                strokeWidth={2.2}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="truncate">{slide.shortLabel}</span>
-                          </span>
-                          <span className="oil-drawer-meta shrink-0 font-mono text-[11px] tabular-nums">
-                            ~{slide.intervalKm.toLocaleString('id-ID')} km
-                          </span>
+                          {on && (
+                            <motion.span
+                              layoutId={reducedMotion ? undefined : 'oil-mode-thumb'}
+                              transition={segSpring}
+                              className="oil-seg-thumb"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-[1]">{label}</span>
                         </button>
                       )
                     })}
                   </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Row 3: Usage Slider(s) + Rider Presets with smooth mode morph */}
+              <AnimatePresence mode="wait" initial={false}>
+                {usageMode === 'daily' ? (
+                  <motion.div
+                    key="usage-daily"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={popoverTransition}
+                    className="space-y-3"
+                  >
+                    <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
+                      value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm}
+                      onDragStateChange={handleSliderDragState} />
+                    <div className="oil-preset-wrap">
+                      <span className="oil-preset-label">Profil pakai</span>
+                      <div className="oil-preset-row" role="group" aria-label="Preset jarak harian">
+                        {OIL_DAILY_PRESETS.map((preset) => {
+                          const on = Number(dailyKmInput) === preset.km
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={on}
+                              className="oil-preset-chip"
+                              onClick={() => {
+                                setDailyKm(preset.km)
+                                setDailyKmInput(String(preset.km))
+                              }}
+                            >
+                              <span>{preset.label}</span>
+                              <small>{preset.km} km</small>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="usage-weekly"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={popoverTransition}
+                    className="space-y-3"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
+                        value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips}
+                        onDragStateChange={handleSliderDragState} />
+                      <UsageSlider id="km-per-trip" label="Jarak per perjalanan" unit="km" max={200} limit={MAX_KM_PER_TRIP}
+                        value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip}
+                        onDragStateChange={handleSliderDragState} />
+                    </div>
+                    <div className="oil-preset-wrap">
+                      <span className="oil-preset-label">Profil pakai</span>
+                      <div className="oil-preset-row" role="group" aria-label="Preset perjalanan mingguan">
+                        {OIL_WEEKLY_PRESETS.map((preset) => {
+                          const on =
+                            Number(weeklyTripsInput) === preset.trips &&
+                            Number(kmPerTripInput) === preset.kmPerTrip
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={on}
+                              className="oil-preset-chip"
+                              onClick={() => {
+                                setWeeklyTrips(preset.trips)
+                                setWeeklyTripsInput(String(preset.trips))
+                                setKmPerTrip(preset.kmPerTrip)
+                                setKmPerTripInput(String(preset.kmPerTrip))
+                              }}
+                            >
+                              <span>{preset.label}</span>
+                              <small>{preset.trips}×{preset.kmPerTrip} km</small>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </aside>
+
+            {/* Footer Tray */}
+            <div className="oil-tray">
+              <div className="min-w-0">
+                <span className="oil-tray-label">Pemakaian</span>
+                <p className="oil-tray-value truncate">
+                  {usageMode === 'daily'
+                    ? `${Number(dailyKmInput) || 0} km/hari`
+                    : (() => {
+                        const trips = Number(weeklyTripsInput) || 0
+                        const dist = Number(kmPerTripInput) || 0
+                        const weeklyTotal = trips * dist
+                        if (weeklyTotal <= 0) return '0 km/minggu'
+                        const dailyAvg = (weeklyTotal / 7).toFixed(1).replace('.', ',')
+                        return `${weeklyTotal.toLocaleString('id-ID')} km/minggu (~${dailyAvg} km/hari)`
+                      })()}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={isCurrentIncluded}
+                aria-label={
+                  isCurrentIncluded
+                    ? `Batalkan ${activeSlide.shortLabel} dari Pesan WA`
+                    : `Simpan ${activeSlide.shortLabel} ke Pesan WA`
+                }
+                title={
+                  isCurrentIncluded
+                    ? 'Klik untuk membatalkan dari Pesan WA'
+                    : 'Simpan ke Pesan WA'
+                }
+                onClick={handleToggleCurrentBrief}
+                className="oil-pill-cta cursor-pointer"
+              >
+                {isCurrentIncluded ? (
+                  <>
+                    <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    Tersimpan
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    Simpan ke WA
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Right Card — Dark Matte Motorcycle Cockpit Instrument Cluster */}
+          <div ref={resultCardRef} className="flex min-w-0 lg:col-span-6">
+            {activeResult.valid && isUsageReady ? (
+              <div className="oil-shell oil-result-card oil-cockpit-card w-full" data-status={statusKey}>
+                <div className="oil-card-head">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={`${activeSlide.id}-${activeResult.headline}`}
+                      initial={{ opacity: 0, x: swapOffset }}
+                      animate={{ opacity: 1, x: 0, transition: swapEnterTransition }}
+                      exit={{ opacity: 0, x: -swapOffset * 0.65, transition: swapExitTransition }}
+                      className="min-w-0"
+                    >
+                      <span className="oil-cockpit-eyebrow block max-w-full truncate">
+                        {(activeModelMeta.isOther ? activeResult.modelName : activeModelMeta.label)} · {activeSlide.shortLabel}
+                      </span>
+                      <h3 className="oil-cockpit-title mt-0.5 max-w-full">
+                        {activeResult.headline}
+                      </h3>
+                    </motion.div>
+                  </AnimatePresence>
+                  <span className="oil-status-tag shrink-0" data-status={statusKey}>
+                    <span className="oil-status-bars" aria-hidden="true">
+                      {[1, 2, 3].map((level) => (
+                        <span
+                          key={level}
+                          className="oil-status-bar"
+                          data-lit={level <= statusBars ? 'true' : undefined}
+                        />
+                      ))}
+                    </span>
+                    <span>{statusBadgeLabel}</span>
+                  </span>
+                </div>
+
+                <div className="oil-body">
+                  <div className="oil-cockpit-stage">
+                    {/* The needle, arc, readout and caliper share one percentage per render. */}
+                    <div className="oil-dial-wrap">
+                      <svg
+                        viewBox="0 0 220 205"
+                        className="oil-dial-svg"
+                        role="img"
+                        aria-label={`${dialCaption} ${activeSlide.shortLabel} ${wearPct}% (${dialDriverTag})`}
+                      >
+                        <defs>
+                          <linearGradient id="oil-cockpit-grad" x1="28" y1="165" x2="192" y2="55" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor={ringColors.tail} />
+                            <stop offset="52%" stopColor={ringColors.mid} />
+                            <stop offset="100%" stopColor={ringColors.top} />
+                          </linearGradient>
+                        </defs>
+                        {/* Outer bezel groove */}
+                        <path d={DIAL_TRACK_PATH} className="oil-dial-track" />
+                        {activeArcPath && (
+                          <path
+                            d={activeArcPath}
+                            className="oil-dial-arc"
+                            stroke="url(#oil-cockpit-grad)"
+                          />
+                        )}
+                        {DIAL_TICKS.map((tk, idx) => (
+                          <line
+                            key={idx}
+                            x1={tk.x1}
+                            y1={tk.y1}
+                            x2={tk.x2}
+                            y2={tk.y2}
+                            className={[
+                              'oil-dial-tick',
+                              tk.major ? 'oil-dial-tick--major' : '',
+                              tk.redline ? 'oil-dial-tick--red' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                          />
+                        ))}
+                        <text x="32" y="172" textAnchor="middle" className="oil-dial-scale">0</text>
+                        <text x="110" y="16" textAnchor="middle" className="oil-dial-scale">50</text>
+                        <text x="188" y="172" textAnchor="middle" className="oil-dial-scale oil-dial-scale--red">100</text>
+
+                        {/* Sweeping instrument needle */}
+                        <g className="oil-needle-pivot" transform={`rotate(${needleDeg} ${DIAL_CX} ${DIAL_CY})`}>
+                          <polygon
+                            points="107.6,114 110,43 112.4,114"
+                            fill={statusKey === 'merah' ? '#dc2626' : statusKey === 'kuning' ? '#b45309' : '#804012'}
+                          />
+                          <circle cx="110" cy="110" r="9.5" className="oil-needle-hub" />
+                          <circle cx="110" cy="110" r="4" className="oil-needle-pin" />
+                        </g>
+                      </svg>
+                      <div className="oil-dial-readout">
+                        <span className="oil-dial-num" data-status={statusKey}>
+                          {shownPct}%{shownPct >= 100 && activeResult.rawWearPercent > 100 ? '+' : ''}
+                        </span>
+                        <span className="oil-dial-caption">{dialCaption}</span>
+                        <span className="oil-dial-driver" data-driver={isTimeDriven ? 'time' : 'distance'}>
+                          {dialDriverTag}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Right Telemetry: Sight Glass / Wear Caliper + Metrics + Info */}
+                    <div className="oil-cockpit-meta">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {visualMode === 'oil' || visualMode === 'coolant' ? (
+                          <motion.div
+                            key={`inspect-${visualMode}`}
+                            initial={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1, transition: swapEnterTransition }}
+                            exit={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.985, transition: swapExitTransition }}
+                            className="oil-inspect-box"
+                            data-mode={visualMode}
+                          >
+                            <div
+                              className="oil-sight-glass"
+                              data-tone={fluidState.conditionTone}
+                              aria-hidden="true"
+                            >
+                              <div
+                                className="oil-sight-fluid"
+                                style={{
+                                  height: `${fluidState.levelPct}%`,
+                                  '--fluid-top': fluidState.colorTop,
+                                  '--fluid-bottom': fluidState.colorBottom,
+                                  '--fluid-meniscus': fluidState.meniscusColor,
+                                }}
+                              >
+                                <span className="oil-sight-wave" />
+                              </div>
+                              <span className="oil-sight-mark oil-sight-mark--max">MAX</span>
+                              <span className="oil-sight-mark oil-sight-mark--min">MIN</span>
+                              <span className="oil-sight-glare" />
+                            </div>
+                            <div className="oil-inspect-copy">
+                              <span className="oil-inspect-label">
+                                {visualMode === 'coolant' ? 'RESERVOIR COOLANT' : 'KACA INTIP OLI'}
+                              </span>
+                              <strong className="oil-inspect-value">{fluidState.clarityLabel}</strong>
+                              <span className="oil-odo-pill">
+                                <span>ODO</span>
+                                <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
+                                <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
+                              </span>
+                            </div>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="inspect-caliper"
+                            initial={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1, transition: swapEnterTransition }}
+                            exit={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.985, transition: swapExitTransition }}
+                            className="oil-caliper-box"
+                          >
+                            <div className="oil-caliper-head">
+                              <span className="oil-inspect-label">BEBAN PAKAI</span>
+                              <span className="oil-caliper-pct">Terpakai {shownPct}%</span>
+                            </div>
+                            <div className="oil-caliper-track" aria-hidden="true">
+                              <div
+                                className="oil-caliper-fill"
+                                style={{
+                                  width: `${displayPct.toFixed(2)}%`,
+                                  '--caliper-color': ringColors.mid,
+                                }}
+                              />
+                              <span
+                                className="oil-caliper-jaw"
+                                style={{ left: `${displayPct.toFixed(2)}%` }}
+                              />
+                            </div>
+                            <div className="oil-caliper-ticks" aria-hidden="true">
+                              {CALIPER_TICKS.map((t) => (
+                                <i key={t} data-major={t % 5 === 0 ? 'true' : undefined} />
+                              ))}
+                            </div>
+                            <div className="oil-caliper-foot">
+                              <span className="oil-odo-pill">
+                                <span>ODO</span>
+                                <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
+                                <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
+                              </span>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.dl
+                          key={activeSlide.id}
+                          initial={{ opacity: 0, x: swapOffset * 0.75 }}
+                          animate={{ opacity: 1, x: 0, transition: swapEnterTransition }}
+                          exit={{ opacity: 0, x: -swapOffset * 0.5, transition: swapExitTransition }}
+                          className="oil-summary-list"
+                        >
+                          <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'distance'}>
+                            <dt>Jarak terpakai</dt>
+                            <dd>
+                              {activeResult.odometerKm.toLocaleString('id-ID')} /{' '}
+                              {activeResult.intervalKm.toLocaleString('id-ID')} km ·{' '}
+                              <strong>
+                                {activeResult.distanceUsedPercent}%{activeResult.distancePercent > 100 ? '+' : ''}
+                              </strong>
+                            </dd>
+                          </div>
+                          {activeResult.wearBasis === 'both' ? (
+                            <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'time'}>
+                              <dt>Usia waktu</dt>
+                              <dd>
+                                {activeResult.daysElapsed} / {activeResult.intervalDays} hari ·{' '}
+                                <strong>
+                                  {activeResult.timeUsedPercent}%{activeResult.timePercent > 100 ? '+' : ''}
+                                </strong>
+                              </dd>
+                            </div>
+                          ) : (
+                            <div className="oil-summary-row" data-limit={false}>
+                              <dt>Sejak cek terakhir</dt>
+                              {activeResult.calendarCheckDue ? (
+                                <dd data-advisory="true">
+                                  <strong>{activeResult.daysElapsed} hari</strong> · cek visual berkala
+                                </dd>
+                              ) : (
+                                <dd>
+                                  <strong>{activeResult.daysElapsed} hari</strong> · cek tiap {activeResult.intervalDays} hr
+                                </dd>
+                              )}
+                            </div>
+                          )}
+                          {statusKey === 'merah' ? (
+                            <div className="oil-summary-row">
+                              <dt>Status</dt>
+                              <dd data-urgent="true">{overdueText}</dd>
+                            </div>
+                          ) : (
+                            <div className="oil-summary-row">
+                              <dt>Hingga servis</dt>
+                              <dd>
+                                <strong>{remainingDaysDisplay}</strong> ·{' '}
+                                ~{activeResult.kmUntilService.toLocaleString('id-ID')} km lagi
+                              </dd>
+                            </div>
+                          )}
+                        </motion.dl>
+                      </AnimatePresence>
+                      <p className="oil-meter-note">{meterNoteText}</p>
+
+                      <div ref={detailPopoverRef} className="oil-detail-wrap">
+                        <AnimatePresence initial={false}>
+                          {showDetail && (
+                            <motion.div
+                              key="oil-detail-popover"
+                              role="dialog"
+                              aria-label={`Info dan tanda cek ${activeSlide.shortLabel}`}
+                              data-reveal="bottom"
+                              className="oil-detail-popover space-y-2.5 text-xs leading-relaxed"
+                              initial={false}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                              transition={popoverTransition}
+                              style={{ transformOrigin: 'bottom center' }}
+                            >
+                              <div className="oil-popover-head flex items-center justify-between gap-2 pb-2">
+                                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--pine)]">
+                                  <Info className="h-3.5 w-3.5 shrink-0 text-[var(--copper)]" strokeWidth={1.6} aria-hidden="true" />
+                                  Info & tanda cek {activeSlide.shortLabel}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label="Tutup info komponen"
+                                  onClick={() => setShowDetail(false)}
+                                  className="oil-popover-close -my-2 -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md transition"
+                                >
+                                  <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                                </button>
+                              </div>
+                              <p>
+                                <strong className="font-medium text-[var(--pine)]">Acuan:</strong> {activeSlide.intervalLabel}
+                              </p>
+                              <p>{activeSlide.whyItMatters}</p>
+                              <p>
+                                <strong className="font-medium text-[var(--pine)]">Tanda cek:</strong> {activeSlide.warningSign}
+                                {activeSlide.conditionalNote ? ` ${activeSlide.conditionalNote}` : ''}
+                              </p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                        <div className="oil-detail-box">
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={showDetail}
+                            onClick={() => {
+                              setCalMenuOpen(false)
+                              setShowDetail((v) => !v)
+                            }}
+                            className="oil-detail-trigger flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium transition-colors"
+                          >
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--copper)]" strokeWidth={1.6} aria-hidden="true" />
+                              <span className="truncate">Info & tanda cek {activeSlide.shortLabel}</span>
+                            </span>
+                            <ChevronDown
+                              strokeWidth={1.6}
+                              aria-hidden="true"
+                              className={`h-4 w-4 shrink-0 text-[var(--olive)] transition-transform duration-200 ${
+                                showDetail ? 'rotate-180 text-[var(--pine)]' : ''
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="oil-meter-note">
+                        Perkiraan awal, bukan pengganti cek fisik mekanik.
+                        {activeSlide.isOil && vehicleType === 'matic'
+                          ? ' Motor matic: cek juga oli gardan secara berkala.'
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dark Cockpit Footer Tray */}
+                <div className="oil-tray">
+                  <div className="min-w-0">
+                    <span className="oil-tray-label">Jadwal berikut</span>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.p
+                        key={`${activeSlide.id}-${statusKey}-${formattedRecDate}`}
+                        initial={{ opacity: 0, y: reducedMotion ? 0 : 5 }}
+                        animate={{ opacity: 1, y: 0, transition: swapEnterTransition }}
+                        exit={{ opacity: 0, y: reducedMotion ? 0 : -4, transition: swapExitTransition }}
+                        className="oil-tray-value truncate"
+                        data-urgent={activeResult.status === 'merah' ? 'true' : undefined}
+                      >
+                        {statusKey === 'merah'
+                          ? activeSlide.isOil
+                            ? 'Segera ganti'
+                            : 'Segera cek'
+                          : formattedRecDate}
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+                  <div ref={calDropdownRef} className="oil-cal-wrap">
+                    <AnimatePresence initial={false}>
+                      {calMenuOpen && (
+                        <motion.div
+                          key="oil-cal-menu"
+                          role="menu"
+                          aria-label="Pilih aplikasi kalender"
+                          data-reveal="corner"
+                          className="oil-cal-menu"
+                          initial={false}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                          transition={popoverTransition}
+                          style={{ transformOrigin: 'bottom right' }}
+                        >
+                          <a
+                            href={googleCalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            role="menuitem"
+                            onClick={() => setCalMenuOpen(false)}
+                            className="oil-cal-option"
+                          >
+                            <span className="min-w-0">
+                              <span className="block font-medium text-[var(--pine)]">Google Calendar</span>
+                              <span className="block text-[11px] text-[var(--olive)]">
+                                Android & desktop · langsung simpan
+                              </span>
+                            </span>
+                            <ExternalLink className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                          </a>
+                          <div className="oil-cal-divider mx-2 my-1 h-px" role="separator" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleDownloadICS}
+                            className="oil-cal-option cursor-pointer"
+                          >
+                            <span className="min-w-0">
+                              <span className="block font-medium text-[var(--pine)]">Apple / Outlook (.ics)</span>
+                              <span className="block text-[11px] text-[var(--olive)]">
+                                iPhone, Mac & Windows · alarm H-1
+                              </span>
+                            </span>
+                            <Download className="h-4 w-4 shrink-0 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={calMenuOpen}
+                      onClick={() => {
+                        setShowDetail(false)
+                        setCalMenuOpen((v) => !v)
+                      }}
+                      className="oil-pill-cta cursor-pointer"
+                    >
+                      {icsSaved ? (
+                        <>
+                          <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                          Tersimpan
+                        </>
+                      ) : (
+                        <>
+                          <CalendarPlus className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                          Kalender
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                              calMenuOpen ? 'rotate-180' : ''
+                            }`}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="oil-shell oil-result-card oil-cockpit-card w-full">
+                <div
+                  role="alert"
+                  className="oil-body flex items-center justify-center rounded-[12px] p-6 text-center text-sm text-[var(--olive)]"
+                >
+                  {!activeResult.valid
+                    ? activeResult.error || `Pilih tanggal terakhir yang valid untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`
+                    : `Masukkan perkiraan pemakaian (minimal 1) untuk melihat estimasi perawatan ${activeSlide.shortLabel}.`}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+        </div>
+
+      </div>
     </section>
   )
 }

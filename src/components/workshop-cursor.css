@@ -1,0 +1,84 @@
+/* ============================================================================
+   ELASTIC LETTER-SQUISH HEADINGS (cursor pushes letters downward elastically)
+   ============================================================================ */
+.tour[data-collage="on"] .collage-title-primary h2 {
+  pointer-events: auto;
+}
+
+.squish-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.squish-char {
+  display: inline-block;
+  transform-origin: center 86%;
+  transform:
+    translate3d(0, calc(var(--squish, 0) * 0.085em), 0)
+    scaleX(calc(1 + var(--squish, 0) * 0.075))
+    scaleY(calc(1 - var(--squish, 0) * 0.28));
+  will-change: transform;
+}
+
+/* ============================================================================
+   MAGNETIC CURSOR-PULL BUTTONS (smooth spring return on release)
+   ============================================================================ */
+.is-magnetic {
+  transition:
+    translate 0.52s cubic-bezier(.2,.75,.25,1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.is-magnetic.is-magnetic-pull {
+  transition:
+    translate 0.36s cubic-bezier(.2,.65,.3,1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .squish-char {
+    transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squish-char {
+    transform: none !important;
+    transition: none !important;
+  }
+  .is-magnetic {
+    translate: none !important;
+    transition: none !important;
+  }
+}
+
+@media (any-pointer: fine) {
+  html, body, body *, dialog::backdrop {
+    cursor: url('/wrench.svg') 4 4, auto !important;
+  }
+  body :is(a[href], button:enabled, [role="button"]:not(.lanyard-card), select:enabled, summary, input[type="range"]:enabled, label[for]),
+  body :is(a[href], button:enabled, [role="button"]:not(.lanyard-card), summary, label[for]) * {
+    cursor: url('/wrench-hover.svg') 5 5, pointer !important;
+  }
+  body .lanyard-card,
+  body .lanyard-card * {
+    cursor: grab !important;
+  }
+  body .lanyard-card:active,
+  body .lanyard-card:active * {
+    cursor: grabbing !important;
+  }
+  body :is(textarea, input:not([type="range"],[type="checkbox"],[type="radio"]), [contenteditable="true"]) {
+    cursor: text !important;
+  }
+  body :is(:disabled, [aria-disabled="true"]),
+  body :is(:disabled, [aria-disabled="true"]) * {
+    cursor: not-allowed !important;
+  }
+  body .orb-scene { cursor: grab !important }
+  body .orb-scene:active { cursor: grabbing !important }
+}

@@ -311,41 +311,429 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - `node --test`: **91/91 lulus**. `npm.cmd run build`: berhasil (`dist/assets/studio-ChMwcXSF.js` 603,69 kB / 170,46 kB gzip, dimuat dinamis).
   - Dipush ke branch bersama **`feat/Anatomi-3d-models`** untuk seluruh pengembangan model anatomi 3D berikutnya.
 
-### [2026-12-27] Model 3D Prosedural Honda Vario 125 CBS-ISS SP (Metallic Blue + Burnt-Bronze Wheels)
-- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
-- **Masalah / Target:** Membangun model 3D prosedural khusus untuk **03. Honda Vario 125 (`model.id === '03'`)** mengacu pada `03_honda_vario_125.png` (2023–2024 Metallic Blue, pelek *burnt-bronze* 14 inci, rangka pipa *underbone*, pendingin cairan/radiator samping kanan, tanpa *kickstarter*).
-- **Hasil Teknis:**
-  - `src/modules/anatomy/models/vario125.js`: cat biru metalik *clearcoat* (`0x0078b4`), pelek *burnt-bronze* (`bronzeWheel`, `0x6b4f33`) 5 palang split-Y dengan ban 14" lebih lebar, cakram depan model *wavy/petal* + kaliper Nissin & kampas tembaga, spakbor depan bersudut dengan *skirt* samping dalam, *apron* depan *fighter-jet* dua lapis dengan *air-vent* vertikal & stiker `HONDA`, lampu utama dual-LED + alis DRL menyapu (*lens* bening, tanpa irisan bodi), batok stang *sporty* dengan spidometer *full-digital* biru negatif (`CanvasTexture` orientasi `YXZ`, `12.6V`/`ECO`/`ISS`), rangka pipa *underbone* tubular (bukan eSAF), bodi belakang *spearhead* biru metalik dengan emblem krom `VARIO` & ventilasi belakang, jok hitam 10 titik bertingkat, *grab rail* hitam, lampu belakang rubi LED lebar, spakbor belakang *sport* terpisah lengkap dengan sein tangkai (*stalk LED*), radiator samping kanan berpelindung kisi + selang pendingin + *water pump* di Zona 2, *cover* CVT hitam arang tanpa *kickstarter* berlogo `HONDA` + *rim* berongga, boks filter `HONDA`, dan knalpot kanan *upswept*.
-  - `src/modules/anatomy/bike.js` & `src/modules/anatomy/studio.js`: menghubungkan `buildVario125` & `VARIO125_MATERIALS` untuk ID `03`, serta menambah *offset* pembongkaran lokal `radiator` di Zona 2. `scoopy.js`, `models/beat.js`, `runningGear.js`, dan `powerUnit.js` tidak diubah (0 baris berubah).
-  - `tests/anatomyCollection.test.js`: menambah pengujian penuh non-lite Honda Vario 125, validasi material PBR (`bronzeWheel`, `cvtBlack`, `glossBlack`, `matteTrim`, `redLens`, `amberLens`, `mirror`), serta keberadaan `radiator` di Zona 2.
-- **Validasi & Koreksi Manusia:**
-  - Dua iterasi inspeksi visual browser (`1440×900` & `390×844`): seluruh sudut utama, Zona 2 (`Radiator & pompa air`), Zona 3 (`Transmisi CVT` tanpa *kickstarter*), 0 error konsol/WebGL, 0 luapan horizontal. Pass v2 memperbaiki celah optik dual-LED/DRL, *air-vent* pipi + `HONDA`, ujung depan *spearhead* biru, *skirt* spakbor depan, lebar lampu belakang rubi, dan tutup radiator.
-  - `node --test`: **91/91 lulus**. `npm.cmd run build`: berhasil (`dist/assets/studio-WiSl5ioh.js` 624,54 kB / 175,75 kB gzip, dimuat dinamis).
-  - Dipush ke branch bersama **`feat/Anatomi-3d-models`**.
-
 ### [2026-12-27] Penyelarasan 11 model dengan Scoopy
 
 - Membandingkan tampilan hasil pull dengan koleksi 12_referensi_motor. Mempertahankan desain Scoopy serta roda, penggerak, instrumen, dan rangka BeAT. Mengganti panel rata dengan penampang melengkung berketebalan, garis sambungan, grafis dan emblem yang mengikuti permukaan.
 - Membedakan profil skuter, bebek, motor sport dan trail, termasuk rumah lampu, jok, tangki, pelek, penggerak rantai dan penutup mesin. Menyesuaikan material PBR, kamera potret dan posisi pin. Mempertahankan indeks vertex saat menggabungkan mesh.
 - Memeriksa render 12 motor di Chrome 1440×900, 48 zona pada simulasi sentuh 390×844, dan tampilan BeAT, CB150R, KLX serta inspeksi komponen pada 360×740. Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio 620 kB (178 kB gzip), dimuat dinamis.
 - Bentuk tetap ilustratif dengan sebagian geometri bersama, khususnya bagian dalam. Dimensi dan kecocokan tahun varian membutuhkan validasi mekanik. Belum ada pengujian pada HP fisik.
-
-### [2026-12-27] Model 3D Prosedural Yamaha Mio M3 125 Blue Core & Perampingan Proporsi Global (Z-Width)
+### [2026-12-27] Koreksi Tautan Google Maps & Alamat Asli Bengkel
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
-- **Masalah / Target:** Mengimplementasikan model 3D khusus **06. Yamaha Mio M3 (`model.id === '06'`)** mengacu pada `06_yamaha_mio_m3.png`, sekaligus menyelesaikan masukan visual pengguna bahwa proporsi lebar 3D pada berbagai model terlalu gemuk/gendut.
+- **Masalah / Target:** Memperbarui seluruh tautan Google Maps dan teks lokasi (termasuk teks area di Hero, menu Navbar, Info Bengkel, Workshop Story, dan meta description) agar sesuai pin lokasi asli yang dikirim pengguna (`https://maps.app.goo.gl/AE18BunEBpW2HaMK8`).
 - **Hasil Teknis:**
-  - `src/modules/anatomy/models/mioM3.js`: bodi ramping *M-shape* hitam matte/charcoal (`0x1b1d22`), nose atas merah-oranye (`mioOrange` `0xf03a17`) + brow pelat nomor hitam matte + stiker konformal `YAMAHA`, lis pipi *ice-blue* (`mioIceBlue` `0x8cc6ea`) berbentuk L tipis menyatu dengan panel + decal konformal `125` & striping diagonal `MIO M3 125 / MULTI` (`addConformalDecal`, UV sisi kanan dibalik agar terbaca kiri-ke-kanan tanpa cermin dan tanpa bidang kotak mencuat), lampu utama halogen + sayap sein bening menyatu di moncong, batok stang ringkas dengan spidometer analog + indikator `ECO` hijau (`YXZ`), spion *teardrop* hitam, pelek 14" 5 palang tunggal melengkung hitam satin (`wheelBlack`), cakram depan bulat berlubang, mesin 124,9 cc Blue Core berpendingin udara (kipas kanan + kisi, tanpa radiator), *cover* CVT hitam arang berlogo `YAMAHA` di bawah/kanan *kickstarter* lipat + girboks belakang aluminium silver terbuka, boks filter udara, monoshock kiri per hitam mengilap, spakbor belakang ramping panjang, serta knalpot kanan 2PH.
-  - Perampingan proporsi lebar sumbu Z secara menyeluruh (`1 unit ≈ 2,48 mm`): `models/mioM3.js` (apron `halfW` 86→64, jok 80→54, ekor 90→64→20), `models/vario125.js` (apron 112→76, dek 186→136, jok 90→60, *spearhead* 96→68, decal `HONDA` pipi ditarik rapat), `models/scooters.js` (BeAT & Vario 160 `~0,78×`, NMAX `~0,88×`), dan `bodyVariants.js` (6 motor manual `~0,75×`). `scoopy.js` tetap 100% utuh.
-  - `src/modules/anatomy/bike.js` & `tests/anatomyCollection.test.js`: menghubungkan `buildMioM3` & `MIOM3_MATERIALS` untuk ID `06`, pengujian penuh non-lite, verifikasi material PBR khusus, indeks geometri, serta ketiadaan radiator pada Mio M3.
+  - `src/data/workshop.js`: memperbarui `mapsUrl`, `area` (`Arcawinangun, Purwokerto Timur` — otomatis dipakai oleh Hero & Navbar), `address` (`Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113`), dan `landmark` (`Ruas Jl. Senopati (sekitar Jembatan Kali Pelus / arah Dukuhwaluh & UMP)`).
+  - `src/components/WorkshopStory.jsx`: menghapus teks hardcoded area lama dan membaca `workshop.shortName` serta `workshop.area` untuk bab `01`.
+  - `index.html`: memperbarui meta description lokasi.
 - **Validasi & Koreksi Manusia:**
-  - Dua putaran inspeksi visual browser (`1440×900`, `390×844`, `360×740`) atas seluruh sudut Mio M3, 4 zona, Piston 360°, serta *spot-check* proporsi ramping Vario 125 & BeAT: 0 error konsol/WebGL, 0 luapan horizontal.
-  - Merge `origin/main` (`474ede2` & `4cd6921`) berhasil diselesaikan pada `81e08e2` tanpa mengganggu perubahan lokal rekan tim.
+  - Koordinat diverifikasi dari redirect Google Maps (`-7.415301, 109.264709`, Plus Code `H7M7+VVH Arcawinangun, Kabupaten Banyumas, Jawa Tengah`) dan reverse geocode OpenStreetMap (`Jalan Senopati, Dukuhwaluh / Arcawinangun`). Tidak mencantumkan nomor bangunan yang belum terverifikasi.
 
-### [2026-12-27] Model 3D Prosedural Manual Honda CB150R StreetFire SE (Fury Matte Red)
+### [2026-12-27] Visibilitas komponen dan pembatasan pilihan per zona
+
+- Menanggapi laporan komponen saling menutupi dan klik yang memindahkan zona. Empat komponen bergerak dari posisi terpasang ke depan bodi yang diredupkan. Susunan 2×2 menyesuaikan orientasi kamera dan ruang di luar penjelasan. Skala tiap komponen disesuaikan agar mudah dilihat.
+- Membatasi klik objek, label, navigasi dan daftar komponen ke zona aktif. Klik pada bodi redup diabaikan. Klik ruang kosong atau tombol Pasang kembali mengembalikan tampilan utuh.
+- Menguji batas proyeksi 192 komponen di beberapa sudut kamera. Memeriksa 48 zona dalam simulasi sentuh Chrome 390×844, Scoopy pada 360×740 dan 1440×900 tanpa luapan horizontal, serta klik objek, bodi redup, katalog dan perakitan ulang pada 1280×800. Belum diuji di HP fisik.
+- Seluruh 86 tes Node lulus. Build Vite berhasil dengan peringatan ukuran modul studio yang dimuat dinamis (630 kB, 180 kB gzip).
+
+### [2026-12-27] Pembongkaran di sekitar dudukan asli
+
+- Pengguna menginginkan bodi yang menjauh agar lokasi komponen tetap terbaca. Menghapus susunan 2×2 pada tampilan 3D. Panel membuka lebih dahulu, lalu komponen bergerak sedikit di sekitar dudukannya dengan skala model tetap. Menyesuaikan perpindahan untuk skuter dan motor bergigi.
+- Mempertahankan kunci zona, menambahkan sorotan tepi dan memprioritaskan komponen aktif saat menggambar dan membaca klik. Nama muncul saat kursor diarahkan atau tombol mendapat fokus. Pada sudut pandang segaris, sesama komponen aktif masih bisa bertumpuk secara alami.
+- Menguji keterpilihan 192 komponen lewat raycasting dari sudut awal tiap zona. Seluruh 86 tes Node lulus. Memeriksa klik, rotasi dan zoom di Chrome desktop dan simulasi sentuh, termasuk 360×740, 390×844, 1280×800 dan 1440×900. Belum diuji di HP fisik. Build Vite berhasil dengan peringatan ukuran modul studio (622 kB, 179 kB gzip).
+
+### [2026-12-27] Pintasan layanan di beranda
+
+- Memakai Freight Scroll Hero dari MotionSites sebagai referensi tata letak. Mempertahankan pintu gulung dan papan status, memperjelas tombol masuk, serta menampilkan pintasan Anatomi, Cek oli dan Estimasi.
+- Mengatasi pintasan Cek oli yang sempat berhenti satu layar terlalu awal dengan melewati animasi gulir saat memilih layanan.
+- Memeriksa Chrome pada 360×740, 390×844 dan 1440×900 termasuk mode pengurangan gerak. Ketiga pintasan mencapai tujuan. Seluruh 86 tes Node lulus dan build berhasil dengan peringatan ukuran modul studio. Belum diuji di HP fisik.
+
+### [2026-12-27] Beranda minimal
+
+- Menghapus tombol masuk dan tiga pintasan di bawah papan sesuai permintaan pengguna. Garis progres baru muncul setelah pintu terbuka. Build berhasil dan lebar halaman sesuai viewport pada 360×740, 390×844 serta 1440×900.
+
+### [2026-12-27] Boot monitor bergaya Command Prompt
+
+- Logo BJM muncul di tengah sebelum teks terminal diketik mengikuti guliran. Menghapus status buka dari monitor dan mempertahankannya pada papan gantung.
+- Memeriksa logo, terminal dan transisi slogan di Chrome pada 360×740, 390×844 dan 1440×900. Build berhasil dengan peringatan ukuran modul studio. Semua 86 tes Node lulus.
+
+### [2026-12-27] Latar polos
+
+- Mengganti tekstur karbon pada monitor, galeri, cerita dan bagian layanan dengan warna #0c0c0c. Menaikkan petunjuk galeri agar tidak tertutup tombol Tanya AI di layar kecil.
+- Memeriksa tampilan slogan dan galeri pada 360×740, 390×844 dan 1440×900. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Tentang bengkel dalam satu paragraf
+
+- Mengganti empat bab dan navigasinya dengan paragraf berukuran seragam yang makin terang mengikuti guliran. Foto memenuhi sisi kiri dan teks mengalir ke bawah foto. Di HP, paragraf berada di bawah foto. Garis tipis menggantikan efek pemindai.
+- Menguji perubahan urutan kata dan memeriksa tampilan di Chrome pada 360×740, 390×844, 844×390 dan 1440×900 serta mode pengurangan gerak di 375×667. Seluruh 86 tes lulus. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Tipografi Tentang
+
+- Menggunakan EB Garamond pada satu paragraf, menyesuaikan tinggi foto dan jarak baris agar teks mengisi bagian bawah. Memeriksa efek gulir di Chrome desktop dan simulasi HP. Build berhasil dengan peringatan ukuran modul studio.
+
+### [2026-12-27] Footer di ujung halaman
+
+- Panel marun naik mengikuti guliran setelah FAQ, dengan tinggi mengikuti isi. Menampilkan tautan lokasi, jadwal, WhatsApp dan nama bengkel besar tanpa menu tambahan. Mode pengurangan gerak menampilkan footer statis.
+- Memeriksa posisi saat masuk dan di akhir halaman pada Chrome 360×740, 390×844, 768×1024, 1024×768 dan 1440×900.
+
+### [2026-12-27] Footer naik menutupi FAQ
+
+- Menahan posisi konten terakhir selama footer naik. Isi Info Bengkel menjadi makin gelap dan buram (0–10 px) mengikuti posisi footer. Saat guliran dibalik, tampilan kembali jelas. Mode pengurangan gerak mempertahankan alur statis.
+- Mengukur posisi FAQ dan footer saat bergulir dua arah di Chrome. Build berhasil dengan peringatan ukuran modul studio dan 86 tes lulus.
+
+### [2026-12-27] Penerapan UI/UX Pro Max (Dark Automotive System) & Sinkronisasi Teks Pembuka dengan Pintu Garasi
 - **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
-- **Masalah / Target:** Membangun model 3D prosedural khusus pertama untuk kategori **Manual / Sport**: **09. Honda CB150R StreetFire SE (`model.id === '09'`)** mengacu pada `09_honda_cb150r.png` (2023–2024 Special Edition, *Fury Matte Red*, *shroud* titanium gunmetal, suspensi USD emas Showa 37 mm, pelek 17" *burnt-bronze*).
+- **Masalah / Target:** Menerapkan sistem desain dari `nextlevelbuilder/ui-ux-pro-max-skill` dalam tema gelap (*Dark Automotive OLED*) ke seluruh halaman, memperbaiki konsistensi kontras & aksesibilitas WCAG AA, serta menyinkronkan gerakan teks pembuka hero agar ikut naik bersama pintu garasi pada kecepatan yang persis sama.
 - **Hasil Teknis:**
-  - `src/modules/anatomy/models/cb150r.js`: proporsi sport ramping sejak awal (`halfW` tangki 62, jok split 48→26, ekor 48→16), suspensi depan *inverted* Showa 37 mm emas anodized (`usdGold` `0xcc9720`) + *lower lug* silver, velg 17" 5 palang split-Y *burnt-bronze* (`bronzeWheel`) dengan cakram gelombang (*wavy/petal*) depan & belakang, lampu depan LED *streetfighter* ramping dengan pipi titanium & *lens* transparan, setang telanjang *tapered* + spidometer *full-digital* LCD negatif (`YXZ`), rangka pipa baja teralis (*diamond truss frame*) lengkap dengan pelat *pivot* aluminium silver, tangki 12L merah satin berdecal konformal sayap `HONDA`, *shroud* radiator titanium gunmetal (`shroudGrey`) dengan decal `CB150R` + *chin spoiler / belly pan*, mesin 149,16 cc DOHC 4-klep berpendingin cairan (radiator depan + kipas + selang coolant di Zona 2) dengan *cover* stator/kopling *burnt-bronze* (`bronzeEngine`), kopling basah 6-percepatan + gir depan/belakang + **rantai penggerak tangensial kontinu** (`chain`, Zona 3), *swingarm* kotak baja, monoshock tengah *Pro-Link* per merah, *footpeg bracket boomerang* aluminium silver, ekor merah ramping berdecal `STREETFIRE` + lampu rem LED, spakbor belakang gantung, dan knalpot sport pendek kanan.
-  - `src/modules/anatomy/bike.js` & `tests/anatomyCollection.test.js`: menghubungkan `buildCb150r` & `CB150R_MATERIALS` untuk ID `09`, pengujian penuh non-lite, verifikasi material PBR khusus, keberadaan `radiator` di Zona 2, serta rantai `chain`.
+  - `design-system/berkah-jaya-motor/` (`MASTER.md`, `tokens.json`, `tokens.css`): menghasilkan dan menyimpan sumber kebenaran sistem desain gelap melalui `search.py --design-system --persist --tokens css`.
+  - `index.html`, `src/index.css`, `src/components/tour.css`, `src/components/Hero.jsx`, `src/components/workshop-gallery-wall.css`, `src/components/workshop-story.css`, `src/components/navbar.css`, `src/components/Navbar.jsx`, `src/components/liquid-glass.css`, `src/components/footer.css`, `src/components/workshop-cursor.css`, `src/components/WorkshopInfoSection.jsx`, `src/modules/estimator/ServiceEstimator.jsx`, `src/components/BriefBar.jsx`, & `src/components/AssistantShell.jsx`: menerapkan palet gelap terpadu (`#0B0D11` latar, `#131720`/`#161C28` permukaan kartu, `#F8FAFC` teks utama, `#A3B1C6` teks sekunder, `#DC2626`/`#EF4444` aksen aksi, `#E5B869` penanda hangat), kontras `>= 4.5:1`, indikator fokus `:focus-visible`, permukaan kaca gelap, serta tombol & badge semantik gelap (tetap mempertahankan kontrak props `AssistantShell.jsx`).
+  - `src/components/tour.css` & `src/components/Hero.jsx`: menyinkronkan `.tour-head` dengan `.shutter-moving` melalui variabel bersama `--shutter-duration: 1.7s`, `--shutter-ease: cubic-bezier(.32,.04,.22,1)`, dan `--shutter-travel-y: calc(-0.840004 * var(--scene-h, max(100svh, 56.25vw)))` (`-87.02% × 96.53%` tinggi panggung) sehingga teks pembuka dan papan `BUKA/TUTUP` naik dan turun 1:1 tepat bersama pintu garasi tanpa efek zoom/blur keluar.
+  - `src/index.css` & `src/modules/oil/OilCalculatorSection.jsx`: memperbaiki luapan horizontal mobile pada kartu `#cek-oli` dengan `min-w-0` dan pembungkusan judul responsif pada layar `360px` & `390px`.
 - **Validasi & Koreksi Manusia:**
-  - Inspeksi visual browser (`1440×900`, `390×844`, `360×740`) atas seluruh sudut utama, 4 zona pembongkaran, komponen solo 360° (`Kepala silinder` DOHC 4-klep), serta pass v2 untuk memahatkan mahkota tangki 12L, *shroud* titanium *boomerang*, *chin spoiler*, dan merampingkan masker lampu depan: 0 error konsol/WebGL, 0 luapan horizontal.
+  - `npm run build` lulus, `node --test tests/*.test.js` lulus **98/98**.
+  - Verifikasi langsung di Chrome pada `1440×900`, `390×844`, dan `360×740`: **0 error konsol**, **0 px luapan horizontal**, dan pengukuran `getBoundingClientRect().top` antara `.shutter-moving` dan `.tour-head` saat pintu terbuka menunjukkan selisih **`0.00 px`** di desktop (`-150.40 px` vs `-150.40 px`) maupun mobile (`-159.35 px` vs `-159.35 px`).
+
+### [2026-12-27] Audit Independen `/jury` (Ronde 1 & 2) + Perbaikan SEO, Aksesibilitas, 404, & WPO
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, audit blind critic `/jury`)
+- **Masalah / Target:** Menjalankan audit standar Awwwards (`/jury` dari `juliobsz/skills`) dengan Playwright + `axe-core` + kritikus independen buta pada build produksi, lalu menindaklanjuti daftar perbaikan prioritas dan mengaudit ulang dengan kritikus baru.
+- **Hasil Teknis:**
+  - **SEO, Metadata & 404:** Memperbarui `index.html` (preload responsif `/tur/pintu-mobile.webp` 11,8 KB & `/tur/pintu-desktop.webp` 55,3 KB, `<title>` <=65 karakter, `<meta description>` 150 karakter, `canonical`, Open Graph & Twitter Card, JSON-LD `AutoRepair`, dan shell semantik `<main>` + `<h1>` pra-render); menambahkan `public/og.png` (1200×630), `public/robots.txt`, `public/sitemap.xml`, dan `public/404.html` bertema terminal bengkel `C:\BJM>`.
+  - **Aksesibilitas & Fokus Keyboard:** Menambahkan *skip link* (`Lewati ke konten utama`) di `src/App.jsx`, menghilangkan `scroll-behavior: smooth` global agar navigasi Tab tidak tertinggal, menambahkan `:focus-visible` tegas pada `#daily-km`, membetulkan 3 temuan kontras `axe` (`.oil-dial-notes`, label `Tanya Jawab`, `.footer-signature`), menyelaraskan `aria-label` dengan teks terlihat pada `Navigasi`, `#oil-date` (`ObsidianDatePicker.jsx`), dan `Tanya AI` (`AssistantShell.jsx`), serta memperbaiki `HangingSign.jsx` agar `Jaya` tidak terbelah di DOM.
+  - **UI/UX, Kursor & Performa:** Mengembalikan kursor asli (`WorkshopCursor.jsx`), menambah pil/scrim gelap pada logo `BJM` saat digulir (`navbar.css`), meringkas tombol `Tanya AI` menjadi ikon melingkar 48×48 px di mobile, menghapus `backdrop-filter: blur` berat pada elemen *fixed* (`liquid-glass.css`), menghilangkan *layout thrashing* `getBoundingClientRect` di `WorkshopStory.jsx`, menunda preload `masuk.mp4` sampai scroll pertama, memecah chunk JS (`React.lazy` di `App.jsx`: JS awal turun dari 148 KB → 119 KB gz), menambah subjudul & tombol `Buka bengkel ↓` di hero, menyeimbangkan grid ganjil di `ServiceEstimator.jsx`, menyelaraskan `"Honda BeAT"`, dan memindahkan kredit tim ke colophon footer.
+- **Validasi & Koreksi Manusia (Ronde 1 → Ronde 2, 2 kritikus independen berbeda):**
+  - `audit.mjs`: **2 FAIL, 12 WARN → 0 FAIL, 0 WARN**.
+  - `axe-core` serius: **2 (`/`) & 2 (`/404`) → 0 & 0** (`noVisibleFocus: 0`, `invisibleFocus: 0`).
+  - Performa: Desktop LCP **964 ms → 512 ms**, Desktop Scroll FPS **49 → 69 fps**, Mobile LCP *throttled* **8484 ms → 4900 ms**.
+  - Skor kritikus independen: **Semantics/SEO 3.0 → 8.0 (+5.0)**, **Markup/Meta-data 4.0 → 8.0 (+4.0)**, **Accessibility 4.5 → 7.0 (+2.5)**, **Content 6.5 → 7.0 (+0.5)**, `colorOnly: 0`, `noHoverChange: 0`, `axeSerious: 0`.
+  - **Poles Akhir Ronde 3:** Menampilkan foto 2D studio instan saat 3D sedang memuat di jaringan lambat (`MotorcycleAnatomy.jsx`), meringankan alur scroll mobile `<768px` (mode statis ringan untuk galeri/cerita + header mobile solid `#0b0d11`), memperbaiki pemotongan kartu `404.html` mobile + *skip link* (`public/404.html`), merapikan spasi descender footer `y` (`footer.css`), melepas pill kaku subjudul hero & menyesuaikan posisi rantai papan (`tour.css`, `hanging-sign.css`), meningkatkan hover tombol model `Honda BeAT` (`src/index.css`), menyejajarkan opsi paket servis (`mt-auto` + 1 kolom di HP pada `ServiceEstimator.jsx`), mengganti preload `blob:` video menjadi streaming byte-range langsung (`Hero.jsx`), serta menghapus `@view-transition` yang memicu `pageerror` di navigasi 404.
+  - Build produksi Vite, `audit.mjs` (**0 FAIL, 0 WARN**), dan seluruh **98/98** unit test Node lulus.
+
+### [2026-12-27] Perombakan Transisi Slide "Hydraulic Bay & Piston Gate" (`/awwwards`, Slogan → Footer)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, panduan `/awwwards`)
+- **Masalah / Target:** Mengganti tiga transisi tirai gelombang *scallop* `paaspop.nl` (Slogan → Galeri → Tentang → Bedah Motor 3D) yang kurang selaras dengan tema bengkel motor, mengisi kekosongan transisi antar-bab layanan (`#anatomi` → `#cek-oli` → `#estimasi` → `#info-bengkel`), serta menghilangkan `filter: blur(10px)` berat pada transisi menuju Footer.
+- **Hasil Teknis:**
+  - `src/utils/garageTransitions.js`, `src/utils/useChapterTransitions.js`, & `src/styles/garage-transitions.css`: membangun mesin transisi mekanik murni GPU (`clip-path` + `transform` + `opacity`, tanpa baca layout berulang dan tanpa `blur()`) dengan bahasa gerak *"clamp, shear & lock"* serta aksen garis las merah-emas (`#dc2626 → #e5b869`).
+  - `src/components/Hero.jsx`: mengganti tirai kubah keluar Slogan menjadi **6-Blade Staggered Steel Shutter Louvers** (4 bilah di tablet) yang terangkat berurutan kiri→kanan dengan bibir merah menyala menyingkap galeri foto.
+  - `src/components/WorkshopGalleryWall.jsx`: mengganti keluar Galeri menjadi **14° Diagonal Mechanic Shear Wipe** yang menyapu miring tajam ke kiri-atas disertai garis bilah pemotong 1:1 dan *pullback parallax* grid foto.
+  - `src/components/WorkshopStory.jsx`: mengganti keluar Tentang Bengkel menjadi **Dual Hydraulic Bay Doors** (`polygon(evenodd, ...)` berbasis persentase) yang membelah simetris dari tengah ke kiri-kanan dengan dua rel hidrolik vertikal membuka panggung 3D motor tepat di tengah layar.
+  - `src/App.jsx` & `src/components/footer.css`: menambahkan **Hydraulic Lift Decking** (rel kaliber atas merah-emas, judul bab *masked reveal*, dan *recession veil* pada seksi yang ditinggalkan tanpa merusak `position: sticky`) untuk `#anatomi` → `#cek-oli` → `#estimasi` → `#info-bengkel`, serta mengganti `footer-defocus` blur menjadi **Garage Roll-Down Closing Gate** (`scale(0.955)` + rel penutup atas + *stamp rise* pada wordmark `Berkah Jaya Motor`).
+  - `tests/garageTransitions.test.js`: menambahkan 5 unit test baru untuk kurva `easeHydraulic`, louver baja, bilah diagonal 14°, pintu bay `evenodd`, dan metrik dek bab.
+- **Validasi & Koreksi Manusia:**
+  - `vite build` lulus, `node --test tests/*.test.js` lulus **103/103**, `audit.mjs` lulus **0 FAIL, 0 WARN**.
+  - Inspeksi visual 9 tangkapan layar Playwright Chrome (mid-transisi semua 5 sambungan slide desktop `1440×900`, mobile `390×844`, dan *reduced motion*): **0 error konsol/halaman**, **0 px overflow**, dan **`axeSerious: 0`**.
+
+
+### [2026-12-28] Beranda interaktif, tur gulir, dan akses layanan
+- **Tujuan** Memudahkan pengunjung mengenali bengkel, memilih servis, dan mencoba anatomi motor dari layar pertama.
+- **Perubahan** Beranda memakai Anton dan Geist, latar arang, serta aksen oranye. Tiga titik pada motor membuka deskripsi dari katalog dan meneruskan pilihan ke mode 360°. Gerak pembuka mengikuti posisi gulir dua arah. Tautan layanan tetap dapat dipakai tanpa animasi. Navigasi menandai bagian aktif, tombol asisten berpindah ke header saat menggulir di HP, dan informasi lokasi tampil sebelum komitmen bengkel.
+- **Aset** Gambar motor di /tur/lampu.webp merupakan ilustrasi yang dibuat dengan ImageGen. Foto di bagian Tentang bersumber dari IMG_1774, IMG_1777, IMG_1782, dan IMG_1784 dalam folder foto-bengkel-tambahan. Data kontak, jadwal, dan harga tidak berubah.
+- **Koreksi saat pengujian** Klik pembuka detail komponen sempat memicu penutupan oleh listener dokumen. Propagasi klik dihentikan pada tombol tersebut. Padding khusus layanan sempat menggeser panggung anatomi pada HP dan kini dibatasi pada .workshop-chapter.
+- **Validasi otomatis** Build Vite dan 103 uji Node lulus. Playwright Chrome memeriksa tiga pintasan lewat keyboard, navigasi HP, estimasi, kalkulator oli, FAQ, mode pengurangan gerak, dan lebar halaman dari 320 sampai 1920 px termasuk 360×740, 390×844 dan 1440×900. Tidak ada luapan horizontal pada 10 ukuran uji. Axe WCAG A/AA pada tampilan estimasi HP tidak menemukan pelanggaran. Vite masih mengingatkan ukuran chunk studio 3D yang dimuat sesuai kebutuhan.
+
+### [2026-12-28] Pemulihan beranda dan navigasi
+- Sesuai masukan pengguna, hero pintu garasi, papan jam operasional, navbar, dan palet gelap merah-emas kembali ke versi sebelum desain ulang. Ilustrasi pembuka dan tiga pintasan pada gambar dilepas. Foto asli di bagian Tentang dan penataan layanan dipertahankan.
+- Build Vite dan 103 uji Node lulus. Chrome memuat pintu garasi dan membuka menu tanpa luapan horizontal pada 360×740, 390×844, dan 1440×900.
+
+### [2026-12-28] Adaptasi Grids S03 untuk Berkah Jaya Motor
+- REA merekam pemeriksaan keamanan di [situs Obys](https://grids03.obys.agency/). Gerak dan tema diadaptasi dari [demo dan analisis Animorio](https://animorio.com/en/journal/grids03-how-its-made/). Durasi dan jarak gulir disesuaikan dengan tur bengkel.
+- Hero pintu garasi, papan status, dan susunan navbar tetap dipakai. Pembuka huruf BJM modular, menu bernomor, kisi foto hitam putih, dan judul yang muncul per huruf memakai palet hitam, putih, dan abu-abu hangat. Warna status perawatan dan tingkat keramaian tetap dibedakan.
+- Empat kolom berfungsi sebagai tautan ke anatomi, oli, estimasi, dan lokasi. Di desktop, posisi gulir mengatur bukaan kolom dan bentuk huruf. Kursor memperlihatkan jejak kertas berkisi di foto. Di HP, tautan disusun dua kolom dengan animasi foto yang mengikuti gulir jika didukung browser. Mode pengurangan gerak menampilkan konten langsung.
+- Saat pengujian, latar estimasi lama mengurangi kontras teks, tombol kontak di menu kurang terlihat, dan tombol asisten menutup keterangan foto terakhir. Warna komponen disesuaikan dan ruang bawah ditambah pada kisi desktop.
+- Validasi otomatis mencakup build Vite, 103/103 uji Node, pemeriksaan keyboard untuk pintasan dan ringkasan estimasi, serta Chrome pada 360×740 dengan gerak dikurangi, 390×844, 768×1024, 844×390, dan 1440×900. Tidak ditemukan luapan horizontal. Axe WCAG A/AA tidak menemukan pelanggaran pada halaman yang diuji di lebar 360, 390, dan 1440 px. Vite masih memberi peringatan ukuran modul studio 3D yang dimuat sesuai kebutuhan.
+
+### [2026-12-28] Penyelarasan titik dan huruf pada slogan
+- Pola titik mengikuti garis dasar masing-masing baris teks yang diukur saat tata letak berubah dan font selesai dimuat. Posisi teks akhir dan waktu transisi tetap sama.
+- Perbandingan piksel di Chrome pada 1440×900, 1366×768, dan 768×1024 menunjukkan pergeseran vertikal terbaik dari 12, 9, dan 6 px menjadi 0 px di ketiga ukuran. Diperiksa juga cuplikan transisi kedua baris dan lebar halaman pada 360×740 serta 390×844. Build Vite dan 103 tes Node lulus.
+
+### [2026-12-28] Benturan ban dan foto mengikuti gulir
+- Mengikuti contoh visual pengguna, pembuka memakai huruf BJM hitam pada bidang putih. Inter Tight Regular dari Fontsource dipakai sebagai pendekatan untuk Obys Sans. Pintu, papan status, susunan navbar, dan slogan tetap ada.
+- Galeri pertama menampilkan empat tautan foto tanpa teks visual. Label aksesibilitas dipertahankan. Ban jatuh dari atas, foto tengah terpental lebih dulu lalu foto luar ikut miring. Kunci, mur dan baut jatuh bertahap. Animasi mengikuti arah gulir dan dinonaktifkan ketika pengguna memilih pengurangan gerak.
+- Build Vite dan 103 tes Node lulus. Chrome memeriksa gerak maju dan balik di 1440×900 dan 390×844, tampilan statis 360×740, serta lebar halaman pada tablet dan lanskap. Axe tidak melaporkan pelanggaran dalam pemeriksaan di tiga ukuran utama. Perbandingan pola titik dan huruf setelah perubahan font menunjukkan selisih maksimal satu piksel pada tiga ukuran uji.
+
+### [2026-12-28] Nama bengkel ke navbar dan galeri yang bisa dimainkan
+- Logo pembuka dilepas. Huruf awal nama bengkel bergerak dari posisi judul hero ke tengah navbar saat digulir, membentuk BJM tanpa bingkai. Dalam mode pengurangan gerak, perpindahan terjadi langsung.
+- Ban masuk dari kiri mengikuti guliran dan mengangkat setiap foto saat melintas. Ban, kunci pas, mur, dan baut dapat ditangkap, diseret, dilempar berulang kali, atau dilontarkan dengan tombol keyboard. Matter.js dimuat mendekati galeri untuk gravitasi, tumbukan, dan pantulan. Gerakan berhenti saat benda diam. Adegan diatur ulang setelah ditinggalkan.
+- Build Vite dan 103 tes Node lulus. Pengujian Chrome pada 1440×900, 390×844 dan 360×740 mencakup perubahan nama, arah ban, foto yang terpental, dan lemparan dengan pointer. Simulasi sentuhan 390×844 berhasil melempar ban dua kali dan baut sekali tanpa menggulir halaman. Mode pengurangan gerak menyembunyikan simulasi dan menyisakan empat foto yang bisa dipilih.
+
+### [2026-12-28] Gerak balik galeri
+- Saat pengunjung menggulir ke atas, ban kembali ke kiri dari posisi terakhirnya dan perkakas naik bertahap. Gerak balik juga berlaku setelah benda dilempar. Menggulir turun atau mengambil benda kembali mengaktifkan simulasi.
+- Build Vite dan 103 tes Node lulus. Playwright Chrome memeriksa posisi ban dan perkakas setelah lemparan, pergantian arah gulir, serta kembalinya judul lengkap di beranda pada 1440×900, 390×844 dan 360×740.
+
+### [2026-12-28] Foto terpental keluar saat menggulir ke atas
+- Saat guliran berbalik, keempat foto terlontar bergantian melewati batas atas galeri. Tautan foto dinonaktifkan selama di luar layar dan aktif kembali saat pengunjung menggulir turun.
+- Build dan 103 tes Node lulus. Chrome pada 1440×900, 390×844, dan 360×740 memverifikasi tepi bawah seluruh foto berada di atas layar setelah guliran bertahap maupun cepat, lalu kembali saat arah dibalik.
+
+### [2026-12-28] Navbar transparan
+- Latar navbar dan kapsul tombol dihapus pada halaman utama. Warna teks dan ikon mengikuti latar melalui mix-blend-mode difference. Menu layar penuh tetap memiliki latar.
+- Build Vite berhasil. Chrome memverifikasi transparansi sebelum dan sesudah menggulir, lebar halaman, dan pembukaan menu di 1440×900, 390×844, dan 360×740.
+
+### [2026-12-28] Indikator jarak dan kontrol pemakaian
+- Angka 77% berasal dari 46 hari terhadap batas 60 hari. Dial sekarang memperlihatkan persentase jarak dan baris waktu menunjukkan persentase hari. Status dan tanggal mengikuti batas pertama yang tercapai. Pemakaian mingguan yang sangat kecil dihitung sesuai input.
+- Slider jarak harian, frekuensi mingguan dan jarak per perjalanan disertai input angka langsung. Pilihan Matic/Manual dan Harian/Mingguan memakai indikator putih bergeser. Tarikan magnet dihapus di kalkulator dan diperhalus di bagian lain.
+- Build Vite dan 105 uji Node lulus. Perhitungan harian dan mingguan dibandingkan pada 417 kombinasi model dan komponen. Chrome menguji 13 tab BeAT dan 14 tab Supra X serta mode harian dan mingguan pada 1440×900, 390×844 dan 360×740.
+
+### [2026-12-28] Pemilihan komponen, estimasi dan lokasi
+- Panduan UI UX Pro Max digunakan untuk ukuran kontrol sentuh dan keterbacaan. Pemilih komponen mengikuti animasi pemilih motor 3D dengan dialog dua kolom, ikon per sistem, filter dan penanda pilihan. Tombol sebelumnya dan berikutnya tetap tersedia.
+- Estimasi menampilkan harga serta durasi per layanan, pilihan suku cadang saat detail dibuka dan ringkasan dengan tombol hapus. Bagian kunjungan menampilkan foto papan nama, status operasional, jadwal, keramaian, pembayaran dan pintasan Maps. Data bengkel dan alur pesan tidak diubah.
+- Build Vite dan 105 uji Node lulus. Chrome menguji pemilihan komponen, Escape, pilihan paket, penghapusan dan FAQ pada 1440×900, 390×844, 360×740 tanpa luapan horizontal atau temuan Axe di halaman yang diuji. Filter Rem menampilkan dua pilihan pada uji desktop dan HP. Modul studio 3D tetap memicu peringatan ukuran Vite.
+
+### [2026-12-28] Gerak komponen dan pintu garasi
+- Kartu perawatan bergeser dengan lengkungan SVG mengikuti urutan pilihan atau arah panah. Isi berganti ketika kartu di luar layar. Dialog memotong luapan animasi horizontal dan tetap dapat digulir vertikal.
+- Hero menempatkan nama lebih rendah, menghapus pintasan, subjudul dan tombol buka. Morph memakai progres transisi pintu dan kembali sesudah pintu tertutup.
+- Build berhasil. Chrome pada 360×740, 390×844 dan 1440×900 menguji buka-tutup dengan scroll 70 px, arah pilihan dan panah, lebar dialog serta mode pengurangan gerakan.
+- Penyempurnaan transisi komponen memakai kurva S dan dua tampilan berdampingan selama 880 ms. Arah bolak-balik dan pembersihan salinan diuji pada tiga ukuran layar. Uji klik cepat dan pengurangan gerak di 390×844 menghasilkan nomor pilihan yang sesuai.
+
+### [2026-12-28] Kelancaran transisi dan kursor bengkel
+- Filter perpindahan piksel diganti transformasi kartu dan tepi lengkung statis yang bergerak bersama selama 900 ms. Studio 3D tidak lagi dimuat ketika kanvas hanya menyentuh batas atas layar saat masuk langsung ke kalkulator.
+- Ikon kunci inggris dari versi awal menjadi kursor CSS desktop dengan warna terbalik pada kontrol interaktif. Hover tombol komponen dan opsi servis mengikuti warna monokrom.
+- Chrome menguji arah gerak, waktu antar-frame, perubahan warna serta pemuatan dua aset kursor. Kunjungan langsung ke kalkulator tidak meminta modul studio hingga bagian anatomi dibuka. Build berhasil dan 105 tes lulus.
+
+### [2026-12-29] Revisi Masukan Bu Firda (Tanpa OilPour) + Animasi Morph Seleksi ala Ardanprem & Perbaikan Animasi Anatomi
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Menerapkan seluruh revisi tampilan dari masukan Bu Firda di atas pembaruan terbaru `main` (tanpa memasukkan `OilPour` dan tetap mempertahankan `LanyardBadge`, `FilterGrid`, Voice AI, dan pembaruan terbaru), memperbaiki animasi perpindahan seleksi UI agar bermorfosis elastis seperti referensi `ardanprem.space` sambil menjaga animasi buka/tutup asli menu `Navigasi`, serta merapikan animasi di `#anatomi` dan bab layanan lainnya.
+- **Hasil Teknis:**
+  - **Masukan Bu Firda (`public/berkah.svg`, `index.html`, `src/components/Navbar.jsx`, `src/components/navbar.css`, `src/components/Hero.jsx`, `src/components/tour.css`, `src/data/workshop.js`, `src/utils/liveStatus.js`, `src/components/WorkshopInfoSection.jsx`, `src/styles/workshop-services.css`, `src/components/Footer.jsx`, `src/components/footer.css`, `src/styles/grid-edition.css`, `vercel.json`):**
+    - Menambahkan emblem SVG mur bersayap berhuruf **B** (`public/berkah.svg`, `80×52`) untuk favicon, kiri atas Navbar bersama nama bengkel, dan Footer; header menggelap halus saat digulir (`data-scrolled`).
+    - Menambahkan pembuka keluhan pengendara + CTA `Cek perkiraan biaya servis ↓` pada Hero dengan gulir halus berkurva (`src/utils/morphNavigate.js`).
+    - Menyematkan peta Google Maps (`mapEmbedUrl` + `frame-src https://www.google.com` di CSP `vercel.json`) dan jadwal lengkap Senin–Minggu (`getWeeklyHours`) yang menandai hari ini sesuai WIB.
+    - Merapikan Footer berisi tautan layanan, alamat, jam buka, WhatsApp, dan hak cipta bersih (menghapus wordmark raksasa `BJM` dan identitas kelas).
+  - **Animasi Seleksi Spring-Overshoot & Perbaikan `#anatomi` (`Navbar.jsx`, `FilterGrid.jsx`, `OilCalculatorSection.jsx`, `ServiceEstimator.jsx`, `MotorcycleAnatomy.jsx`, `anatomy.css`, `studio.js`, `useChapterTransitions.js`):**
+    - Mempertahankan animasi asli buka/tutup menu `Navigasi` (`data-menu-zoom`) sambil menambahkan sorotan teks baris bermorfosis elastis (`layoutId="bjm-menu-highlight"`, spring overshoot `stiffness: 380, damping: 24, mass: 0.68`).
+    - Menerapkan pil seleksi bermorfosis spring elastis pada `Matic/Manual` & `Harian/Mingguan` di `#cek-oli`, kategori `FilterGrid` + `Matic/Manual` + opsi paket di `#estimasi`, serta `Matic/Manual` di `ModelPicker` `#anatomi`, disertai `AnimatePresence` untuk popover, dropdown, modal, kartu zona ↔ detail, pergantian komponen `< / >`, dan gulir halus `alignStage()` tanpa lompatan mendadak.
+    - Memperbaiki referensi DOM `#cek-oli`/`#estimasi`/`#info-bengkel` pasca-hidrasi `Suspense` di `useChapterTransitions.js` agar judul bab selalu tampil penuh saat lompat navigasi, serta menghentikan render WebGL 3D saat `#anatomi` tertutup cerita (`studio.js`).
+- **Validasi & Koreksi Manusia:**
+  - `npm run build` lulus, `node --test tests/*.test.js` lulus **112/112** (termasuk uji baru `getWeeklyHours`).
+  - Uji Chrome Playwright (`1440×900`, `1366×768`, `390×844`, `360×740`): **0 error konsol/halaman**, **0 px overflow**, peta & jadwal 7 hari tampil rapi, menu `Navigasi`, Hero CTA, `ModelPicker`, `FilterGrid`, dan `OilCalculator` bekerja mulus.
+
+### [2026-12-29] Polish Morph `#anatomi`, Garis Penghubung Kartu Presisi, & Transisi Swap Motor 3D
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Memperbaiki flash scrollbar vertikal sepersekian detik di `ModelPicker`, mengubah UI kartu penjelasan & kontrol `#anatomi` menjadi rounded (tanpa sudut kotak), membuat kartu penjelasan bermorfosis kontinu langsung dari koordinat tombol bulat `+` yang diklik dengan durasi halus, menempelkan ujung kiri garis putus-putus (`orb-leader`) tepat ke tepi kanan kartu beserta titik target komponen 3D, membuat `ModelPicker` buka-tutup bermorfosis mulus dari tombol bulat kiri (termasuk saat klik pilih motor), dan menghilangkan patah saat mengganti model motor 3D.
+- **Hasil Teknis:**
+  - `src/modules/anatomy/anatomy.css` & `src/modules/anatomy/MotorcycleAnatomy.jsx`:
+    - Menghilangkan flash scrollbar di `ModelPicker` (`overflow: visible; max-height: none; scrollbar-width: none`) dan menerapkan morph kontinu dari tombol bulat `.orb-switch` (dengan `data-menu`, highlight konfirmasi singkat saat pilih motor, serta `onDismissRef` agar timer tutup tidak ter-reset oleh re-render).
+    - Membuat kartu penjelasan zona, detail, tombol tutup/navigasi, chip komponen, CTA, toolbar 3D, dan modal panduan perawatan tampil rounded (`28px` / `26px` / `999px` pill) dengan morph kontinu satu tarikan napas (`orb-pin-morph-in` `0.74s` & `orb-pin-morph-out` `0.56s`) langsung dari koordinat tombol `+` yang diklik (`--dx`, `--dy`), tanpa memicu ulang animasi terbang saat menekan tombol Kembali dari detail ke zona.
+  - `src/modules/anatomy/studio.js`:
+    - Menyinkronkan titik awal garis `.orb-line` (`x1, y1`) dan `.orb-card-anchor` tepat ke tepi kanan kartu (`notes.offsetLeft + notes.offsetWidth`) serta titik `.orb-anchor-ring`/`.orb-anchor-dot` ke proyeksi 3D komponen aktif (`px, py`) di setiap ukuran layar.
+    - Memperbaiki swap motor 3D dengan fase 1 frame GPU pre-warm off-screen (`phase: 'prime'`) agar pembangunan mesh & kompilasi shader tidak memotong durasi animasi, lalu meluncurkan motor lama keluar penuh ke kiri dan motor baru masuk mulus dari kanan layar bersama bayangan kontaknya (`SWAP_OUT_MS = 260`, `SWAP_IN_MS = 680`).
+- **Validasi & Koreksi Manusia:**
+  - `npm.cmd run build` lulus, `node --test tests/*.test.js` lulus **112/112**.
+  - Uji Chrome CDP (`1440×900`, `1920×1080`, `390×844`): **0 px** celah garis penghubung ke kartu di desktop standar & lebar, **0 px** overflow/scrollbar flash pada `ModelPicker`, morph tutup pas pilih motor bersih di desktop & mobile, dan **0 error** konsol/halaman.
+
+### [2026-12-29] Redesign `#estimasi` & Penyelarasan Skala Tipografi Lintas Seksi
+- **Masalah / Target:** Judul `h2` di seksi utama (`#cek-oli`, `#estimasi`, `#info-bengkel`) terlalu besar (`clamp(38px, 6vw, 106px)`), kartu gelap `Nota estimasi` terasa kopong karena lebar `lg:col-span-5` + tinggi paksa `502px`, ada ruang kosong putih di atas kartu Nota, scrollbar sempit terjepit di `Semua (12)`, box kosong raksasa di `Servis Besar (2)`, radius sudut campur-aduk, tombol `Detail & opsi` terlalu berat di tiap kartu, judul kartu tidak bisa diklik, dan referensi `selectedModel` tidak terdefinisi pada modal `Overheat & Radiator`.
+- **Hasil Teknis:**
+  - `src/index.css`, `src/styles/grid-edition.css`, `src/components/workshop-story.css`, `src/components/footer.css`, `src/modules/anatomy/anatomy.css`, dan `src/styles/workshop-services.css`: menurunkan skala `h2.font-display` dan `.chapter-title h2` ke `clamp(28px, 3.1vw, 44px)` (`font-weight: 500`), subjudul `h2 + p` ke `clamp(14px, 1.02vw, 16px)`, serta merapikan proporsi `.story-copy`, `.footer-panel`, `.footer-intro p`, `.drop-surface h2`, dan `.visit-layout h3`.
+  - `src/components/ui/FilterGrid.jsx`: mengekspor `FilterGridChips` agar tab kategori dapat duduk di toolbar penuh bersama pill motor, mengganti bentuk tab menjadi `rounded-[8px]` selaras Grid Edition, serta menambah prop `hideChips`, `gridId`, dan `autoHeight` (menghapus tinggi paksa dan scrollbar internal bersarang).
+  - `src/modules/estimator/ServiceEstimator.jsx` & `src/styles/workshop-services.css`: menyatukan toolbar 1 baris (tab kategori kiri + pill motor kanan), menghapus teks jargon *"Kotak centang masuk nota · Detail & opsi baca-saja"*, mengubah split menjadi `lg:col-span-8` + `lg:col-span-4` (`lg:items-start`) dengan kartu Nota sticky matte obsidian tanpa efek glow kursor, merangkum motor & durasi menjadi 1 strip 2 kolom kompak, meratakan harga item di kanan sejajar tombol hapus, mengganti total kosong `'—'` menjadi `'Belum ada layanan'`, menjadikan seluruh baris atas kartu (judul + checkbox) dapat diklik, mengubah `Detail & opsi` menjadi link ghost bersih, menyamakan radius sudut (`8px`/`10px`/`12px`), menghapus ~300 baris CSS lama tak terpakai, mengganti panah teks `→` dengan `ChevronRight`, dan memperbaiki bug `selectedModel` pada layanan `Overheat & Radiator`.
+- **Validasi & Koreksi Manusia:**
+  - Digabungkan bersih dengan pembaruan `origin/main` (`3f1f4de`), mempertahankan seluruh animasi spring morph `motion/react` dan embed Google Maps + jadwal 7 hari.
+
+
+### [2026-12-29] Audit Hak Cipta & Kepatuhan E-Guidebook VIBEIT 2026
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Memastikan seluruh kode, aset media, font, dependensi, dan dokumentasi publik memenuhi ketentuan hak cipta serta transparansi aset pada E-Guidebook VIBEIT 2026 sebelum publikasi repositori.
+- **Hasil Teknis:**
+  - Menghapus kode mati `paaspopTransition.js` beserta unit test dan komentar sisa terkait.
+  - Mengganti foto trail dan lanyard dengan foto asli Berkah Jaya Motor dari `foto-bengkel-tambahan/` tanpa menyertakan foto toko tetangga.
+  - Mengecualikan folder referensi, aset mentah, dan file usang ke `.gitignore` agar repositori publik tetap bersih.
+  - Menambahkan [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) yang merangkum lisensi MIT (kode adaptasi UI & utilitas), `OFL-1.1` (font aktif maupun tidak terpakai), paket NPM, asal-usul aset foto asli vs ilustrasi AI vs mesh prosedural/SVG, status verifikasi `studio.hdr`, dan disclaimer merek dagang.
+  - Memperbarui [README.md](../README.md) agar selaras dengan kondisi situs Berkah Jaya Motor Purwokerto saat ini (Arcawinangun, Purwokerto Timur; hero pintu garasi & live status WIB; galeri interaktif; Tentang + `LanyardBadge`; Anatomi Motor 3D 12 model; kalkulator oli & perawatan berkala + `.ics`; estimasi servis + nota + Brief WA; peta Google Maps embed, jadwal 7 hari, pola keramaian, FAQ; Asisten Tanya Motor) serta menambah tautan ke `THIRD_PARTY_NOTICES.md`.
+- **Validasi & Koreksi Manusia:**
+  - Memeriksa kembali bahwa informasi identitas bengkel, kontak, dan catatan `studio.hdr` tetap jujur dan sesuai fakta di repositori.
+
+### [2026-12-29] Penyesuaian Proporsi `#info-bengkel` (`Lokasi & jam buka`) agar Fit di Layar Laptop
+- **Masalah / Target:** Blok `Lokasi & jam buka` terlalu tinggi di layar laptop (~`1366×700`) sehingga iframe peta, kartu alamat gelap, daftar 7 hari jam operasional, pola keramaian, dan catatan pembayaran tidak muat dalam satu viewport serta bagian bawahnya terpotong.
+- **Hasil Teknis:**
+  - `src/components/WorkshopInfoSection.jsx`: merapikan ukuran ikon `lucide-react` dan membungkus bagian `Pembayaran di bengkel` ke dalam blok `.visit-payment` yang ringkas, serta menyesuaikan jarak sebelum `Cara kerja kami` dan `Pertanyaan umum` (`mt-10 lg:mt-12`).
+  - `src/styles/workshop-services.css`: merampingkan padding atas `#info-bengkel`, menyelaraskan radius kartu (`12px` / `8px` / `6px` Grid Edition), menurunkan tinggi iframe peta ke `clamp(210px, 21vw, 265px)`, mengubah jadwal 7 hari menjadi grid 2 kolom di desktop (otomatis 1 kolom di `<= 560px`), memadatkan baris `.crowd-list` dan kartu `.visit-live`, serta memastikan kartu kanan dan kiri seimbang.
+- **Validasi & Koreksi Manusia:**
+  - Menjalankan `node --test tests/*.test.js`, `npm run build`, dan inspeksi visual browser pada `1366×700`, `1440×900`, `390×844`, dan `360×740`.
+
+### [2026-12-29] Desain & Integrasi Brand Logo `Wrench Hex` (Grid Edition Monochrome)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Mengganti sistem tanda merek yang sebelumnya terpisah-pisah (`wheel.svg`, teks `<text>BJM</text>`, `berkah.svg`, dan sproket generik lanyard) dengan satu logo vektor orisinal yang kuat nuansa bengkelnya, selaras dengan tema aktif *Grid Edition* (`#090909` / `#dedfd9` / `#ffffff`, tanpa aksen merah).
+- **Strategi AI / Iterasi Desain:**
+  - Menyusun *Master Brand Sheet* interaktif (`design/brand-sheet.html`) berisi 6 opsi vektor pure `<path>` (3 simbol bengkel non-tipografi: `Wrench Hex`, `Piston Crown`, `Disc Caliper`; plus 3 ligatur `BJM` menyatu: `Cradle Ligature`, `Monolith Block`, `Tubular Ribbon`) dengan uji kontras 4 permukaan *Grid Edition*, tab favicon `16px`, avatar chatbot, navbar dark/light, dan nota berstempel 3 warna tinta.
+  - Memilih **`Wrench Hex`** (kunci pas `45°` mengunci mur heksagonal mengambang + lubang hex di gagang) untuk integrasi penuh monokrom `currentColor`.
+- **Hasil Teknis:**
+  - `src/components/BrandMark.jsx`: mengganti `<text>BJM</text>` dengan komponen SVG `Wrench Hex` murni (`viewBox="0 0 64 64"`) dan mengekspor konstanta path tunggal (`WRENCH_HEX_TRANSFORM`, `WRENCH_HEX_BODY_PATH`, `WRENCH_HEX_NUT_PATH`).
+  - `public/berkah.svg` & `public/404.html`: mengganti ikon dengan `Wrench Hex` adaptif light/dark (`prefers-color-scheme`) dan menyelaraskan favicon `404.html` dari `wheel.svg` ke `berkah.svg`.
+  - `src/components/navbar.css` & `src/components/tour.css`: menyesuaikan rasio `.workshop-emblem` (`1.55em`, `1 / 1`) untuk `Navbar` + `Footer` dan proporsi `.monitor-mark` (`min(22cqw, 40cqh)`).
+  - `src/components/AssistantShell.jsx` & `src/styles/assistant.css`: menampilkan `BrandMark` `20×20px` di dalam `.bjm-ai-mark` (`34×34px`) tanpa mengubah kontrak props `{ workshop, activeContext, onApplySuggestion }`.
+  - `src/components/WorkshopStory.jsx`, `src/components/workshop-story.css`, & `src/components/ui/LanyardBadge.jsx`: menampilkan `Wrench Hex` di sisi belakang kartu ID (`bjm-badge-mono`) dan pada pola sablon tali lanyard melalui `Path2D`.
+  - `src/components/ModularMark.jsx`: mengganti sumber `<text>BJM</text>` dengan path `Wrench Hex` tunggal (`120×120`).
+  - `public/og.png`: merender ulang kartu *Open Graph* `1200×630` selaras dengan estetika *Grid Edition* dan logo `Wrench Hex`.
+- **Validasi & Koreksi Manusia:**
+  - Akan diverifikasi lewat `node --test tests/*.test.js`, `npm run build`, serta uji visual browser desktop (`1440×900`) dan mobile (`390×844`, `360×740`).
+
+### [2026-12-29] Galeri setelah slogan
+- Mengadaptasi tata letak foto bagian Panitia ardanprem.space melalui REA. Delapan cetakan statis menggantikan animasi roda dan komponen jatuh. Efek kertas kotak-kotak mengikuti kursor pada foto miring.
+- Uji Chrome 360×740, 390×844, 820×900 dan 1440×900 tanpa overflow horizontal. Build terpisah berhasil dan 117 tes lulus.
+
+### [2026-12-29] Penyelarasan animasi antarmuka
+- Sorotan navigasi mengikuti ukuran baris. Perpindahan bagian menunggu pengganti sementara React Suspense dan dapat dihentikan dengan input pengguna.
+- Kartu anatomi bergerak dari titik yang dipilih ke posisi kartu hasil pengukuran layar. Waktu pergantian model 3D, panel motor, filter estimasi dan kalkulator diselaraskan. Pergantian komponen memakai pergeseran pendek tanpa memiringkan teks.
+- Chrome 360×740 (gerakan dikurangi), 390×844 dan 1440×900. Tujuan estimasi dan oli berada tepat di bawah header, selisih di bawah 1 px. Uji kartu, pilihan model, filter dan pergantian komponen berulang. Build berhasil dan 117 tes lulus.
+
+### [2026-12-29] Animasi pembukaan footer
+- Saat digulir, sisi kanan bagian FAQ terangkat bertahap hingga 5 derajat dan membuka footer lama. Warna, isi dan tata letak footer dipertahankan.
+- Chrome 360×740, 390×844, 1440×900 dan 1920×960. Build berhasil dan 117 tes lulus.
+- Revisi lanjutan atas permintaan pengguna mengembalikan animasi footer sebelumnya dan menghapus efek miring pada FAQ.
+
+### [2026-12-29] Foto galeri bisa digeser
+- Foto mengikuti mouse, sentuhan, atau tombol panah. Foto aktif naik ke depan dan meluncur saat dilepas, dengan batas area galeri dan opsi Rapikan foto. Efek hover kertas tetap aktif.
+- Chrome 360×740, 390×844, 820×900 dan 1440×900. Uji geser, susun ulang, gulir dari keterangan foto dan hover. Build berhasil, 117 tes lulus.
+
+### [2026-12-29] Navbar membulat dan animasi menu
+- Bingkai menu membuka dari tombol navigasi selama 620 ms dan menutup ke tombol selama 460 ms. Logo dan nama tetap di posisi yang sama. Teks tombol berganti langsung dan ikon garis berubah menjadi silang.
+- Chrome 1440×900 dan 390×844 memperlihatkan perubahan bingkai di tengah transisi. Mode pengurangan gerak 360×740 membuka dan menutup langsung.
+
+### [2026-12-29] Sinkronisasi dengan main e9f12e2
+- Menggabungkan desain estimasi dan filter terbaru dengan transisi lokal. Empat foto galeri memakai aset pengganti dari tur/bjm-trail.
+- Chrome 360×740, 390×844 dan 1440×900 memuat delapan foto, mendukung geser, dan berhasil membuka estimasi melalui navbar serta berpindah kategori. Build berhasil, 112 tes lulus.
+
+### [2026-12-29] Pisahkan logo dan tombol navigasi
+- Logo dan nama di kiri, kontrol menu di kanan, masing-masing dengan bingkai sendiri. Chrome 360×740, 390×844 dan 1440×900 menunjukkan posisi kedua kontrol tetap saat menu dibuka, ditutup, dan berpindah ke info bengkel.
+
+### [2026-12-29] Transisi ke anatomi
+- Menghapus efek belah tengah. Bagian Tentang bengkel bergulir ke atas dan memperlihatkan motor dari bawah. Uji Chrome 1440×900, 390×844 dan 360×740 tanpa celah di pertemuan bagian. Kartu motor dapat dibuka, build berhasil dan 112 tes lulus.
+
+### [2026-12-29] Hero meja kerja 3D
+- Mengadaptasi pola fokus objek dan transisi gulir Oryzo untuk cakram rem, kunci pas, mur dan soket yang dimodelkan di Three.js. Cahaya, pantulan dan bayangan berubah saat benda diputar atau digeser. Gulir melewati lubang cakram menuju tur bengkel.
+- Tekstur meja dan ilustrasi cadangan dibuat dengan ImageGen. Mode reduced motion dan perangkat tanpa WebGL mendapat komposisi statis. Status operasional dan tautan estimasi tetap tersedia.
+- Chrome Playwright 1440×900, 390×844 dan 360×740 tanpa overflow horizontal. Uji drag desktop, gulir dua arah, mode reduced motion dan tautan estimasi. Build berhasil dengan peringatan ukuran chunk. Seluruh 112 tes lulus. Performa di HP fisik belum diukur.
+
+### [2026-12-29] Transisi langsung ke slogan
+- Menghapus video masuk.mp4, adegan monitor, teks perantara dan petunjuk putar di bawah hero. Cakram tetap interaktif dan langsung menampilkan animasi slogan saat digulir.
+- Uji Chrome 1440×900, 390×844 dan 360×740 mencakup hero, slogan dan galeri. Build berhasil.
+
+### [2026-12-30] Meja ukur, transisi dan sisa pakai
+- Menyesuaikan palet dengan sampel pengguna. Permukaan baca memakai krem terang dan indikator kondisi mempertahankan warna semantik. Meja kayu (tekstur ImageGen) diberi alas ukur, guratan logam dan obeng 3D beralur yang bisa diseret.
+- Memperhalus peralihan dari gambar teknik ke cakram, menyelaraskan pusat putar, mengarahkan judul ke lambang navigasi dan menutup menu ke tengah. Mengganti garis atas bab layanan dengan gelombang.
+- Menyamakan angka, jarum, busur, dan indikator komponen dengan sisa interval menurut batas waktu atau jarak yang tercapai lebih dulu.
+- Chrome 1440×900, 390×844, 360×740 tanpa luapan mendatar. Uji input 15 → 40 → 80 → 15 km/hari menghasilkan sisa 25 → 10 → 0 → 25 persen pada contoh BeAT dengan 45 hari sejak ganti oli. Uji kampas rem menunjukkan 37% pada kedua indikator. Navigasi HP diuji dengan emulasi sentuh. Build berhasil dengan peringatan ukuran chunk dan 125 tes lulus.
+
+### [2026-12-30] Bingkai logo, navigasi dan konsistensi loading
+- Menghasilkan satu ilustrasi cakram sejak HTML pertama dari geometri bersama. React menunggu putaran selesai dan sinyal siap hero, dengan batas waktu cadangan. Mengubah kedalaman dudukan cakram untuk menghilangkan bintik pada sambungan baja dan tembaga.
+- Menggerakkan tiga kata judul ke satu baris sebelum masuk ke bingkai yang meluncur dari kiri. Di HP judul sudah satu baris sejak awal. Saat menu dibuka, tampilan aktif mengecil ke tengah dan menu masuk dari tepi. Tujuan yang dipilih membesar dari tengah. Mode gerakan minimal dan browser tanpa View Transition berpindah langsung.
+- Menyatukan palet dari hero hingga footer, termasuk galeri, navigasi, kalkulator, estimasi dan asisten. Warna indikator kondisi dipertahankan.
+- Uji Chrome pada 1440×900, 390×844 dan 360×740. Dua pemuatan pada server pengembangan dan dua pada hasil build masing-masing memakai satu elemen rotor dengan posisi dan ukuran tetap sampai hero siap. Verifikasi animasi buka dan tutup, kembali ke beranda, Escape serta mode gerakan minimal. Build berhasil dengan peringatan ukuran chunk di atas 500 kB. Semua 126 tes lulus.
+
+### [2026-12-30] Penyatuan cakram dan pembacaan indikator servis
+- Menyelaraskan rotasi cakram WebGL dengan ilustrasi yang sedang berputar. Logam mulai terlihat sebelum putaran berakhir. Lapisan di sekitar cakram tetap menutup peralatan sampai garis ilustrasi selesai memudar. Tekstur kayu dimuat lebih awal pada mode animasi.
+- Menghilangkan jeda terpisah pada jarum, angka jarak, dan pengukur komponen. Busur, jarum dan persentase memakai sisa interval terkecil dari batas waktu dan jarak. Ringkasan memisahkan sisa kedua batas dari estimasi jarak hingga servis. Perhitungan mingguan mempertahankan pecahan jarak sebelum pembulatan.
+- Chrome 1440×900, 390×844 dan 360×740 tanpa luapan horizontal, termasuk simulasi penundaan tekstur 2,7 detik. Sudut jarum diverifikasi langsung setelah perubahan input. Contoh BeAT 45 hari, 15 km/hari menghasilkan sisa jarak 66%, sisa waktu 25% dan estimasi 225 km sampai jadwal. Pada 40 km/hari batas jarak menentukan sisa 10% atau 200 km. Semua 129 tes lulus. Build berhasil dengan peringatan ukuran chunk.
+
+### [2026-12-30] Loading pada tautan bagian
+- Memperbaiki loading yang terlewat saat memuat ulang tautan bagian. Setelah putaran selesai, navigasi mengarahkan pengguna ke bagian tujuan tanpa menunggu renderer hero di luar layar. Preferensi pengurangan gerakan tetap dihormati.
+- Uji refresh Chrome pada beranda 1440×900, #cek-oli 390×844 dan #estimasi 360×740. Loader muncul lalu hilang dan posisi tujuan sesuai, tanpa luapan mendatar.
+
+### [2026-12-30] Refresh kembali ke hero
+- Saat refresh, hapus fragmen bagian dan nonaktifkan pemulihan posisi gulir sebelum hero dimuat. Tautan yang baru dibuka tetap menuju bagian tujuan.
+- Uji Chrome dari perawatan (390×844), estimasi (360×740) dan lokasi (1440×900). Ketiganya menampilkan loading, menyatukan cakram dengan hero 3D dan berhenti di posisi gulir nol. Parameter URL tetap ada. Build berhasil.
+
+### [2026-12-30] Loading di Vercel
+- Uji Chrome sentuh pada situs produksi menunjukkan skrip pembuka inline diblokir oleh CSP. Memindahkannya ke /hero-boot.js di origin situs agar loading dan reset posisi berjalan tanpa mengubah CSP. Build berhasil.
+
+### [2026-12-30] Identitas Logo Seri Poros Terkunci (Brand Sheet & Implementasi Penuh)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, sinkron dengan `e92381a`)
+- **Masalah / Target:** Mengembangkan referensi logo **Seri Poros Terkunci** (Konsep 01 `CNC Flush Fit` & Konsep 02 `Chrome Groove Pro`) menjadi Brand Sheet responsif 4 tingkat yang selaras dengan palet **Pine & Copper** (`e92381a`), lalu menerapkannya di seluruh permukaan website.
+- **Hasil Teknis:**
+  - `design/brand-sheet.html`: Brand Sheet lengkap memuat perbandingan #01/#02, blueprint konsentris `64×64` (celah seragam `3.0u`), hierarki responsif 4 tingkat (favicon, badge AI/lanyard, lockup navbar/footer, stempel 1-warna), palet terkalibrasi (`#f06d2e`, `#c44d18`, `#0f2323`, `#db9f75`, `#faf5ea`, `#eae4d5`), dan tombol unduh `.svg`.
+  - `src/components/BrandMark.jsx`: path SVG kanonik (`POROS_GEAR_PATH`, `POROS_WRENCH_FLUSH_PATH`, `POROS_WRENCH_PRO_PATH`, `POROS_NUT_FLUSH_PATH`, `POROS_NUT_PRO_PATH`) dengan mode dua warna (`--brand-mark-accent` + `currentColor`) serta mode `mono`.
+  - `src/components/Navbar.jsx`, `src/components/navbar.css`, & `src/components/Footer.jsx`: mengganti `<span className="workshop-emblem" />` berbasis CSS `mask` (sebelumnya hanya 1 warna) menjadi inline `<BrandMark variant="pro" className="workshop-emblem" />` tanpa mengubah `.bjm-brand-word` maupun `transform: translateX(var(--frame-x, 0px))`.
+  - `public/berkah.svg`: favicon adaptif 2 warna (`CNC Flush Fit`) untuk tab terang (`#c44d18` + `#0f2323`) dan gelap (`#f06d2e` + `#faf5ea`).
+  - `src/components/AssistantShell.jsx` & `src/styles/assistant.css`: ikon asisten 34px memakai `variant="flush"` dua warna (kontrak props tidak diubah).
+  - `src/components/WorkshopStory.jsx`, `src/components/workshop-story.css`, `src/components/ui/LanyardBadge.jsx`, & `src/components/ModularMark.jsx`: memperbarui kartu belakang lanyard (`variant="pro"`), stempel tali tenun `Path2D` (`flush` 1-warna), dan modul animasi lensa.
+  - `public/404.html` & `public/og.png`: diselaraskan ke tema Pine `#0f2323` + Oranye `#f06d2e` / `#db9f75` dengan logo `Chrome Groove Pro`.
+- **Validasi & Koreksi Manusia:**
+  - `git pull --ff-only origin main` menyinkronkan 32 file dari `e92381a` terlebih dahulu sehingga palet logo dikalibrasi ulang ke `--pine` `#0f2323` dan `--paper` `#faf5ea` (footer kini gelap, bukan krem).
+  - Menjalankan `node --test tests/*.test.js`, `npm run build`, serta verifikasi screenshot Chrome untuk Brand Sheet, `og.png`, `404.html`, dan hasil build produksi.
+- **Follow-up Koreksi Arsitektur Logo Kontekstual (Footer Signature Lockup & Stempel Bulat Nota):**
+  - `src/components/BrandMark.jsx`: menambah komponen `BrandStamp` (stempel karet bulat resmi `120×120` dengan `<textPath>` melingkar `BERKAH JAYA MOTOR` & `EST. 2020 · PURWOKERTO` + emblem `Flush` 1-warna di tengah, ID `<defs>` unik via `useId()`).
+  - `src/components/Footer.jsx`, `src/components/footer.css`, & `src/components/navbar.css`: mengganti lockup polos footer menjadi **Full Signature Lockup** (plinth gelap `54×54px` dengan `BrandMark variant="pro"` `36px` + wordmark `Chakra Petch` + subline `EST. 2020 · PURWOKERTO`), dan melepas `.footer-brand` dari selector bersama `.bjm-home`.
+  - `src/modules/estimator/ServiceEstimator.jsx` & `src/styles/workshop-services.css`: menambah mark cetak monokrom `BrandMark variant="flush" mono` pada Kop Nota Estimasi dan mengganti kotak stempel teks dengan **`BrandStamp` bulat resmi** berwarna tinta `#9a3e14` (`padding-right: 90px` saat terstempel agar bebas tabrakan dengan nominal total).
+  - `design/brand-sheet.html`: diperbarui 1-ke-1 menampilkan Signature Lockup Footer, Stempel Bulat 3 tinta + pratinjau Nota, serta tombol unduh `bjm-stempel-bulat.svg`.
+
+### [2026-12-30] Audit & Hardening Keamanan, UI/UX, Aksesibilitas & Anatomi 3D (`fix/ui-ux-security-audit`)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, worktree terisolasi di atas `origin/main` `e2e39b1` — 3 spesialis paralel ringan)
+- **Masalah / Target:** Mengaudit dan memperbaiki celah keamanan (termasuk `Permissions-Policy: microphone=()` yang memblokir Voice AI di produksi), bug UI/UX, aksesibilitas (kontras WCAG AA, `44px` target sentuh, `16px` input mobile, focus trap & `Escape` bertingkat), serta kebocoran/recovery WebGL pada kode terbaru `e2e39b1` tanpa mengganggu working tree lokal `main`.
+- **Hasil Teknis:**
+  - **Keamanan & Stabilitas (`vercel.json`, `api/chat.js`, `api/transcribe.js`, `src/utils/icsGenerator.js`, `src/utils/waBrief.js`, `src/utils/liquidGlass.js`, `src/components/benchScene.js`, `src/components/Workbench.jsx`, `src/components/HeroLoader.jsx`, `src/components/WorkshopGalleryWall.jsx`, `src/utils/scrollLock.js`, `tests/security.test.js`):** mengubah `Permissions-Policy` menjadi `microphone=(self)`, menutup bypass rate-limit IP kosong + eviksi FIFO `MAX_RATE_ENTRIES`, menambah `nosniff`/`Allow: POST`/validasi `Content-Type` eksak & comma-split `x-forwarded-host`, sanitasi karakter kontrol/bidi/zero-width & batas payload raw base64, pembatalan sleep `429` & response body, pelipatan baris RFC 5545 UTF-8 75-oktet + `crypto.randomUUID()` `.ics`, sanitasi & batas panjang pesan/nomor WA, menghapus dead code `innerHTML` di `liquidGlass.js`, menambah `webglcontextlost`/`restored` + pelepasan listener di `benchScene.js`, guard boot `HeroLoader.jsx`, `pointercancel` di `WorkshopGalleryWall.jsx`, ref-counting `scrollLock.js`, dan unit test keamanan baru.
+  - **UI/UX & A11y (`OilCalculatorSection.jsx`, `AssistantShell.jsx`, `ObsidianDatePicker.jsx`, `BriefBar.jsx`, `ServiceEstimator.jsx`, `LanyardBadge.jsx`, `Navbar.jsx`, `morphNavigate.js`, `WorkshopStory.jsx`, `index.css`, `assistant.css`, `workshop-services.css`, `footer.css`):** guard `isHydratedRef` & validasi ketat `localStorage` (`SEC-06`), `??` agar tanggal kosong tidak kembali ke default, `role="alert"` + pesan error tanggal masa depan, guard race `getUserMedia` + `rec.abort()` + sanitasi transkrip suara & batas 600 karakter (`SEC-07`), `Escape` global + focus trap dialog (`AssistantShell`, `ObsidianDatePicker`, `ServiceEstimator`, `ModelPicker`/overlay `#anatomi`), `inert` pada drawer tertutup, `lostpointercapture` di `LanyardBadge`, guard `showModal()`/`close()` + offset `.workshop-chapter`, sumber jam tunggal dari `workshop.hoursSummary`, input mobile `16px`, target sentuh `>= 44px`, kontras WCAG AA, placeholder singkat mobile di `AssistantShell`, dan penghapusan `!important` non-reduced-motion di CSS layanan.
+  - **Anatomi 3D (`App.jsx`, `MotorcycleAnatomy.jsx`, `studio.js`, `anatomy.css`, `liquid-glass.css`, `anatomyCollection.js`):** sinkronisasi `vehicleType`/`modelId` (`beat` default & dua arah), deduplikasi nama motor di Brief WA, `stopPropagation()` backdrop overlay katalog, pin 2D fallback di dalam `.orb-image` + sembunyi `.orb-leader`, poster eager & pill loading 3D, disposisi material asli `origMaterials` + `webglcontextlost`/`restored` + guard `label` di `studio.js`, sticky header & chip grid katalog, `Escape` bertingkat, `>= 44px` target sentuh, dan `0` `!important` di `anatomy.css` / `liquid-glass.css`.
+- **Validasi & Koreksi Manusia:**
+  - Pemeriksaan Chrome headless ringan berurutan (`1440×900` & `360×740`): **0 error konsol**, **0 exception**, **0 error HTTP**, **0 px overflow**, **0 input `< 16px` mobile**, `videoCount: 0` di mobile, `#anatomi` mode `3d` aktif dengan poster siap, `estDrawerInert: true`, seluruh `target="_blank"` memiliki `rel="noopener"`, serta inspeksi visual screenshot hero, kalkulator oli, estimasi servis, anatomi 3D, dan asisten AI.
+  - `node --test tests/*.test.js` dan `npm run build` dijalankan di worktree sebelum commit & push ke `origin/fix/ui-ux-security-audit`.
+
+### [2026-12-30] Animasi staged UI, frosted glass Asisten AI & velocity tilt slider
+- Menerapkan animasi `staged-ui-motion` (lebar 650 ms `cubic-bezier(0.2, 0, 0, 1)`, tinggi +120 ms selama 650 ms `cubic-bezier(0.3, 0.65, 0.05, 1)`, dan item/tautan 1 dtk selisih 6 ms `cubic-bezier(0.19, 1, 0.22, 1)`) ke Asisten AI (termasuk seluruh tombol saran & FAQ) serta seluruh menu/dropdown/sheet/modal (`BriefBar`, `ObsidianDatePicker`, `ComponentPicker`, `OilCalculatorSection`, `ServiceEstimator`, `MotorcycleAnatomy`), sambil mempertahankan animasi khusus hero dan navigasi utama.
+- Menambahkan tampilan *almost-white frosted glass* (`backdrop-filter: blur(26px) saturate(145%)`) khusus panel Asisten AI dengan fallback opak pada mode pengurangan transparansi, dan menyalin skill `staged-ui-motion` ke Antigravity.
+- Menambahkan animasi **velocity tilt** berbasis pegas (`±24°`, 60fps `requestAnimationFrame`) pada slider jarak pakai (`UsageSlider`) di bagian Perawatan berkala.
+- Menyatukan transisi View Transition zoom-center (`data-section-jump`) ke semua tombol/tautan lintas section (plakat `OPEN/CLOSED` dan tombol `Cek biaya servis` di Hero, logo Beranda di Navbar, tombol `Lihat estimasi servis` di Lokasi bengkel, tautan layanan & `Kembali ke atas` di Footer, serta tombol aksi Asisten AI) agar berpindah halus tanpa fast-scroll mendadak.
+- Menghaluskan pergantian komponen pada bagian Perawatan berkala: mengganti efek kloning kartu penuh dengan indikator tab spring geser (`layoutId`), animasi jarum/busur/persentase/indikator komponen tersinkronisasi lewat satu pegas 60fps `requestAnimationFrame` (tetap instan saat slider digeser), serta transisi arah konten dan telemetri (`AnimatePresence`) tanpa kilatan bingkai.
+- Memperbaiki animasi pemilih motor & modal pada Estimasi servis (`#estimasi`), Anatomi motor (`#anatomi`), dan Navigasi (`#bjm-menu`): mengganti drawer pemilih motor berbasis reflow menjadi popover mengambang 60fps bertahap dua arah (`staged-ui-motion`), menghapus konflik animasi CSS `both` pada backdrop modal (`est-backdrop`, `orb-overlay`, `orb-guide-portal`) agar bayangan belakang tidak berkedip saat ditutup, menyelaraskan `ModelPicker` & perpindahan bagian Anatomi dengan `staged-ui-motion`, serta memperlambat dan menghaluskan perpindahan hover bar/warna teks/titik aktif di menu Navigasi (`620 ms` / `480 ms`).
+- Merapikan tampilan minimalis pada Galeri Bengkel (judul besar `GALERI BENGKEL` saja tanpa eyebrow, counter `01/09`, maupun keterangan di foto/samping, sudut foto tajam `0px`, dan garis tepi putus-putus krem kontras tinggi), menghapus subjudul panjang pada Perawatan berkala, Estimasi servis, dan Lokasi bengkel, serta meluruskan perataan teks lead hero (`Motor susah hidup / atau rem mulai berdecit?`) dengan memperbaiki spasi `inline-block` dan `text-wrap: balance`.
+
+### [2026-12-30] Perkakas dan animasi cakram di hero
+- Memperjelas pantulan baja, guratan dan cap kunci pas, bibir dan ulir mur, ujung pipih obeng serta tekstur karetnya. Bayangan kontak mengikuti bentuk perkakas dan bayangan bergerak juga jatuh di permukaan cakram.
+- Memperbaiki deteksi hover dan titik pegang. Perkakas yang bertumpuk memakai urutan seret dan perkiraan tinggi tiap benda. Saat menggulir, interaksi dilepas dan tiap perkakas bergerak keluar layar, termasuk yang ditaruh tepat di poros. Saat kembali ke atas, posisi terakhir dipertahankan.
+- Chrome pada 1440×900, 390×844 dan 360×740 tanpa luapan horizontal. Uji tumpukan kunci pas, mur dan obeng di atas cakram, gulir saat menyeret, serta pembalikan arah. Uji build pada emulasi sentuh 390×844 mencakup seret horizontal, gulir vertikal dan mode pengurangan gerak. Sebanyak 143 tes Node lulus. Build berhasil dengan peringatan ukuran berkas Three.js dan indeks utama di atas 500 kB.
+
+### [2026-12-30] Finishing cakram dan titik tumpu perkakas di hero
+- Menambahkan guratan bubut serta pantulan pada baja dan dudukan oranye, tepi poles pada lubang, serta enam kepala baut berkunci segi enam. Geometri yang berulang menggunakan instancing.
+- Menghitung tinggi dan kemiringan perkakas dari tumpuan di sepanjang badan, posisi pusat massa, permukaan cakram yang miring dan kepala baut. Saat dilepas, ujung bebas turun ke meja dengan percepatan gravitasi dan bayangan menyesuaikan ketinggian setempat. Benturan memakai pendekatan penampang untuk menjaga simulasi tetap ringan.
+- Uji Chrome pada 1440×900, 390×844 dan 360×740. Ujung bebas menyentuh meja saat mur berada di kiri maupun kanan. Pemeriksaan 348 titik pada tumpukan kunci, mur dan obeng menunjukkan jarak positif antarpermukaan. Uji pembalikan gulir, drag, hover dan putaran cakram pada build berhasil. Sebanyak 147 tes Node lulus. Vite masih memperingatkan ukuran berkas utama dan Three.js di atas 500 kB.
+
+### [2026-12-30] Momentum, benturan dan tumpukan perkakas
+- Menggunakan kecepatan dan arah seretan terakhir untuk menentukan luncuran dan putaran. Gesekan memperlambat gerak, sedangkan benturan meneruskan dorongan sesuai massa dan letak benturan. Mur dibatasi supaya tetap bisa diambil di tepi layar dan di sekitar tombol.
+- Mengganti perilaku tumpukan yang sebelumnya terkunci saat dilepas pelan. Perkakas yang bertumpu pada bagian sempit dapat miring, melorot dan mendorong benda di bawahnya. Ujung kunci yang ditopang mur dengan ujung lain di meja tetap stabil. Simulasi menggunakan pendekatan bidang kontak, tinggi, kemiringan dan arah lepas.
+- Uji Chrome dengan susunan dua kunci, obeng dan empat mur seperti tangkapan layar pengguna pada 1920×960, 390×844 dan 360×740. Tumpukan terurai dan berhenti. Uji seret langsung pada 1440×900 juga menunjukkan dua mur yang bertumpuk terpisah setelah dilepas. Uji lempar sentuh, gulir dan kembali ke hero. Sebanyak 156 tes Node lulus dan build berhasil dengan peringatan ukuran berkas utama dan Three.js di atas 500 kB.
+
+### [2026-12-30] Audit Bug 10 Subagent Paralel, Perbaikan Menyeluruh & Breakdown Jadwal Harian Footer
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, 10 subagent spesialis paralel)
+- **Masalah / Target:** Menemukan dan memperbaiki bug tersembunyi di seluruh lapisan aplikasi (API serverless, Asisten AI, Kalkulator Oli, Estimator Servis, DatePicker, 3D Workbench, 3D Anatomi, Shell/Navigasi, Galeri, CSS/A11y, dan integritas data), serta memecah jadwal buka di Footer menjadi rincian per hari Senin–Minggu berbasis `workshop.hours`.
+- **Hasil Teknis:**
+  - **API & Asisten AI (`api/chat.js`, `api/transcribe.js`, `src/components/AssistantShell.jsx`, `src/modules/assistant/*`):** memperbaiki stop manual rekaman suara `MediaRecorder` agar tidak membuang audio, pembaruan model transkripsi ke `gemini-3.5-flash-lite` dengan `thinkingConfig` & filter thought, urutan validasi origin sebelum rate-limiter, `try/catch` `req.body`, regex gejala yang tidak membajak keluhan umum, konteks 50 part 3D & alias `vario-125`/`vario-160`.
+  - **Brief WA, Kalkulator Oli & Estimator (`BriefBar.jsx`, `ObsidianDatePicker.jsx`, `OilCalculatorSection.jsx`, `ServiceEstimator.jsx`, `waBrief.js`, `oilCalculator.js`, `icsGenerator.js`, `App.jsx`, `ErrorBoundary.jsx`):** menambahkan tombol melayang `Brief WA` untuk pengguna Anatomi/Oli, proteksi *lone surrogate* agar `encodeURIComponent` bebas `URIError`, perbaikan focus trap & deadlock kalender, konsistensi WIB & kalender aman DST, safety disclaimer wajib selalu tampil, update tipe+model atomik, dan `ErrorBoundary` pada seksi lazy/3D.
+  - **3D Workbench, 3D Anatomi, Navigasi, Galeri & CSS/A11y (`benchScene.js`, `benchDynamics.js`, `benchMotion.js`, `studio.js`, `MotorcycleAnatomy.jsx`, `scrollLock.js`, `morphNavigate.js`, `HeroLoader.jsx`, `Navbar.jsx`, `WorkshopGalleryWall.jsx`, `LanyardBadge.jsx`, `RollingNumber.jsx`, `Footer.jsx`, `footer.css`, `anatomy.css`, `index.css`, `grid-edition.css`, `assistant.css`, `workshop-services.css`, `workshop-cursor.css`):** perbaikan `try/catch` rAF fallback 2D & `<canvas>` pointer-events, rebuild PMREM saat context restored, clamp `dt >= 0`, portal modal `.fleet-shade`/`.orb-overlay` ke `document.body`, stack tunggal `scrollLock`, perbaikan unhandled rejection ViewTransition, navigasi keyboard & swipe galeri, kontras `:focus-visible` WCAG AA, rincian jadwal **Senin–Minggu** (dengan penanda `Hari ini` WIB) di Footer, serta penambahan script `"test"` di `package.json`.
+- **Validasi & Koreksi Manusia:**
+  - `npm test` lulus **161/161** (termasuk 5 test regresi baru), uji DST `TZ=America/New_York` lulus **16/16**, dan `npm run build` sukses tanpa error.
+
+### [2026-12-31] Pembalikan Gauge Perawatan Berkala (0%→100% Redline) & `wearBasis` per Komponen
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Pada kalkulator `#cek-oli`, tampilan `Sisa pakai (100%→0%)` membuat busur merah hampir hilang saat kondisi paling darurat dan arah jarum berlawanan dengan slider jarak. Selain itu, komponen mekanis ikut terkunci oleh batas hari padahal keausannya dominan jarak tempuh, dan label kaca intip oli tetap bertuliskan *"Keruh pekat"* meski pemicunya usia waktu.
+- **Strategi AI / Keputusan:**
+  - **Opsi A (`wearBasis`):** Memisahkan komponen menjadi `both` (cairan, oli, coolant, minyak rem, oli shock, aki, ban, rantai terbuka — mana tercapai lebih dulu antara km atau hari) dan `distance` (kampas rem, CVT/V-belt, busi, filter, throttle body/karbu, komstir, kopling, celah klep, filter oli — acuan utama jarak tempuh dengan batas hari sebagai pengingat cek visual berkala).
+  - **Psikologi Gauge (0% Baru → 100% Redline Merah di kanan):** Membalik jarum, busur, tick redline, dan indikator caliper agar searah dengan slider jarak serta menonjolkan urgensi merah di 80–100%.
+  - **Label & Kaca Intip Jujur:** Menampilkan caption kontekstual (`Terpakai` / `Usia pakai` + `Batas jarak` / `Batas hari` / `Acuan jarak`), label oksidasi usia (`Oksidasi usia · ganti`) saat oli dipicu waktu, serta catatan penjelasan mekanis yang jujur.
+- **Hasil Teknis:**
+  - `src/data/maintenanceSchedule.js`, `src/utils/oilCalculator.js`, `src/utils/workshopExperience.js`, `src/modules/oil/OilCalculatorSection.jsx`, `src/index.css`.
+  - Menambah unit test baru di `tests/oilCalculator.test.js` dan `tests/workshopExperience.test.js`.
+  - Mempertahankan string status `ALLOWED_OIL_STATUS` (`Aman`, `Persiapan Ganti`, `Sudah Saatnya Ganti`) dan kontrak `AssistantShell.jsx`.
+- **Validasi & Koreksi Manusia:**
+  - Menjalankan `npm test` dan `npm run build` setelah perubahan.
+
+### [2026-12-31] Merge `origin/main` ke `feat/Anatomi-3d-models`, Overlay CAD Wireframe & Rebuild Blueprint Honda Supra X 125 FI CW
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Branch `feat/Anatomi-3d-models` tertinggal jauh dari `origin/main` (tema Warm-Paper Grid Edition, `exploded.js`, `checkSpread` ketat, dan peningkatan `studio.js`), serta draf pertama `supraX125.js` memiliki siluet yang terputus/kotak dibandingkan foto referensi Honda Supra X 125 FI asli.
+- **Strategi AI / Keputusan:**
+  - Menyinkronkan `origin/main` ke `feat/Anatomi-3d-models` sambil mempertahankan seluruh model prosedural khusus (`vario125.js`, `mioM3.js`, `cb150r.js`).
+  - Memasang kembali generator mikro-relief PBR deterministik (`mattePaint`, `brushedMetal`, `stipplePP`), `arcUV` pada `loftRings`/`sheetShell`, serta tombol overlay **CAD Wireframe & Crease Edges** (`.orb-wireframe`, senada tema Warm-Pine/Peach).
+  - Membangun ulang total `src/modules/anatomy/models/supraX125.js` menggunakan datum blueprint tepat (`bodyVariants.js` `profiles[7]`, `07-1920.webp`) dan permukaan kontinu `models/panels.js` (`skin`, `slash`, `line`, `upholstery`, `optics`) dengan tekstur konformal `addSkinDecal` (`SUPRA X` + `PGM-FI`, `HONDA` + `125`, dan `Modern Panel Meter` emissive).
+- **Hasil Teknis:**
+  - `src/modules/anatomy/surfaces.js`, `studio.js`, `MotorcycleAnatomy.jsx`, `anatomy.css`, `bike.js`, `models/supraX125.js`, dan `tests/anatomyCollection.test.js`.
+  - Perbaikan UV mirroring `addSkinDecal` (`texU = d > 0 ? tU : 1 - tU`) agar tulisan `HONDA 125` dan `SUPRA X` terbaca lurus kiri-ke-kanan di kedua sisi serta posisi livery dinaikkan ke bidang atas *wedge* ekor.
+- **Validasi & Koreksi Manusia:**
+  - `npm test` lulus **174/174** (termasuk `checkSpread` raycast & `workArea` framing pada seluruh 12 model) dan `npm run build` sukses bersih.
+  - Inspeksi visual browser (`1440×900` & `390×844`) atas tampilan default, kiri, depan, kanan 3/4, kanan penuh, belakang 3/4, kokpit, overlay wireframe, dan ledakan Zona 0–3: 0 error aplikasi/WebGL, 0 luapan horizontal.
+
+### [2026-12-31] Perbaikan 7 Anotasi Visual & Kalibrasi Proporsi Honda Supra X 125 FI (`feat/Anatomi-3d-models`)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted, review visual langsung pengguna)
+- **Masalah / Target:** Menindaklanjuti 7 temuan visual pada dua tangkapan layar pengguna terhadap `supraX125.js`: bodi terlalu lebar (`gendut banget`), lampu utama menggantung rendah (`jatuh lampunya`), reflektor lampu utama bertumpuk (`2 mata ketumpuk`), tameng depan bertumpuk dengan pipa lampu posisi mencuat (`ketumpuk`), striping sayap bergelombang, kontur jok berpunuk di tengah (`gelombang`), dan *liner* bawah bodi belakang menonjol ke bawah (`benjol kebawah`).
+- **Hasil Teknis (`src/modules/anatomy/models/supraX125.js`):**
+  - Merampingkan skala sumbu-Z ke proporsi bebek Indonesia asli (`1 unit ≈ 2.4 mm`, ban `14.5/17.5`, garpu `±25`, spakbor `23`, batok stang `≤54`, tameng V-nose `≤54`, sayap `≤60`, bodi belakang `≤59`, rangka/swingarm/shock `±38`, rantai `48`, knalpot `-62`).
+  - Mengganti `optics()` yang bertumpuk dengan satu rakitan **owl headlamp** terpadu berposisi tinggi & rata di dalam batok stang (`y = 394..416`, 2 ruang reflektor parabola terpisah oleh sirip tengah di balik 1 lensa bening mulus).
+  - Menyatukan tameng V-nose depan ke satu *loft* kontinu (`loftRings` `arcUV: true`), menempelkan garis aksen emas/putih tepat pada permukaan loft, serta memasang *Dual Keen Winkers* rata di pipi kiri/kanan tameng tanpa pipa putih mencuat.
+  - Meluruskan garis striping sayap depan (`slash()`), meratakan kontur jok secara monoton naik (`split = null`) agar menyatu rapat ke bodi belakang, memangkas *liner* `matteTrim` dalam ekor agar tidak menonjol di atas shock belakang, serta menurunkan posisi tipografi `SUPRA X` ke tengah bidang bodi belakang agar terbaca penuh di sisi kiri maupun kanan.
+- **Validasi & Koreksi Manusia:**
+  - `npm test` lulus **174/174** (dilanjutkan verifikasi ulang `anatomyCollection.test.js` **26/26** pasca-polish) dan `npm run build` sukses bersih (`dist/assets/studio-a7kSG6qz.js`).
+  - Inspeksi visual browser (`1440×900`) pada sudut kiri murni, depan murni, depan-kiri 3/4, kanan murni, dan mode *wireframe* ON: ketujuh catatan pengguna teratasi, nol garis trim melayang, jok menempel rata, teks `SUPRA X` & `HONDA 125` terbaca lurus di kedua sisi, 0 error aplikasi/WebGL, 0 luapan horizontal.

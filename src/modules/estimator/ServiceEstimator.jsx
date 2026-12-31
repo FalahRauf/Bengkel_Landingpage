@@ -1,5 +1,36 @@
-import { useState } from 'react'
-import { Clock, Check, Package, MessageCircle, Info, ChevronDown } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { selectionSpring, panelEase } from '../../utils/motion'
+import {
+  Activity,
+  BatteryCharging,
+  Bike,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  CircleDot,
+  Clock,
+  Cog,
+  Disc3,
+  Info,
+  Layers,
+  MessageCircle,
+  Package,
+  PenLine,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Thermometer,
+  Wrench,
+  X,
+  Zap,
+} from 'lucide-react'
+import { FilterGrid, FilterGridChips, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
+import RollingNumber from '../../components/ui/RollingNumber.jsx'
+import BrandMark, { BrandStamp } from '../../components/BrandMark.jsx'
+import { workshop } from '../../data/workshop.js'
 import {
   serviceCategories,
   services,
@@ -8,20 +39,81 @@ import {
   formatRupiahRange,
 } from '../../data/services.js'
 import { oilSchedules, resolveVehicleModelLabel } from '../../data/oilSchedule.js'
+import {
+  VEHICLE_MODELS,
+  resolveVehicleModel,
+  formatActiveVehicleLabel,
+} from '../../data/vehicleCatalog.js'
+import { lockPageScroll } from '../../utils/scrollLock.js'
+import { getBayDurationMetrics, getSymptomPresets } from '../../utils/workshopExperience.js'
 
 const CUSTOM_PLACEHOLDERS = {
-  matic: 'Misal: Vespa Sprint, Burgman',
-  bebek: 'Contoh: Honda Astrea, Suzuki Shogun...',
-  sport: 'Contoh: Kawasaki W175, Honda Tiger...',
+  matic: 'Tulis merek & model, mis. Vespa Sprint',
+  manual: 'Tulis merek & model, mis. Kawasaki W175',
 }
 
+const SERVICE_ICONS = {
+  'paket-tune-up': Wrench,
+  'paket-cvt-anti-gredek': Cog,
+  'servis-injeksi-tb': Zap,
+  'servis-rem-ganti-kampas': Disc3,
+  'tambal-ban-isi-angin': CircleDot,
+  'rebuild-shock-depan': Activity,
+  'kaki-kaki-handling': Layers,
+  'perbaikan-kelistrikan-spul': BatteryCharging,
+  'atasi-overheat-waterpump': Thermometer,
+  'konsultasi-cek-keluhan': Search,
+  'top-overhaul': Wrench,
+  'full-overhaul': Cog,
+}
+
+const SHEET_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 function formatDuration(minutes) {
-  if (!minutes || minutes <= 0) return '~0 menit'
-  if (minutes < 60) return `~${minutes} menit`
+  if (!minutes || minutes <= 0) return '~0 mnt'
+  if (minutes < 60) return `~${minutes} mnt`
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
   if (remainder === 0) return `~${hours} jam`
-  return `~${hours} jam ${remainder} menit`
+  return `~${hours} jam ${remainder} mnt`
+}
+
+function formatServicePrice(min, max, isConsultation) {
+  if (workshop.verificationStatus === 'MENUNGGU_KONFIRMASI') return 'Konfirmasi via WA'
+  if (min === 0 && max === 0 && isConsultation) return 'Cek di bengkel'
+  return formatRupiahRange(min, max)
+}
+
+function formatCompactNumber(value) {
+  if (value >= 1_000_000) {
+    const rounded = Math.round(value / 10_000) / 100
+    const jt = rounded
+      .toFixed(2)
+      .replace(/\.?0+$/, '')
+      .replace('.', ',')
+    return `${jt} jt`
+  }
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)} rb`
+  }
+  return String(value)
+}
+
+function formatCompactRupiahRange(min, max, isConsultation) {
+  if (min === 0 && max === 0) return isConsultation ? 'Cek di bengkel' : 'Termasuk jasa'
+  if (min === max) return `Rp${formatCompactNumber(min)}`
+  const minInJt = min >= 1_000_000
+  const maxInJt = max >= 1_000_000
+  if (!minInJt && !maxInJt && min >= 1_000 && max >= 1_000) {
+    return `Rp${Math.round(min / 1_000)}–${Math.round(max / 1_000)} rb`
+  }
+  return `Rp${formatCompactNumber(min)} – ${formatCompactNumber(max)}`
+}
+
+function prefersReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export default function ServiceEstimator({
@@ -36,27 +128,354 @@ export default function ServiceEstimator({
   onChangePartOption,
   onOpenBrief,
 }) {
-  const [activeCategory, setActiveCategory] = useState('paket')
-  const [expandedIds, setExpandedIds] = useState({})
-  const [showPartsCatalog, setShowPartsCatalog] = useState(false)
+  const sectionRef = useRef(null)
+  const toolbarRef = useRef(null)
+  const vehiclePillRef = useRef(null)
+  const vehiclePopoverRef = useRef(null)
+  const customInputRef = useRef(null)
+  const vehiclePhaseRef = useRef('closed')
+  const vehicleCloseTimerRef = useRef(null)
+  const vehicleRaf1Ref = useRef(null)
+  const vehicleRaf2Ref = useRef(null)
+  const detailSheetRef = useRef(null)
+  const notaSheetRef = useRef(null)
+  const partsSheetRef = useRef(null)
+  const lastSheetTriggerRef = useRef(null)
+  const wasAnySheetOpenRef = useRef(false)
+  const baseId = useId()
+  const gridId = `${baseId}-services-grid`
+  const vehicleDrawerId = `${baseId}-vehicle-drawer`
+  const reducedMotion = useReducedMotion()
+  const segSpring = reducedMotion
+    ? { duration: 0 }
+    : selectionSpring
+  const morphSheetTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: panelEase }
+  const morphSheetExitTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: panelEase }
+  const morphDropTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: panelEase }
+  const labelEnterTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+  const labelExitTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.1, ease: [0.4, 0, 1, 1] }
 
-  const toggleDetail = (id) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  const [revealed, setRevealed] = useState(() => prefersReducedMotion())
+  const [vehiclePhase, setVehiclePhase] = useState('closed')
+  const [vehicleAnchor, setVehicleAnchor] = useState({ width: 224, height: 36, originX: 1 })
+  const [groupSwitched, setGroupSwitched] = useState(false)
+  const [activeCategory, setActiveCategory] = useState('harian')
+  const [detailServiceId, setDetailServiceId] = useState(null)
+  const [notaSheetOpen, setNotaSheetOpen] = useState(false)
+  const [partsSheetOpen, setPartsSheetOpen] = useState(false)
+
+  const vehicleOpen = vehiclePhase === 'opening' || vehiclePhase === 'open'
+  const vehicleMounted = vehiclePhase !== 'closed'
+
+  // Once-only scroll reveal
+  useEffect(() => {
+    if (revealed) return undefined
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true)
+      return undefined
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRevealed(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [revealed])
+
+  useEffect(() => {
+    return () => {
+      if (vehicleCloseTimerRef.current) clearTimeout(vehicleCloseTimerRef.current)
+      if (vehicleRaf1Ref.current !== null) cancelAnimationFrame(vehicleRaf1Ref.current)
+      if (vehicleRaf2Ref.current !== null) cancelAnimationFrame(vehicleRaf2Ref.current)
+    }
+  }, [])
+
+  const clearVehicleTimers = () => {
+    if (vehicleCloseTimerRef.current) {
+      clearTimeout(vehicleCloseTimerRef.current)
+      vehicleCloseTimerRef.current = null
+    }
+    if (vehicleRaf1Ref.current !== null) {
+      cancelAnimationFrame(vehicleRaf1Ref.current)
+      vehicleRaf1Ref.current = null
+    }
+    if (vehicleRaf2Ref.current !== null) {
+      cancelAnimationFrame(vehicleRaf2Ref.current)
+      vehicleRaf2Ref.current = null
+    }
   }
 
-  const currentSchedule = oilSchedules[vehicleType] || oilSchedules.matic
-  const selectedModel = currentSchedule.models.find((m) => m.id === modelId) || currentSchedule.models[0]
-  const isOtherModel = Boolean(selectedModel?.isOther)
-  const activeVehicleLabel = resolveVehicleModelLabel(vehicleType, modelId, customModelName)
-  const customPlaceholder = CUSTOM_PLACEHOLDERS[vehicleType] || 'Contoh: Tulis merek & tipe motor...'
+  const updateVehiclePhase = (next) => {
+    vehiclePhaseRef.current = next
+    setVehiclePhase(next)
+  }
 
-  const availableServices = services.filter((svc) =>
-    isServiceAvailableForVehicle(svc, vehicleType, modelId)
+  const measureVehicleAnchor = () => {
+    const pill = vehiclePillRef.current
+    const bar = toolbarRef.current
+    if (!pill || !bar) return
+    const pRect = pill.getBoundingClientRect()
+    const bRect = bar.getBoundingClientRect()
+    if (pRect.width <= 0 || bRect.width <= 0) return
+    const popoverWidth = Math.min(540, bRect.width)
+    const isRightAligned = pRect.right >= bRect.right - 24
+    const originX = isRightAligned
+      ? 1
+      : Math.min(1, Math.max(0, (pRect.left - bRect.left) / Math.max(1, popoverWidth - pRect.width)))
+    setVehicleAnchor({
+      width: Math.round(pRect.width),
+      height: Math.round(pRect.height),
+      originX: Number(originX.toFixed(4)),
+    })
+  }
+
+  const openVehiclePopover = () => {
+    if (vehiclePhaseRef.current === 'open' || vehiclePhaseRef.current === 'opening') return
+    clearVehicleTimers()
+    measureVehicleAnchor()
+    setGroupSwitched(false)
+    const wasClosing = vehiclePhaseRef.current === 'closing'
+    if (prefersReducedMotion() || wasClosing) {
+      updateVehiclePhase('open')
+      return
+    }
+    updateVehiclePhase('opening')
+    vehicleRaf1Ref.current = requestAnimationFrame(() => {
+      vehicleRaf1Ref.current = null
+      vehicleRaf2Ref.current = requestAnimationFrame(() => {
+        vehicleRaf2Ref.current = null
+        updateVehiclePhase('open')
+      })
+    })
+  }
+
+  const closeVehiclePopover = ({ restoreFocus = false } = {}) => {
+    if (vehiclePhaseRef.current === 'closed' || vehiclePhaseRef.current === 'closing') return
+    clearVehicleTimers()
+    measureVehicleAnchor()
+    if (prefersReducedMotion()) {
+      updateVehiclePhase('closed')
+    } else {
+      updateVehiclePhase('closing')
+      vehicleCloseTimerRef.current = setTimeout(() => {
+        vehicleCloseTimerRef.current = null
+        updateVehiclePhase('closed')
+      }, 310)
+    }
+    if (restoreFocus) {
+      requestAnimationFrame(() => vehiclePillRef.current?.focus({ preventScroll: true }))
+    }
+  }
+
+  const setVehicleDrawerOpen = (next) => {
+    const nextOpen = typeof next === 'function' ? next(vehicleOpen) : Boolean(next)
+    if (nextOpen) openVehiclePopover()
+    else closeVehiclePopover()
+  }
+
+  const { activeGroup, groupModels, activeSelectValue, activeModelMeta } = useMemo(
+    () => resolveVehicleModel(vehicleType, modelId),
+    [vehicleType, modelId]
+  )
+  const isOtherModel = Boolean(activeModelMeta?.isOther)
+  const activeVehicleLabel = formatActiveVehicleLabel(
+    activeModelMeta,
+    customModelName,
+    resolveVehicleModelLabel(vehicleType, modelId, customModelName)
+  )
+  const customPlaceholder = CUSTOM_PLACEHOLDERS[activeGroup] || 'Tulis merek & model motor...'
+
+  useEffect(() => {
+    if (!vehicleOpen) return undefined
+    const onPointerDown = (e) => {
+      const target = e.target
+      if (
+        vehiclePopoverRef.current?.contains(target) ||
+        vehiclePillRef.current?.contains(target)
+      ) {
+        return
+      }
+      closeVehiclePopover()
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
+        e.preventDefault()
+        closeVehiclePopover({ restoreFocus: true })
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [vehicleOpen])
+
+  const handleChangeGroup = (group) => {
+    if (group === activeGroup) return
+    setGroupSwitched(true)
+    setDetailServiceId(null)
+    const first = VEHICLE_MODELS[group][0]
+    onChangeVehicleType?.(first.type, first.id)
+  }
+
+  const handleSelectModel = (nextId) => {
+    const found = groupModels.find((m) => m.id === nextId)
+    if (!found) return
+    setDetailServiceId(null)
+    if (found.type !== vehicleType) {
+      onChangeVehicleType?.(found.type, found.id)
+    } else {
+      onChangeModelId?.(found.id)
+    }
+    if (found.isOther) {
+      requestAnimationFrame(() => customInputRef.current?.focus({ preventScroll: true }))
+    } else {
+      closeVehiclePopover()
+    }
+  }
+
+  const availableServices = useMemo(
+    () => services.filter((svc) => isServiceAvailableForVehicle(svc, vehicleType, modelId)),
+    [vehicleType, modelId]
   )
 
-  const filteredServices = availableServices.filter(
-    (svc) => activeCategory === 'all' || svc.category === activeCategory
+  const selectedModel = useMemo(
+    () => (oilSchedules[vehicleType] || oilSchedules.matic).models.find((m) => m.id === modelId) || null,
+    [vehicleType, modelId]
   )
+
+  const filterDefinitions = useMemo(
+    () =>
+      serviceCategories.map((cat) => ({
+        id: cat.id,
+        label: cat.label,
+        match: (svc) => cat.id === 'all' || svc.category === cat.id,
+      })),
+    []
+  )
+
+  const {
+    active: activeFilter,
+    select: selectFilter,
+    counts: filterCounts,
+    total: filterTotal,
+  } = useFilterGrid({
+    items: availableServices,
+    filters: filterDefinitions,
+    value: activeCategory,
+    onValueChange: setActiveCategory,
+  })
+
+  const detailService = useMemo(
+    () => (detailServiceId ? availableServices.find((s) => s.id === detailServiceId) || null : null),
+    [detailServiceId, availableServices]
+  )
+
+  // Sticky-safe scroll lock, focus save/move/trap/restore & Escape handler (never sets overflow: hidden on body/html)
+  const activeSheetKind = detailService
+    ? 'detail'
+    : notaSheetOpen
+      ? 'nota'
+      : partsSheetOpen
+        ? 'parts'
+        : null
+
+  useEffect(() => {
+    const anyOpen = Boolean(activeSheetKind)
+    if (anyOpen && !wasAnySheetOpenRef.current) {
+      lastSheetTriggerRef.current = document.activeElement
+    } else if (!anyOpen && wasAnySheetOpenRef.current) {
+      const trigger = lastSheetTriggerRef.current
+      lastSheetTriggerRef.current = null
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        requestAnimationFrame(() => {
+          if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+          trigger.focus({ preventScroll: true })
+        })
+      }
+    }
+    wasAnySheetOpenRef.current = anyOpen
+    if (!anyOpen) return undefined
+
+    const getActiveSheet = () => {
+      if (activeSheetKind === 'detail') return detailSheetRef.current
+      if (activeSheetKind === 'nota') return notaSheetRef.current
+      if (activeSheetKind === 'parts') return partsSheetRef.current
+      return null
+    }
+
+    const focusRaf = requestAnimationFrame(() => {
+      const sheet = getActiveSheet()
+      if (!sheet) return
+      const target =
+        sheet.querySelector('button[aria-label^="Tutup"]') ||
+        sheet.querySelector(SHEET_FOCUSABLE_SELECTOR) ||
+        sheet
+      target.focus({ preventScroll: true })
+    })
+
+    const unlock = lockPageScroll('.est-detail-sheet, .est-sheet, .est-parts-sheet')
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return
+        e.preventDefault()
+        setNotaSheetOpen(false)
+        setPartsSheetOpen(false)
+        setDetailServiceId(null)
+        return
+      }
+      if (e.key !== 'Tab') return
+      const sheet = getActiveSheet()
+      if (!sheet) return
+      const focusables = [...sheet.querySelectorAll(SHEET_FOCUSABLE_SELECTOR)].filter(
+        (el) => el.getClientRects().length > 0
+      )
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!sheet.contains(active)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      cancelAnimationFrame(focusRaf)
+      unlock()
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [activeSheetKind])
+
+  const openPartsSheet = () => {
+    setNotaSheetOpen(false)
+    setDetailServiceId(null)
+    setPartsSheetOpen(true)
+  }
 
   const selectedEntries = availableServices
     .filter((svc) => Boolean(selectedServices[svc.id]))
@@ -65,14 +484,6 @@ export default function ServiceEstimator({
       const opt = svc.partOptions.find((o) => o.id === optId) || svc.partOptions[0]
       return { svc, opt }
     })
-
-  const categoryCounts = serviceCategories.reduce((acc, cat) => {
-    acc[cat.id] =
-      cat.id === 'all'
-        ? availableServices.length
-        : availableServices.filter((svc) => svc.category === cat.id).length
-    return acc
-  }, {})
 
   const totals = selectedEntries.reduce(
     (acc, { svc, opt }) => ({
@@ -87,6 +498,9 @@ export default function ServiceEstimator({
     { min: 0, max: 0, sameDayMinutes: 0, multiDayLabels: [] }
   )
 
+  const hasMultiDay = selectedEntries.some(({ svc }) => svc.isMultiDay)
+  const allZeroTotal = selectedEntries.length > 0 && totals.min === 0 && totals.max === 0
+
   const totalDurationLabel =
     totals.multiDayLabels.length === 0
       ? formatDuration(totals.sameDayMinutes)
@@ -94,350 +508,921 @@ export default function ServiceEstimator({
         ? totals.multiDayLabels.join(' + ')
         : `${formatDuration(totals.sameDayMinutes)} + inap (${totals.multiDayLabels.join(', ')})`
 
-  return (
-    <section id="estimasi" className="workshop-chapter">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="chapter-title">
-            <p className="text-xs font-bold tracking-[0.14em] text-[var(--color-workshop-accent)] uppercase">
-              03 / Paket & perbaikan
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-              Pilih paket servis & perbaikan
-            </h2>
-            <p className="mt-3 text-base text-[var(--color-workshop-muted)]">
-              Paket tune-up, injeksi/ECU, mesin, hingga kaki-kaki.
-            </p>
+  const totalCompact = allZeroTotal
+    ? 'Cek di bengkel'
+    : formatCompactRupiahRange(totals.min, totals.max, false)
+
+  const bayMetrics = getBayDurationMetrics({
+    sameDayMinutes: totals.sameDayMinutes,
+    hasMultiDay,
+    itemCount: selectedEntries.length,
+  })
+
+  const symptomPresets = useMemo(
+    () => getSymptomPresets(vehicleType, modelId, availableServices),
+    [vehicleType, modelId, availableServices]
+  )
+
+  const handleToggleSymptomPreset = (preset) => {
+    const matched = preset.serviceIds
+      .map((id) => availableServices.find((s) => s.id === id))
+      .filter(Boolean)
+    if (matched.length === 0) return
+
+    const allSelected = matched.every((svc) => Boolean(selectedServices[svc.id]))
+    if (allSelected) {
+      matched.forEach((svc) => onToggleService(svc.id, selectedServices[svc.id]))
+      return
+    }
+
+    matched.forEach((svc) => {
+      if (!selectedServices[svc.id]) {
+        onToggleService(svc.id, svc.partOptions[0]?.id)
+      }
+    })
+
+    if (activeFilter !== 'all' && !matched.some((svc) => svc.category === activeFilter)) {
+      selectFilter(matched[0].category || 'all')
+    }
+  }
+
+  const handleCardPointerMove = (e) => {
+    if (e.pointerType !== 'mouse') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--spot-x', `${Math.round(e.clientX - rect.left)}px`)
+    e.currentTarget.style.setProperty('--spot-y', `${Math.round(e.clientY - rect.top)}px`)
+  }
+
+  const clearAllSelected = () => {
+    selectedEntries.forEach(({ svc, opt }) => onToggleService(svc.id, opt?.id))
+  }
+
+  const paddedCount = String(selectedEntries.length).padStart(2, '0')
+  const stampSpring = reducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 420, damping: 24, mass: 0.7 }
+
+  const renderReceiptBody = ({ inSheet }) => (
+    <>
+      <header className="est-nota-head">
+        <div className="est-nota-brand-wrap">
+          <BrandMark variant="flush" mono className="est-nota-logo" />
+          <div className="est-nota-brand">
+            <span className="est-nota-brand-name">{workshop.shortName.toUpperCase()}</span>
+            <span className="est-nota-brand-sub">
+              NOTA ESTIMASI · {(workshop.area || 'PURWOKERTO').split(',')[0].toUpperCase()}
+            </span>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
-            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-            Estimasi Gambaran Umum
+        </div>
+        <span className="est-receipt-actions">
+          <span className="est-receipt-count" aria-label={`${selectedEntries.length} layanan`}>
+            {paddedCount}
           </span>
-        </div>
+          {selectedEntries.length > 0 && (
+            <button type="button" className="est-receipt-reset" onClick={clearAllSelected}>
+              Reset
+            </button>
+          )}
+          {inSheet && (
+            <button
+              type="button"
+              className="est-sheet-close"
+              aria-label="Tutup nota estimasi"
+              onClick={() => setNotaSheetOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </span>
+      </header>
 
-        {/* Vehicle Type & Model Selector */}
-        <div className="mt-7 rounded-2xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-4">
-          <div className={`grid gap-3 sm:grid-cols-2 ${isOtherModel ? 'lg:grid-cols-3' : ''}`}>
-            <div>
-              <label
-                htmlFor="estimator-vehicle-type"
-                className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
+      <div className="est-nota-bay">
+        <div className="est-nota-motor-row">
+          <span className="est-receipt-meta-label">Motor</span>
+          <div className="est-receipt-meta-motor">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.strong
+                key={activeVehicleLabel}
+                initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0, transition: labelEnterTransition }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, transition: labelExitTransition }}
               >
-                Jenis Motor
-              </label>
-              <select
-                id="estimator-vehicle-type"
-                value={vehicleType}
-                onChange={(e) => onChangeVehicleType?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
-              >
-                <option value="matic">Matic</option>
-                <option value="bebek">Manual / Bebek (Gigi Tanpa Kopling)</option>
-                <option value="sport">Sport / Manual Kopling</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="estimator-vehicle-model"
-                className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
-              >
-                Merek & Model Motor
-              </label>
-              <select
-                id="estimator-vehicle-model"
-                value={selectedModel?.id || ''}
-                onChange={(e) => onChangeModelId?.(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
-              >
-                {currentSchedule.models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {isOtherModel && (
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label
-                  htmlFor="estimator-custom-model"
-                  className="mb-1.5 block text-xs font-bold tracking-wider text-[var(--color-workshop-steel)] uppercase"
-                >
-                  Tulis Merek / Model Lainnya
-                </label>
-                <input
-                  id="estimator-custom-model"
-                  type="text"
-                  maxLength={60}
-                  value={customModelName}
-                  onChange={(e) => onChangeCustomModelName?.(e.target.value)}
-                  placeholder={customPlaceholder}
-                  className="w-full rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 px-3.5 py-2.5 text-sm font-medium text-[var(--color-workshop-ink)] outline-none focus:border-[var(--color-workshop-steel)]"
-                />
-              </div>
-            )}
+                {activeVehicleLabel}
+              </motion.strong>
+            </AnimatePresence>
+            <button
+              type="button"
+              className="est-receipt-change-motor"
+              onClick={() => {
+                if (inSheet) setNotaSheetOpen(false)
+                setVehicleDrawerOpen(true)
+                sectionRef.current?.scrollIntoView({
+                  behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                  block: 'start',
+                })
+              }}
+            >
+              Ganti
+            </button>
           </div>
         </div>
 
-        {/* Category Filter */}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {serviceCategories.map((cat) => {
-            const active = cat.id === activeCategory
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                  active
-                    ? 'border-[var(--color-workshop-steel)] chapter-selected'
-                    : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] text-[var(--color-workshop-muted)] hover:border-[var(--color-workshop-steel)]/40 hover:text-[var(--color-workshop-ink)]'
-                }`}
-              >
-                {cat.label} ({categoryCounts[cat.id] ?? 0})
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-12">
-          {/* Service List */}
-          <div className="grid items-start gap-3 sm:grid-cols-2 lg:col-span-8">
-            {filteredServices.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 text-center text-sm text-[var(--color-workshop-muted)] sm:col-span-2">
-                Tidak ada layanan pada kategori ini untuk jenis motor yang dipilih.
-              </div>
-            ) : filteredServices.map((svc) => {
-              const selectedOptId = selectedServices[svc.id]
-              const isSelected = Boolean(selectedOptId)
-              const activeOpt = svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
-              const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
-              const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
-
-              return (
-                <article
-                  key={svc.id}
-                  className={`flex flex-col rounded-2xl border p-5 transition ${
-                    isSelected
-                      ? 'border-[var(--color-workshop-accent)] bg-[var(--color-workshop-surface)] shadow-sm ring-1 ring-[var(--color-workshop-accent)]/20'
-                      : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] hover:border-[var(--color-workshop-steel)]/40'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <button
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
-                      className="flex flex-1 items-start gap-3 text-left"
-                    >
-                      <span
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                          isSelected
-                            ? 'border-[var(--color-workshop-accent)] chapter-selected'
-                            : 'border-stone-400 bg-[var(--color-workshop-surface)]'
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-bold text-[var(--color-workshop-ink)]">
-                          {svc.name}
-                        </h3>
-                        {svc.symptomHint && (
-                          <p className="mt-1 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                            {svc.symptomHint}
-                          </p>
-                        )}
-                      </div>
-                    </button>
-                  </div>
-
-                  {/* Part options: equal 2-column full-width tiles */}
-                  <div className="mt-3 mb-2 grid grid-cols-1 gap-2 min-[350px]:grid-cols-2">
-                    {svc.partOptions.map((opt) => {
-                      const optActive = isSelected && activeOpt?.id === opt.id
-                      const hasExtraPrice = (opt.priceMin || 0) > 0 || (opt.priceMax || 0) > 0
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={optActive}
-                          onClick={() => onChangePartOption(svc.id, opt.id)}
-                          className={`flex w-full flex-col items-start justify-center gap-0.5 rounded-lg border px-3 py-2 text-left transition ${
-                            optActive
-                              ? 'border-[var(--color-workshop-steel)] chapter-selected'
-                              : 'border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)] hover:border-[var(--color-workshop-steel)]/40'
-                          }`}
-                        >
-                          <span className="text-xs font-semibold leading-snug">{opt.label}</span>
-                          <span
-                            className={`text-[11px] leading-tight ${
-                              optActive ? 'opacity-80' : 'text-[var(--color-workshop-muted)]'
-                            }`}
-                          >
-                            {hasExtraPrice
-                              ? `+ ${formatRupiahRange(opt.priceMin, opt.priceMax)}`
-                              : 'Termasuk jasa'}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--color-workshop-line)] pt-2 text-xs">
-                    <div className="flex items-center gap-2 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--color-workshop-muted)]">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        {svc.durationLabel || `~${svc.durationMinutes} mnt`}
-                      </span>
-                      <span className="text-[var(--color-workshop-muted)]" aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        aria-expanded={Boolean(expandedIds[svc.id])}
-                        onClick={() => toggleDetail(svc.id)}
-                        className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-[var(--color-workshop-accent)] hover:underline"
-                      >
-                        {expandedIds[svc.id] ? 'Tutup' : 'Detail'}
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                            expandedIds[svc.id] ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-                    </div>
-                    <span className="whitespace-nowrap font-bold text-[var(--color-workshop-steel)]">
-                      {formatRupiahRange(combinedMin, combinedMax)}
-                    </span>
-                  </div>
-
-                  {expandedIds[svc.id] && (
-                    <p className="mt-1 rounded-lg bg-[var(--color-workshop-bg)]/80 px-3 py-2 text-xs leading-relaxed text-[var(--color-workshop-muted)]">
-                      {svc.description}
-                      {svc.requiresLiquidCooling && selectedModel?.liquidCooled === null
-                        ? ' (Berlaku jika motor beradiator.)'
-                        : ''}
-                    </p>
-                  )}
-                </article>
-              )
-            })}
+        <div className="est-bay-meter" data-tone={bayMetrics.tone}>
+          <div className="est-bay-meter-head">
+            <span className="est-bay-badge" data-tone={bayMetrics.tone}>
+              {bayMetrics.badge}
+            </span>
+            <strong className={selectedEntries.length > 0 ? '' : 'est-receipt-meta-muted'}>
+              {selectedEntries.length > 0 ? totalDurationLabel : 'Belum dihitung'}
+            </strong>
           </div>
+          <div className="est-bay-track" aria-hidden="true">
+            <span
+              className="est-bay-fill"
+              style={{ width: `${bayMetrics.fillPct}%` }}
+            />
+          </div>
+        </div>
+      </div>
 
-          {/* Summary Panel */}
-          <aside className="sticky top-20 rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-6 shadow-sm lg:col-span-4">
-            <h3 className="font-display text-xl font-bold text-[var(--color-workshop-ink)]">
-              Ringkasan Estimasi
-            </h3>
-            <p className="mt-3 rounded-xl bg-[var(--color-workshop-bg)] px-3 py-2 text-xs text-[var(--color-workshop-muted)]">
-              Motor: <strong className="text-[var(--color-workshop-ink)]">{activeVehicleLabel}</strong>
-            </p>
-
-            {selectedEntries.length === 0 ? (
-              <div className="mt-5 rounded-2xl border border-dashed border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/60 p-5 text-center text-xs text-[var(--color-workshop-muted)]">
-                Centang layanan di kiri untuk hitung estimasi.
-              </div>
-            ) : (
-              <div className="mt-5 space-y-3">
-                <ul className="space-y-2 text-xs">
-                  {selectedEntries.map(({ svc, opt }) => (
-                    <li
-                      key={svc.id}
-                      className="flex items-start justify-between gap-2 rounded-xl bg-[var(--color-workshop-bg)] p-2.5"
-                    >
-                      <div>
-                        <p className="font-bold text-[var(--color-workshop-ink)]">{svc.name}</p>
-                        <p className="text-[11px] text-[var(--color-workshop-muted)]">{opt?.label}</p>
-                      </div>
-                      <span className="shrink-0 text-right font-semibold text-[var(--color-workshop-steel)]">
-                        {svc.durationLabel || `~${svc.durationMinutes}m`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="border-t border-[var(--color-workshop-line)] pt-3">
-                  <div className="flex items-start justify-between gap-2 text-xs text-[var(--color-workshop-muted)]">
-                    <span className="shrink-0">Perkiraan Durasi</span>
-                    <span className="text-right font-bold text-[var(--color-workshop-ink)]">{totalDurationLabel}</span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="text-xs font-medium text-[var(--color-workshop-muted)]">
-                      Estimasi Total
-                    </span>
-                    <span className="whitespace-nowrap text-base font-bold text-[var(--color-workshop-accent)]">
-                      {formatRupiahRange(totals.min, totals.max)}
-                    </span>
-                  </div>
+      {selectedEntries.length === 0 ? (
+        <div className="est-receipt-empty">
+          Belum ada layanan dipilih.{' '}
+          {inSheet
+            ? 'Centang kartu layanan atau pilih keluhan cepat untuk mencetak nota estimasi.'
+            : 'Pilih keluhan cepat di atas atau centang layanan di kiri untuk mencetak nota.'}
+        </div>
+      ) : (
+        <ul className="est-receipt-items">
+          <AnimatePresence initial={false}>
+            {selectedEntries.map(({ svc, opt }) => (
+              <motion.li
+                key={svc.id}
+                layout={!reducedMotion}
+                initial={reducedMotion ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 14, transition: { duration: 0.16 } }}
+                transition={morphDropTransition}
+              >
+                <div className="est-receipt-item-info">
+                  <strong>{svc.shortName || svc.name}</strong>
+                  {opt?.label && <small>{opt.label}</small>}
                 </div>
+                <div className="est-receipt-item-right">
+                  <span className="est-receipt-item-price">
+                    {formatCompactRupiahRange(
+                      (svc.serviceFeeMin || 0) + (opt?.priceMin || 0),
+                      (svc.serviceFeeMax || 0) + (opt?.priceMax || 0),
+                      svc.isConsultation
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="est-receipt-item-remove"
+                    aria-label={`Hapus ${svc.shortName || svc.name}`}
+                    onClick={() => onToggleService(svc.id, opt?.id)}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      )}
 
-                <button
-                  type="button"
-                  onClick={onOpenBrief}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl chapter-selected px-4 py-3 text-sm font-semibold transition"
+      <div className="est-receipt-footer">
+        <div className="est-receipt-total-wrap" data-stamped={selectedEntries.length > 0 ? 'true' : undefined}>
+          <div className="est-receipt-total" aria-live="polite">
+            <div className="est-receipt-total-head">
+              <span>
+                Estimasi total
+                {selectedEntries.length > 0 ? ` · ${selectedEntries.length} item` : ''}
+              </span>
+            </div>
+            <strong className={selectedEntries.length ? '' : 'est-receipt-total-empty'}>
+              {selectedEntries.length ? (
+                workshop.verificationStatus === 'MENUNGGU_KONFIRMASI' ? (
+                  'Konfirmasi via WA'
+                ) : allZeroTotal ? (
+                  'Dicek di bengkel'
+                ) : (
+                  <RollingNumber value={formatRupiahRange(totals.min, totals.max)} />
+                )
+              ) : (
+                'Belum ada layanan'
+              )}
+            </strong>
+          </div>
+
+          <AnimatePresence>
+            {selectedEntries.length > 0 && (
+              <motion.div
+                key="est-bjm-stamp"
+                className="est-nota-stamp"
+                aria-hidden="true"
+                initial={reducedMotion ? { opacity: 0.88, scale: 1, rotate: -10 } : { opacity: 0, scale: 1.48, rotate: -18 }}
+                animate={{ opacity: 0.88, scale: 1, rotate: -10 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotate: -7, transition: { duration: 0.14 } }}
+                transition={stampSpring}
+              >
+                <motion.div
+                  key={`est-bjm-stamp-${selectedEntries.length}`}
+                  className="h-full w-full"
+                  initial={reducedMotion ? false : { scale: 1.12, rotate: -4 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={stampSpring}
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Tinjau & Kirim ke WhatsApp
-                </button>
-              </div>
+                  <BrandStamp
+                    name={workshop.shortName}
+                    year={workshop.establishedYear || 2020}
+                    className="est-nota-stamp-svg"
+                  />
+                </motion.div>
+              </motion.div>
             )}
-
-            <p className="mt-4 text-[11px] leading-relaxed text-[var(--color-workshop-muted)]">
-              * Estimasi gambaran umum (jasa + part). Harga final dicek mekanik.
-            </p>
-          </aside>
+          </AnimatePresence>
         </div>
 
-        {/* Collapsible Spare Part Availability Catalog */}
-        <div className="mt-12 rounded-3xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-surface)] p-4 sm:p-6">
+        {selectedEntries.length > 0 && (
           <button
             type="button"
-            aria-expanded={showPartsCatalog}
-            onClick={() => setShowPartsCatalog((v) => !v)}
-            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 text-left"
+            className="est-receipt-cta"
+            onClick={() => {
+              if (inSheet) setNotaSheetOpen(false)
+              onOpenBrief?.()
+            }}
           >
-            <span className="flex items-center gap-2 text-base font-bold text-[var(--color-workshop-ink)] sm:text-lg">
-              <Package className="h-5 w-5 shrink-0 text-[var(--color-workshop-steel)]" aria-hidden="true" />
-              Stok Spare Part Umum ({sparePartCatalog.length} kategori)
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--color-workshop-steel)]">
-              {showPartsCatalog ? 'Tutup' : 'Lihat daftar'}
-              <ChevronDown
-                aria-hidden="true"
-                className={`h-4 w-4 transition-transform duration-200 ${
-                  showPartsCatalog ? 'rotate-180' : ''
-                }`}
-              />
+            <MessageCircle size={16} aria-hidden="true" />
+            Tinjau pesan WhatsApp
+          </button>
+        )}
+
+        <p className="est-receipt-note">
+          Estimasi gambaran umum — biaya final dikonfirmasi mekanik setelah cek fisik.{' '}
+          {workshop.paymentNote ||
+            `Bayar di bengkel (${(workshop.paymentMethods || ['Tunai', 'Transfer Bank']).join(' / ')}) setelah selesai.`}
+        </p>
+
+        <button type="button" className="est-parts-link" onClick={openPartsSheet}>
+          <Package size={15} aria-hidden="true" />
+          <span>Cek stok spare part ({sparePartCatalog.length} kategori)</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      </div>
+    </>
+  )
+
+  return (
+    <section
+      id="estimasi"
+      ref={sectionRef}
+      className="workshop-chapter"
+      data-revealed={revealed || undefined}
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="chapter-title est-reveal" style={{ '--row-i': 0 }}>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
+            Estimasi servis
+          </h2>
+        </div>
+
+        {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill & Floating Popover (right) */}
+        <div ref={toolbarRef} className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
+          <FilterGridChips
+            label="Kategori servis"
+            filters={filterDefinitions}
+            active={activeFilter}
+            counts={filterCounts}
+            total={filterTotal}
+            gridId={gridId}
+            onSelect={(id) => selectFilter(id)}
+          />
+          <button
+            ref={vehiclePillRef}
+            type="button"
+            className="est-vehicle-pill"
+            aria-expanded={vehicleOpen}
+            aria-controls={vehicleDrawerId}
+            aria-haspopup="dialog"
+            onClick={() => setVehicleDrawerOpen((v) => !v)}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span className="est-vehicle-pill-label">Motor:</span>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.strong
+                key={activeVehicleLabel}
+                initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0, transition: labelEnterTransition }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, transition: labelExitTransition }}
+              >
+                {activeVehicleLabel}
+              </motion.strong>
+            </AnimatePresence>
+            <span className="est-vehicle-pill-action">
+              {vehicleOpen ? 'Tutup' : 'Ganti'}
+              <ChevronDown size={14} aria-hidden="true" />
             </span>
           </button>
 
-          {showPartsCatalog && (
-            <div className="mt-4 border-t border-[var(--color-workshop-line)] pt-4">
-              <p className="mb-4 text-xs text-[var(--color-workshop-muted)]">
-                Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {sparePartCatalog.map((part) => (
-                  <div
-                    key={part.id}
-                    className="rounded-xl border border-[var(--color-workshop-line)] bg-[var(--color-workshop-bg)]/50 p-3.5"
-                  >
-                    <span className="text-[10px] font-bold tracking-wider text-[var(--color-workshop-accent)] uppercase">
-                      {part.category}
-                    </span>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--color-workshop-ink)]">
-                      {part.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--color-workshop-muted)]">{part.note}</p>
+          {vehicleMounted && (
+            <div className="est-vehicle-popover-wrap" data-state={vehiclePhase}>
+              <div
+                ref={vehiclePopoverRef}
+                id={vehicleDrawerId}
+                role="dialog"
+                aria-label="Pilih jenis dan model motor"
+                className="est-vehicle-popover"
+                data-state={vehiclePhase}
+                data-switched={groupSwitched || undefined}
+                style={{
+                  '--est-pill-w': `${vehicleAnchor.width}px`,
+                  '--est-pill-h': `${vehicleAnchor.height}px`,
+                  '--est-origin-x': vehicleAnchor.originX,
+                }}
+              >
+              <div className="est-vehicle-pop-head">
+                <div className="est-seg est-seg--compact" role="group" aria-label="Jenis motor">
+                  {[
+                    ['matic', 'Matic'],
+                    ['manual', 'Manual'],
+                  ].map(([key, label]) => {
+                    const on = activeGroup === key
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleChangeGroup(key)}
+                        className="est-seg-btn"
+                      >
+                        {on && (
+                          <motion.span
+                            layoutId={reducedMotion || vehiclePhase !== 'open' ? undefined : 'est-group-thumb'}
+                            transition={segSpring}
+                            className="est-seg-thumb"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-[1]">{label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="est-vehicle-pop-close"
+                  aria-label="Tutup pilihan motor"
+                  onClick={() => closeVehiclePopover({ restoreFocus: true })}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div
+                id="est-model-listbox"
+                role="listbox"
+                aria-label="Pilih merek dan model motor"
+                className="est-model-grid"
+                key={activeGroup}
+              >
+                {groupModels.map((m, idx) => {
+                  const isSelected = m.id === activeSelectValue
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      style={{ '--item-index': idx }}
+                      onClick={() => handleSelectModel(m.id)}
+                      className={`est-model-opt${m.isOther ? ' est-model-opt--other' : ''}`}
+                    >
+                      <span className="est-model-opt-main">
+                        {m.isOther ? (
+                          <PenLine className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.7} aria-hidden="true" />
+                        ) : (
+                          <Bike className="h-3.5 w-3.5 shrink-0 text-[var(--olive)]" strokeWidth={1.7} aria-hidden="true" />
+                        )}
+                        <span className="truncate">{m.label}</span>
+                      </span>
+                      <span className="est-model-opt-meta">
+                        <span className="tabular-nums">{m.spec}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {isOtherModel && (
+                <div className="est-vehicle-custom-row">
+                  <label htmlFor="estimator-custom-model" className="est-field-label">
+                    Tulis merek / model lainnya
+                  </label>
+                  <div className="est-vehicle-custom-input">
+                    <div className="est-field flex-1">
+                      <PenLine
+                        className="h-4 w-4 shrink-0 text-[var(--olive)]"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      <input
+                        ref={customInputRef}
+                        id="estimator-custom-model"
+                        type="text"
+                        maxLength={60}
+                        value={customModelName}
+                        onChange={(e) => onChangeCustomModelName?.(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            closeVehiclePopover({ restoreFocus: true })
+                          }
+                        }}
+                        placeholder={customPlaceholder}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="est-vehicle-custom-done"
+                      onClick={() => closeVehiclePopover({ restoreFocus: true })}
+                    >
+                      Selesai
+                    </button>
                   </div>
-                ))}
+                </div>
+              )}
               </div>
             </div>
           )}
         </div>
+
+        {/* Lightweight Unboxed Quick Symptom Presets ("Keluhan cepat") */}
+        {symptomPresets.length > 0 && (
+          <div className="est-symptom-bar est-reveal" style={{ '--row-i': 2 }}>
+            <span className="est-symptom-label">Keluhan cepat</span>
+            <div className="est-symptom-list" role="group" aria-label="Pilih keluhan cepat motor">
+              {symptomPresets.map((preset) => {
+                const isActive =
+                  preset.serviceIds.length > 0 &&
+                  preset.serviceIds.every((id) => Boolean(selectedServices[id]))
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className="est-symptom-chip"
+                    onClick={() => handleToggleSymptomPreset(preset)}
+                  >
+                    {isActive && <Check size={13} strokeWidth={2.6} aria-hidden="true" />}
+                    <span>{preset.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Static Receipt Stub Bar */}
+        <div className="est-mobile-bar lg:hidden" data-has-items={selectedEntries.length > 0 || undefined}>
+          {selectedEntries.length > 0 ? (
+            <>
+              <div className="est-mobile-bar-info">
+                <span className="est-mobile-stub-meta">
+                  <em className="est-mobile-stub-stamp">SIAP</em>
+                  {selectedEntries.length} layanan
+                </span>
+                <strong>{totalCompact}</strong>
+              </div>
+              <button
+                type="button"
+                className="est-mobile-bar-cta"
+                onClick={() => setNotaSheetOpen(true)}
+              >
+                Buka Nota <ChevronUp size={15} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="est-mobile-bar-hint">Centang layanan untuk cetak nota</span>
+              <button type="button" className="est-mobile-bar-parts" onClick={openPartsSheet}>
+                <Package size={14} aria-hidden="true" /> Stok part ({sparePartCatalog.length})
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Split Layout: Natural-height FilterGrid (left) + Sticky Obsidian Nota (right) */}
+        <div className="est-split-grid mt-4 grid gap-5 lg:grid-cols-12 lg:items-start">
+          <div className="min-w-0 lg:col-span-8">
+            <FilterGrid
+              label="Kategori servis"
+              items={availableServices}
+              filters={filterDefinitions}
+              value={activeFilter}
+              onValueChange={selectFilter}
+              getKey={(svc) => svc.id}
+              columns={1}
+              gap={8}
+              hideChips
+              gridId={gridId}
+              autoHeight
+              emptyLabel="Tidak ada layanan pada kategori ini untuk motor yang dipilih."
+              getItemClassName={(svc) =>
+                selectedServices[svc.id] ? 'est-row est-fg-card--selected' : 'est-row'
+              }
+              renderItem={(svc) => {
+                const selectedOptId = selectedServices[svc.id]
+                const isSelected = Boolean(selectedOptId)
+                const activeOpt =
+                  svc.partOptions.find((o) => o.id === selectedOptId) || svc.partOptions[0]
+                const combinedMin = (svc.serviceFeeMin || 0) + (activeOpt?.priceMin || 0)
+                const combinedMax = (svc.serviceFeeMax || 0) + (activeOpt?.priceMax || 0)
+                const hasCustomOpt =
+                  isSelected && activeOpt && svc.partOptions[0] && activeOpt.id !== svc.partOptions[0].id
+                const ServiceIcon = SERVICE_ICONS[svc.id] || Wrench
+
+                return (
+                  <div className="est-row-inner" onPointerMove={handleCardPointerMove}>
+                    <div className="est-row-top">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        className="est-row-toggle"
+                        aria-label={
+                          isSelected
+                            ? `Hapus ${svc.shortName || svc.name} dari nota`
+                            : `Pilih ${svc.shortName || svc.name} ke nota`
+                        }
+                        onClick={() => onToggleService(svc.id, svc.partOptions[0]?.id)}
+                      >
+                        <span
+                          className="est-row-icon"
+                          data-checked={isSelected || undefined}
+                          aria-hidden="true"
+                        >
+                          {isSelected ? (
+                            <Check size={16} strokeWidth={2.7} />
+                          ) : (
+                            <ServiceIcon size={16} strokeWidth={1.85} />
+                          )}
+                        </span>
+
+                        <span className="est-row-main">
+                          <span className="est-row-title-line">
+                            <span className="est-row-title">{svc.shortName || svc.name}</span>
+                            {svc.isMultiDay && (
+                              <span className="est-wait-leave">Ditinggal</span>
+                            )}
+                          </span>
+                          {svc.symptomHint && (
+                            <span className="est-row-hint">{svc.symptomHint}</span>
+                          )}
+                          <span className="est-row-meta">
+                            <span>{svc.durationLabel || formatDuration(svc.durationMinutes)}</span>
+                            {!svc.isMultiDay && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="est-wait-inline">Bisa ditunggu</span>
+                              </>
+                            )}
+                            {hasCustomOpt && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="est-row-opt-tag">Paket dipilih</span>
+                              </>
+                            )}
+                          </span>
+                        </span>
+
+                        <span className="est-row-price">
+                          {formatCompactRupiahRange(combinedMin, combinedMax, svc.isConsultation)}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="est-row-info-btn"
+                        aria-label={`Info dan detail ${svc.shortName || svc.name}`}
+                        title="Info detail layanan"
+                        onClick={() => setDetailServiceId(svc.id)}
+                      >
+                        <Info size={16} strokeWidth={1.85} aria-hidden="true" />
+                        <span className="sr-only">Info</span>
+                      </button>
+                    </div>
+
+                    {svc.partOptions.length > 1 && (
+                      <div
+                        className="est-row-opts-wrap"
+                        data-open={isSelected || undefined}
+                        inert={!isSelected}
+                      >
+                        <div className="est-row-opts-inner">
+                          <div
+                            className="est-row-opts"
+                            role="group"
+                            aria-label={`Pilih paket ${svc.shortName || svc.name}`}
+                          >
+                            <span className="est-row-opts-label">Pilih paket:</span>
+                            <div className="est-inline-opt-list">
+                              {svc.partOptions.map((opt) => {
+                                const isPicked = activeOpt?.id === opt.id
+                                const optTotalMin = (svc.serviceFeeMin || 0) + (opt.priceMin || 0)
+                                const optTotalMax = (svc.serviceFeeMax || 0) + (opt.priceMax || 0)
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    className="est-inline-opt"
+                                    aria-pressed={isPicked}
+                                    onClick={() => onChangePartOption(svc.id, opt.id)}
+                                  >
+                                    <span className="est-inline-opt-label">{opt.label}</span>
+                                    <span className="est-inline-opt-price">
+                                      {formatCompactRupiahRange(
+                                        optTotalMin,
+                                        optTotalMax,
+                                        svc.isConsultation
+                                      )}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              }}
+            />
+          </div>
+
+          {/* Desktop Sticky Obsidian Nota Card */}
+          <aside
+            id="ringkasan-servis"
+            className="est-receipt hidden lg:flex lg:col-span-4"
+            tabIndex={0}
+            aria-label="Nota estimasi servis"
+          >
+            <span className="est-nota-clip" aria-hidden="true" />
+            {renderReceiptBody({ inSheet: false })}
+          </aside>
+        </div>
       </div>
+
+      {/* Portaled Service Detail & Package Sheet (smooth morph open/close) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {detailService && (
+              <motion.div
+                key="est-detail-backdrop"
+                className="est-backdrop est-backdrop--center"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Detail ${detailService.shortName || detailService.name}`}
+                onClick={() => setDetailServiceId(null)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  ref={detailSheetRef}
+                  tabIndex={-1}
+                  data-reveal="center"
+                  className="est-detail-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={false}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
+                  transition={morphSheetTransition}
+                >
+              <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
+              <header className="est-detail-head">
+                <div>
+                  <div className="est-detail-badges">
+                    <span className="est-detail-badge">
+                      <Clock size={12} aria-hidden="true" />
+                      {detailService.durationLabel || formatDuration(detailService.durationMinutes)}
+                    </span>
+                    <span
+                      className={
+                        detailService.isMultiDay
+                          ? 'est-wait-leave'
+                          : 'est-detail-badge'
+                      }
+                    >
+                      {detailService.waitTag}
+                    </span>
+                  </div>
+                  <h3>{detailService.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tutup detail layanan"
+                  onClick={() => setDetailServiceId(null)}
+                >
+                  <X size={18} />
+                </button>
+              </header>
+
+              <p className="est-detail-desc">
+                {detailService.description}
+                {detailService.requiresLiquidCooling &&
+                  selectedModel?.liquidCooled === null &&
+                  ' (Berlaku jika motor beradiator.)'}
+              </p>
+
+              <div className="est-detail-opts">
+                <span className="est-options-label">
+                  {selectedServices[detailService.id]
+                    ? 'Paket terpilih di nota:'
+                    : 'Pilih paket untuk menambahkan ke nota:'}
+                </span>
+                <div className="est-options">
+                  {detailService.partOptions.map((opt, idx) => {
+                    const isPicked = selectedServices[detailService.id] === opt.id
+                    const optTotalMin = (detailService.serviceFeeMin || 0) + (opt.priceMin || 0)
+                    const optTotalMax = (detailService.serviceFeeMax || 0) + (opt.priceMax || 0)
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className="est-opt-chip"
+                        style={{ '--item-index': idx }}
+                        aria-pressed={isPicked}
+                        onClick={() => onChangePartOption(detailService.id, opt.id)}
+                      >
+                        {isPicked && (
+                          <motion.span
+                            layoutId={reducedMotion ? undefined : `est-opt-thumb-${detailService.id}`}
+                            transition={segSpring}
+                            className="est-opt-thumb"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-[1]">{opt.label}</span>
+                        <small className="relative z-[1]">
+                          {formatServicePrice(optTotalMin, optTotalMax, detailService.isConsultation)}
+                        </small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <footer className="est-detail-foot">
+                {selectedServices[detailService.id] ? (
+                  <>
+                    <button
+                      type="button"
+                      className="est-detail-btn-ghost"
+                      onClick={() => {
+                        onToggleService(detailService.id, selectedServices[detailService.id])
+                        setDetailServiceId(null)
+                      }}
+                    >
+                      Hapus dari Nota
+                    </button>
+                    <button
+                      type="button"
+                      className="est-detail-btn-primary"
+                      onClick={() => setDetailServiceId(null)}
+                    >
+                      Simpan &amp; Tutup
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="est-detail-btn-ghost"
+                      onClick={() => setDetailServiceId(null)}
+                    >
+                      Tutup
+                    </button>
+                    <button
+                      type="button"
+                      className="est-detail-btn-primary"
+                      onClick={() => {
+                        onToggleService(detailService.id, detailService.partOptions[0]?.id)
+                        setDetailServiceId(null)
+                      }}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Masukkan ke Nota
+                    </button>
+                  </>
+                )}
+              </footer>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Mobile Slide-Up Nota Bottom Sheet */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {notaSheetOpen && (
+              <motion.div
+                key="est-nota-backdrop"
+                className="est-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Nota estimasi servis"
+                onClick={() => setNotaSheetOpen(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  ref={notaSheetRef}
+                  tabIndex={-1}
+                  data-reveal="bottom"
+                  className="est-sheet est-sheet--nota"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={false}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 24, transition: morphSheetExitTransition }}
+                  transition={morphSheetTransition}
+                >
+                  <div className="est-sheet-handle" aria-hidden="true" />
+                  {renderReceiptBody({ inSheet: true })}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Spare Part Availability Sheet / Modal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {partsSheetOpen && (
+              <motion.div
+                key="est-parts-backdrop"
+                className="est-backdrop est-backdrop--center"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Stok spare part umum"
+                onClick={() => setPartsSheetOpen(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={morphDropTransition}
+              >
+                <motion.div
+                  ref={partsSheetRef}
+                  tabIndex={-1}
+                  data-reveal="center"
+                  className="est-parts-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                  initial={false}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20, transition: morphSheetExitTransition }}
+                  transition={morphSheetTransition}
+                >
+                  <div className="est-sheet-handle est-sheet-handle--dark lg:hidden" aria-hidden="true" />
+                  <header className="est-parts-sheet-head">
+                    <div>
+                      <h3>Stok Spare Part Umum</h3>
+                      <p>Konfirmasi ketersediaan tipe motor Anda via WhatsApp sebelum datang.</p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Tutup daftar spare part"
+                      onClick={() => setPartsSheetOpen(false)}
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+
+                  <div className="est-parts-grid">
+                    {sparePartCatalog.map((part, idx) => (
+                      <div key={part.id} className="est-parts-card" style={{ '--item-index': idx }}>
+                        <span>{part.category}</span>
+                        <strong>{part.name}</strong>
+                        <small>{part.note}</small>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </section>
   )
 }

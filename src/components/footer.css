@@ -57,20 +57,20 @@
 }
 
 .footer-brand-emblem {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: #091717;
-  border: 1px solid rgba(240, 109, 46, 0.32);
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.55);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .footer-emblem-svg {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   display: block;
   color: var(--paper, #faf5ea);
   --brand-mark-accent: #f06d2e;
@@ -388,13 +388,13 @@
 
 @media (max-width: 640px) {
   .footer-brand-emblem {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 0;
   }
   .footer-emblem-svg {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
   .footer-panel {
     padding: 40px 20px max(88px, calc(env(safe-area-inset-bottom) + 72px));

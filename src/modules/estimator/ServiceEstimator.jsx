@@ -802,7 +802,7 @@ export default function ServiceEstimator({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="chapter-title est-reveal" style={{ '--row-i': 0 }}>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Estimasi servis
+            Estimasi Servis
           </h2>
         </div>
 

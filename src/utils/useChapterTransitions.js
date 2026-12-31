@@ -168,32 +168,23 @@ export default function useChapterTransitions() {
           }
         }
 
-        // 3. Footer closing gate progress (drives top crimson rail + #info-bengkel recession & iframe clip)
+        // 3. Footer slide-over curtain (move OOPIF iframe offscreen on overlap while keeping its exact layout size — zero map card resize or bleed)
         if (footerEl) {
           let infoEl = chapterEls.get('info-bengkel')
           if (!infoEl?.isConnected) infoEl = document.getElementById('info-bengkel')
           const fRect = footerEl.getBoundingClientRect()
-          // Measure untransformed .visit-layout so shifting .visit-map-card cannot oscillate overlap state.
-          const visitLayout = infoEl?.querySelector('.visit-layout') || infoEl?.querySelector('.visit-map-card')
-          const mapBottom = visitLayout && fRect.top < vh ? visitLayout.getBoundingClientRect().bottom : null
-
           const footerP = clamp((vh - fRect.top) / Math.max(1, Math.min(vh * 0.88, fRect.height)))
-          const footerPStr = footerP.toFixed(4)
-          setVar(footerEl, '--footer-p', footerPStr)
+          setVar(footerEl, '--footer-p', footerP.toFixed(4))
 
           if (infoEl) {
-            setVar(infoEl, '--footer-p', footerPStr)
-            if (mapBottom !== null) {
-              const coverPx = Math.max(0, Math.ceil(mapBottom - fRect.top + 2))
-              setVar(infoEl, '--footer-map-clip', `${coverPx}px`)
-              if (coverPx > 0) {
-                if (infoEl.dataset.footerOverlap !== 'on') infoEl.dataset.footerOverlap = 'on'
-              } else if (infoEl.dataset.footerOverlap) {
-                delete infoEl.dataset.footerOverlap
-              }
-            } else {
-              setVar(infoEl, '--footer-map-clip', '0px')
-              if (infoEl.dataset.footerOverlap) delete infoEl.dataset.footerOverlap
+            const mapFrame = infoEl.querySelector('.visit-map-frame')
+            const overlaps = Boolean(
+              mapFrame && fRect.top < vh && mapFrame.getBoundingClientRect().bottom > fRect.top - 2
+            )
+            if (overlaps) {
+              if (infoEl.dataset.footerOverlap !== 'on') infoEl.dataset.footerOverlap = 'on'
+            } else if (infoEl.dataset.footerOverlap) {
+              delete infoEl.dataset.footerOverlap
             }
           }
         }

@@ -820,7 +820,7 @@ export default function OilCalculatorSection({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="chapter-title">
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Perawatan berkala
+            Perawatan Berkala
           </h2>
         </div>
 

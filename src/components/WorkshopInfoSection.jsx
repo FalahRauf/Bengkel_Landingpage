@@ -15,7 +15,7 @@ import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import { getLiveWorkshopStatus } from '../utils/liveStatus.js'
 
 export default function WorkshopInfoSection({ workshop, liveStatus }) {
-  const reduced = useReducedMotion()
+  const reduced = false
   const [viewMode, setViewMode] = useState('streetview')
   const [copiedAddress, setCopiedAddress] = useState(false)
   const [status, setStatus] = useState(() => liveStatus || getLiveWorkshopStatus(workshop))
@@ -111,7 +111,7 @@ export default function WorkshopInfoSection({ workshop, liveStatus }) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="chapter-title">
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--color-workshop-ink)] sm:text-4xl">
-            Lokasi bengkel
+            Lokasi Bengkel
           </h2>
         </div>
 

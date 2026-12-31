@@ -944,7 +944,7 @@ export default function MotorcycleAnatomy({
           >
             <div className="orb-room" />
             <div className="orb-stage-head">
-              <h2 id="anatomi-title">Anatomi motor</h2>
+              <h2 id="anatomi-title">Anatomi Motor</h2>
               <span>{model.name} · {model.engine}</span>
             </div>
             <Workshop

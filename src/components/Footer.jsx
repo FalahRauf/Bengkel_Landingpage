@@ -10,7 +10,7 @@ const FOOTER_NAV = [
   ['#anatomi', 'Anatomi Motor'],
   ['#cek-oli', 'Perawatan Berkala'],
   ['#estimasi', 'Estimasi Servis'],
-  ['#info-bengkel', 'Lokasi bengkel'],
+  ['#info-bengkel', 'Lokasi Bengkel'],
 ]
 
 const FOOTER_DAYS = [

@@ -375,7 +375,26 @@ export function setupBench(host, texture, heroDriver, wood) {
   const items = []
   function item(x, y, angle, halfLength = 0, radius = 0.17) {
     const obj = new T.Group()
-    items.push({ obj, x, y, angle, halfLength, radius, home: { x, y }, lift: 0, speed: 0 })
+    items.push({
+      obj,
+      x,
+      y,
+      angle,
+      halfLength,
+      radius,
+      home: { x, y },
+      lift: 0,
+      speed: 0,
+      minZ: 0,
+      tapLift: 0,
+      tapLiftV: 0,
+      tapX: 0,
+      tapXV: 0,
+      tapY: 0,
+      tapYV: 0,
+      tapRot: 0,
+      tapRotV: 0,
+    })
     scene.add(obj)
     return obj
   }
@@ -404,6 +423,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   const dynamics = createBenchDynamics(items.slice(1))
   for (const entry of stack.slice(1)) {
     const bounds = new T.Box3().setFromObject(entry.obj)
+    entry.minZ = bounds.min.z
     entry.slope = entry.fallSpeed = entry.roll = entry.tip = 0
     entry.massCentre = entry.obj === driver ? -0.46 : 0
     // Local centre, half-width and half-length. The shaft shouldn't pick up
@@ -549,6 +569,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   let w,
     h,
     hostHeight = 0,
+    isMobileMode = false,
     hover,
     held,
     activePointerId = null,
@@ -601,6 +622,7 @@ export function setupBench(host, texture, heroDriver, wood) {
     hostHeight = height
     if (held) up()
     const mobile = width / height < 0.94
+    isMobileMode = mobile || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
     const radius = Math.min(width * (mobile ? 0.32 : 0.164), height * 0.276)
     for (const entry of items) {
       const isDriver = entry.obj === driver
@@ -751,7 +773,86 @@ export function setupBench(host, texture, heroDriver, wood) {
     hover = items.find((entry) => entry.obj === hit?.object.parent)
     setCursor(hover ? 'grab' : '')
   }
+  function hasTapMotion() {
+    for (const it of items) {
+      if (
+        it.tapLift > 0.002 ||
+        Math.abs(it.tapLiftV) > 0.01 ||
+        Math.abs(it.tapX) > 0.001 ||
+        Math.abs(it.tapXV) > 0.01 ||
+        Math.abs(it.tapY) > 0.001 ||
+        Math.abs(it.tapYV) > 0.01 ||
+        Math.abs(it.tapRot) > 0.002 ||
+        Math.abs(it.tapRotV) > 0.01
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+  function stepTapSprings(dtSec) {
+    const stiffness = 95
+    const damping = 11
+    const liftGravity = 18
+    for (const it of items) {
+      if (it.tapLift > 0 || it.tapLiftV !== 0) {
+        it.tapLiftV -= liftGravity * dtSec
+        it.tapLift += it.tapLiftV * dtSec
+        if (it.tapLift <= 0) {
+          it.tapLift = 0
+          it.tapLiftV = Math.abs(it.tapLiftV) > 0.65 ? -it.tapLiftV * 0.26 : 0
+        }
+      }
+      if (Math.abs(it.tapX) > 0.0005 || Math.abs(it.tapXV) > 0.005) {
+        const ax = -stiffness * it.tapX - damping * it.tapXV
+        it.tapXV += ax * dtSec
+        it.tapX += it.tapXV * dtSec
+      } else {
+        it.tapX = it.tapXV = 0
+      }
+      if (Math.abs(it.tapY) > 0.0005 || Math.abs(it.tapYV) > 0.005) {
+        const ay = -stiffness * it.tapY - damping * it.tapYV
+        it.tapYV += ay * dtSec
+        it.tapY += it.tapYV * dtSec
+      } else {
+        it.tapY = it.tapYV = 0
+      }
+      if (Math.abs(it.tapRot) > 0.001 || Math.abs(it.tapRotV) > 0.005) {
+        const ar = -stiffness * it.tapRot - damping * it.tapRotV
+        it.tapRotV += ar * dtSec
+        it.tapRot += it.tapRotV * dtSec
+      } else {
+        it.tapRot = it.tapRotV = 0
+      }
+    }
+  }
+  function triggerMobileTap(entry) {
+    if (entry.obj === rotor) {
+      const dir = pointer.x * w >= 0 ? -1 : 1
+      entry.speed = dir * 0.22
+      entry.tapLiftV = Math.min(4.8, Math.max(entry.tapLiftV, 3.8))
+    } else {
+      const ex = entry.x * w
+      const ey = entry.y * h
+      const px = pointer.x * w
+      const py = pointer.y * h
+      const dx = ex - px
+      const dy = ey - py
+      const len = Math.hypot(dx, dy) || 1
+      const kick = entry.halfLength ? 1.55 : 1.95
+      entry.tapLiftV = Math.min(6.0, Math.max(entry.tapLiftV, entry.halfLength ? 4.8 : 5.4))
+      entry.tapXV = T.MathUtils.clamp(entry.tapXV + (dx / len) * kick, -2.4, 2.4)
+      entry.tapYV = T.MathUtils.clamp(entry.tapYV + (dy / len) * kick, -2.4, 2.4)
+      entry.tapRotV = T.MathUtils.clamp(
+        entry.tapRotV + (dx >= 0 ? 1 : -1) * (entry.halfLength ? 2.1 : 3.4),
+        -4.2,
+        4.2,
+      )
+    }
+    wake()
+  }
   function move(e) {
+    if (e.pointerType === 'touch' || isMobileMode) return
     if (contextLost || !w || !h || (held && e.pointerId !== activePointerId)) return
     if (held && e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
       up(e)
@@ -783,6 +884,13 @@ export function setupBench(host, texture, heroDriver, wood) {
     if (contextLost || !w || !h || held || p > 0 || target > 0) return
     locate(e)
     if (!hover || e.button !== 0) return
+    if (e.pointerType === 'touch' || isMobileMode) {
+      const tapped = hover
+      hover = null
+      setCursor('')
+      triggerMobileTap(tapped)
+      return
+    }
     try {
       canvas.setPointerCapture?.(e.pointerId)
     } catch {
@@ -901,15 +1009,18 @@ export function setupBench(host, texture, heroDriver, wood) {
       return
     }
     // Keep the ambient light alive at a lower cadence between interactions.
+    const tapActive = hasTapMotion()
+    const idleStep = isMobileMode ? 48 : 30
     if (
       !contextLost &&
       !loader &&
       p < 1 &&
       !held &&
       !hover &&
-      (p > 0 || !dynamics.active()) &&
+      !tapActive &&
+      (p > 0 || isMobileMode || !dynamics.active()) &&
       target === p &&
-      (now - last < 30 || isPanelMoving()) &&
+      (now - last < idleStep || isPanelMoving()) &&
       Math.abs(mx - pointer.x) < 0.01 &&
       Math.abs(my - pointer.y) < 0.01 &&
       items.every((item) => Math.abs(item.speed) < 0.001 && item.lift < 0.01)
@@ -992,7 +1103,8 @@ export function setupBench(host, texture, heroDriver, wood) {
     lamp.position.set(mx * w + 1 + swing, my * h + 0.5, 2.4)
     scene.environmentRotation.y = mx * 0.7 + swing * 0.24
     surface.material.color.setScalar(0.64 * (1 - fade * 0.965))
-    if (p === 0 && target === 0) dynamics.step(dt)
+    if (!isMobileMode && p === 0 && target === 0) dynamics.step(dt)
+    if (tapActive) stepTapSprings(dt / 1000)
     for (const entry of stack) {
       const { obj, x, y, contact } = entry
       const main = obj === rotor
@@ -1007,16 +1119,32 @@ export function setupBench(host, texture, heroDriver, wood) {
         entry.angle += (entry.speed * dt) / 16
         entry.speed *= Math.exp(-dt / 310)
       }
-      const z = entry.lift
+      const z = Math.min(1, entry.lift + entry.tapLift * 0.45 * (1 - lift))
       if (main) {
-        obj.position.z = 0.059 + z * 0.34 + lift * 1.15
+        obj.position.z = 0.059 + z * 0.36 + lift * 1.15
         obj.rotation.set(
           (my * 0.33 * z + lift * 0.27) * (1 - dive),
           (-mx * 0.35 * z + lift * 0.52) * (1 - dive),
           entry.angle + (suppressIntroTwist ? introAngle : -0.46 * Math.exp(-time * 5)) + lift * 1.85 + dive * 2,
         )
         obj.scale.setScalar(1 + lift * 0.22 + Math.pow(dive, 3) * Math.hypot(w, h) * 4.2)
-        if (exit < 1) updateRotorSupports()
+        if (!isMobileMode && exit < 1) updateRotorSupports()
+      } else if (isMobileMode && !held) {
+        const px = T.MathUtils.lerp(x * w + entry.tapX, entry.exit.x, exit)
+        const py = T.MathUtils.lerp(y * h + entry.tapY, entry.exit.y, exit)
+        const angle = entry.angle + entry.tapRot * (1 - exit) + exit * 0.32
+        const scale = obj.scale.x
+        const restZ = Math.max(0.002, 0.002 - entry.minZ * scale)
+        const height = restZ + entry.tapLift * 0.42 * (1 - exit)
+        const perspective = 1 - height / camera.position.z
+        obj.position.set(px * perspective, py * perspective, height)
+        obj.rotation.set(
+          entry.tapLift * 0.22 * (1 - exit),
+          entry.tapRot * 0.28 * (1 - exit),
+          angle,
+          'ZXY',
+        )
+        entry.clearance?.set(height, 0)
       } else {
         const px = T.MathUtils.lerp(x * w, entry.exit.x, exit)
         const py = T.MathUtils.lerp(y * h, entry.exit.y, exit)

@@ -1139,7 +1139,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
       <section id="galeri-bengkel" className="galeri-static" aria-labelledby="gallery-title">
         <div className="galeri-static-inner">
           <header className="galeri-static-head">
-            <h2 id="gallery-title">GALERI BENGKEL</h2>
+            <h2 id="gallery-title">Galeri Bengkel</h2>
           </header>
           <div className="galeri-static-grid">
             {SLIDES.filter((s) => !s.isPortal).map((photo) => (
@@ -1179,7 +1179,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
 
         {/* Minimal Oryzo-style left editorial title */}
         <div className="galeri-copy" ref={copyRef}>
-          <h2 id="gallery-title">GALERI BENGKEL</h2>
+          <h2 id="gallery-title">Galeri Bengkel</h2>
         </div>
 
         {/* Left 35%-scale queued thumbnail track (past photos) */}

@@ -697,3 +697,17 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - **3D Workbench, 3D Anatomi, Navigasi, Galeri & CSS/A11y (`benchScene.js`, `benchDynamics.js`, `benchMotion.js`, `studio.js`, `MotorcycleAnatomy.jsx`, `scrollLock.js`, `morphNavigate.js`, `HeroLoader.jsx`, `Navbar.jsx`, `WorkshopGalleryWall.jsx`, `LanyardBadge.jsx`, `RollingNumber.jsx`, `Footer.jsx`, `footer.css`, `anatomy.css`, `index.css`, `grid-edition.css`, `assistant.css`, `workshop-services.css`, `workshop-cursor.css`):** perbaikan `try/catch` rAF fallback 2D & `<canvas>` pointer-events, rebuild PMREM saat context restored, clamp `dt >= 0`, portal modal `.fleet-shade`/`.orb-overlay` ke `document.body`, stack tunggal `scrollLock`, perbaikan unhandled rejection ViewTransition, navigasi keyboard & swipe galeri, kontras `:focus-visible` WCAG AA, rincian jadwal **Senin–Minggu** (dengan penanda `Hari ini` WIB) di Footer, serta penambahan script `"test"` di `package.json`.
 - **Validasi & Koreksi Manusia:**
   - `npm test` lulus **161/161** (termasuk 5 test regresi baru), uji DST `TZ=America/New_York` lulus **16/16**, dan `npm run build` sukses tanpa error.
+
+### [2026-12-31] Pembalikan Gauge Perawatan Berkala (0%→100% Redline) & `wearBasis` per Komponen
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Pada kalkulator `#cek-oli`, tampilan `Sisa pakai (100%→0%)` membuat busur merah hampir hilang saat kondisi paling darurat dan arah jarum berlawanan dengan slider jarak. Selain itu, komponen mekanis ikut terkunci oleh batas hari padahal keausannya dominan jarak tempuh, dan label kaca intip oli tetap bertuliskan *"Keruh pekat"* meski pemicunya usia waktu.
+- **Strategi AI / Keputusan:**
+  - **Opsi A (`wearBasis`):** Memisahkan komponen menjadi `both` (cairan, oli, coolant, minyak rem, oli shock, aki, ban, rantai terbuka — mana tercapai lebih dulu antara km atau hari) dan `distance` (kampas rem, CVT/V-belt, busi, filter, throttle body/karbu, komstir, kopling, celah klep, filter oli — acuan utama jarak tempuh dengan batas hari sebagai pengingat cek visual berkala).
+  - **Psikologi Gauge (0% Baru → 100% Redline Merah di kanan):** Membalik jarum, busur, tick redline, dan indikator caliper agar searah dengan slider jarak serta menonjolkan urgensi merah di 80–100%.
+  - **Label & Kaca Intip Jujur:** Menampilkan caption kontekstual (`Terpakai` / `Usia pakai` + `Batas jarak` / `Batas hari` / `Acuan jarak`), label oksidasi usia (`Oksidasi usia · ganti`) saat oli dipicu waktu, serta catatan penjelasan mekanis yang jujur.
+- **Hasil Teknis:**
+  - `src/data/maintenanceSchedule.js`, `src/utils/oilCalculator.js`, `src/utils/workshopExperience.js`, `src/modules/oil/OilCalculatorSection.jsx`, `src/index.css`.
+  - Menambah unit test baru di `tests/oilCalculator.test.js` dan `tests/workshopExperience.test.js`.
+  - Mempertahankan string status `ALLOWED_OIL_STATUS` (`Aman`, `Persiapan Ganti`, `Sudah Saatnya Ganti`) dan kontrak `AssistantShell.jsx`.
+- **Validasi & Koreksi Manusia:**
+  - Menjalankan `npm test` dan `npm run build` setelah perubahan.

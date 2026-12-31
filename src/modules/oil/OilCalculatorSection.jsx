@@ -44,7 +44,7 @@ const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
   const deg = GAUGE_START_DEG + frac * (GAUGE_END_DEG - GAUGE_START_DEG)
   const rad = ((deg - 90) * Math.PI) / 180
   const major = i % 5 === 0
-  const redline = i <= 3
+  const redline = i >= DIAL_TICK_COUNT - 4
   const r1 = major ? 61 : 65
   const r2 = 71
   return {
@@ -521,6 +521,7 @@ export default function OilCalculatorSection({
       modelId,
       customModelName,
       componentName: activeSlide.name,
+      wearBasis: activeSlide.wearBasis,
       intervalKm: activeSlide.intervalKm,
       intervalDays: activeSlide.intervalDays,
       note: activeSlide.whyItMatters,
@@ -589,26 +590,30 @@ export default function OilCalculatorSection({
   const statusMeta = activeResult.valid ? (STATUS_META[statusKey] || STATUS_META.hijau) : STATUS_META.hijau
   const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
   const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
-  // The interval ends at the first distance or calendar limit. Only the
-  // fluid and warning colors use elapsed wear, all readings show remaining life.
-  const remainingPct = activeResult.valid ? activeResult.remainingPercent : 0
+  // For 'both' components the interval ends at the first distance or calendar limit;
+  // for 'distance' components mileage drives the gauge and calendar days are advisory.
+  const wearPct = activeResult.valid ? activeResult.wearPercent : 0
+  const isTimeDriven = activeResult.valid && activeResult.wearBasis === 'both' && activeResult.limitingFactor === 'time'
+  const dialCaption = isTimeDriven ? 'Usia pakai' : 'Terpakai'
+  const dialDriverTag =
+    activeResult.wearBasis === 'distance' ? 'Acuan jarak' : isTimeDriven ? 'Batas hari' : 'Batas jarak'
   const [slideDir, setSlideDir] = useState(1)
   const sliderDraggingRef = useRef(false)
   const handleSliderDragState = (isDragging) => {
     sliderDraggingRef.current = isDragging
   }
-  const [displayPct, setDisplayPct] = useState(remainingPct)
+  const [displayPct, setDisplayPct] = useState(wearPct)
   const displaySpringRef = useRef({
-    pos: remainingPct,
+    pos: wearPct,
     vel: 0,
-    target: remainingPct,
+    target: wearPct,
     rafId: 0,
     lastTime: 0,
   })
 
   useEffect(() => {
     const spring = displaySpringRef.current
-    spring.target = remainingPct
+    spring.target = wearPct
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -618,16 +623,16 @@ export default function OilCalculatorSection({
         cancelAnimationFrame(spring.rafId)
         spring.rafId = 0
       }
-      spring.pos = remainingPct
+      spring.pos = wearPct
       spring.vel = 0
-      setDisplayPct(remainingPct)
+      setDisplayPct(wearPct)
       return undefined
     }
 
-    if (Math.abs(spring.pos - remainingPct) < 0.05 && Math.abs(spring.vel) < 0.1) {
-      spring.pos = remainingPct
+    if (Math.abs(spring.pos - wearPct) < 0.05 && Math.abs(spring.vel) < 0.1) {
+      spring.pos = wearPct
       spring.vel = 0
-      setDisplayPct(remainingPct)
+      setDisplayPct(wearPct)
       return undefined
     }
 
@@ -660,7 +665,7 @@ export default function OilCalculatorSection({
     }
 
     return undefined
-  }, [remainingPct])
+  }, [wearPct])
 
   useEffect(() => {
     const spring = displaySpringRef.current
@@ -670,20 +675,42 @@ export default function OilCalculatorSection({
   }, [])
 
   const shownPct = Math.round(displayPct)
-  const shownWear = (100 - displayPct) / 100
+  const shownWear = displayPct / 100
   const ringColors = getWearRingColors(shownWear)
-  const needleDeg = computeGaugeNeedleAngle(displayPct / 100)
+  const needleDeg = computeGaugeNeedleAngle(shownWear)
   const activeArcPath = displayPct > 0.25
     ? describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, needleDeg)
     : ''
   const visualMode = getComponentVisualMode(activeSlide.id)
-  const fluidState = getFluidSightState(shownWear, visualMode === 'coolant' ? 'coolant' : 'oil')
+  const fluidState = getFluidSightState(
+    shownWear,
+    visualMode === 'coolant' ? 'coolant' : 'oil',
+    isTimeDriven ? 'time' : 'distance'
+  )
   const overdueText =
-    activeResult.overdueKm > 0
-      ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
-      : activeResult.overdueDays > 0
-        ? `Lewat ${activeResult.overdueDays} hari`
-        : 'Batas tercapai'
+    activeResult.wearBasis === 'distance'
+      ? activeResult.overdueKm > 0
+        ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
+        : 'Batas jarak tercapai'
+      : activeResult.overdueKm > 0
+        ? `Lewat ~${activeResult.overdueKm.toLocaleString('id-ID')} km`
+        : activeResult.overdueDays > 0
+          ? `Lewat ${activeResult.overdueDays} hari`
+          : 'Batas tercapai'
+  const remainingDaysDisplay =
+    activeResult.remainingDays > 730
+      ? `~${Math.round(activeResult.remainingDays / 365)} thn`
+      : `~${activeResult.remainingDays.toLocaleString('id-ID')} hari`
+  const meterNoteText =
+    activeResult.wearBasis === 'distance'
+      ? activeResult.calendarCheckDue
+        ? 'Jarum mengikuti jarak tempuh. Waktu cek berkala sudah lewat — tetap cek fisik saat ke bengkel.'
+        : 'Jarum mengikuti jarak tempuh; batas hari hanya pengingat cek visual berkala.'
+      : isTimeDriven
+        ? activeSlide.isOil
+          ? 'Jarum mengikuti batas tertinggi (waktu) — oli tetap teroksidasi meski motor jarang dipakai.'
+          : 'Jarum mengikuti batas tertinggi (waktu), karena komponen ini menua seiring waktu.'
+        : 'Jarum mengikuti batas tertinggi antara jarak atau waktu (mana tercapai lebih dulu).'
 
   const formattedRecDate = activeResult.valid
     ? new Intl.DateTimeFormat('id-ID', {
@@ -1228,7 +1255,7 @@ export default function OilCalculatorSection({
                         viewBox="0 0 220 205"
                         className="oil-dial-svg"
                         role="img"
-                        aria-label={`Sisa pakai ${activeSlide.shortLabel} ${remainingPct}%`}
+                        aria-label={`${dialCaption} ${activeSlide.shortLabel} ${wearPct}% (${dialDriverTag})`}
                       >
                         <defs>
                           <linearGradient id="oil-cockpit-grad" x1="28" y1="165" x2="192" y2="55" gradientUnits="userSpaceOnUse">
@@ -1264,21 +1291,26 @@ export default function OilCalculatorSection({
                         ))}
                         <text x="32" y="172" textAnchor="middle" className="oil-dial-scale">0</text>
                         <text x="110" y="16" textAnchor="middle" className="oil-dial-scale">50</text>
-                        <text x="188" y="172" textAnchor="middle" className="oil-dial-scale">100</text>
+                        <text x="188" y="172" textAnchor="middle" className="oil-dial-scale oil-dial-scale--red">100</text>
 
                         {/* Sweeping instrument needle */}
                         <g className="oil-needle-pivot" transform={`rotate(${needleDeg} ${DIAL_CX} ${DIAL_CY})`}>
                           <polygon
                             points="107.6,114 110,43 112.4,114"
-                            fill={statusKey === 'merah' ? '#dc2626' : '#804012'}
+                            fill={statusKey === 'merah' ? '#dc2626' : statusKey === 'kuning' ? '#b45309' : '#804012'}
                           />
                           <circle cx="110" cy="110" r="9.5" className="oil-needle-hub" />
                           <circle cx="110" cy="110" r="4" className="oil-needle-pin" />
                         </g>
                       </svg>
                       <div className="oil-dial-readout">
-                        <span className="oil-dial-num">{shownPct}%</span>
-                        <span className="oil-dial-caption">Sisa pakai</span>
+                        <span className="oil-dial-num" data-status={statusKey}>
+                          {shownPct}%{shownPct >= 100 && activeResult.rawWearPercent > 100 ? '+' : ''}
+                        </span>
+                        <span className="oil-dial-caption">{dialCaption}</span>
+                        <span className="oil-dial-driver" data-driver={isTimeDriven ? 'time' : 'distance'}>
+                          {dialDriverTag}
+                        </span>
                       </div>
                     </div>
 
@@ -1335,8 +1367,8 @@ export default function OilCalculatorSection({
                             className="oil-caliper-box"
                           >
                             <div className="oil-caliper-head">
-                              <span className="oil-inspect-label">INDIKATOR SIKLUS</span>
-                              <span className="oil-caliper-pct">Sisa pakai {shownPct}%</span>
+                              <span className="oil-inspect-label">BEBAN PAKAI</span>
+                              <span className="oil-caliper-pct">Terpakai {shownPct}%</span>
                             </div>
                             <div className="oil-caliper-track" aria-hidden="true">
                               <div
@@ -1376,18 +1408,39 @@ export default function OilCalculatorSection({
                           className="oil-summary-list"
                         >
                           <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'distance'}>
-                            <dt>Sisa jarak</dt>
+                            <dt>Jarak terpakai</dt>
                             <dd>
-                              {activeResult.remainingKm.toLocaleString('id-ID')} /{' '}
-                              {activeResult.intervalKm.toLocaleString('id-ID')} km · <strong>{activeResult.distanceLeftPercent}%</strong>
+                              {activeResult.odometerKm.toLocaleString('id-ID')} /{' '}
+                              {activeResult.intervalKm.toLocaleString('id-ID')} km ·{' '}
+                              <strong>
+                                {activeResult.distanceUsedPercent}%{activeResult.distancePercent > 100 ? '+' : ''}
+                              </strong>
                             </dd>
                           </div>
-                          <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'time'}>
-                            <dt>Sisa waktu</dt>
-                            <dd>
-                              {activeResult.remainingDaysByTime} / {activeResult.intervalDays} hari · <strong>{activeResult.timeLeftPercent}%</strong>
-                            </dd>
-                          </div>
+                          {activeResult.wearBasis === 'both' ? (
+                            <div className="oil-summary-row" data-limit={activeResult.limitingFactor === 'time'}>
+                              <dt>Usia waktu</dt>
+                              <dd>
+                                {activeResult.daysElapsed} / {activeResult.intervalDays} hari ·{' '}
+                                <strong>
+                                  {activeResult.timeUsedPercent}%{activeResult.timePercent > 100 ? '+' : ''}
+                                </strong>
+                              </dd>
+                            </div>
+                          ) : (
+                            <div className="oil-summary-row" data-limit={false}>
+                              <dt>Sejak cek terakhir</dt>
+                              {activeResult.calendarCheckDue ? (
+                                <dd data-advisory="true">
+                                  <strong>{activeResult.daysElapsed} hari</strong> · cek visual berkala
+                                </dd>
+                              ) : (
+                                <dd>
+                                  <strong>{activeResult.daysElapsed} hari</strong> · cek tiap {activeResult.intervalDays} hr
+                                </dd>
+                              )}
+                            </div>
+                          )}
                           {statusKey === 'merah' ? (
                             <div className="oil-summary-row">
                               <dt>Status</dt>
@@ -1397,14 +1450,14 @@ export default function OilCalculatorSection({
                             <div className="oil-summary-row">
                               <dt>Hingga servis</dt>
                               <dd>
-                                <strong>~{activeResult.remainingDays} hari</strong> ·{' '}
-                                ~{activeResult.kmUntilService.toLocaleString('id-ID')} km
+                                <strong>{remainingDaysDisplay}</strong> ·{' '}
+                                ~{activeResult.kmUntilService.toLocaleString('id-ID')} km lagi
                               </dd>
                             </div>
                           )}
                         </motion.dl>
                       </AnimatePresence>
-                      <p className="oil-meter-note">Jarum mengikuti persentase yang lebih kecil.</p>
+                      <p className="oil-meter-note">{meterNoteText}</p>
 
                       <div ref={detailPopoverRef} className="oil-detail-wrap">
                         <AnimatePresence initial={false}>

@@ -71,6 +71,7 @@ export function calculateComponentStatus({
   modelId = '',
   customModelName = '',
   componentName = 'Oli Mesin',
+  wearBasis = 'both',
   intervalKm,
   intervalDays,
   note = '',
@@ -119,28 +120,54 @@ export function calculateComponentStatus({
   const periodKm = usageMode === 'weekly' ? safeWeeklyTrips * safeKmPerTrip : safeDailyInput
   const safeDailyKm = periodKm / periodDays
   const distance = (daysElapsed * periodKm) / periodDays
+  const resolvedBasis = wearBasis === 'distance' ? 'distance' : 'both'
   const odometerKm = Math.round(distance * 10) / 10
   const kmRatio = distance / resolvedKm
   const timeRatio = daysElapsed / resolvedDays
-  const wearRatio = Math.max(kmRatio, timeRatio)
   const distanceLeftPercent = percentLeft(distance, resolvedKm)
   const timeLeftPercent = percentLeft(daysElapsed, resolvedDays)
-  const remainingPercent = Math.min(distanceLeftPercent, timeLeftPercent)
+  const distanceUsedPercent = 100 - distanceLeftPercent
+  const timeUsedPercent = 100 - timeLeftPercent
 
   const cycleDaysByKm = Math.ceil((resolvedKm * periodDays) / periodKm)
-  const cycleDays = Math.max(1, Math.min(resolvedDays, cycleDaysByKm))
   const remainingKm = Math.max(0, resolvedKm - distance)
   const remainingDaysByTime = Math.max(0, resolvedDays - daysElapsed)
-  const remainingDays = Math.max(0, cycleDays - daysElapsed)
-  const kmUntilService = Math.min(remainingKm, remainingDaysByTime * safeDailyKm)
   const overdueKm = Math.round(Math.max(0, distance - resolvedKm) * 10) / 10
   const overdueDays = Math.max(0, daysElapsed - resolvedDays)
-  const limitingFactor = resolvedKm * periodDays < resolvedDays * periodKm ? 'distance' : 'time'
+
+  let wearRatio
+  let remainingPercent
+  let wearPercent
+  let cycleDays
+  let remainingDays
+  let kmUntilService
+  let limitingFactor
+  let calendarCheckDue
+
+  if (resolvedBasis === 'distance') {
+    wearRatio = kmRatio
+    remainingPercent = distanceLeftPercent
+    wearPercent = distanceUsedPercent
+    cycleDays = Math.max(1, cycleDaysByKm)
+    remainingDays = Math.max(0, cycleDays - daysElapsed)
+    kmUntilService = remainingKm
+    limitingFactor = 'distance'
+    calendarCheckDue = daysElapsed >= resolvedDays
+  } else {
+    wearRatio = Math.max(kmRatio, timeRatio)
+    remainingPercent = Math.min(distanceLeftPercent, timeLeftPercent)
+    wearPercent = 100 - remainingPercent
+    cycleDays = Math.max(1, Math.min(resolvedDays, cycleDaysByKm))
+    remainingDays = Math.max(0, cycleDays - daysElapsed)
+    kmUntilService = Math.min(remainingKm, remainingDaysByTime * safeDailyKm)
+    limitingFactor = resolvedKm * periodDays < resolvedDays * periodKm ? 'distance' : 'time'
+    calendarCheckDue = false
+  }
 
   const rawRecommendedDate = new Date(
     today.getFullYear(),
     today.getMonth(),
-    today.getDate() + remainingDays
+    today.getDate() + Math.min(remainingDays, 3650)
   )
   const recommendedDate = Number.isNaN(rawRecommendedDate.getTime()) ? today : rawRecommendedDate
 
@@ -203,12 +230,17 @@ export function calculateComponentStatus({
     remainingDays,
     overdueKm,
     overdueDays,
+    wearBasis: resolvedBasis,
     limitingFactor,
+    calendarCheckDue,
     distancePercent: Math.round(kmRatio * 1000) / 10,
     timePercent: Math.round(timeRatio * 100),
     distanceLeftPercent,
     timeLeftPercent,
-    wearPercent: 100 - remainingPercent,
+    distanceUsedPercent,
+    timeUsedPercent,
+    rawWearPercent: Math.round(wearRatio * 100),
+    wearPercent,
     remainingPercent,
     recommendedDate,
     status,
@@ -235,6 +267,7 @@ export function calculateOilStatus({
     modelId,
     customModelName,
     componentName: 'Oli Mesin',
+    wearBasis: 'both',
     lastChangeDate,
     usageMode,
     dailyKm,

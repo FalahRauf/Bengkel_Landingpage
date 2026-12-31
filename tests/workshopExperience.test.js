@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { services, isServiceAvailableForVehicle } from '../src/data/services.js'
+import { getMaintenanceSlides } from '../src/data/maintenanceSchedule.js'
 import {
   GAUGE_END_DEG,
   GAUGE_START_DEG,
@@ -130,4 +131,29 @@ test('getBayDurationMetrics classifies idle, wait, medium, and multi-day leave j
   assert.equal(leave.tone, 'leave')
   assert.equal(leave.fillPct, 100)
   assert.equal(leave.badge, 'Inap / Turun Mesin')
+})
+
+test('getFluidSightState reports oxidation-based labels when oil is time-driven', () => {
+  assert.equal(getFluidSightState(0.1, 'oil', 'time').clarityLabel, 'Jernih keemasan')
+  assert.equal(getFluidSightState(0.5, 'oil', 'time').clarityLabel, 'Mulai menua')
+  assert.equal(getFluidSightState(0.85, 'oil', 'time').clarityLabel, 'Usia mendekati batas')
+  assert.equal(getFluidSightState(0.98, 'oil', 'time').clarityLabel, 'Oksidasi usia · ganti')
+})
+
+test('every maintenance slide across all vehicle types defines wearBasis as both or distance', () => {
+  for (const [vehicleType, modelId] of [
+    ['matic', 'beat'],
+    ['matic', 'vario-160'],
+    ['bebek', 'supra-x'],
+    ['sport', 'cb150r'],
+  ]) {
+    const { slides } = getMaintenanceSlides(vehicleType, modelId)
+    assert.ok(slides.length > 0)
+    for (const slide of slides) {
+      assert.ok(
+        slide.wearBasis === 'both' || slide.wearBasis === 'distance',
+        `${vehicleType}/${modelId}/${slide.id} missing valid wearBasis: ${slide.wearBasis}`
+      )
+    }
+  }
 })

@@ -101,7 +101,7 @@ export function getComponentVisualMode(slideId = '') {
   return 'caliper'
 }
 
-export function getFluidSightState(ratio, mode = 'oil') {
+export function getFluidSightState(ratio, mode = 'oil', driver = 'distance') {
   const clamped = clamp01(ratio)
   const stops = mode === 'coolant' ? COOLANT_FLUID_STOPS : OIL_FLUID_STOPS
   const colors = interpolateStops(stops, clamped)
@@ -113,6 +113,11 @@ export function getFluidSightState(ratio, mode = 'oil') {
     else if (clamped < 0.72) clarityLabel = 'Perlu pantau level'
     else if (clamped < 0.95) clarityLabel = 'Mendekati kuras'
     else clarityLabel = 'Jadwal kuras coolant'
+  } else if (driver === 'time') {
+    if (clamped < 0.35) clarityLabel = 'Jernih keemasan'
+    else if (clamped < 0.72) clarityLabel = 'Mulai menua'
+    else if (clamped < 0.95) clarityLabel = 'Usia mendekati batas'
+    else clarityLabel = 'Oksidasi usia · ganti'
   } else {
     if (clamped < 0.35) clarityLabel = 'Jernih keemasan'
     else if (clamped < 0.72) clarityLabel = 'Mulai pekat'

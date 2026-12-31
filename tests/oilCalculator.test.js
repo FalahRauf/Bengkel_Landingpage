@@ -285,3 +285,73 @@ test('long-interval kuning headline does not claim 1-2 minggu lagi when ~90 days
   assert.equal(dstSafe.recommendedDate.getMonth(), 10)
   assert.equal(dstSafe.recommendedDate.getDate(), 30)
 })
+
+test('wearBasis distance tracks mileage only and flags overdue calendar checks as advisory', () => {
+  const now = new Date(2026, 11, 31)
+  const lowKm = calculateComponentStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    componentName: 'Kampas Rem (Depan & Belakang)',
+    wearBasis: 'distance',
+    intervalKm: 4000,
+    intervalDays: 120,
+    lastChangeDate: '2026-07-01',
+    dailyKm: 3,
+    now,
+  })
+  assert.equal(lowKm.valid, true)
+  assert.equal(lowKm.wearBasis, 'distance')
+  assert.equal(lowKm.limitingFactor, 'distance')
+  assert.equal(lowKm.calendarCheckDue, true)
+  assert.equal(lowKm.status, 'hijau')
+  assert.equal(lowKm.wearPercent, lowKm.distanceUsedPercent)
+  assert.equal(lowKm.remainingPercent, lowKm.distanceLeftPercent)
+  assert.equal(lowKm.kmUntilService, lowKm.remainingKm)
+
+  const highKm = calculateComponentStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    componentName: 'Kampas Rem (Depan & Belakang)',
+    wearBasis: 'distance',
+    intervalKm: 4000,
+    intervalDays: 120,
+    lastChangeDate: '2026-11-01',
+    dailyKm: 80,
+    now,
+  })
+  assert.equal(highKm.status, 'merah')
+  assert.equal(highKm.calendarCheckDue, false)
+  assert.equal(highKm.wearPercent, 100)
+  assert.equal(highKm.distanceUsedPercent, 100)
+  assert.equal(highKm.rawWearPercent, 120)
+  assert.ok(highKm.overdueKm > 0)
+})
+
+test('distanceUsedPercent and timeUsedPercent complement left percentages while rawWearPercent exceeds 100 when overdue', () => {
+  const overdue = calculateOilStatus({
+    vehicleType: 'matic',
+    modelId: 'beat',
+    lastChangeDate: '2026-10-01',
+    dailyKm: 1,
+    now: new Date(2026, 11, 31),
+  })
+  assert.equal(overdue.wearBasis, 'both')
+  assert.equal(overdue.limitingFactor, 'time')
+  assert.equal(overdue.distanceUsedPercent + overdue.distanceLeftPercent, 100)
+  assert.equal(overdue.timeUsedPercent + overdue.timeLeftPercent, 100)
+  assert.equal(overdue.wearPercent, 100)
+  assert.equal(overdue.remainingPercent, 0)
+  assert.ok(overdue.rawWearPercent > 100)
+  assert.equal(overdue.status, 'merah')
+  assert.equal(overdue.statusLabel, 'Sudah Saatnya Ganti')
+
+  const longDistance = calculateComponentStatus({
+    wearBasis: 'distance',
+    intervalKm: 24000,
+    intervalDays: 730,
+    lastChangeDate: '2026-12-30',
+    dailyKm: 1,
+    now: new Date(2026, 11, 31),
+  })
+  assert.ok(longDistance.recommendedDate.getFullYear() <= 2037)
+})

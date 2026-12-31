@@ -601,6 +601,10 @@ main .workshop-chapter h3.font-display {
   font-weight: 500;
   fill: var(--olive);
 }
+#cek-oli .oil-dial-scale--red {
+  fill: #b91c1c;
+  font-weight: 600;
+}
 #cek-oli .oil-needle-pivot polygon {
   transition: fill 0.32s ease;
 }
@@ -616,7 +620,7 @@ main .workshop-chapter h3.font-display {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 12%;
+  bottom: 8%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -633,15 +637,30 @@ main .workshop-chapter h3.font-display {
   letter-spacing: -0.04em;
   color: var(--pine);
   text-shadow: none;
+  transition: color 0.28s ease;
+}
+#cek-oli .oil-dial-num[data-status='merah'] {
+  color: #b91c1c;
+}
+#cek-oli .oil-dial-num[data-status='kuning'] {
+  color: #9a3412;
 }
 #cek-oli .oil-dial-caption {
-  margin-top: 4px;
+  margin-top: 3px;
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--olive);
+}
+#cek-oli .oil-dial-driver {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--copper);
 }
 
 /* Right Telemetry Column: Sight Glass / Caliper + Odometer Pill */
@@ -838,6 +857,7 @@ main .workshop-chapter h3.font-display {
 @media (prefers-reduced-motion: reduce) {
   #cek-oli .oil-dial-svg stop,
   #cek-oli .oil-dial-arc,
+  #cek-oli .oil-dial-num,
   #cek-oli .oil-needle-pivot polygon,
   #cek-oli .oil-sight-fluid,
   #cek-oli .oil-sight-wave,
@@ -888,6 +908,9 @@ main .workshop-chapter h3.font-display {
 #cek-oli .oil-summary-row dd[data-urgent='true'] {
   color: #b91c1c;
   font-weight: 600;
+}
+#cek-oli .oil-summary-row dd[data-advisory='true'] {
+  color: #9a3412;
 }
 #cek-oli .oil-meter-note {
   margin: -3px 0 0;

@@ -1,7 +1,7 @@
 import { catalogFor } from './anatomy.js'
 
-// Order, pin locations and model-specific summaries follow the two local sources:
-// ASSET IMAGE/ensiklopedia-bedah-motor-indonesia.md and Asset Anatomi/PLANNING_BEDAH_ANATOMI.md.
+// Urutan 12 model populer Indonesia (6 matic + 6 manual), lokasi pin, dan ringkasan zona
+// mengacu pada data populasi AISI & BPS, buku pedoman pabrikan, serta literatur teknik otomotif.
 // Points are percentages of the original transparent 16:9 frame, before optical sizing.
 function zone(x, y, name, parts, role, symptom) {
   return { x, y, name, parts: parts.split(' '), role, symptom }

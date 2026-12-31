@@ -25,14 +25,10 @@ export default function HeroLoader() {
     let ready = !!document.querySelector('.bench-render[data-ready], .bench-render[data-fallback]')
     const rotor = shell.querySelector('.bjm-loader-rotor')
     const spin = rotor?.getAnimations?.().find(animation => animation.animationName === 'bjm-rotor-spin')
-    const reducedQuery = typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null
     let aligned = !spin
     function detachListeners() {
       window.removeEventListener('bjm:bench-ready', onReady)
       window.removeEventListener('hashchange', onHashChange)
-      reducedQuery?.removeEventListener?.('change', onMotionChange)
     }
     function reveal() {
       if (cancelled || shell.dataset.phase) return
@@ -81,20 +77,12 @@ export default function HeroLoader() {
         reveal()
       }
     }
-    function onMotionChange(e) {
-      if (e.matches) reveal()
-    }
-    if (reducedQuery?.matches) {
-      reveal()
-      return
-    }
     spin?.finished.then(() => {
       aligned = true
       if (!cancelled && (ready || destination)) finishJoin()
     }, reveal)
     window.addEventListener('bjm:bench-ready', onReady)
     window.addEventListener('hashchange', onHashChange)
-    reducedQuery?.addEventListener?.('change', onMotionChange)
     revealTimer = window.setTimeout(reveal, 5100)
     if ((ready || destination) && aligned) finishJoin()
     return () => {

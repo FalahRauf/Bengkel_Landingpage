@@ -1,34 +1,25 @@
-/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
+/* Design Tokens — Berkah Jaya Motor Purwokerto (Warm-Pine & Bright Orange) */
+/* Synchronized with src/index.css and tokens.json */
 
-/* === PRIMITIVES === */
 :root {
-
-}
-
-/* === SEMANTIC === */
-:root {
-  --color-primary: #1E293B;
-  --color-on-primary: #FFFFFF;
-  --color-secondary: #334155;
-  --color-on-secondary: #FFFFFF;
-  --color-accent: #DC2626;
-  --color-on-accent: #FFFFFF;
-  --color-background: #0F172A;
-  --color-foreground: #F8FAFC;
-  --color-card: #111827;
-  --color-card-foreground: #F8FAFC;
-  --color-muted: #1E293B;
-  --color-muted-foreground: #CBD5E1;
-  --color-border: #334155;
-  --color-destructive: #DC2626;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #DC2626;
-  --font-heading: Syncopate, sans-serif;
-  --font-body: "Space Mono", monospace;
-}
-
-/* === COMPONENTS === */
-:root {
-
+  --pine: #0f2323;
+  --pine-deep: #0b1c1b;
+  --pine-elevated: #18302e;
+  --moss: #2f3a32;
+  --olive: #545748;
+  --peach: #f06d2e;
+  --brand-mark-accent: #f06d2e;
+  --copper: #804012;
+  --walnut: #3f2412;
+  --paper: #faf5ea;
+  --paper-bright: #fffcf5;
+  --paper-muted: #d2ccb9;
+  --sheet: #eae4d5;
+  --rule: #c9c0ac;
+  --rule-soft: #e3dac7;
+  --color-status-safe: #3ecf8e;
+  --color-status-warn: #f06d2e;
+  --color-status-danger: #ef4444;
+  --font-sans: "Inter Tight Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-brand: "Chakra Petch", var(--font-sans);
 }

@@ -100,7 +100,7 @@ export const workshop = {
     {
       category: 'Biaya & Bayar',
       question: 'Apakah estimasi biaya di website sudah harga final?',
-      answer: 'Angka di website merupakan estimasi gambaran umum. Harga pasti selalu diinformasikan dan disetujui terlebih dahulu setelah mekanik memeriksa kondisi fisik motor.',
+      answer: 'Angka di website sekadar estimasi gambaran biaya supaya Anda bisa berjaga-jaga menyiapkan anggaran perawatan atau perbaikan. Harga akhir dapat berbeda menyesuaikan bagian yang diganti, jenis perbaikan, serta situasi dan kondisi motor setelah dicek mekanik, dan selalu dikonfirmasi terlebih dahulu sebelum dikerjakan.',
     },
     {
       category: 'Pengerjaan',

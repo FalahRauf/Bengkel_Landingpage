@@ -944,17 +944,6 @@ html:has(#anatomi:target) {
     padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .orb-guide-portal {
-    animation: none;
-  }
-  .orb-guide-panel,
-  .orb-guide-list,
-  .orb-guide-sec-chev,
-  .orb-guide-sec-head {
-    transition: none;
-  }
-}
 .orb-retry {
   position: absolute;
   top: 10%;
@@ -1151,21 +1140,6 @@ html:has(#anatomi:target) {
   }
   .fleet-models img {
     height: 38px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .orb-stage *,
-  .orb-stage *::before,
-  .orb-stage *::after {
-    animation: none;
-    transition: none;
-  }
-  .orb-stage .drop-surface p span span {
-    opacity: 1;
-  }
-  .orb-stage[data-leaving='true'] .drop,
-  .orb-stage[data-leaving='true'] .orb-adjust {
-    visibility: hidden;
   }
 }
 .orb-scene {
@@ -2046,11 +2020,6 @@ html:has(#anatomi:target) {
     min-height: 510px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #anatomi .orb-stage .orb-card {
-    animation: none;
-  }
-}
 
 /* ============================================================================
    Unified Matte Obsidian & Warm Bone Palette for #anatomi Bubble, Picker,
@@ -2071,7 +2040,7 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-retry:hover {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-pin span,
@@ -2099,7 +2068,7 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-switch:hover {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-switch {
@@ -2287,7 +2256,7 @@ html:has(#anatomi:target) {
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types button:last-child:hover {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
 }
 
 :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models {
@@ -2321,7 +2290,7 @@ html:has(#anatomi:target) {
     color 0.22s ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   :is(#anatomi .orb-stage, .orb-modal-portal) .fleet[data-state='open'] .fleet-models button {
     animation: fleet-card-settle 1s cubic-bezier(0.19, 1, 0.22, 1)
       calc(0.32s + var(--item-index, 0) * 6ms) backwards;
@@ -2367,7 +2336,7 @@ html:has(#anatomi:target) {
   padding: 3px;
   border-radius: 999px;
   background: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
   border: 1.5px solid var(--paper);
 }
 
@@ -2389,7 +2358,7 @@ html:has(#anatomi:target) {
 #anatomi .orb-stage .orb-part:is(:focus-visible, :hover, [aria-pressed='true']) span {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
 }
 
 #anatomi .orb-stage .orb-adjust.glass {
@@ -2608,33 +2577,4 @@ html:has(#anatomi:target) {
 #anatomi[data-studio-paused='true'] .orb-switch::after,
 #anatomi[data-studio-paused='true'] .orb-switch svg {
   animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #anatomi .orb-room::after,
-  #anatomi .orb-stage .orb-scene,
-  #anatomi .orb-stage .orb-image,
-  #anatomi .orb-stage .orb-loading-pill {
-    transition: none;
-  }
-  #anatomi .orb-stage .orb-pin span::after,
-  #anatomi .orb-stage .orb-switch,
-  #anatomi .orb-stage .orb-switch svg {
-    animation: none !important;
-  }
-  .orb-guide-portal,
-  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-shade,
-  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet,
-  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-types,
-  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet-models button,
-  #anatomi .orb-stage .orb-bubble-drop,
-  #anatomi .orb-stage .orb-morph-from-pin .orb-card,
-  #anatomi .orb-stage .orb-morph-from-pin .orb-card > * {
-    animation: none;
-    transition: none;
-  }
-  :is(#anatomi .orb-stage, .orb-modal-portal) .fleet[data-state='open'] {
-    clip-path: none;
-    opacity: 1;
-  }
 }

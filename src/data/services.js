@@ -8,8 +8,9 @@ import { oilSchedules } from './oilSchedule.js'
  * - Seksi 03 (`services.js`): paket servis komplet, spesialis injeksi/ECU, perbaikan mesin,
  *   kaki-kaki, kelistrikan, serta inspeksi & penanganan khusus.
  *
- * STATUS: GAMBARAN_UMUM - rentang harga representatif pasar bengkel independen Indonesia.
- * Wajib diperbarui sesuai tarif resmi pemilik bengkel sebelum publikasi final.
+ * STATUS: GAMBARAN_UMUM - estimasi gambaran biaya untuk membantu pengguna berjaga-jaga
+ * menyiapkan anggaran perawatan/perbaikan. Biaya akhir menyesuaikan bagian yang diganti,
+ * jenis perbaikan, serta kondisi fisik motor setelah diperiksa mekanik.
  */
 export const serviceCategories = [
   { id: 'harian', label: 'Servis Ringan' },

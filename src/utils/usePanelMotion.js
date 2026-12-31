@@ -14,7 +14,6 @@ export function usePanelMotion(ref, open, menu = false) {
     previous.current = open
     if (!changed) return
     if (!node?.animate || node.dataset.dismissed === 'drag' ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches ||
         (menu && !matchMedia('(max-width: 700px)').matches)) {
       running.current?.cancel()
       return

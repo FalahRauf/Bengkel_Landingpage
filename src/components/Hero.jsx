@@ -3,7 +3,7 @@ import { createSteelLouversClipper } from '../utils/garageTransitions'
 import { computeDotSloganState, createDotMatrixSloganRenderer } from '../utils/dotMatrixSlogan'
 import './tour.css'
 import Workbench from './Workbench'
-const motionQuery = '(prefers-reduced-motion: no-preference)'
+const motionQuery = 'all'
 const SLOGAN_LINES = ['Motor terawat.', 'Perjalanan tenang.']
 const TRAIL_PHOTOS = Array.from(
   { length: 11 },

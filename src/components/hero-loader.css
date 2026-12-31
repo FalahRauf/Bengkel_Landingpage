@@ -129,7 +129,7 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
 .bjm-stroke-progress {
   stroke-dasharray: 1;
   animation: bjm-trace var(--spin-time) cubic-bezier(.34,.1,.24,1) both;
-  stroke: #db9f75;
+  stroke: #f06d2e;
   stroke-width: 0.009;
   stroke-linecap: round;
 
@@ -167,7 +167,7 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
 }
 
 .bjm-stroke-carrier {
-  stroke: #db9f75;
+  stroke: #f06d2e;
   stroke-width: 0.0075;
   stroke-linejoin: round;
 }
@@ -183,17 +183,11 @@ html:not([data-bjm-loading]) .bjm-loader:not([data-phase='revealing']) {display:
 }
 
 .bjm-stroke-bobbin-in {
-  stroke: #db9f75;
+  stroke: #f06d2e;
   stroke-width: 0.0052;
 }
 
 .bjm-stroke-center {
   stroke: rgba(255, 246, 231, 0.36);
   stroke-width: 0.004;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bjm-loader {
-    display: none !important;
-  }
 }

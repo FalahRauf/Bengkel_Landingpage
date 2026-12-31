@@ -112,7 +112,7 @@ function ModelPicker({ model, onPick, onDismiss }) {
   const [manual, setManual] = useState(+model.id > 6)
   const [switched, setSwitched] = useState(false)
   const [pickedId, setPickedId] = useState(model.id)
-  const reduced = useReducedMotion()
+  const reduced = false
   const [phase, setPhase] = useState(() => (reduced ? 'open' : 'opening'))
   const menu = useRef(null)
   const pickTimer = useRef(null)
@@ -680,7 +680,7 @@ export default function MotorcycleAnatomy({
   const [stepDir, setStepDir] = useState(1)
   useDialogFocus(picker, pickerRef, '.orb-overlay-close')
   useDialogFocus(guide, guideRef, '.orb-guide-close')
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = false
   useEffect(() => {
     if (location.hash !== '#anatomi') return
     let alive = true
@@ -821,7 +821,7 @@ export default function MotorcycleAnatomy({
         setGuide(false)
         exit(false)
       },
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 305,
+      305,
     )
     return () => clearTimeout(timer)
   }, [leaving])

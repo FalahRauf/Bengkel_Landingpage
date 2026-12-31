@@ -8,7 +8,7 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
  * under `prefers-reduced-motion: reduce`.
  */
 export default function RollingNumber({ value, className = '', prefix = '', suffix = '' }) {
-  const reduced = useReducedMotion()
+  const reduced = false
   const text = String(value ?? '')
 
   if (reduced) {

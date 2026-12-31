@@ -120,7 +120,7 @@ main > #anatomi {
 @media (max-width: 1023px) {
   main > #anatomi { scroll-margin-top: -64px }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   /* Pin the anatomy sheet underneath #galeri-bengkel's portal reveal & expansion,
      and keep it pinned while #cek-oli glides up over it. */
   main > #anatomi { margin-bottom: -100svh }

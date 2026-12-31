@@ -22,7 +22,7 @@ const ROW_PAIRS = [
   },
 ]
 
-const motionQuery = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
+const motionQuery = 'all'
 
 function splitAboutIntoTwo(aboutText) {
   const sentences = aboutText

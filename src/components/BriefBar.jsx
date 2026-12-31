@@ -92,7 +92,7 @@ export default function BriefBar({
       ]
   const [selectedContactId, setSelectedContactId] = useState(() => contacts[0]?.id || 'business')
   const activeContact = contacts.find((c) => c.id === selectedContactId) || contacts[0]
-  const reduced = useReducedMotion()
+  const reduced = false
   const launcherRef = useRef(null)
   const [triggerWidth, setTriggerWidth] = useState(144)
   const closeButtonRef = useRef(null)
@@ -238,7 +238,7 @@ export default function BriefBar({
     <>
       <MessageCircle aria-hidden="true" className="h-4 w-4 text-[var(--peach)]" />
       <span>Pesan WA</span>
-      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--peach)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--walnut)]">
+      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--peach)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--pine)]">
         {queuedCount}
       </span>
     </>

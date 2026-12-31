@@ -116,7 +116,7 @@ export default function Navbar({ workshop }) {
         setDestination(id)
         if (open) {
           clearTimeout(closeTimer.current)
-          if (id === selected || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (id === selected) {
             setOpen(false)
           } else {
             // Let the wheel land before folding the list back into the button.

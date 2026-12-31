@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { isSmoothScrolling } from '../../utils/morphNavigate.js'
 import { workArea, offset } from './exploded.js'
 import { makeBike } from './bike.js'
@@ -57,11 +58,27 @@ function contact(scene, x, z, sx, sz, strength) {
   scene.add(shadow)
   return shadow
 }
+function createResilientStudioRenderer(canvas) {
+  const attempts = [
+    { canvas, alpha: true, antialias: true, powerPreference: 'default' },
+    { canvas, alpha: true, antialias: false, powerPreference: 'default' },
+    { canvas, alpha: true, antialias: false, powerPreference: 'low-power' },
+  ]
+  let lastErr = null
+  for (const opts of attempts) {
+    try {
+      return new T.WebGLRenderer(opts)
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr || new Error('WebGLRenderer unavailable')
+}
+
 export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
   let model = initialModel
   const lite = isLiteDevice()
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
+  const renderer = createResilientStudioRenderer(canvas)
   if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5))
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -99,7 +116,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
               `#include <colorspace_fragment>
                gl_FragColor.rgb *= emphasis;
                // A faint rim separates dark rubber and wiring from the frame.
-               float edgeLight = pow(1.0 - min(abs(normal.z), 1.0), 2.0);
+               float edge = 1.0 - min(abs(normal.z), 1.0);
+               float edgeLight = edge * edge;
                gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * reveal * (0.048 + 0.28 * edgeLight);`,
             )
         }
@@ -309,7 +327,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     }
     deferredModel = null
     if (swap.phase === 'idle' && nextModel.id === model.id) return
-    if (immediate || reduced.matches) {
+    if (immediate) {
       swap.phase = 'idle'
       swap.pending = null
       swap.dim = 1
@@ -403,7 +421,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       }
     }
     const ease = (a, b, speed = 0.009) => {
-      if (reduced.matches || Math.abs(a - b) < 0.0002) return b
+      if (Math.abs(a - b) < 0.0002) return b
       moving = true
       return T.MathUtils.lerp(a, b, 1 - Math.exp(-dt * speed))
     }
@@ -450,8 +468,8 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     root.visible = !focus
     shadows.forEach((s) => (s.visible = !focus))
     // Open the surrounding bodywork before moving the internal assembly.
-    const uncover = open && (reduced.matches || now - change > 230)
-    const deploy = open && (reduced.matches || now - change > 415)
+    const uncover = open && now - change > 230
+    const deploy = open && now - change > 415
     if (open && !deploy) moving = true
     spread = ease(spread, deploy ? 1 : 0, 0.013)
     for (const [key, group] of groups) {
@@ -807,12 +825,9 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       setAngle(yawOffset, pitchOffset) {
         turn = yawOffset
         tilt = pitchOffset
-        if (reduced.matches) wake()
-        else {
-          yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
-          pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
-          wake()
-        }
+        yaw = (inspection ? -0.35 : state.selected != null ? pose(model, state.selected, state.detail)[5] : -0.28) + turn
+        pitch = (inspection ? 0.19 : state.selected != null ? pose(model, state.selected, state.detail)[6] : 0.085) + tilt
+        wake()
       },
       resetAngle() {
         turn = 0
@@ -833,8 +848,24 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
       },
     }
   }
+  let fallbackEnvTarget = null
+  function ensureFallbackEnv() {
+    if (disposed || scene.environment || fallbackEnvTarget) return
+    try {
+      const env = new RoomEnvironment()
+      const pm = new T.PMREMGenerator(renderer)
+      fallbackEnvTarget = pm.fromScene(env, 0.04)
+      env.dispose()
+      pm.dispose()
+      scene.environment = fallbackEnvTarget.texture
+      scene.environmentIntensity = 0.85
+    } catch {
+      // Proceed with directional/hemisphere lights if PMREM fails.
+    }
+  }
   hdrTimer = window.setTimeout(() => {
     hdrDone = true
+    ensureFallbackEnv()
     startCompile()
   }, 650)
   new RGBELoader().load(
@@ -842,6 +873,10 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     (map) => {
       if (disposed) return map.dispose()
       map.mapping = T.EquirectangularReflectionMapping
+      if (fallbackEnvTarget) {
+        fallbackEnvTarget.dispose()
+        fallbackEnvTarget = null
+      }
       scene.environment = map
       scene.environmentIntensity = 0.87
       hdrDone = true
@@ -855,6 +890,7 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
     undefined,
     () => {
       hdrDone = true
+      ensureFallbackEnv()
       startCompile()
     },
   )
@@ -923,7 +959,12 @@ export function createStudio(canvas, initialModel, notify, onSnapshot = null) {
         for (const t of Object.values(m)) if (t?.isTexture && !t.userData?.shared) resources.add(t)
       }
       resources.forEach((r) => r.dispose())
-      scene.environment?.dispose()
+      if (fallbackEnvTarget) {
+        fallbackEnvTarget.dispose()
+        fallbackEnvTarget = null
+      } else {
+        scene.environment?.dispose()
+      }
       renderer.dispose()
       if (!canvas.isConnected) renderer.forceContextLoss()
     },

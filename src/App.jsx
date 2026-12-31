@@ -1,4 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MotionConfig } from 'motion/react'
 import { workshop } from './data/workshop.js'
 import { anatomyHotspots, catalogFor } from './data/anatomy.js'
 import {
@@ -349,6 +350,7 @@ export default function App() {
     briefServices.length > 0
 
   return (
+    <MotionConfig reducedMotion="never">
     <div className="workshop-page min-h-screen bg-[var(--color-workshop-bg)] text-[var(--color-workshop-ink)]">
       <HeroLoader />
       <a href="#main" className="skip-link">
@@ -470,5 +472,6 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
     </div>
+    </MotionConfig>
   )
 }

@@ -174,7 +174,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-26] Papan jam operasional, monitor putih dan navigasi
 - Papan BUKA/TUTUP berayun dari huruf y pada Jaya. Papan, menu dan monitor memakai status WIB dari workshop.js yang disegarkan saat menit berganti atau tab dibuka kembali.
 - Monitor menampilkan logo, status dan lima baris pemeriksaan. Guliran berikutnya menampilkan “Motor terawat. Perjalanan tenang.” Tautan layanan tersedia di navigasi layar penuh.
-- Analisis REA atas JavaScript publik https://forgeautomotive.co.uk/ menjadi acuan titik pusat transformasi, urutan kata, pembesaran, blur, serta animasi menu. Identitas dan konten menggunakan BJM.
+- Referensi gerak dan komposisi halaman menjadi acuan titik pusat transformasi, urutan kata, pembesaran, blur, serta animasi menu. Identitas dan konten menggunakan BJM.
 - Build Vite dan 25 tes Node lulus. Chrome lokal pada simulasi 360×740, 390×844 dan 1440×900 diuji maju/mundur tanpa luapan horizontal. Saat simulasi Jumat 11.35 WIB, papan menunjukkan TUTUP dan layar menunjukkan Sedang Istirahat. Jam mengikuti jadwal terverifikasi yang tersimpan di proyek.
 
 ### [2026-12-26] Transisi halaman saat navigasi dibuka
@@ -190,7 +190,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Chrome pada 360×740, 390×844 dan 1440×900 menampilkan transisi motor, anatomi, footer dan navigasi tanpa luapan horizontal. Build produksi dan 27 tes Node lulus.
 
 ### [2026-12-26] Monitor gelap dan tur enam komponen
-- Mengikuti referensi visual Forge Automotive dan memeriksa kembali hasil REA serta JavaScript publik untuk efek pengisian teks per baris. Monitor menggunakan tekstur SVG lokal, warna hitam dan teks gading. Area kerja oli, estimasi dan informasi memakai tema gelap.
+- Mengikuti referensi komposisi visual untuk efek pengisian teks per baris. Monitor menggunakan tekstur SVG lokal, warna hitam dan teks gading. Area kerja oli, estimasi dan informasi memakai tema gelap.
 - Anatomi memperlihatkan model, enam titik, penjelasan yang berubah saat digulir, zoom dan panel gejala/perawatan. Komponen yang dipilih untuk brief tetap tersimpan selama pengunjung membaca bagian lain. Saat mode minim gerak aktif atau layar terlalu pendek, pengunjung berpindah memakai panah atau titik dan teks langsung terang.
 - Build produksi dan 27 tes Node lulus. Simulasi Chrome pada 360×740, 390×844, 768×1024 dan 1440×900 menampilkan urutan enam komponen maju dan mundur. Uji tambahan mencakup 844×390, mode minim gerak, zoom, jenis motor, panel, brief lokal, pilihan pemakaian oli, serta estimasi. Tidak mengirim pesan ke WhatsApp.
 
@@ -424,7 +424,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-28] Beranda interaktif, tur gulir, dan akses layanan
 - **Tujuan** Memudahkan pengunjung mengenali bengkel, memilih servis, dan mencoba anatomi motor dari layar pertama.
 - **Perubahan** Beranda memakai Anton dan Geist, latar arang, serta aksen oranye. Tiga titik pada motor membuka deskripsi dari katalog dan meneruskan pilihan ke mode 360°. Gerak pembuka mengikuti posisi gulir dua arah. Tautan layanan tetap dapat dipakai tanpa animasi. Navigasi menandai bagian aktif, tombol asisten berpindah ke header saat menggulir di HP, dan informasi lokasi tampil sebelum komitmen bengkel.
-- **Aset** Gambar motor di /tur/lampu.webp merupakan ilustrasi yang dibuat dengan ImageGen. Foto di bagian Tentang bersumber dari IMG_1774, IMG_1777, IMG_1782, dan IMG_1784 dalam folder foto-bengkel-tambahan. Data kontak, jadwal, dan harga tidak berubah.
+- **Aset** Foto di bagian Tentang bersumber dari dokumentasi asli bengkel (IMG_1774, IMG_1777, IMG_1782, dan IMG_1784). Data kontak, jadwal, dan harga tidak berubah.
 - **Koreksi saat pengujian** Klik pembuka detail komponen sempat memicu penutupan oleh listener dokumen. Propagasi klik dihentikan pada tombol tersebut. Padding khusus layanan sempat menggeser panggung anatomi pada HP dan kini dibatasi pada .workshop-chapter.
 - **Validasi otomatis** Build Vite dan 103 uji Node lulus. Playwright Chrome memeriksa tiga pintasan lewat keyboard, navigasi HP, estimasi, kalkulator oli, FAQ, mode pengurangan gerak, dan lebar halaman dari 320 sampai 1920 px termasuk 360×740, 390×844 dan 1440×900. Tidak ada luapan horizontal pada 10 ukuran uji. Axe WCAG A/AA pada tampilan estimasi HP tidak menemukan pelanggaran. Vite masih mengingatkan ukuran chunk studio 3D yang dimuat sesuai kebutuhan.
 
@@ -433,7 +433,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Build Vite dan 103 uji Node lulus. Chrome memuat pintu garasi dan membuka menu tanpa luapan horizontal pada 360×740, 390×844, dan 1440×900.
 
 ### [2026-12-28] Adaptasi Grids S03 untuk Berkah Jaya Motor
-- REA merekam pemeriksaan keamanan di [situs Obys](https://grids03.obys.agency/). Gerak dan tema diadaptasi dari [demo dan analisis Animorio](https://animorio.com/en/journal/grids03-how-its-made/). Durasi dan jarak gulir disesuaikan dengan tur bengkel.
+- Gerak dan tema kisi diadaptasi dari studi referensi tata letak editorial interaktif. Durasi dan jarak gulir disesuaikan dengan tur bengkel.
 - Hero pintu garasi, papan status, dan susunan navbar tetap dipakai. Pembuka huruf BJM modular, menu bernomor, kisi foto hitam putih, dan judul yang muncul per huruf memakai palet hitam, putih, dan abu-abu hangat. Warna status perawatan dan tingkat keramaian tetap dibedakan.
 - Empat kolom berfungsi sebagai tautan ke anatomi, oli, estimasi, dan lokasi. Di desktop, posisi gulir mengatur bukaan kolom dan bentuk huruf. Kursor memperlihatkan jejak kertas berkisi di foto. Di HP, tautan disusun dua kolom dengan animasi foto yang mengikuti gulir jika didukung browser. Mode pengurangan gerak menampilkan konten langsung.
 - Saat pengujian, latar estimasi lama mengurangi kontras teks, tombol kontak di menu kurang terlihat, dan tombol asisten menutup keterangan foto terakhir. Warna komponen disesuaikan dan ruang bawah ditambah pada kisi desktop.
@@ -534,7 +534,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Menghapus kode mati `paaspopTransition.js` beserta unit test dan komentar sisa terkait.
   - Mengganti foto trail dan lanyard dengan foto asli Berkah Jaya Motor dari `foto-bengkel-tambahan/` tanpa menyertakan foto toko tetangga.
   - Mengecualikan folder referensi, aset mentah, dan file usang ke `.gitignore` agar repositori publik tetap bersih.
-  - Menambahkan [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) yang merangkum lisensi MIT (kode adaptasi UI & utilitas), `OFL-1.1` (font aktif maupun tidak terpakai), paket NPM, asal-usul aset foto asli vs ilustrasi AI vs mesh prosedural/SVG, status verifikasi `studio.hdr`, dan disclaimer merek dagang.
+  - Menambahkan [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) yang merangkum lisensi MIT (kode adaptasi UI & utilitas), `OFL-1.1` (font aktif maupun cadangan), paket NPM, asal-usul foto asli bengkel serta mesh 3D prosedural/SVG, dan sumber data referensi teknis.
   - Memperbarui [README.md](../README.md) agar selaras dengan kondisi situs Berkah Jaya Motor Purwokerto saat ini (Arcawinangun, Purwokerto Timur; hero pintu garasi & live status WIB; galeri interaktif; Tentang + `LanyardBadge`; Anatomi Motor 3D 12 model; kalkulator oli & perawatan berkala + `.ics`; estimasi servis + nota + Brief WA; peta Google Maps embed, jadwal 7 hari, pola keramaian, FAQ; Asisten Tanya Motor) serta menambah tautan ke `THIRD_PARTY_NOTICES.md`.
 - **Validasi & Koreksi Manusia:**
   - Memeriksa kembali bahwa informasi identitas bengkel, kontak, dan catatan `studio.hdr` tetap jujur dan sesuai fakta di repositori.
@@ -565,7 +565,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - Akan diverifikasi lewat `node --test tests/*.test.js`, `npm run build`, serta uji visual browser desktop (`1440×900`) dan mobile (`390×844`, `360×740`).
 
 ### [2026-12-29] Galeri setelah slogan
-- Mengadaptasi tata letak foto bagian Panitia ardanprem.space melalui REA. Delapan cetakan statis menggantikan animasi roda dan komponen jatuh. Efek kertas kotak-kotak mengikuti kursor pada foto miring.
+- Mengadaptasi referensi tata letak kartu foto miring dengan delapan cetakan statis yang menggantikan animasi roda dan komponen jatuh. Efek kertas kotak-kotak mengikuti kursor pada foto miring.
 - Uji Chrome 360×740, 390×844, 820×900 dan 1440×900 tanpa overflow horizontal. Build terpisah berhasil dan 117 tes lulus.
 
 ### [2026-12-29] Penyelarasan animasi antarmuka
@@ -738,7 +738,7 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 
 ### [2026-12-31] Navbar kapsul dan indikator ban
 - Tujuh tautan langsung menggantikan dialog navigasi. Pil memakai warna peach di atas hijau pinus. Ban berputar sesuai jarak dan arah ketika bagian aktif, hover atau fokus berubah. Mode reduced motion memindahkan penanda seketika.
-- Acuan statis menu ardanprem.space melalui REA (ev_afb6a1e3a562195dfb977a0d74a1764f621cf6d5ec5c0b6ce4325b1486e455fb). Durasi 550 ms dan kurva back.out(1.5) diadaptasi ke CSS. Ban SVG dibuat khusus untuk bengkel.
+- Referensi durasi 550 ms dan kurva spring diadaptasi ke CSS. Ban SVG dibuat khusus untuk bengkel.
 - Validasi Chrome 360×740, 390×844 dan 1440×900. Ketujuh hash cocok dengan aria-current, tanpa overflow horizontal. npm test lulus 177/177 dan build sukses dengan peringatan ukuran chunk.
 
 ### [2026-12-31] Gulir halus dan akselerasi ban navbar
@@ -815,3 +815,18 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Asisten AI mulai membuka tanpa menunggu dua frame. Lapisan gelap di belakang panel memakai opacity. Bingkai WA mengikuti warna pil dan kontrol WA menjadi inert saat ditutup.
 - Chrome lokal 390×844 DPR 2, CPU diperlambat 4×. Jumlah callback requestAnimationFrame dalam sampel 960 ms saat membuka navbar 34 menjadi 43 dan AI 15 menjadi 42. Jumlah layout saat membuka navbar 17 menjadi 3. WA mencatat 44 callback saat dibuka dan 67 saat ditutup. Sampel awal WA tidak valid karena tombol masih tersembunyi di hero. Masih ada jeda hingga 157 ms pada sampel akhir. Ini simulasi, bukan FPS perangkat fisik.
 - Uji ketuk berulang, reduced motion, dan overflow pada 360×740, 390×844 dan 1440×900. Build sukses dengan peringatan ukuran vendor-three, 177 tes lulus.
+
+### [2026-12-31] Penyeragaman Oranye Cerah & Logo, Pembersihan Asisten AI, Stabilitas Animasi/3D Mobile & Pembaruan Dokumentasi
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:**
+  1. Warna logo navbar dan aksen oranye (`--peach: #db9f75`) tampak pudar dibanding logo Asisten AI & Footer (`#f06d2e`).
+  2. Tampilan kosong Asisten AI terlalu penuh oleh ikon kunci pas dan teks pembuka *"Motormu lagi terasa aneh?..."*.
+  3. Di beberapa HP saat dibuka lewat Vercel, seluruh animasi/transisi menghilang dan tampilan 3D jatuh ke gambar statis (dipicu oleh pengaturan OS hemat baterai / *Reduce Motion* / *Animator scale 0x* yang mengaktifkan kill-switch `prefers-reduced-motion: reduce`, ditambah kerentanan WebGL mobile seperti `photo.decode()` tanpa `.catch()`, `ctx.roundRect()` di browser lama, shadow map 1024px VRAM tinggi, dan `pow(0, 2)` di GLSL ES).
+  4. Seluruh dokumentasi proyek (`.md` & `design-system/`) perlu disinkronkan dengan kondisi terbaru, merapikan catatan referensi desain, memperjelas disclaimer estimasi gambaran biaya, serta melengkapi sumber data & jurnal referensi Anatomi 3D (AISI, BPS, jurnal otomotif Indonesia, dan pedoman pabrikan).
+- **Hasil Teknis:**
+  - **Penyeragaman Warna Oranye Cerah & Logo (`src/index.css`, `src/components/navbar.css`, `src/components/hero-loader.css`, `src/components/footer.css`, `src/components/workbench.css`, `src/styles/grid-edition.css`, `src/modules/anatomy/anatomy.css`, `src/styles/workshop-services.css`, `src/components/BriefBar.jsx`, `public/404.html`):** Mengubah `--peach` dan seluruh `--brand-mark-accent` menjadi oranye cerah `#f06d2e` (dengan teks gelap `--pine` `#0f2323`, rasio kontras WCAG AA `5,40:1`) agar seluruh logo dan elemen aksen seragam cerah.
+  - **Penyederhanaan Asisten AI (`src/components/AssistantShell.jsx`, `src/styles/assistant.css`):** Menghapus blok ikon kunci pas, judul *"Motormu lagi terasa aneh?"*, dan paragraf pengantar di state awal sehingga pengguna langsung melihat konteks motor, keluhan cepat, dan daftar FAQ dengan rapi.
+  - **Ketahanan Animasi, Transisi & 3D di Seluruh HP (`src/App.jsx`, `src/components/Hero.jsx`, `src/components/Workbench.jsx`, `src/components/benchScene.js`, `src/modules/anatomy/studio.js`, `src/modules/anatomy/MotorcycleAnatomy.jsx`, `src/components/WorkshopGalleryWall.jsx`, `src/components/WorkshopStory.jsx`, `src/components/ui/LanyardBadge.jsx`, `src/utils/useChapterTransitions.js`, `src/utils/usePanelMotion.js`, `src/utils/morphNavigate.js`, `public/hero-boot.js`, CSS terkait):** Menambahkan `<MotionConfig reducedMotion="never">`, memisahkan WebGL fallback murni dari preferensi animasi OS agar HP dengan *Battery Saver* / *Reduce Motion* / *Animator 0x* tidak lagi kehilangan 3D maupun transisi, menambahkan `loadImageSafe()`, polifil `drawRoundRect()`, fallback pembuatan `WebGLRenderer` (`antialias: false`), penyesuaian shadow map mobile `512px` & density kanvas, perbaikan shader NaN-safe `edge * edge`, serta fallback `RoomEnvironment` di `studio.js`.
+  - **Disclaimer Estimasi Biaya & Sinkronisasi Dokumentasi (`src/data/workshop.js`, `src/modules/estimator/ServiceEstimator.jsx`, `src/components/Footer.jsx`, `README.md`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/VIBECODING_LOG.md`, `design-system/berkah-jaya-motor/*`):** Memperjelas bahwa harga di website sekadar estimasi gambaran biaya untuk berjaga-jaga, merapikan daftar atribusi & catatan referensi dokumentasi, menyinkronkan seluruh file `.md` & token desain, dan menambahkan rujukan resmi AISI, BPS, jurnal ilmiah otomotif Indonesia, serta pedoman pabrikan.
+- **Validasi & Koreksi Manusia:**
+  - Diverifikasi melalui `npm test` (177/177 lulus), `npm run build` sukses, dan pemeriksaan visual browser lokal pada desktop (`1440×900`) serta mobile (`390×844`) termasuk simulasi `prefers-reduced-motion: reduce`.

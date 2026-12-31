@@ -365,45 +365,19 @@
   border-radius: 999px;
 }
 
-/* Centered Empty-State Hero */
+/* Empty-State Quick Starters & FAQs */
 .bjm-ai-empty {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  margin: auto 0;
-  padding: 8px 4px;
-  text-align: center;
-}
-
-.bjm-ai-emblem {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--pine);
-  color: var(--peach);
-  margin-bottom: 14px;
-}
-
-.bjm-ai-hook {
-  font-size: clamp(21px, 2.4vw, 26px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
-  color: var(--pine);
-}
-
-.bjm-ai-lead {
-  margin-top: 8px;
-  max-width: 42ch;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--olive);
+  align-items: flex-start;
+  margin: 0;
+  padding: 2px 0;
+  text-align: left;
 }
 
 .bjm-ai-context-pill {
-  margin-top: 12px;
+  margin-top: 0;
+  margin-bottom: 14px;
   display: inline-flex;
   align-items: center;
   padding: 4px 11px;
@@ -420,7 +394,7 @@
   grid-template-columns: 1fr;
   gap: 8px;
   width: 100%;
-  margin-top: 22px;
+  margin-top: 0;
   text-align: left;
 }
 
@@ -447,7 +421,7 @@
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .bjm-ai-dialog[data-state='open'] :is(.bjm-ai-starter, .bjm-ai-faq-btn) {
     animation: bjm-ai-msg-in 1s cubic-bezier(.19,1,.22,1) calc(.44s + var(--starter-index, 0) * .012s) backwards;
   }
@@ -847,27 +821,6 @@
     width: 44px;
     height: 44px;
     margin: -8px -8px -8px 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bjm-ai-launch-face { display: none }
-  .bjm-ai-launcher,
-  .bjm-ai-backdrop::before,
-  .bjm-ai-backdrop,
-  .bjm-ai-dialog,
-  .bjm-ai-handle,
-  .bjm-ai-header,
-  .bjm-ai-thread,
-  .bjm-ai-footer,
-  .bjm-ai-msg-user,
-  .bjm-ai-msg-bot,
-  .bjm-ai-starter,
-  .bjm-ai-faq-btn,
-  .bjm-ai-starter-arrow,
-  .bjm-ai-typing span {
-    animation: none !important;
-    transition: none !important;
   }
 }
 

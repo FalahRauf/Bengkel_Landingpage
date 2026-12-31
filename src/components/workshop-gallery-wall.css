@@ -21,7 +21,7 @@
 
 /* Desktop interlock: start #galeri-bengkel 100svh earlier so Row 2's right-side photo
    hands off in-place and morphs seamlessly into the centered portrait focus frame. */
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) {
   #galeri-bengkel.galeri-oryzo {
     margin-top: -100svh;
     height: 780svh;

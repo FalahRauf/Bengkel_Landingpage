@@ -154,6 +154,41 @@ function fastener(parent, height, { chrome, satin, oxide }) {
   }
 }
 
+function drawRoundRect(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r)
+    return
+  }
+  const rad = Math.min(r, w / 2, h / 2)
+  ctx.moveTo(x + rad, y)
+  ctx.lineTo(x + w - rad, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad)
+  ctx.lineTo(x + w, y + h - rad)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h)
+  ctx.lineTo(x + rad, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad)
+  ctx.lineTo(x, y + rad)
+  ctx.quadraticCurveTo(x, y, x + rad, y)
+  ctx.closePath()
+}
+
+function createResilientBenchRenderer(preferAntialias) {
+  const attempts = [
+    { alpha: true, antialias: preferAntialias, powerPreference: 'default' },
+    { alpha: true, antialias: false, powerPreference: 'default' },
+    { alpha: true, antialias: false, powerPreference: 'low-power' },
+  ]
+  let lastErr = null
+  for (const opts of attempts) {
+    try {
+      return new T.WebGLRenderer(opts)
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr || new Error('WebGLRenderer unavailable')
+}
+
 // Blur the actual wrench outline and the two widths of the screwdriver once.
 // These stay under the tools while the key light casts longer, moving shadows.
 function toolShadow(outline) {
@@ -173,7 +208,7 @@ function toolShadow(outline) {
       ctx.closePath()
     }
   } else {
-    ctx.roundRect(-0.17, -1.13, 0.34, 1.1, 0.1)
+    drawRoundRect(ctx, -0.17, -1.13, 0.34, 1.1, 0.1)
     ctx.rect(-0.04, -0.03, 0.08, 1.28)
   }
   ctx.fill('evenodd')
@@ -182,19 +217,27 @@ function toolShadow(outline) {
 
 // The mat is printed in world units, so ruler ticks stay square at any aspect ratio.
 function printBench(canvas, paint, wood, w, h) {
-  if (!wood?.width || !wood?.height || !paint?.width || !paint?.height || !w || !h) return
-  const density = Math.min(320, 1100 / Math.max(w, h))
-  canvas.width = Math.ceil(2 * w * density)
-  canvas.height = Math.ceil(2 * h * density)
+  if (!w || !h) return
+  const isCompact = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+  const maxDensity = isCompact ? 190 : 320
+  const density = Math.min(maxDensity, (isCompact ? 760 : 1100) / Math.max(w, h))
+  canvas.width = Math.max(64, Math.ceil(2 * w * density))
+  canvas.height = Math.max(64, Math.ceil(2 * h * density))
   const ctx = canvas.getContext('2d')
-  const scale = Math.max(canvas.width / wood.width, canvas.height / wood.height)
-  ctx.drawImage(wood, 0, 0, wood.width * scale, wood.height * scale)
+  if (!ctx) return
+  if (wood?.width && wood?.height) {
+    const scale = Math.max(canvas.width / wood.width, canvas.height / wood.height)
+    ctx.drawImage(wood, 0, 0, wood.width * scale, wood.height * scale)
+  } else {
+    ctx.fillStyle = '#251a12'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+  }
   ctx.translate(canvas.width / 2, canvas.height / 2)
   ctx.scale(density, density)
   ctx.rotate(-0.112)
   const side = w < h ? 1.405 : 1.52
   ctx.beginPath()
-  ctx.roundRect(-side, -side, side * 2, side * 2, 0.075)
+  drawRoundRect(ctx, -side, -side, side * 2, side * 2, 0.075)
   ctx.shadowColor = 'rgba(12,7,3,.8)'
   ctx.shadowOffsetY = density * 0.035
   ctx.shadowOffsetX = -density * 0.03
@@ -206,17 +249,19 @@ function printBench(canvas, paint, wood, w, h) {
   ctx.strokeStyle = '#666957'
   ctx.stroke()
   ctx.clip()
-  ctx.drawImage(
-    paint,
-    paint.width * 0.265,
-    paint.height * 0.17,
-    paint.width * 0.426,
-    paint.height * 0.68,
-    -side,
-    -side,
-    side * 2,
-    side * 2,
-  )
+  if (paint?.width && paint?.height) {
+    ctx.drawImage(
+      paint,
+      paint.width * 0.265,
+      paint.height * 0.17,
+      paint.width * 0.426,
+      paint.height * 0.68,
+      -side,
+      -side,
+      side * 2,
+      side * 2,
+    )
+  }
   ctx.fillStyle = 'rgba(57,79,65,.60)'
   ctx.fillRect(-side, -side, side * 2, side * 2)
   ctx.lineWidth = 0.003
@@ -304,7 +349,8 @@ function screwdriver(parent, { chrome, satin, oxide, grip, rubber }) {
 }
 
 export function setupBench(host, texture, heroDriver, wood) {
-  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+  const isCompactMobile = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+  const renderer = createResilientBenchRenderer(true)
   if (!import.meta.env?.DEV) renderer.debug.checkShaderErrors = false
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -477,7 +523,7 @@ export function setupBench(host, texture, heroDriver, wood) {
   const key = new T.DirectionalLight(0xffdfad, 5.0)
   key.castShadow = true
   key.shadow.intensity = 0.82
-  key.shadow.mapSize.setScalar(1024)
+  key.shadow.mapSize.setScalar(isCompactMobile ? 512 : 1024)
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.1, far: 24 })
   key.shadow.normalBias = 0.006
   key.shadow.bias = -0.00025

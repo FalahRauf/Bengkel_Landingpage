@@ -115,7 +115,7 @@ main > #info-bengkel.workshop-chapter {
   background: var(--paper);
   z-index: 5;
 }
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) {
   main > #cek-oli.workshop-chapter {
     position: sticky;
     top: min(0px, calc(100svh - var(--oil-section-height, 100svh)));
@@ -197,10 +197,10 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--mo
 }
 .footer-chat span {
   background: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
   border-radius: 999px;
 }
-.footer-chat:hover span { background: var(--brand-copper-bright); color: var(--walnut) }
+.footer-chat:hover span { background: #ff8247; color: var(--pine) }
 .footer-panel .footer-chat--backup {
   background: rgba(234, 228, 213, 0.06);
   border-color: rgba(234, 228, 213, 0.24);
@@ -214,14 +214,14 @@ main .workshop-chapter :is(button,a).chapter-selected:hover {background:var(--mo
 }
 .footer-panel .footer-chat--backup:hover span {
   background: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
 }
 .footer-panel .footer-address a:hover,
 .footer-panel .footer-top-link:hover { color: var(--brand-copper); text-decoration: underline }
 .footer-panel .footer-nav-list a:hover { color: var(--brand-copper); text-decoration: none }
 .footer-panel a.footer-chat:hover { color: var(--paper); text-decoration: none }
 .footer-panel a:focus-visible { outline-color: var(--brand-copper) }
-@media (prefers-reduced-motion:no-preference) {
+@media all {
   @keyframes index-rise { from { translate:0 110% } to { translate:0 0 } }
   .chapter-title .squish-word { overflow:clip; vertical-align:bottom; padding-bottom:.15em; margin-bottom:-.15em }
   [data-entered=true] .chapter-title .squish-char { animation:index-rise .74s cubic-bezier(.16,.84,.25,1) calc(.015s * var(--order,0)) both }

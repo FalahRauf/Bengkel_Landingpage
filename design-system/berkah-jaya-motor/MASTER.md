@@ -1,217 +1,73 @@
-# Design System Master File
+# Design System Master File — Berkah Jaya Motor Purwokerto
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
-
----
-
-**Project:** Berkah Jaya Motor
-**Generated:** 2026-12-27 21:09:51
-**Category:** Automotive/Car Dealership
-**Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).
-**CSS variables:** `tokens.css` (`:root` custom properties).
-Token files are master-level only; `--page` overrides do not emit tokens.
+> **Project:** Berkah Jaya Motor Purwokerto (Landing Page UMKM — VIBEIT 2026 UII)
+> **Updated:** 2026-12-31
+> **Category:** Independent Motorcycle Workshop (UMKM Bengkel Motor)
+> **Token files:** `tokens.json` (W3C Design Tokens JSON) & `tokens.css` (`:root` CSS custom properties, sinkron dengan `src/index.css`).
 
 ---
 
 ## Global Rules
 
-### Color Palette
+### Color Palette (*Warm-Pine & Bright Orange*)
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1E293B` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#334155` | `--color-secondary` |
-| On Secondary | `#FFFFFF` | `--color-on-secondary` |
-| Accent/CTA | `#DC2626` | `--color-accent` |
-| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#0F172A` | `--color-background` |
-| Foreground | `#F8FAFC` | `--color-foreground` |
-| Card | `#111827` | `--color-card` |
-| Card Foreground | `#F8FAFC` | `--color-card-foreground` |
-| Muted | `#1E293B` | `--color-muted` |
-| Muted Foreground | `#CBD5E1` | `--color-muted-foreground` |
-| Border | `#334155` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#DC2626` | `--color-ring` |
-
-**Color Notes:** Premium dark + action red
+| Role | Hex | CSS Variable | Usage |
+| :--- | :--- | :--- | :--- |
+| Pine (Primary Dark) | `#0f2323` | `--pine` | Hero, Navbar, Footer, kartu gelap, teks di atas permukaan terang & aksen oranye (`5.40:1` kontras) |
+| Pine Deep | `#0b1c1b` | `--pine-deep` | Lapisan gelap terdalam / border gelap |
+| Pine Elevated | `#18302e` | `--pine-elevated` | Hover permukaan gelap |
+| Moss (Secondary Dark) | `#2f3a32` | `--moss` | Seksi `#cek-oli`, Galeri Bengkel, tombol sekunder |
+| Olive (Muted Ink) | `#545748` | `--olive` | Teks sekunder di atas permukaan terang |
+| Bright Orange (Brand Accent / CTA) | `#f06d2e` | `--peach` / `--brand-mark-accent` | Logo **Seri Poros Terkunci**, tombol CTA utama, pil aktif navbar, titik aksen, penanda hari aktif |
+| Copper (Warm Accent Dark) | `#804012` | `--copper` | Aksen tembaga pada permukaan kertas terang (`#faf5ea`), slider fill, badge |
+| Walnut (Deep Warm Ink) | `#3f2412` | `--walnut` | Aksen gelap hangat & border sekunder |
+| Warm Paper (Primary Light) | `#faf5ea` | `--paper` | Seksi `#info-bengkel`, permukaan kartu baca utama, teks terang di atas gelap |
+| Paper Bright | `#fffcf5` | `--paper-bright` | Kartu interaktif (Kalkulator Oli, Asisten AI, Nota Estimasi) |
+| Warm Sheet (Secondary Light) | `#eae4d5` | `--sheet` | Seksi `#tentang-bengkel`, `#anatomi`, `#estimasi` |
+| Rule / Border | `#c9c0ac` | `--rule` | Garis pemisah & border kartu pada permukaan terang |
+| Status Safe | `#3ecf8e` | `--color-status-safe` | Indikator aman perawatan berkala / status buka |
+| Status Danger | `#ef4444` | `--color-status-danger` | Indikator redline / sudah saatnya ganti |
 
 ### Typography
 
-- **Heading Font:** Syncopate
-- **Body Font:** Space Mono
-- **Mood:** kinetic, motion, futuristic, speed, wide, tech
-- **Google Fonts:** [Syncopate + Space Mono](https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap)
+- **Primary / UI & Heading Font:** `Inter Tight Variable` (`@fontsource-variable/inter-tight`, lisensi `OFL-1.1`, dibundel lokal)
+- **Brand / Plaque Display Font:** `Chakra Petch` (`@fontsource/chakra-petch`, lisensi `OFL-1.1`, dibundel lokal — digunakan pada lockup footer dan plakat status `OPEN/CLOSED`)
+- **Tabular Numerals:** `font-variant-numeric: tabular-nums` pada angka kilometer, persentase gauge, durasi, dan estimasi rupiah.
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap');
-```
+### Brand Mark System (**Seri Poros Terkunci**)
 
-### Spacing Variables
+- **Komponen:** `src/components/BrandMark.jsx` (`BrandMark` varian `pro` & `flush`, serta `BrandStamp` stempel karet bulat untuk Nota Estimasi).
+- **Warna Terpadu:** Seluruh gear & mur aksen pada Navbar (desktop & mobile), Footer, Lanyard, Asisten AI, dan Favicon memakai oranye cerah seragam **`#f06d2e`** dipadukan dengan kunci pas `#faf5ea` di latar gelap `--pine` (`#0f2323`).
+
+### Spacing & Radius Tokens
 
 | Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+| :--- | :--- | :--- |
+| `--space-xs` | `4px` | Jarak ikon ketat |
+| `--space-sm` | `8px` | Celah chip & tombol |
+| `--space-md` | `16px` | Padding standar kartu mobile |
+| `--space-lg` | `24px` | Padding kartu & seksi |
+| `--space-xl` | `32px` | Jarak antar-blok |
+| `--space-2xl` | `48px` | Margin seksi |
+| `--radius-card` | `12px` | Kartu utama Grid Edition |
+| `--radius-control` | `8px` | Input, tab, & tombol kotak |
+| `--radius-pill` | `999px` | Navbar kapsul, CTA utama, & chip aksi |
 
 ---
 
-## Component Specs
+## Motion & Mobile Resilience Guidelines
 
-### Buttons
-
-```css
-/* Primary Button */
-.btn-primary {
-  background: #DC2626;
-  color: #FFFFFF;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #F8FAFC;
-  border: 2px solid #1E293B;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #0F172A;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #1E293B;
-  outline: none;
-  box-shadow: 0 0 0 3px #1E293B20;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
-
-## Style Guidelines
-
-**Style:** Motion-Driven
-
-**Keywords:** Animation-heavy, microinteractions, smooth transitions, scroll effects, parallax, entrance anim, page transitions
-
-**Best For:** Portfolio sites, storytelling platforms, interactive experiences, entertainment apps, creative, SaaS
-
-**Key Effects:** Scroll anim (Intersection Observer), hover (300-400ms), entrance, parallax (3-5 layers), page transitions
-
-### Page Pattern
-
-**Pattern Name:** Hero-Centric Design
-
-- **Conversion Strategy:** One primary CTA. Let the hero dominate the initial viewport without hiding the next content cue. Use a static hero and non-pulsing CTA when reduced motion is requested; provide video controls. Pause hero media offscreen/hidden and keep the final hero message and CTA static under reduced motion.
-- **CTA Placement:** Hero dominant (center/bottom) + Sticky nav CTA
-- **Section Order:** Full-bleed Hero (headline + visual) > Single value prop strip > Key benefit or proof > Primary CTA
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Static product pages
-- ❌ Poor UX
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+- **GPU-Composited Motion:** Animasi transisi panel (Navbar mobile, Asisten AI, Pesan WA, `FoldPanel`) dan *scroll choreography* menggunakan `transform`, `opacity`, dan `clip-path` tanpa mengubah layout.
+- **Resilient 3D Rendering:** Hero Meja Kerja 3D (`benchScene.js`) dan Anatomi Motor 3D (`studio.js`) memakai pemuatan gambar aman, polifil `roundRect`, fallback pembuatan `WebGLRenderer` (`antialias: false`), penyesuaian shadow map di layar mobile, serta fallback `RoomEnvironment` apabila HDR gagal dimuat.
+- **Konsistensi Pengalaman Mobile:** Animasi inti, transisi panel, dan 3D tetap aktif di seluruh perangkat mobile yang mendukung WebGL sehingga pengguna (termasuk perangkat dengan mode hemat baterai / pengaturan animasi OS berbeda) tetap menerima pengalaman interaktif penuh, dengan fallback 2D otomatis khusus bila WebGL benar-benar tidak didukung.
 
 ---
 
 ## Pre-Delivery Checklist
 
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [x] Logo & seluruh aksen oranye seragam cerah (`#f06d2e`) dengan rasio kontras WCAG AA (`>= 4.5:1`)
+- [x] Ikon konsisten dari `lucide-react` & SVG kustom `BrandMark` (tanpa emoji sebagai ikon)
+- [x] Target sentuh mobile minimal `44×44px` & ukuran input mobile minimal `16px`
+- [x] Fokus keyboard `:focus-visible` jelas pada semua tombol & tautan
+- [x] Responsif bebas *horizontal scroll* pada `360×740`, `390×844`, `768×1024`, dan `1440×900`
+- [x] Disclaimer edukasi & estimasi gambaran biaya tampil jelas pada Anatomi, Perawatan, Estimasi, dan Footer

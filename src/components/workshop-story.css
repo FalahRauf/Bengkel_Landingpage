@@ -25,7 +25,7 @@ main > #tentang-bengkel {
 }
 
 /* Keep Tentang Bengkel pinned beneath the hero shutter until the louvers clear. */
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) {
   #beranda[data-shutter-clear="yes"] { pointer-events: none }
   main > #tentang-bengkel {
     margin-top: -200svh;
@@ -43,7 +43,7 @@ main > #tentang-bengkel {
 
 /* Extend #tentang-bengkel's warm sheet color cleanly beneath the fold during the
    desktop Row-2-to-Galeri morph so the dark page background never bleeds through. */
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) {
   main > #tentang-bengkel::before {
     content: '';
     position: absolute;
@@ -195,12 +195,6 @@ main > #tentang-bengkel {
     margin: 0;
     font-size: clamp(22px, 2.0vw, 34px);
     line-height: 1.32;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .story-photos {
-    transform: none !important;
   }
 }
 

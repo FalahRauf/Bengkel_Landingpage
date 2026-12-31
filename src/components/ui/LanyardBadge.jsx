@@ -37,6 +37,25 @@ export {
 const SANS_FONT = '"Inter Tight Variable", "Inter Tight", "Geist Variable", system-ui, sans-serif'
 const MONO_FONT = SANS_FONT
 
+function drawRoundRect(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r)
+    return
+  }
+  const radii = Array.isArray(r) ? r : [r, r, r, r]
+  const [tl, tr, br, bl] = radii.map((val) => Math.min(val || 0, Math.abs(w) / 2, Math.abs(h) / 2))
+  ctx.moveTo(x + tl, y)
+  ctx.lineTo(x + w - tr, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr)
+  ctx.lineTo(x + w, y + h - br)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h)
+  ctx.lineTo(x + bl, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl)
+  ctx.lineTo(x, y + tl)
+  ctx.quadraticCurveTo(x, y, x + tl, y)
+  ctx.closePath()
+}
+
 let porosGearPath2D = null
 let porosWrenchPath2D = null
 let porosNutPath2D = null
@@ -167,7 +186,7 @@ export default function LanyardBadge({
   const canvasRef = React.useRef(null)
   const cardRef = React.useRef(null)
   const innerRef = React.useRef(null)
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const reduced = false
   const isCoarse = useMediaQuery('(pointer: coarse)')
   const flipRef = React.useRef(() => {})
 
@@ -427,12 +446,12 @@ export default function LanyardBadge({
 
       ctx.fillStyle = 'rgba(0,0,0,0.14)'
       ctx.beginPath()
-      ctx.roundRect(-11.5 * u + 1 * u, -2.4 * u + 1.5 * u, 23 * u, 7.6 * u, 2.2 * u)
+      drawRoundRect(ctx, -11.5 * u + 1 * u, -2.4 * u + 1.5 * u, 23 * u, 7.6 * u, 2.2 * u)
       ctx.fill()
 
       ctx.fillStyle = anchorGrad
       ctx.beginPath()
-      ctx.roundRect(-11.5 * u, -2.4 * u, 23 * u, 7.6 * u, 2.2 * u)
+      drawRoundRect(ctx, -11.5 * u, -2.4 * u, 23 * u, 7.6 * u, 2.2 * u)
       ctx.fill()
 
       ctx.strokeStyle = 'rgba(15,35,35,0.34)'
@@ -511,14 +530,14 @@ export default function LanyardBadge({
 
       ctx.fillStyle = 'rgba(0,0,0,0.16)'
       ctx.beginPath()
-      ctx.roundRect(-15 * u + 1.5 * u, -14 * u + 2.2 * u, 30 * u, 17 * u, 2.5 * u)
-      ctx.roundRect(-11 * u + 1.5 * u, 1 * u + 2.2 * u, 22 * u, 15 * u, [2 * u, 2 * u, 5 * u, 5 * u])
+      drawRoundRect(ctx, -15 * u + 1.5 * u, -14 * u + 2.2 * u, 30 * u, 17 * u, 2.5 * u)
+      drawRoundRect(ctx, -11 * u + 1.5 * u, 1 * u + 2.2 * u, 22 * u, 15 * u, [2 * u, 2 * u, 5 * u, 5 * u])
       ctx.fill()
 
       ctx.fillStyle = buckleGrad
       ctx.beginPath()
-      ctx.roundRect(-15 * u, -14 * u, 30 * u, 17 * u, 2.5 * u)
-      ctx.roundRect(-11 * u, 1 * u, 22 * u, 15 * u, [2 * u, 2 * u, 5 * u, 5 * u])
+      drawRoundRect(ctx, -15 * u, -14 * u, 30 * u, 17 * u, 2.5 * u)
+      drawRoundRect(ctx, -11 * u, 1 * u, 22 * u, 15 * u, [2 * u, 2 * u, 5 * u, 5 * u])
       ctx.fill()
 
       ctx.fillStyle = 'rgba(20,20,18,0.62)'

@@ -306,7 +306,7 @@
   outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .est-vehicle-popover[data-state='open'] .est-model-opt {
     animation: est-opt-in 1s cubic-bezier(0.19, 1, 0.22, 1)
       calc(0.32s + var(--item-index, 0) * 6ms) backwards;
@@ -486,7 +486,7 @@
 .est-select-menu[data-state='closing'] {
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .est-select-menu[data-state='open'] .est-select-option {
     animation: est-opt-in 1s cubic-bezier(0.19, 1, 0.22, 1)
       calc(0.32s + var(--item-index, 0) * 6ms) backwards;
@@ -592,12 +592,6 @@
     min-height: 44px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .est-seg::before {
-    transition: none;
-  }
-}
-
 /* Mobile Static Receipt Stub Bar (never follows scroll) */
 .est-mobile-bar {
   position: static;
@@ -1910,35 +1904,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #estimasi .est-reveal,
-  .est-vehicle-popover,
-  .est-model-opt,
-  .est-vehicle-custom-row,
-  .est-vehicle-pill-action svg,
-  .est-row-opts-wrap,
-  .est-backdrop,
-  .est-sheet,
-  .est-parts-sheet,
-  .est-parts-skel {
-    transition: none !important;
-    animation: none !important;
-  }
-  #estimasi .est-reveal,
-  .est-row-opts-wrap,
-  .est-backdrop,
-  .est-sheet,
-  .est-parts-sheet,
-  .est-parts-skel {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .est-vehicle-popover[data-state='open'] {
-    clip-path: none !important;
-    opacity: 1 !important;
-  }
-}
-
 /* Compact Grid Edition layout for #info-bengkel ("Lokasi & jam buka") */
 main > #info-bengkel.workshop-chapter {
   padding-top: max(clamp(28px, 3.6vw, 52px), 78px);
@@ -2161,7 +2126,7 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
   visibility: hidden;
   pointer-events: none;
 }
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) {
   #info-bengkel[data-footer-overlap='on'] .visit-map-card {
     transform: translate3d(0, calc(-14px * var(--footer-p, 0)), 0)
       scale(calc(1 - 0.03 * var(--footer-p, 0)));
@@ -2432,13 +2397,7 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
     min-height: 42px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .visit-timeline-fill,
-  .visit-timeline-marker {
-    transition: none !important;
-  }
-}
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) {
   #info-bengkel .chapter-title,
   #info-bengkel .visit-card {
     transform: translate3d(0, calc(-14px * var(--footer-p, 0)), 0)
@@ -2624,8 +2583,8 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .component-dock-main button{min-width:36px;min-height:36px;justify-content:center;border-radius:6px;background:rgba(15,35,35,0.42);border:1px solid rgba(234,228,213,0.22);color:var(--paper)}
 .component-dock-main button:first-child{padding:0 14px;background:var(--pine);border-color:rgba(234,228,213,0.26);color:var(--paper);font-size:13px;font-weight:500}
 .component-dock-main span{color:#cfc8b6;font-size:12px;font-variant-numeric:tabular-nums}
-.component-dock-main small,.component-dock-main .component-brief-pill{font-size:12px;font-weight:550;color:var(--peach)}
-.component-dock-main .component-brief-pill{padding:0 12px;border-color:rgba(219,159,117,0.45);background:rgba(15,35,35,0.68)}
+.component-dock-main small{font-size:12px;font-weight:550;color:#ff8a4c}
+.component-dock-main .component-brief-pill{font-size:12px;font-weight:550;color:var(--peach);padding:0 12px;border-color:rgba(240,109,46,0.55);background:rgba(15,35,35,0.72)}
 .component-quick-pills{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
 .component-quick-pills::-webkit-scrollbar{display:none}
 .component-quick-pill{position:relative;isolation:isolate;flex:0 0 auto;min-height:36px;padding:0 13px;border-radius:999px;background:rgba(15,35,35,0.34);border:1px solid rgba(234,228,213,0.22);color:#e2dccb;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background-color .18s,border-color .18s,color .2s}
@@ -2666,7 +2625,7 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 .component-item[aria-pressed="true"] small{color:#b4b2ac}
 .component-check{flex:none;color:var(--paper);position:static;background:transparent;padding:0;border-radius:0}
 #cek-oli .component-picker :focus-visible{outline:2px solid var(--pine);outline-offset:2px}
-@media(prefers-reduced-motion:no-preference){
+@media all {
   .component-tools{animation:flow-in .28s backwards}
 }
 @media(max-width:540px){
@@ -2726,11 +2685,4 @@ html[data-bjm-modal-open='true'] .visit-map-card iframe {
 }
 #info-bengkel button[aria-expanded] svg {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  #info-bengkel .faq-panel,
-  #info-bengkel .faq-panel-body,
-  #info-bengkel button[aria-expanded] svg {
-    transition: none !important;
-  }
 }

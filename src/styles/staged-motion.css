@@ -7,7 +7,7 @@
   to { opacity: 1; translate: 0 0 }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   [data-reveal] {
     --origin-x: .5;
     --origin-y: .5;
@@ -83,7 +83,7 @@
     var(--brief-bottom) var(--brief-left);
 }
 .brief-sheet { max-height: min(90dvh, 100%) }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .brief-sheet[data-reveal] {
     --panel-closed: inset(calc(100% - 46px) calc(100% - var(--trigger-width)) 0 0 round 23px);
     --panel-wide: inset(calc(100% - 46px) 0 0 0 round 23px);

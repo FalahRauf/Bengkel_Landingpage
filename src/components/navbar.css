@@ -41,7 +41,7 @@
   z-index: 40;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .bjm-nav > .bjm-bar .bjm-home {
     opacity: 0;
     pointer-events: none;
@@ -67,7 +67,7 @@
   }
   .bjm-nav > .bjm-bar .workshop-emblem {
     color:var(--paper, #faf5ea);
-    --brand-mark-accent:var(--peach);
+    --brand-mark-accent:#f06d2e;
     opacity:var(--dock-reveal, 0);
     transform:rotate(calc((var(--dock-reveal, 0) - 1) * 45deg));
   }
@@ -100,7 +100,7 @@
   flex-shrink: 0;
   display: block;
   color: var(--paper, #faf5ea);
-  --brand-mark-accent: var(--peach);
+  --brand-mark-accent: #f06d2e;
 }
 
 @keyframes menu-page {
@@ -183,7 +183,7 @@ html[data-section-jump]::view-transition-new(root) {
   bottom: calc(100% - 1px);
   transform: translateX(var(--center)) translateX(-50%) rotate(var(--turn));
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .bjm-pill {
     transition: transform .55s cubic-bezier(.3333,1.5,.6667,1), width .55s cubic-bezier(.3333,1.5,.6667,1);
   }
@@ -209,7 +209,7 @@ html[data-section-jump]::view-transition-new(root) {
   .bjm-mobile-home {
     left: 0;
     color: var(--paper);
-    --brand-mark-accent: var(--peach);
+    --brand-mark-accent: #f06d2e;
     background: var(--pine);
     box-shadow: 0 0 0 1px rgb(255 255 255 / 20%), 0 5px 18px rgb(7 22 19 / 18%);
   }
@@ -324,7 +324,7 @@ html[data-section-jump]::view-transition-new(root) {
     transform-origin: bottom center;
     transition: none;
   }
-  @media (prefers-reduced-motion: no-preference) {
+  @media all {
     .bjm-track {
       transition: background-color .24s .26s, color .24s .26s;
     }

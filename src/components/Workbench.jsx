@@ -241,7 +241,29 @@ function createOryzoHeroDriver(layer) {
   return { measure, update, dispose }
 }
 
-export default function Workbench({ workshop, status, motion }) {
+function loadImageSafe(src) {
+  return new Promise((resolve) => {
+    const img = new Image()
+    let settled = false
+    const done = (ok) => {
+      if (settled) return
+      settled = true
+      resolve(ok && img.naturalWidth > 0 ? img : null)
+    }
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(() => done(true), () => done(true))
+      } else {
+        done(true)
+      }
+    }
+    img.onerror = () => done(false)
+    img.src = src
+    if (img.complete && img.naturalWidth > 0) done(true)
+  })
+}
+
+export default function Workbench({ workshop, status, motion = true }) {
   const mount = useRef(null)
   useEffect(() => {
     const host = mount.current
@@ -256,25 +278,14 @@ export default function Workbench({ workshop, status, motion }) {
     if (copy) copy.inert = false
     const hours = layer.querySelector('.bench-hours')
     if (hours) hours.inert = false
-    if (!motion) {
-      host.dataset.fallback = 'true'
-      const navHome = document.querySelector('.bjm-nav > .bjm-bar .bjm-home')
-      if (navHome) {
-        navHome.style.opacity = ''
-        navHome.style.transform = ''
-        navHome.style.pointerEvents = ''
-      }
-      return
-    }
-
     const heroDriver = createOryzoHeroDriver(layer)
     heroDriver.measure()
 
-    const photo = new Image()
-    photo.src = '/tur/bench.webp'
-
-    const wood = new Image()
-    wood.src = '/tur/walnut.webp'
+    const photoReady = loadImageSafe('/tur/bench.webp').then((img) => {
+      if (!cancelled && img) window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
+      return img
+    })
+    const woodReady = loadImageSafe('/tur/walnut.webp')
 
     const fallback = () => {
       const tour = layer.closest('.tour')
@@ -303,13 +314,10 @@ export default function Workbench({ workshop, status, motion }) {
       if (!cancelled) heroDriver.measure()
     })
 
-    const decoded = photo.decode().then(() => {
-      if (!cancelled) window.dispatchEvent(new CustomEvent('bjm:bench-photo'))
-    })
-    Promise.all([import('./benchScene'), decoded, wood.decode().catch(() => null)])
-      .then(([{ setupBench }]) => {
+    Promise.all([import('./benchScene'), photoReady, woodReady])
+      .then(([{ setupBench }, photoImg, woodImg]) => {
         if (cancelled) return
-        dispose = setupBench(host, photo, heroDriver, wood.naturalWidth ? wood : null)
+        dispose = setupBench(host, photoImg, heroDriver, woodImg)
         window.removeEventListener('scroll', fallback)
         window.removeEventListener('resize', onResize)
       })

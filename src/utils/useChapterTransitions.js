@@ -14,7 +14,6 @@ const MOTION_QUERY = '(prefers-reduced-motion: no-preference)'
  */
 export default function useChapterTransitions() {
   useEffect(() => {
-    const mq = matchMedia(MOTION_QUERY)
     let cleanup = null
 
     const mount = () => {
@@ -22,26 +21,6 @@ export default function useChapterTransitions() {
       cleanup = null
 
       const root = document.documentElement
-      if (!mq.matches) {
-        root.classList.remove('mech-motion-on')
-        for (const id of CHAPTER_IDS) {
-          const el = document.getElementById(id)
-          if (!el) continue
-          el.dataset.entered = 'true'
-          el.style.removeProperty('--chapter-in')
-          el.style.removeProperty('--chapter-recede')
-        }
-        const anatomy = document.getElementById('anatomi')
-        anatomy?.style.removeProperty('--anatomy-recede')
-        const oil = document.getElementById('cek-oli')
-        oil?.style.removeProperty('--oil-recede')
-        oil?.style.removeProperty('--oil-section-height')
-        const info = document.getElementById('info-bengkel')
-        info?.style.removeProperty('--footer-p')
-        info?.style.removeProperty('--footer-map-clip')
-        return
-      }
-
       root.classList.add('mech-motion-on')
       let rafId = 0
       const observed = new Set()
@@ -262,9 +241,7 @@ export default function useChapterTransitions() {
     }
 
     mount()
-    mq.addEventListener('change', mount)
     return () => {
-      mq.removeEventListener('change', mount)
       cleanup?.()
     }
   }, [])

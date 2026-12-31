@@ -18,7 +18,7 @@ const leave = {
 export default function FoldPanel({ as = 'div', ...props }) {
   const Surface = as === 'dialog' ? motion.dialog : motion.div
   const present = useIsPresent()
-  const reduced = useReducedMotion()
+  const reduced = false
   return (
     <Surface
       {...props}

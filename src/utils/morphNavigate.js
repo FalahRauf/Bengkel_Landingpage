@@ -28,15 +28,12 @@ export function computeTargetTop(target, id) {
     }
   }
   if (id === 'tentang-bengkel') {
-    const shutterUnderlay =
-      window.innerWidth >= 768 &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const shutterUnderlay = window.innerWidth >= 768
     return Math.max(0, Math.round(absTop + (shutterUnderlay ? window.innerHeight : 0)))
   }
   if (id === 'galeri-bengkel') {
     const desktopMorph =
       window.innerWidth >= 900 &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
       target.classList.contains('galeri-oryzo')
     const morphOffset = desktopMorph
       ? Math.round(0.15 * Math.max(1, target.offsetHeight - window.innerHeight))
@@ -58,9 +55,7 @@ function focusTarget(target) {
 
 export function smoothScrollToY(targetY, { duration = null, onDone = null, onCancel = null } = {}) {
   cancelSmoothScroll()
-  const reduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const reduced = false
 
   const startY = window.scrollY
   const clampedTarget = Math.max(
@@ -155,9 +150,7 @@ export function morphNavigate(
     if (!section) return onCancel?.()
     if (section.classList.contains('workshop-chapter')) section.dataset.entered = 'true'
     const targetTop = computeTargetTop(section, id)
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = false
     const root = document.documentElement
     const canViewTransition =
       viewTransition &&

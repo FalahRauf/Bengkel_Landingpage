@@ -1,5 +1,7 @@
 /**
- * Ringkasan terstruktur dari ASSET IMAGE/ensiklopedia-bedah-motor-indonesia.md
+ * Ringkasan profil teknis, gejala umum, & kode diagnostik 12 keluarga motor populer Indonesia.
+ * Disusun berdasarkan data populasi AISI & BPS, buku pedoman servis pabrikan (AHM, YIMM, SIS, KMI),
+ * literatur teknik otomotif Indonesia, serta praktik lapangan bengkel.
  * Digunakan sebagai referensi konteks untuk Asisten AI (/api/chat) dan Panduan Lokal.
  */
 

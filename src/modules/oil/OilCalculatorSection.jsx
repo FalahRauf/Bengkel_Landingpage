@@ -156,9 +156,7 @@ function UsageSlider({ id, label, unit, value, raw, setRaw, setValue, max, limit
   const kickTiltSpring = () => {
     const p = physRef.current
     if (p.rafId) return
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = false
     if (reduced) {
       p.tilt = 0
       p.tiltVel = 0
@@ -629,9 +627,7 @@ export default function OilCalculatorSection({
   useEffect(() => {
     const spring = displaySpringRef.current
     spring.target = wearPct
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = false
 
     const isSectionHidden = () => {
       const sec = sectionRef.current
@@ -799,7 +795,7 @@ export default function OilCalculatorSection({
   }
 
   const totalQueuedCount = (includeOilInBrief ? 1 : 0) + selectedMaintenanceIds.length
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = false
   const segSpring = reducedMotion
     ? { duration: 0 }
     : selectionSpring

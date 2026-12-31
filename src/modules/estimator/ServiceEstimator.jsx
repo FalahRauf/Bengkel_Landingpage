@@ -113,8 +113,7 @@ function formatCompactRupiahRange(min, max, isConsultation) {
 }
 
 function prefersReducedMotion() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return false
 }
 
 export default function ServiceEstimator({
@@ -147,7 +146,7 @@ export default function ServiceEstimator({
   const baseId = useId()
   const gridId = `${baseId}-services-grid`
   const vehicleDrawerId = `${baseId}-vehicle-drawer`
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = false
   const segSpring = reducedMotion
     ? { duration: 0 }
     : selectionSpring
@@ -778,7 +777,8 @@ export default function ServiceEstimator({
         )}
 
         <p className="est-receipt-note">
-          Estimasi gambaran umum — biaya final dikonfirmasi mekanik setelah cek fisik.{' '}
+          Sekadar estimasi gambaran biaya agar Anda bisa berjaga-jaga — biaya akhir dapat berbeda
+          menyesuaikan bagian yang diganti, perbaikan, dan kondisi motor setelah dicek mekanik.{' '}
           {workshop.paymentNote ||
             `Bayar di bengkel (${(workshop.paymentMethods || ['Tunai', 'Transfer Bank']).join(' / ')}) setelah selesai.`}
         </p>

@@ -12,7 +12,6 @@ import {
   RotateCcw,
   Square,
   Volume2,
-  Wrench,
   X,
 } from 'lucide-react'
 import '../styles/assistant.css'
@@ -50,10 +49,7 @@ function sanitizeVoiceText(text) {
 }
 
 function prefersReducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-  )
+  return false
 }
 
 function suggestionForFaq(faq) {
@@ -1065,13 +1061,6 @@ export default function AssistantShell({
               <div ref={logRef} role="log" className="bjm-ai-thread">
                 {messages.length === 0 ? (
                   <div className="bjm-ai-empty">
-                    <div className="bjm-ai-emblem" aria-hidden="true">
-                      <Wrench size={20} strokeWidth={1.8} />
-                    </div>
-                    <h3 className="bjm-ai-hook">Motormu lagi terasa aneh?</h3>
-                    <p className="bjm-ai-lead">
-                      Tanyakan gejala, kisaran biaya servis, atau jam buka bengkel. Kami bantu jawab cepat dengan bahasa santai.
-                    </p>
                     {contextSummary && (
                       <span className="bjm-ai-context-pill">Konteks: {contextSummary}</span>
                     )}

@@ -198,7 +198,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
 
   const [motionEnabled, setMotionEnabled] = useState(() =>
     typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+      ? true
       : true,
   )
   const activeSlotRef = useRef(0)
@@ -222,7 +222,7 @@ export default function WorkshopGalleryWall({ workshop, anatomyModel, anatomySna
   const brandLine = `${workshop?.shortName || 'Berkah Jaya Motor'} · ${cityLabel}`.toUpperCase()
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: no-preference)')
+    const mq = window.matchMedia('all')
     const onChange = () => setMotionEnabled(mq.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)

@@ -1,8 +1,8 @@
-# PRD — Landing Page Interaktif UMKM Bengkel Motor
+# PRD — Landing Page Interaktif Berkah Jaya Motor Purwokerto
 
-> **Status Dokumen:** `DRAFT v1.0` — 25 Desember 2026
-> **Objek UMKM:** Bengkel motor resmi independen *(identitas spesifik sedang dikonfirmasi; arsitektur 100% brand-agnostic melalui `src/data/workshop.js`)*.
-> **Tim:** Zhangg bebas katanya — SMK Telkom Purwokerto (XI PPLG 2)
+> **Status Dokumen:** `FINAL v2.0` — 31 Desember 2026
+> **Objek UMKM:** **Berkah Jaya Motor Purwokerto** (`TERVERIFIKASI` — Jl. Senopati, Arcawinangun, Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah 53113 · Pemilik & Mekanik: **Mas Febri Falantin**).
+> **Tim:** Zhangg bebas katanya — SMK Telkom Purwokerto
 > **Ajang:** VIBEIT 2026 — Vibe Coding Landing Page UMKM (UII Yogyakarta)
 > **Deadline:** Kamis, 31 Desember 2026, pukul 23.00 WIB
 
@@ -10,15 +10,15 @@
 
 ## 1. Tujuan & Pemetaan Bobot Penilaian
 
-Membangun landing page interaktif **100% frontend** yang tidak hanya memberi identitas digital profesional bagi UMKM bengkel motor lokal, tetapi juga **menghilangkan kebingungan pelanggan awam sebelum datang ke bengkel** dan **meringankan beban penjelasan berulang pemilik/mekanik**.
+Membangun landing page interaktif tanpa database/server berbayar yang memberi identitas digital profesional bagi **Berkah Jaya Motor Purwokerto**, sekaligus **menghilangkan kebingungan pelanggan awam sebelum datang ke bengkel** dan **meringankan beban penjelasan berulang pemilik/mekanik**.
 
 | Aspek Penilaian | Bobot | Strategi Karya |
 | :--- | :-: | :--- |
-| Kesesuaian Tema & Ide | **15%** | Mengatasi masalah nyata bengkel kecil (belum punya media digital, asimetri pengetahuan, stigma harga, lupa jadwal servis). |
-| Fungsionalitas | **25%** | Anatomi motor interaktif, Kalkulator Ganti Oli (Hijau/Kuning/Merah + `.ics`), Estimasi Servis & Spare Part, Live Status WIB, & Brief WA terpadu. |
-| UI/UX Design | **15%** | Arah visual bersih & ramah pemula (*utilitarian workshop craft*), navigasi jelas di HP, bebas jargon membingungkan. |
-| Kreativitas & Inovasi | **25%** | Motor 3D terbuka bertahap pada zona yang dipilih dengan penjelasan interaktif. |
-| Implementasi VibeCoding | **20%** | Workflow terarah (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), kode modular, dan validasi manusia pada data mekanik. |
+| Kesesuaian Tema & Ide | **15%** | Mengatasi masalah nyata bengkel independen (belum punya media digital lengkap, asimetri pengetahuan komponen, kecemasan biaya servis, lupa jadwal perawatan berkala). |
+| Fungsionalitas | **25%** | Hero Meja Kerja 3D, LanyardBadge interaktif, Anatomi Motor 3D (12 model), Kalkulator Perawatan Berkala (0–100% Redline + `.ics`/Google Calendar), Estimasi Servis & Nota Berstempel, Pesan WA terstruktur, Asisten AI (teks & suara), Live Status WIB, dan Google Maps/Street View. |
+| UI/UX Design | **15%** | Sistem desain *Warm-Pine & Bright Orange* (`#0f2323` / `#f06d2e` / `#faf5ea`), logo orisinal **Seri Poros Terkunci**, tipografi `Inter Tight Variable` + `Chakra Petch`, ramah sentuh mobile, dan bebas jargon membingungkan. |
+| Kreativitas & Inovasi | **25%** | Hero meja kerja 3D berfisika (cakram, kunci pas, obeng, mur), Galeri Bengkel dengan portal langsung ke Anatomi Motor 3D 12 model yang membongkar 4 zona secara interaktif, serta gauge redline perawatan berkala berbasis jarak vs waktu. |
+| Implementasi VibeCoding | **20%** | Workflow terstruktur (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), 177+ unit test otomatis, audit keamanan & performa, serta validasi data langsung dengan pemilik bengkel. |
 
 ---
 
@@ -26,68 +26,57 @@ Membangun landing page interaktif **100% frontend** yang tidak hanya memberi ide
 
 | Kode | Masalah Nyata | Dampak | Solusi di Landing Page |
 | :-: | :--- | :--- | :--- |
-| **P-01** | Pengguna awam tidak mengenal bagian motor & sulit menjelaskan keluhan (*"bunyi aneh / macet"*). | Pelanggan canggung (*mechanic anxiety*); mekanik butuh waktu lama menggali kronologi. | **Anatomi Motor Interaktif** (empat zona dan detail komponen 3D). |
-| **P-02** | Lupa jadwal ganti oli & tidak sadar perbedaan interval antar jenis motor (*matic, bebek, sport*). | Perawatan terlambat, oli kering, kerusakan merembet mahal; bengkel kehilangan servis berkala. | **Kalkulator Status Ganti Oli** (input tipe/model, tanggal terakhir, pemakaian harian/mingguan → status **Hijau / Kuning / Merah** + tombol pengingat kalender `.ics`). |
-| **P-03** | Cemas biaya & stigma *"getok harga"*, bingung spare part apa yang tersedia. | Menunda ke bengkel atau curiga terhadap rekomendasi mekanik. | **Estimasi Servis & Katalog Spare Part Transparan** (memisahkan jasa vs pilihan part + durasi + konfirmasi via WA). |
-| **P-04** | Pertanyaan dasar berulang di WhatsApp & tidak ada media konsultasi awal. | Pemilik/mekanik kewalahan menjawab chat hal dasar di tengah jam sibuk. | **Kerangka Asisten / Chatbot Konsultasi Motor** *(dikerjakan rekan tim)* + FAQ terstruktur. |
-| **P-05** | Belum punya media digital (bahkan IG/Maps kurang lengkap); info jam buka & lokasi kabur. | Sulit menjangkau pelanggan baru & rawan datang saat bengkel tutup. | **Branding Bengkel Terpadu** (Live Status buka/tutup WIB, pola jam ramai, patokan lokasi, Google Maps, & profil komitmen jujur). |
+| **P-01** | Pengguna awam tidak mengenal bagian motor & sulit menjelaskan keluhan (*"bunyi aneh / gredek"*). | Pelanggan canggung (*mechanic anxiety*); mekanik butuh waktu lama menggali kronologi. | **Anatomi Motor 3D Interaktif** (12 model populer Indonesia, 4 zona bongkar pasang, inspeksi 360°, gejala umum, & panduan perawatan). |
+| **P-02** | Lupa jadwal ganti oli & tidak sadar beda interval antar komponen maupun antar jenis motor (*matic, bebek, sport*, radiator vs udara). | Perawatan terlambat, komponen aus merembet mahal; bengkel kehilangan servis berkala. | **Kalkulator Perawatan Berkala** (gauge 0–100% redline, pemisahan `wearBasis` jarak vs waktu/jarak, kaca intip fluida/kaliper aus, + pengingat `.ics` & Google Calendar). |
+| **P-03** | Cemas biaya & stigma *"getok harga"*, bingung layanan dan suku cadang apa saja yang tersedia. | Menunda ke bengkel atau ragu terhadap rekomendasi mekanik. | **Estimasi Servis, Nota Berstempel & Katalog Spare Part** (gambaran awal biaya agar user bisa berjaga-jaga, durasi pengerjaan, serta konfirmasi sebelum ganti part). |
+| **P-04** | Pertanyaan dasar berulang di WhatsApp & tidak ada media konsultasi awal yang cepat. | Pemilik/mekanik kewalahan membalas chat hal dasar di tengah jam sibuk. | **Asisten AI (Teks & Suara)** berbasis Gemini (`/api/chat` & `/api/transcribe`) dengan fallback panduan lokal otomatis + 8 FAQ terstruktur. |
+| **P-05** | Informasi bengkel kecil kurang lengkap secara digital; jam buka & patokan lokasi sering membingungkan pelanggan baru. | Sulit menjangkau pelanggan baru & rawan datang saat bengkel tutup. | **Branding Bengkel Terpadu** (Live Status buka/tutup WIB, jadwal 7 hari, pola jam lengang/ramai, patokan Jl. Senopati, Google Maps + Street View, & 2 jalur kontak WA). |
 
 ---
 
-## 3. Spesifikasi 5 Modul Fitur Utama
+## 3. Spesifikasi Modul Fitur Utama
 
-### Modul 1 — Eksplorasi Anatomi Motor
-* Mulai dengan Honda Scoopy 3D yang bisa diputar dan pilihan enam motor matic serta enam motor manual melalui tombol gelembung di kiri.
-* Setiap model memiliki empat zona interaktif. Kamera mendekati zona pilihan sebelum komponen di lokasi itu terpisah. Bagian di sekitarnya tetap tampak pada 55% kecerahan. Gelembung fungsi dan gejala muncul bertahap.
-* Pengunjung dapat beralih zona, memutar komponen 360°, memperbesar detail, membuka katalog, dan menyimpan bagian yang ingin dikonsultasikan ke draf WhatsApp.
-* Klik ruang kosong untuk merakit ulang. Pertahankan keterangan edukasi di detail, dukungan pengurangan gerak, dan akses tanpa WebGL.
+### Modul 1 — Hero Meja Kerja 3D, Profil Lanyard & Galeri Portal
+* **Hero Meja Kerja 3D:** Cakram rem, dua kunci pas, obeng, dan empat mur dimodelkan 3D di Three.js dengan simulasi momentum, gravitasi tumpuan, dan benturan; dilengkapi transisi loading rotor tersinkronisasi, plakat Live Status WIB (`OPEN/CLOSED`), CTA cepat ke estimasi, dan slogan *dot-matrix* dengan jejak foto bengkel.
+* **Tentang Bengkel & LanyardBadge:** Profil resmi Berkah Jaya Motor Purwokerto (Mas Febri Falantin, 5 tahun pengalaman termasuk 2–3 tahun di bengkel resmi Yamaha) dengan kartu identitas lanyard berbasis fisika Verlet yang dapat ditarik bebas dan dibalik 3D.
+* **Galeri Bengkel:** Foto dokumentasi asli bengkel dengan tampilan fokus potret *scroll-scrubbed*, rel thumbnail kiri-kanan, dan sampul editorial yang membuka langsung ke panggung 3D `#anatomi`.
 
-### Modul 2 — Kalkulator Cek Jadwal Ganti Oli (Hijau / Kuning / Merah)
-* **Input pengguna:**
-  1. Tipe motor (`Matic` / `Bebek` / `Sport`) & model populer (contoh: Honda Beat, Vario, Supra X, Vixion, dll.).
-  2. Tanggal terakhir ganti oli (`date picker`).
-  3. Mode pemakaian: **Harian** (`km/hari` atau preset *Santai / Harian / Komuter / Intens*) **atau** **Mingguan** (`berapa kali seminggu × rata-rata km/perjalanan`).
-* **Output otomatis:**
-  * Estimasi total km ditempuh & hari berlalu sejak ganti terakhir.
-  * Status warna **Lampu Lalu Lintas**:
-    * **Hijau (`Aman`):** `< 80%` acuan interval dan sisa waktu `> 14 hari`.
-    * **Kuning (`Persiapan Ganti`):** `≥ 80%` acuan atau sisa waktu `≤ 14 hari` *(saran jadwalkan minggu ini / 1–2 minggu lagi)*.
-    * **Merah (`Sudah Saatnya Ganti`):** `≥ 100%` acuan km atau waktu.
-  * Tombol **“Simpan Pengingat ke Kalender (`.ics`)”** (100% lokal via `icsGenerator.js`).
-  * Tombol **“Tanya Stok Oli ke WhatsApp”** (otomatis menyisipkan model motor & hasil cek).
-  * Menyimpan input terakhir secara lokal di `localStorage` agar tidak hilang saat halaman di-refresh.
+### Modul 2 — Eksplorasi Anatomi Motor 3D (12 Model Populer Indonesia)
+* Menyediakan **12 model motor** (6 matic: Honda BeAT, Scoopy, Vario 125, Vario 160, Yamaha NMAX 155, Mio M3; 6 manual/bebek/sport/trail: Honda Supra X 125 FI, Yamaha MX King 150, Honda CB150R, Yamaha Vixion, Suzuki Satria F150, Kawasaki KLX 150) yang dipilih berdasarkan data populasi motor di Indonesia (AISI & BPS).
+* Setiap model memiliki **4 zona fisik** yang terbuka bertahap (panel luar membuka lebih dulu, komponen inti disorot, area sekitar diredupkan ke 55%), disertai garis penunjuk presisi ke kartu penjelasan, kontrol zoom, mode putar **360°** per komponen, katalog daftar bagian, panduan perawatan (gejala, tanda perlu diperiksa, perawatan), tombol **Simpan ke WA**, serta fallback 2D apabila WebGL gagal.
 
-### Modul 3 — Estimasi Servis & Katalog Spare Part Transparan
-* Daftar layanan terfilter berdasarkan kategori (`Perawatan Rutin`, `CVT / Rantai`, `Rem & Ban`, `Aki & Lampu`) dan tipe motor.
-* Pengguna mencentang beberapa layanan + opsi komponen (bila tersedia) → melihat **ringkasan estimasi durasi pengerjaan** & rentang biaya *(hanya tampil angka jika pemilik sudah mengonfirmasi tarif; jika belum, tampil jujur `"Konfirmasi via WA"`)*.
-* Daftar ringkas **ketersediaan kategori spare part** yang disediakan bengkel (*Oli, Kampas Rem, Ban, CVT/Rantai, Aki/Lampu/Busi*).
+### Modul 3 — Kalkulator Perawatan Berkala (Gauge 0–100% Redline)
+* **Input pengguna:** Jenis & model motor (termasuk opsi `Lainnya (Other)`), komponen perawatan (13–16 komponen sesuai tipe motor & sistem pendingin udara/radiator), tanggal terakhir servis (`ObsidianDatePicker`), dan pemakaian **Harian** (`km/hari` + slider *velocity tilt*) atau **Mingguan** (`trip/minggu × km/trip`).
+* **Logika & Visual:**
+  * Memisahkan **`wearBasis: 'both'`** (oli mesin, oli gardan, coolant, minyak rem, oli shock, aki, ban, rantai — dihitung dari mana tercapai lebih dulu antara km atau hari) dan **`wearBasis: 'distance'`** (kampas rem, CVT/V-belt, busi, filter, throttle body, komstir, kopling, celah klep, filter oli — acuan utama jarak tempuh dengan batas hari sebagai pengingat cek visual).
+  * **Gauge 0% → 100% Redline:** Status **Hijau (`Aman`)**, **Kuning (`Persiapan Ganti`)**, dan **Merah (`Sudah Saatnya Ganti`)**, dilengkapi kaca intip fluida (oli/coolant) atau kaliper aus mekanis.
+  * Ekspor pengingat lokal **`.ics`** dan tautan **Google Calendar**, penyimpanan otomatis di `localStorage`, serta sinkronisasi ke **Pesan WA**.
 
-### Modul 4 — Asisten / Chatbot Konsultasi Motor *(Ownership: Rekan Tim)*
-* **Tahap ini:** Hanya disiapkan **kerangka UI & kontrak integrasi** (`src/components/AssistantShell.jsx`).
-* **Target fungsi rekan tim:** Membantu menjawab keluhan mesin/motor secara *on-topic*, mengarahkan ke komponen di Anatomi motor, atau mengarahkan ke Kalkulator Oli / WhatsApp.
-* **Aturan wajib:** Nol API key di kode frontend/GitHub publik; jika memakai LLM eksternal wajib lewat serverless proxy Vercel + fallback lokal.
+### Modul 4 — Estimasi Servis, Nota Berstempel & Pesan WA
+* Katalog 12 layanan dalam 4 kategori (*Servis Ringan*, *Ban & Kaki*, *Mesin & Kelistrikan*, *Semua*), terfilter otomatis berdasarkan tipe motor & pendinginan (termasuk servis kecil, CVT anti-gredek, servis injeksi, tambal ban tubeless/ban dalam, shock depan, komstir/laher, kelistrikan, overheat/water pump, hingga turun mesin).
+* Dilengkapi pintasan keluhan cepat, pilihan opsi suku cadang, estimasi durasi pengerjaan (*bisa ditunggu* vs *inap*), **Nota Estimasi** real-time dengan stempel bulat resmi (`BrandStamp`), katalog kategori spare part, dan panel **Pesan WA** dengan pemilih tanggal & jam kunjungan (*Warm-Paper wheel picker*) serta pilihan kontak **WA Bisnis** (`0812-959-777`) atau **WA Pemilik** (`+62 877-7868-3072`).
+* **Disclaimer Estimasi Biaya:** Menegaskan bahwa angka di website hanyalah **estimasi gambaran biaya** agar pengguna bisa berjaga-jaga menyiapkan anggaran perawatan/perbaikan; harga akhir dapat berbeda menyesuaikan bagian yang diganti, jenis perbaikan, serta situasi dan kondisi motor setelah dicek mekanik.
 
-### Modul 5 — Branding Bengkel, Live Status WIB & Unified WhatsApp Brief
-* Hero profesional dengan identitas bengkel asli, **status buka/tutup otomatis berbasis WIB**, dan tombol aksi cepat (`Cek Anatomi Motor` & `Cek Ganti Oli`).
-* Bagian **Komitmen Kejujuran Kerja**, **Pola Jam Lengang/Ramai** (dari keterangan pemilik), **Galeri Foto Asli**, **FAQ Akordeon**, **Patokan Lokasi + Google Maps**.
-* **Sticky Bottom Summary Bar (mobile-first):** Menggabungkan konteks aktif (*area anatomi + status oli + layanan dipilih*) menjadi 1 klik pesan WhatsApp terstruktur via `src/utils/waBrief.js`.
+### Modul 5 — Asisten AI (Teks & Suara) & Informasi Kunjungan
+* **Asisten AI (`AssistantShell.jsx`):** Terhubung ke Vercel Serverless Functions `/api/chat.js` (Gemini + rotasi kunci cadangan + rate-limit) dan `/api/transcribe.js` (input suara ke teks + Web Speech API), dukungan pembacaan jawaban suara (TTS), pilihan keluhan cepat & FAQ langsung tanpa blok sapaan berlebih, serta fallback panduan lokal otomatis bila offline/kuota habis.
+* **Lokasi & Info Bengkel (`WorkshopInfoSection.jsx`):** Peta Google Maps & Street View interaktif, alamat & patokan lengkap, status operasional real-time WIB, jadwal 7 hari, pola keramaian, 4 komitmen bengkel, metode pembayaran (*Tunai & Transfer Bank*, nota berstempel), dan 8 FAQ akordeon.
 
 ---
 
-## 4. Batasan Scope (*Out of Scope*)
-* **Tidak ada** backend database, login akun pelanggan, atau dashboard admin/restock inventori.
-* **Tidak ada** payment gateway / *generate* QRIS langsung.
-* **Tidak ada** diagnosa otomatis berbasis klaim "pasti 100% rusak" — semua berbasis edukasi & estimasi awal.
-* **Tidak ada** data fiktif (harga, testimoni, nama mekanik, atau alamat karangan).
+## 4. Sumber Data & Referensi
+
+* **AISI (Asosiasi Industri Sepeda Motor Indonesia):** Statistik distribusi domestik sepeda motor Indonesia 2024 (**6.333.310 unit**) & 2025 (**6.412.769 unit**), dengan pangsa skutik **~91,7%–92%**, bebek **~3,3%–4,46%**, dan sport **~2,89%–3,51%**.
+* **BPS (Badan Pusat Statistik) / Polri:** Populasi sepeda motor Indonesia mencapai **139,45 juta unit (2024)** dan **~145,59 juta unit (2025)** (**~83,96%** total kendaraan bermotor), termasuk **~19,84 juta unit di Jawa Tengah**.
+* **Jurnal Ilmiah Otomotif Indonesia:** Faadhilah et al. (2025, *Globe*), Yeni, Supriyatna, & Haryana (2024, *JREM* Itenas), *MOTIVECTION* (2021), serta studi perawatan berkala CVT & injeksi Politeknik Negeri Bali dan Universitas Ivet.
+* **Buku Pedoman Pabrikan & Validasi Bengkel:** Buku servis resmi AHM, YIMM, SIS, KMI serta konfirmasi layanan harian bersama Mas Febri Falantin (Berkah Jaya Motor Purwokerto).
 
 ---
 
-## 5. Checklist Data Wajib Konfirmasi ke Pemilik Bengkel
-* [ ] Nama resmi bengkel, tagline disukai, & izin tertulis/screenshot untuk lomba UII.
-* [ ] Alamat lengkap, patokan lokasi, titik Google Maps, & nomor WhatsApp resmi.
-* [ ] Jam buka harian & pola jam ramai/lengang.
-* [ ] Tipe motor yang dilayani & daftar 6–10 layanan utama beserta tarif jasa/kisaran harga *part* asli.
-* [ ] Kategori & merek *spare part* / oli yang benar-benar disediakan.
-* [ ] Validasi mekanik atas interval oli (`oilSchedule.js`) & edukasi 48 zona serta ilustrasi komponen 3D.
-* [ ] 4–6 foto asli bengkel, mekanik, dan area kerja.
-* [ ] Jawaban jujur untuk FAQ (metode bayar, aturan antrean, garansi pengerjaan).
+## 5. Status Verifikasi Data Bengkel
+
+* [x] Nama resmi bengkel (**Berkah Jaya Motor Purwokerto**), tahun berdiri (**2020**), pemilik (**Mas Febri Falantin**), & izin dokumentasi.
+* [x] Alamat lengkap (**Jl. Senopati, Arcawinangun, Purwokerto Timur**), patokan lokasi, titik Google Maps + Street View, & 2 nomor WhatsApp resmi.
+* [x] Jam buka harian (**Senin–Minggu, 08.00–17.00 WIB**) & pola jam ramai/lengang.
+* [x] Jenis motor yang dilayani (semua tipe matic/bebek/sport) & layanan utama (servis kecil, tambal ban tubeless & ban dalam, isi angin, injeksi, CVT, kaki-kaki, kelistrikan, hingga turun mesin) beserta estimasi gambaran biaya.
+* [x] Dokumentasi foto asli bengkel, area kerja, komponen, dan nota servis resmi berstempel.
+* [x] Metode pembayaran (**Tunai & Transfer Bank**, tanpa QRIS), kebijakan part bekas, dan 8 jawaban FAQ resmi.

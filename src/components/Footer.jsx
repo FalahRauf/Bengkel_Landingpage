@@ -92,8 +92,10 @@ export default function Footer({ workshop }) {
                 Bengkel motor di {workshop.area}. {workshop.tagline}
               </p>
               <small className="footer-note">
-                Panduan perawatan dan anatomi motor bersifat edukatif. Mekanik akan memastikan
-                diagnosis dan biaya akhir setelah memeriksa motor di bengkel.
+                Panduan perawatan, anatomi motor, dan kisaran biaya di website bersifat edukasi
+                serta estimasi gambaran awal agar Anda bisa berjaga-jaga. Diagnosis dan biaya akhir
+                menyesuaikan bagian yang diganti, perbaikan, serta kondisi motor setelah diperiksa
+                mekanik.
               </small>
               {workshop.isSampleData && (
                 <small className="footer-note">Data bengkel dan tarif masih berupa contoh.</small>

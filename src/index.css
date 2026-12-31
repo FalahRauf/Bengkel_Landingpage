@@ -6,7 +6,7 @@
   --pine: #0f2323;
   --moss: #2f3a32;
   --olive: #545748;
-  --peach: #db9f75;
+  --peach: #f06d2e;
   --copper: #804012;
   --walnut: #3f2412;
   --paper: #faf5ea;
@@ -105,15 +105,6 @@ body {
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .anatomy-stage {
-    transition: none !important;
-  }
-}
-
 @keyframes pulseRing {
   0% {
     transform: scale(1);
@@ -129,13 +120,6 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: pulseRing 2.1s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hotspot-pulse {
-    animation: none;
-    opacity: 0;
-  }
 }
 
 #beranda {scroll-margin:0}
@@ -535,11 +519,6 @@ main .workshop-chapter h3.font-display {
   line-height: 1em;
   white-space: pre;
 }
-@media (prefers-reduced-motion: reduce) {
-  .roll-digit-strip {
-    transition: none;
-  }
-}
 
 /* Cockpit Speedometer Dial + Sight Glass / Caliper Stage */
 #cek-oli .oil-result-card .oil-body {
@@ -860,22 +839,6 @@ main .workshop-chapter h3.font-display {
   justify-content: flex-start;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #cek-oli .oil-dial-svg stop,
-  #cek-oli .oil-dial-arc,
-  #cek-oli .oil-dial-num,
-  #cek-oli .oil-needle-pivot polygon,
-  #cek-oli .oil-sight-fluid,
-  #cek-oli .oil-sight-wave,
-  #cek-oli .oil-caliper-fill,
-  #cek-oli .oil-caliper-jaw,
-  #cek-oli .oil-status-tag,
-  #cek-oli .oil-status-bar {
-    transition: none !important;
-    animation: none !important;
-  }
-}
-
 #cek-oli .oil-summary-list {
   display: flex;
   flex-direction: column;
@@ -1131,13 +1094,6 @@ main .workshop-chapter h3.font-display {
   background: var(--copper);
   transform: scale(1.14) rotate(calc(var(--tilt, 0deg) * 0.45));
 }
-@media (prefers-reduced-motion: reduce) {
-  .usage-tilt-badge,
-  .usage-slider input::-webkit-slider-thumb,
-  .usage-slider input::-moz-range-thumb {
-    transition: none !important;
-  }
-}
 .usage-ticks {
   display: flex;
   align-items: center;
@@ -1230,12 +1186,6 @@ main .workshop-chapter h3.font-display {
   #cek-oli .oil-seg-btn {
     padding-inline: 8px;
     font-size: 11.5px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oil-seg::before,
-  #cek-oli .oil-seg-btn {
-    transition: none;
   }
 }
 #cek-oli .oil-form-card .oil-field {
@@ -2007,7 +1957,7 @@ main .workshop-chapter h3.font-display {
 .odp-day[data-selected='true'] {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
   font-weight: 700;
 }
 .odp-card-light .odp-day[data-selected='true'] {
@@ -2060,7 +2010,7 @@ main .workshop-chapter h3.font-display {
 .odp-picker-cell[data-selected='true'] {
   background: var(--peach);
   border-color: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
   font-weight: 700;
 }
 .odp-card-light .odp-picker-cell[data-selected='true'] {
@@ -2113,7 +2063,7 @@ main .workshop-chapter h3.font-display {
   color: var(--peach);
 }
 .odp-foot-btn-clear:hover:not(:disabled) {
-  background: rgba(219, 159, 117, 0.16);
+  background: rgba(240, 109, 46, 0.18);
   border-color: transparent;
 }
 .odp-card-light .odp-foot-btn {
@@ -2134,7 +2084,7 @@ main .workshop-chapter h3.font-display {
   color: var(--walnut);
 }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion:no-preference) {
+  @media all {
     .chapter-title h2 {
       animation: chapter-enter linear both;
       animation-timeline: view();

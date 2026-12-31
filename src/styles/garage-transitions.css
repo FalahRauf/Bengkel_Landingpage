@@ -54,7 +54,7 @@
   opacity: calc(0.28 * var(--anatomy-recede, 0));
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
   #anatomi .orb-stage {
     transform: scale(calc(1 - 0.045 * var(--anatomy-recede, 0))) translate3d(0, calc(-18px * var(--anatomy-recede, 0)), 0);
     transform-origin: 50% 65%;
@@ -85,7 +85,7 @@ main > .workshop-chapter > div {
 }
 
 /* Masked mechanical entrance for chapter headers & primary decks (never breaks sticky aside!) */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   html.mech-motion-on main > .workshop-chapter .chapter-title p:first-child {
     opacity: 0;
     transform: translate3d(-16px, 0, 0);
@@ -144,19 +144,5 @@ main > .workshop-chapter > div {
   html.mech-motion-on #info-bengkel[data-entered='true'] .grid > article {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-louver-rims,
-  .gallery-shear-edge {
-    display: none !important;
-  }
-
-
-
-  main > .workshop-chapter::after,
-  #anatomi .orb-stage::after {
-    opacity: 0 !important;
   }
 }

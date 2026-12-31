@@ -8,7 +8,7 @@
   background: var(--pine);
 }
 
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) {
   .workshop-main {
     position: sticky;
     top: calc(100dvh - var(--page-main-height));
@@ -93,7 +93,7 @@
   font: 600 10.5px/1.1 var(--font-sans);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--peach, #db9f75);
+  color: var(--peach, #f06d2e);
 }
 
 .footer-desc {
@@ -298,20 +298,20 @@
 
 .footer-hours-row[data-today='true'] dt,
 .footer-hours-row[data-today='true'] dd {
-  color: var(--peach, #db9f75);
+  color: var(--peach, #f06d2e);
   font-weight: 600;
 }
 
 .footer-hours-today {
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(219, 159, 117, 0.16);
-  border: 1px solid rgba(219, 159, 117, 0.34);
+  background: rgba(240, 109, 46, 0.16);
+  border: 1px solid rgba(240, 109, 46, 0.36);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--peach, #db9f75);
+  color: var(--peach, #f06d2e);
 }
 
 .footer-payment {
@@ -416,16 +416,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .footer-panel::before {
-    transform: scaleX(1) !important;
-  }
-  .footer-nav-list a,
-  .footer-top-link {
-    transition: none;
   }
 }
 

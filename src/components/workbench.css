@@ -160,7 +160,7 @@
   width: fit-content;
   border-radius: 50px;
   background: var(--peach);
-  color: var(--walnut);
+  color: var(--pine);
   margin-top: 0;
   font-weight: 680;
   font-size: clamp(14px, 1.05vw, 18px);
@@ -173,7 +173,7 @@
 }
 .tour .bench-action a:hover {
   background: #fffcf5;
-  color: var(--walnut);
+  color: var(--pine);
   transform: translateY(-1px);
 }
 .bench-action a:focus-visible {
@@ -422,36 +422,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bench-render {
-    background: #082421 url(/tur/bench.webp) center/cover;
-  }
-  .bench-render::before {
-    display: block;
-  }
-  .bench-brand-title,
-  .bench-word-inner,
-  .oryzo-word,
-  .oryzo-copy-line,
-  .oryzo-char,
-  .bench-cta-wrap,
-  .bench-hours {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    will-change: auto;
-  }
-  .tour .bench-hours a.bench-sign {
-    transition: none;
-    transform: rotate(-1.6deg);
-  }
-  .bench-sign-face::after {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   :root[data-bjm-loading='true'] {
     overflow: hidden;
   }

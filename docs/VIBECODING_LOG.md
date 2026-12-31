@@ -883,3 +883,6 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - Satu renderer, simpan satu motor sebelumnya, batalkan permintaan yang kedaluwarsa, pertahankan sudut putar dan batasi render per frame. Menu dan motor memakai easing panel, transform dan opacity. Ikuti preferensi pengurangan gerak.
 - Referensi panduan dari secondsky/claude-skills, bagian motion dan react-best-practices.
 - Validasi build produksi dan 190 tes lulus, termasuk pembacaan seluruh GLB. Uji Chromium lokal 390×844 DPR 2 dengan perlambatan CPU 3×, seluruh halaman aktif. Waktu dari pemilihan hingga perintah gambar WebGL pertama untuk Scoopy, Vario 125, Scoopy dan BeAT masing-masing 712, 456, 256 dan 404 ms. Ini simulasi, bukan hasil HP fisik atau waktu hingga animasi selesai. Uji tambahan menyimulasikan respons terlambat, pilihan cepat, mode pengurangan gerak dan layar 360 px.
+
+### Estimasi servis — pemuatan model di Vercel
+- Reproduksi di Chromium 390×844 dengan header CSP dari vercel.json menunjukkan WebAssembly Meshopt diblokir. Tambahkan izin wasm-unsafe-eval pada script-src. Uji ulang dengan header baru menunjukkan motor BeAT 3D dan sorotan CVT tampil.

@@ -1,3 +1,4 @@
+import { usePanelMotion } from '../utils/usePanelMotion.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { handleMorphAnchorClick } from '../utils/morphNavigate'
 import BrandMark from './BrandMark'
@@ -68,6 +69,7 @@ export default function Navbar({ workshop }) {
   const toggle = useRef(null)
   const closeTimer = useRef(null)
   const [open, setOpen] = useState(false)
+  usePanelMotion(track, open, true)
   const [active, setActive] = useState('beranda')
   const [destination, setDestination] = useState(null)
   const selected = destination ?? active
@@ -151,9 +153,10 @@ export default function Navbar({ workshop }) {
 
   useLayoutEffect(() => {
     const bar = track.current
+    const mobile = matchMedia('(max-width: 700px)')
     const measure = () => {
+      if (mobile.matches) return
       const link = bar.querySelector('[data-selected]')
-      if (toggle.current.offsetWidth) return
       const center = link.offsetLeft + link.offsetWidth / 2
       const previous = parseFloat(bar.style.getPropertyValue('--center'))
       if (Number.isFinite(previous) && previous !== center) {
@@ -166,11 +169,20 @@ export default function Navbar({ workshop }) {
       bar.style.setProperty('--width', link.offsetWidth + 'px')
       bar.style.setProperty('--turn', (center * 2 / diameter) + 'rad')
     }
-    measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(bar)
-    for (const link of bar.querySelectorAll('a')) observer.observe(link)
-    return () => observer.disconnect()
+    const watch = () => {
+      observer.disconnect()
+      if (mobile.matches) return
+      measure()
+      observer.observe(bar)
+      for (const link of bar.querySelectorAll('a')) observer.observe(link)
+    }
+    watch()
+    mobile.addEventListener('change', watch)
+    return () => {
+      mobile.removeEventListener('change', watch)
+      observer.disconnect()
+    }
   }, [selected])
 
   return (
@@ -187,28 +199,30 @@ export default function Navbar({ workshop }) {
         <a className="bjm-mobile-home" href="#beranda" aria-label={'Beranda ' + workshop.shortName} onClick={navigate}>
           <BrandMark className="bjm-mobile-mark" />
         </a>
-        <nav className="bjm-track" ref={track} aria-label="Bagian halaman" data-open={open}
-          style={{ '--link-count': links.length, '--row': links.findIndex(([id]) => id === selected) }}>
-          <span className="bjm-menu-title" aria-hidden="true">Menu</span>
-          <button className="bjm-menu-button" ref={toggle} type="button"
-            aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open}
-            aria-controls="bjm-links" onClick={() => setOpen(value => !value)}>
-            <span /><span />
-          </button>
-          <span className="bjm-rail" aria-hidden="true"><span className="bjm-pill" /></span>
-          <Tire />
-          <div id="bjm-links">
-            <span className="bjm-hop" aria-hidden="true"><Tire key={selected} /></span>
-            {links.map(([id, title, label]) => (
-              <a key={id} href={'#' + id} aria-label={title}
-                aria-current={active === id ? 'location' : undefined}
-                data-selected={selected === id || undefined}
-                onClick={navigate}>
-                {label}
-              </a>
-            ))}
-          </div>
-        </nav>
+        <div className="bjm-menu-shadow">
+          <nav className="bjm-track" ref={track} aria-label="Bagian halaman" data-open={open}
+            style={{ '--link-count': links.length, '--row': links.findIndex(([id]) => id === selected) }}>
+            <span className="bjm-menu-title" aria-hidden="true">Menu</span>
+            <button className="bjm-menu-button" ref={toggle} type="button"
+              aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open}
+              aria-controls="bjm-links" onClick={() => setOpen(value => !value)}>
+              <span /><span />
+            </button>
+            <span className="bjm-rail" aria-hidden="true"><span className="bjm-pill" /></span>
+            <Tire />
+            <div id="bjm-links">
+              <span className="bjm-hop" aria-hidden="true"><Tire key={selected} /></span>
+              {links.map(([id, title, label]) => (
+                <a key={id} href={'#' + id} aria-label={title}
+                  aria-current={active === id ? 'location' : undefined}
+                  data-selected={selected === id || undefined}
+                  onClick={navigate}>
+                  {label}
+                </a>
+              ))}
+            </div>
+          </nav>
+        </div>
       </div>
     </header>
   )

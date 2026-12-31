@@ -84,15 +84,19 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background-color: transparent;
   overscroll-behavior: contain;
   touch-action: none;
-  transition: background-color .36s ease-out, opacity 0.26s ease-out;
+  transition: opacity .26s ease-out;
 }
-
-.bjm-ai-backdrop[data-state='open'] {
-  background-color: rgba(10, 27, 26, 0.26);
+.bjm-ai-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 27, 26, 0.26);
+  opacity: 0;
+  transition: opacity .36s ease-out;
 }
+.bjm-ai-backdrop[data-state='open']::before { opacity: 1 }
 
 .bjm-ai-backdrop[data-dragging='true'] {
   transition: none !important;
@@ -102,19 +106,14 @@
   pointer-events: none;
 }
 
-/* Animate the aperture independently on each axis, keeping text at its final size. */
-@property --ai-fold-x { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --ai-fold-y { syntax: '<number>'; inherits: false; initial-value: 1; }
-
 .bjm-ai-dialog {
-  --ai-fold-x: 1;
-  --ai-fold-y: 1;
   --ai-right: max(16px, env(safe-area-inset-right));
   --ai-bottom: max(16px, env(safe-area-inset-bottom));
-  --ai-corner: calc(23px * var(--ai-fold-y));
-  /* The launcher face stops at the padding edge. Match the exposed border
-     and the curved background to it until the sheet gains height. */
-  --ai-pill-tint: calc(var(--ai-fold-y) * 100%);
+  --ai-corner: 0px;
+  --ai-top: calc(100% - var(--btn-h, 46px) - var(--ai-bottom));
+  --panel-closed: inset(var(--ai-top) var(--ai-right) var(--ai-bottom) calc(100% - var(--btn-w, 138px) - var(--ai-right)) round 24px);
+  --panel-wide: inset(var(--ai-top) var(--ai-right) var(--ai-bottom) 0 round 24px);
+  --panel-open: inset(0 round 24px 24px var(--ai-corner) var(--ai-corner));
   --ai-glass: #fffefb;
   --ai-rim: rgb(255 255 255 / 80%);
   position: relative;
@@ -128,25 +127,11 @@
   color: var(--pine);
   border-top: 1px solid var(--rule);
   box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.35);
-  clip-path: inset(
-    calc((100% - var(--btn-h, 46px) - var(--ai-bottom)) * var(--ai-fold-y))
-    calc(var(--ai-right) * var(--ai-fold-y))
-    calc(var(--ai-bottom) * var(--ai-fold-y))
-    calc((100% - var(--btn-w, 138px) - var(--ai-right)) * var(--ai-fold-x))
-    round 24px 24px var(--ai-corner) var(--ai-corner)
-  );
-  transition:
-    --ai-fold-y .3s cubic-bezier(.6,0,.3,1),
-    --ai-fold-x .26s cubic-bezier(.65,0,.3,1) .27s;
+  clip-path: var(--panel-closed);
 }
 
 .bjm-ai-dialog[data-state='open'] {
-  --ai-fold-x: 0;
-  --ai-fold-y: 0;
-  transition:
-    --ai-fold-x .32s cubic-bezier(.65,0,.3,1),
-    --ai-fold-y .46s cubic-bezier(.5,0,.16,1) .29s,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  clip-path: var(--panel-open);
 }
 
 /* The first frame matches the pill. Keep its label at the original position
@@ -180,8 +165,7 @@
 }
 
 .bjm-ai-dialog[data-dismissed='drag'] {
-  --ai-fold-x: 0;
-  --ai-fold-y: 0;
+  clip-path: var(--panel-open);
   transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -869,6 +853,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bjm-ai-launch-face { display: none }
   .bjm-ai-launcher,
+  .bjm-ai-backdrop::before,
   .bjm-ai-backdrop,
   .bjm-ai-dialog,
   .bjm-ai-handle,
@@ -888,8 +873,16 @@
 
 /* Almost-white frosted glass panel with crisp warm-paper fallback. */
 .bjm-ai-dialog {
-  background: color-mix(in srgb, var(--pine) var(--ai-pill-tint), var(--ai-glass));
-  border-color: color-mix(in srgb, var(--pine) var(--ai-pill-tint), var(--ai-rim));
+  background: var(--ai-glass);
+  border-color: var(--ai-rim);
+}
+.bjm-ai-dialog:not([data-state='open']):not([data-dismissed='drag']) {
+  background: var(--pine);
+  border-color: var(--pine);
+  transition: background-color 0s .29s, border-color 0s .29s;
+}
+.bjm-ai-dialog[data-state='open'] {
+  transition: background-color 0s .29s, border-color 0s .29s, transform .28s cubic-bezier(.22,1,.36,1);
 }
 .bjm-ai-dialog :is(.bjm-ai-header, .bjm-ai-footer) {
   background: rgb(255 255 255 / 34%);

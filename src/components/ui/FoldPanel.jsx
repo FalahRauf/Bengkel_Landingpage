@@ -13,31 +13,19 @@ const leave = {
   opacity: { duration: .13, delay: .17 },
 }
 
-// Mirror the assistant launcher from the bottom left, holding the pill
-// height until its horizontal expansion is nearly complete.
-const launch = {
-  '--fold-x': { duration: .32, ease: [.65, 0, .3, 1] },
-  '--fold-y': { duration: .46, delay: .29, ease: [.5, 0, .16, 1] },
-}
-const retract = {
-  '--fold-y': { duration: .3, ease: [.6, 0, .3, 1] },
-  '--fold-x': { duration: .26, delay: .27, ease: [.65, 0, .3, 1] },
-}
-
 // Reveal the final layout without scaling text. AnimatePresence retains the
 // surface for the reverse fold even if the opening was interrupted.
-export default function FoldPanel({ as = 'div', launcher = false, ...props }) {
+export default function FoldPanel({ as = 'div', ...props }) {
   const Surface = as === 'dialog' ? motion.dialog : motion.div
-  const collapsed = launcher ? { ...folded, opacity: 1 } : folded
   const present = useIsPresent()
   const reduced = useReducedMotion()
   return (
     <Surface
       {...props}
       inert={!present}
-      initial={reduced ? false : collapsed}
-      animate={{ ...expanded, transition: reduced ? { duration: 0 } : launcher ? launch : enter }}
-      exit={{ ...collapsed, transition: reduced ? { duration: 0 } : launcher ? retract : leave }}
+      initial={reduced ? false : folded}
+      animate={{ ...expanded, transition: reduced ? { duration: 0 } : enter }}
+      exit={{ ...folded, transition: reduced ? { duration: 0 } : leave }}
     />
   )
 }

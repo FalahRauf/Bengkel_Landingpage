@@ -808,3 +808,10 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 ### [2026-12-31] Tepi transisi Asisten AI
 - Warna tepi dan latar panel mengikuti tinggi bukaan agar garis putih tidak terlihat di sisi kanan dan bawah saat tombol masih berbentuk pil. Tampilan panel terbuka tetap sama.
 - Build berhasil. Frame buka dan tutup diuji di Chrome desktop 1440×900 dengan transisi dijeda. Tepi dan latar sama-sama hijau saat terlipat.
+
+
+### [2026-12-31] Transisi panel di HP
+- Navbar HP, Asisten AI dan Pesan WA memakai Web Animations API untuk membuka area panel dua tahap dengan ukuran konten tetap. Animasi dapat berbalik ketika diketuk lagi. Perhitungan ban desktop dilewati di HP dan efek cahaya idle di meja 3D menunggu transisi selesai saat meja diam.
+- Asisten AI mulai membuka tanpa menunggu dua frame. Lapisan gelap di belakang panel memakai opacity. Bingkai WA mengikuti warna pil dan kontrol WA menjadi inert saat ditutup.
+- Chrome lokal 390×844 DPR 2, CPU diperlambat 4×. Jumlah callback requestAnimationFrame dalam sampel 960 ms saat membuka navbar 34 menjadi 43 dan AI 15 menjadi 42. Jumlah layout saat membuka navbar 17 menjadi 3. WA mencatat 44 callback saat dibuka dan 67 saat ditutup. Sampel awal WA tidak valid karena tombol masih tersembunyi di hero. Masih ada jeda hingga 157 ms pada sampel akhir. Ini simulasi, bukan FPS perangkat fisik.
+- Uji ketuk berulang, reduced motion, dan overflow pada 360×740, 390×844 dan 1440×900. Build sukses dengan peringatan ukuran vendor-three, 177 tes lulus.

@@ -128,6 +128,7 @@ html[data-section-jump]::view-transition-new(root) {
 .bjm-brand-label { display:inline-flex; gap:.19em; white-space:nowrap }
 .bjm-brand-word { display:block; transform-origin:left center }
 
+.bjm-menu-shadow { display: contents }
 .bjm-track {
   --diameter: 34px;
   position: absolute;
@@ -217,9 +218,25 @@ html[data-section-jump]::view-transition-new(root) {
     height: 34px;
     transform: rotate(var(--mark-angle, 0deg)) scale(var(--mark-scale, 1));
   }
+  .bjm-menu-shadow {
+    display: block;
+    position: absolute;
+    right: 0;
+    top: 0;
+    filter: drop-shadow(0 8px 12px rgb(7 22 19 / 22%)) drop-shadow(0 0 1px rgb(255 255 255 / 40%));
+  }
   .bjm-track {
+    box-shadow: none;
+    backdrop-filter: none;
+    contain: layout paint;
     --panel-width: min(224px, calc(100vw - 2 * var(--edge)));
     --row-height: 44px;
+    --panel-closed: inset(0 0 calc(100% - 46px) calc(100% - 46px) round 23px);
+    --panel-wide: inset(0 0 calc(100% - 46px) 0 round 23px);
+    --panel-open: inset(0 round 23px);
+    clip-path: var(--panel-closed);
+    width: var(--panel-width);
+    height: min(calc(54px + var(--link-count) * var(--row-height)), calc(100dvh - var(--mobile-top) - 16px));
     display: block;
     left: auto;
     right: 0;
@@ -231,8 +248,7 @@ html[data-section-jump]::view-transition-new(root) {
     color: var(--pine);
   }
   .bjm-track[data-open=true] {
-    width: var(--panel-width);
-    height: min(calc(54px + var(--link-count) * var(--row-height)), calc(100dvh - var(--mobile-top) - 16px));
+    clip-path: var(--panel-open);
     background: var(--pine);
     color: var(--paper);
   }
@@ -275,6 +291,7 @@ html[data-section-jump]::view-transition-new(root) {
   .bjm-menu-button[aria-expanded=true] span { transform: rotate(45deg) }
   .bjm-menu-button[aria-expanded=true] span + span { transform: rotate(-45deg) }
   #bjm-links {
+    color: var(--paper);
     display: block;
     position: absolute;
     right: 0;
@@ -309,12 +326,10 @@ html[data-section-jump]::view-transition-new(root) {
   }
   @media (prefers-reduced-motion: no-preference) {
     .bjm-track {
-      transition: height .28s cubic-bezier(.65,0,.3,1), width .26s .26s cubic-bezier(.65,0,.3,1),
-                  background-color .24s .26s, color .24s .26s;
+      transition: background-color .24s .26s, color .24s .26s;
     }
     .bjm-track[data-open=true] {
-      transition: width .28s cubic-bezier(.65,0,.3,1), height .38s .25s cubic-bezier(.5,0,.16,1),
-                  background-color .26s, color .26s;
+      transition: background-color .26s, color .26s;
     }
     .bjm-menu-button span { transition: transform .3s ease }
     .bjm-menu-title { transition: opacity .14s .22s }

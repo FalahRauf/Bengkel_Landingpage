@@ -85,8 +85,21 @@
 .brief-sheet { max-height: min(90dvh, 100%) }
 @media (prefers-reduced-motion: no-preference) {
   .brief-sheet[data-reveal] {
-    --cut-y: calc((100% - 44px) * var(--fold-y));
-    clip-path: inset(var(--cut-y) var(--cut-x) 0 0 round 23px);
+    --panel-closed: inset(calc(100% - 46px) calc(100% - var(--trigger-width)) 0 0 round 23px);
+    --panel-wide: inset(calc(100% - 46px) 0 0 0 round 23px);
+    --panel-open: inset(0 round 23px);
+    clip-path: var(--panel-open);
+  }
+  .brief-sheet[data-reveal]:not([inert]) {
+    animation: brief-rim .29s step-end;
+  }
+  .brief-sheet[data-reveal][inert] {
+    clip-path: var(--panel-closed);
+    border-color: var(--pine);
+    transition: border-color 0s .27s;
+  }
+  @keyframes brief-rim {
+    from { border-color: var(--pine) }
   }
   .brief-launcher[data-hero-hidden=true] { transition: opacity .2s ease-out }
 }

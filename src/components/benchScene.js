@@ -1,3 +1,4 @@
+import { isPanelMoving } from '../utils/usePanelMotion.js'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { parseMatrixAngleDeg } from '../utils/rotorGeometry.js'
@@ -862,7 +863,7 @@ export function setupBench(host, texture, heroDriver, wood) {
       !hover &&
       (p > 0 || !dynamics.active()) &&
       target === p &&
-      now - last < 30 &&
+      (now - last < 30 || isPanelMoving()) &&
       Math.abs(mx - pointer.x) < 0.01 &&
       Math.abs(my - pointer.y) < 0.01 &&
       items.every((item) => Math.abs(item.speed) < 0.001 && item.lift < 0.01)

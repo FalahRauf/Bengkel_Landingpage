@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { usePanelMotion } from '../utils/usePanelMotion.js'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ask, localAnswer } from '../modules/assistant/chat.js'
 import { lockPageScroll } from '../utils/scrollLock.js'
@@ -102,8 +103,6 @@ export default function AssistantShell({
   const isOpenRef = useRef(false)
   const voiceSessionRef = useRef(0)
   const closeTimerRef = useRef(null)
-  const openRaf1Ref = useRef(null)
-  const openRaf2Ref = useRef(null)
   const focusRafRef = useRef(null)
   const closeRef = useRef(null)
   const recognitionRef = useRef(null)
@@ -119,6 +118,7 @@ export default function AssistantShell({
 
   const mounted = phase !== 'closed'
   const isOpen = phase === 'opening' || phase === 'open'
+  usePanelMotion(dialogRef, isOpen)
   const listening = voiceMode === 'speech' || voiceMode === 'recording'
   const transcribing = voiceMode === 'transcribing'
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -127,14 +127,6 @@ export default function AssistantShell({
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current)
       closeTimerRef.current = null
-    }
-    if (openRaf1Ref.current) {
-      cancelAnimationFrame(openRaf1Ref.current)
-      openRaf1Ref.current = null
-    }
-    if (openRaf2Ref.current) {
-      cancelAnimationFrame(openRaf2Ref.current)
-      openRaf2Ref.current = null
     }
     if (focusRafRef.current) {
       cancelAnimationFrame(focusRafRef.current)
@@ -391,14 +383,13 @@ export default function AssistantShell({
       return
     }
     setDialogPhase('opening')
-    openRaf1Ref.current = requestAnimationFrame(() => {
-      openRaf1Ref.current = null
-      openRaf2Ref.current = requestAnimationFrame(() => {
-        openRaf2Ref.current = null
-        setDialogPhase('open')
-      })
-    })
   }
+
+  // The aperture hook reads the initial styles on mount. Start the content
+  // fade in that same paint without waiting for two animation frames.
+  useLayoutEffect(() => {
+    if (phase === 'opening') setDialogPhase('open')
+  }, [phase])
 
   function close({ fromDrag = false, restoreFocus = true } = {}) {
     if (phaseRef.current === 'closed' || phaseRef.current === 'closing') return

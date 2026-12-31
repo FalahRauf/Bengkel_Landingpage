@@ -1,5 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import FoldPanel from './ui/FoldPanel'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { usePanelMotion } from '../utils/usePanelMotion.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MessageCircle, Copy, Check, X } from 'lucide-react'
 import ObsidianDatePicker from './ObsidianDatePicker.jsx'
@@ -11,6 +11,14 @@ import {
   formatPreferredVisitTime,
   getVisitScheduleNotice,
 } from '../utils/waBrief.js'
+
+// AnimatePresence retains the sheet after the parent closes. Keep the
+// aperture shut and disable controls until the backdrop finishes exiting.
+function BriefSheet({ ref, ...props }) {
+  const present = useIsPresent()
+  usePanelMotion(ref, present)
+  return <div {...props} ref={ref} inert={!present} />
+}
 
 function getTodayWib() {
   try {
@@ -261,18 +269,20 @@ export default function BriefBar({
       <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ backgroundColor: 'rgba(9,24,24,0)' }}
-          animate={{ backgroundColor: 'rgba(9,24,24,0.52)' }}
-          exit={{ backgroundColor: 'rgba(9,24,24,0)' }}
-          transition={{ duration: reduced ? 0 : .38 }}
           onClick={() => {
             if (document.querySelector('.odp-card')) return
             onSetOpen(false)
           }}
           className="brief-overlay fixed inset-0 z-[70] flex items-end"
         >
-          <FoldPanel
-            launcher
+          <motion.div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[rgba(9,24,24,0.52)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: reduced ? 0 : .38 } }}
+            exit={{ opacity: [null, 0, 0], transition: { times: [0, .72, 1], duration: reduced ? 0 : .53 } }}
+          />
+          <BriefSheet
             style={{ '--trigger-width': triggerWidth + 'px' }}
             ref={dialogRef}
             role="dialog"
@@ -487,7 +497,7 @@ export default function BriefBar({
                 </p>
               )}
             </div>
-          </FoldPanel>
+          </BriefSheet>
         </motion.div>
       )}
       </AnimatePresence>

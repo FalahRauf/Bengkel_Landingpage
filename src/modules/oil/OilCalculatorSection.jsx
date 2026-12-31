@@ -915,7 +915,7 @@ export default function OilCalculatorSection({
   // Smooth spring counter for headline remaining distance/days when switching usage profiles or dates
   const targetMetric = activeResult.valid
     ? resultUnit === 'km'
-      ? activeResult.kmUntilService
+      ? activeResult.remainingKm
       : activeResult.remainingDays
     : 0
   const [displayMetric, setDisplayMetric] = useState(targetMetric)
@@ -1740,7 +1740,12 @@ export default function OilCalculatorSection({
                         animate={{ opacity: 1, x: 0, transition: headSwapEnter }}
                         exit={{ opacity: 0, x: -swapOffset * 0.25, transition: headSwapExit }}
                       >
-                        {activeSlide.shortLabel} · {statusKey === 'merah' ? overdueText : 'Estimasi ' + formattedRecDate}
+                        {activeSlide.shortLabel} ·{' '}
+                        {statusKey === 'merah'
+                          ? overdueText
+                          : resultUnit === 'km' && isTimeDriven
+                            ? `Batas waktu ${remainingDaysDisplay} (${formattedRecDate})`
+                            : `Estimasi ${formattedRecDate}`}
                       </motion.p>
                     </AnimatePresence>
                   </div>
@@ -1962,8 +1967,9 @@ export default function OilCalculatorSection({
                                 <motion.div {...detailRowMotion(2)} className="oil-summary-row">
                                   <dt>Hingga servis</dt>
                                   <dd>
-                                    <strong>{remainingDaysDisplay}</strong> ·{' '}
-                                    ~{activeResult.kmUntilService.toLocaleString('id-ID')} km lagi
+                                    <strong>{remainingDaysDisplay}</strong>
+                                    {isTimeDriven ? ' (batas waktu)' : ''} ·{' '}
+                                    sisa {activeResult.remainingKm.toLocaleString('id-ID')} km
                                   </dd>
                                 </motion.div>
                               )}

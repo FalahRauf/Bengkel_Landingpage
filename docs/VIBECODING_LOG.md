@@ -905,3 +905,13 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
 - **Validasi & Koreksi Manusia:**
   - `npm test` lulus **190/190**, `npm run build` lulus **0 error** (`ServiceEstimator` 64,60 kB / 19,04 kB gzip tanpa beban 3D/GLB/WASM).
   - QA browser langsung pada preview produksi (`1440×900`, `390×844` sentuh, `360×740` sentuh): Hero lulus pemuatan awal + 3× hard reload + scroll bolak-balik (0 frame kosong), Perawatan Berkala non-sticky & kontras pil aktif terverifikasi, Estimasi 2D memverifikasi perpindahan model asli (`BeAT 01`, `Scoopy 02`, `NMAX 05`, `Supra X 07`, `CB150R 09`, `KLX 150 12`) + outline & callout bersih + bar total mobile berada di atas pemilih motor (`elementFromPoint` & visual), Footer mobile ringkas (`880 px` @390px, `900 px` @360px, 0 kanvas partikel mobile), **0 overflow horizontal**, **0 animasi SVG tak terbatas di HP**, dan **0 error konsol/jaringan**.
+
+### [2026-12-31] Perbaikan Angka Sisa Jarak pada Kalkulator Perawatan Berkala (Seluruh Komponen `wearBasis: 'both'`)
+- **PIC:** Tim *Zhangg bebas katanya* (AI-assisted)
+- **Masalah / Target:** Pada tab `Jarak` di Kalkulator Perawatan Berkala, headline dan baris `Hingga servis` sebelumnya memakai `activeResult.kmUntilService` (`Math.min(remainingKm, remainingDaysByTime * dailyKm)`). Saat `limitingFactor === 'time'` pada komponen `wearBasis: 'both'` (Oli Mesin, Oli Gardan, Rantai & Gir, Air Radiator, Minyak Rem, Aki, Ban, Oli Shockbreaker Depan), angka yang tampil mengecil (mis. `21 km lagi` padahal `Jarak terpakai` baru `39 / 2.000 km`).
+- **Hasil Teknis (`src/modules/oil/OilCalculatorSection.jsx`):**
+  - Mengubah `targetMetric` pada mode `Jarak` dari `activeResult.kmUntilService` menjadi `activeResult.remainingKm`.
+  - Memperjelas subjudul headline saat `resultUnit === 'km' && isTimeDriven` menjadi `Batas waktu ${remainingDaysDisplay} (${formattedRecDate})`.
+  - Mengubah baris detail `Hingga servis` menjadi `<strong>{remainingDaysDisplay}</strong>{isTimeDriven ? ' (batas waktu)' : ''} · sisa {activeResult.remainingKm.toLocaleString('id-ID')} km`.
+  - Rumus `oilCalculator.js` dan kontrak `kmUntilService` tidak diubah agar seluruh unit test tetap lulus.
+- **Validasi:** `npm test` dan `npm run build` dijalankan sebelum push ke `main`.

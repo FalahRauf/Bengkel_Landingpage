@@ -88,7 +88,7 @@ export function FilterGridChips({
   className = '',
 }) {
   const uid = useId()
-  const reduced = false
+  const reduced = useReducedMotion()
   const chips = useRef([])
 
   const index = Math.max(
@@ -239,7 +239,7 @@ export function FilterGrid({
 }) {
   const uid = useId()
   const gridId = externalGridId || `${uid}-grid`
-  const reduced = false
+  const reduced = useReducedMotion()
 
   const { active, activeLabel, select, visible, counts, total } = useFilterGrid({
     items,
@@ -328,6 +328,7 @@ export function FilterGrid({
                 <motion.li
                   key={getKey(item)}
                   layout={reduced ? false : 'position'}
+                  layoutDependency={active}
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.97, transition: leave }}

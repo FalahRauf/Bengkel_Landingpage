@@ -24,6 +24,7 @@ import { VEHICLE_MODELS, resolveVehicleModel } from '../../data/vehicleCatalog.j
 import { getMaintenanceSlides } from '../../data/maintenanceSchedule.js'
 import { calculateOilStatus, calculateComponentStatus } from '../../utils/oilCalculator.js'
 import { getWearRingColors } from '../../utils/oilGaugeColor.js'
+import './clay.css'
 import { buildGoogleCalendarUrl, downloadOilReminderICS } from '../../utils/icsGenerator.js'
 import {
   GAUGE_END_DEG,
@@ -32,8 +33,6 @@ import {
   OIL_WEEKLY_PRESETS,
   computeGaugeNeedleAngle,
   describeGaugeArc,
-  getComponentVisualMode,
-  getFluidSightState,
 } from '../../utils/workshopExperience.js'
 
 const DIAL_CX = 110
@@ -58,7 +57,6 @@ const DIAL_TICKS = Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
   }
 })
 const DIAL_TRACK_PATH = describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, GAUGE_END_DEG)
-const CALIPER_TICKS = Array.from({ length: 11 }, (_, i) => i)
 
 const QUICK_JUMP_MATCHERS = [
   (s) => s.id === 'oli-mesin',
@@ -392,7 +390,7 @@ export default function OilCalculatorSection({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [highlightedIdx, setHighlightedIdx] = useState(0)
   const sectionRef = useRef(null)
-  const resultCardRef = useRef(null)
+  const swipeStart = useRef(null)
   const modelDropdownRef = useRef(null)
   const calDropdownRef = useRef(null)
   const detailPopoverRef = useRef(null)
@@ -602,14 +600,12 @@ export default function OilCalculatorSection({
   const statusKey = activeResult.valid ? (STATUS_META[activeResult.status] ? activeResult.status : 'hijau') : 'hijau'
   const statusMeta = activeResult.valid ? (STATUS_META[statusKey] || STATUS_META.hijau) : STATUS_META.hijau
   const statusBadgeLabel = statusKey === 'merah' && activeSlide.isOil ? statusMeta.oilLabel : statusMeta.label
-  const statusBars = statusKey === 'hijau' ? 3 : statusKey === 'kuning' ? 2 : 1
+  const [resultUnit, setResultUnit] = useState('km')
   // For 'both' components the interval ends at the first distance or calendar limit;
   // for 'distance' components mileage drives the gauge and calendar days are advisory.
   const wearPct = activeResult.valid ? activeResult.wearPercent : 0
   const isTimeDriven = activeResult.valid && activeResult.wearBasis === 'both' && activeResult.limitingFactor === 'time'
   const dialCaption = isTimeDriven ? 'Usia pakai' : 'Terpakai'
-  const dialDriverTag =
-    activeResult.wearBasis === 'distance' ? 'Acuan jarak' : isTimeDriven ? 'Batas hari' : 'Batas jarak'
   const [slideDir, setSlideDir] = useState(1)
   const sliderDraggingRef = useRef(false)
   const handleSliderDragState = (isDragging) => {
@@ -702,18 +698,14 @@ export default function OilCalculatorSection({
   }, [])
 
   const shownPct = Math.round(displayPct)
+  const dialDriverTag =
+    activeResult.wearBasis === 'distance' ? 'Acuan jarak' : isTimeDriven ? 'Batas hari' : 'Batas jarak'
   const shownWear = displayPct / 100
   const ringColors = getWearRingColors(shownWear)
   const needleDeg = computeGaugeNeedleAngle(shownWear)
   const activeArcPath = displayPct > 0.25
     ? describeGaugeArc(DIAL_CX, DIAL_CY, DIAL_RADIUS, GAUGE_START_DEG, needleDeg)
     : ''
-  const visualMode = getComponentVisualMode(activeSlide.id)
-  const fluidState = getFluidSightState(
-    shownWear,
-    visualMode === 'coolant' ? 'coolant' : 'oil',
-    isTimeDriven ? 'time' : 'distance'
-  )
   const overdueText =
     activeResult.wearBasis === 'distance'
       ? activeResult.overdueKm > 0
@@ -724,20 +716,14 @@ export default function OilCalculatorSection({
         : activeResult.overdueDays > 0
           ? `Lewat ${activeResult.overdueDays} hari`
           : 'Batas tercapai'
-  const remainingDaysDisplay =
+  const remainingDaysDisplay = !activeResult.valid ? '' :
     activeResult.remainingDays > 730
       ? `~${Math.round(activeResult.remainingDays / 365)} thn`
       : `~${activeResult.remainingDays.toLocaleString('id-ID')} hari`
-  const meterNoteText =
-    activeResult.wearBasis === 'distance'
-      ? activeResult.calendarCheckDue
-        ? 'Jarum mengikuti jarak tempuh. Waktu cek berkala sudah lewat — tetap cek fisik saat ke bengkel.'
-        : 'Jarum mengikuti jarak tempuh; batas hari hanya pengingat cek visual berkala.'
-      : isTimeDriven
-        ? activeSlide.isOil
-          ? 'Jarum mengikuti batas tertinggi (waktu) — oli tetap teroksidasi meski motor jarang dipakai.'
-          : 'Jarum mengikuti batas tertinggi (waktu), karena komponen ini menua seiring waktu.'
-        : 'Jarum mengikuti batas tertinggi antara jarak atau waktu (mana tercapai lebih dulu).'
+  const resultText = activeSlide.isOil ? 'Ganti oli sekarang' : 'Cek sekarang'
+  const meterNoteText = activeResult.wearBasis === 'distance'
+    ? 'Persentase mengikuti jarak tempuh. Waktu hanya menjadi pengingat cek fisik berkala.'
+    : 'Jadwal mengikuti batas jarak atau waktu yang tercapai lebih dulu.'
 
   const formattedRecDate = activeResult.valid
     ? new Intl.DateTimeFormat('id-ID', {
@@ -795,7 +781,7 @@ export default function OilCalculatorSection({
   }
 
   const totalQueuedCount = (includeOilInBrief ? 1 : 0) + selectedMaintenanceIds.length
-  const reducedMotion = false
+  const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
     ? { duration: 0 }
     : selectionSpring
@@ -857,6 +843,7 @@ export default function OilCalculatorSection({
                     {isActive && (
                       <motion.span
                         layoutId={reducedMotion ? undefined : 'oil-quick-pill-bg'}
+                        layoutDependency={activeSlide.id}
                         transition={segSpring}
                         className="component-quick-pill-bg"
                         aria-hidden="true"
@@ -885,36 +872,10 @@ export default function OilCalculatorSection({
         <div
           role="region"
           aria-label={`Kalkulator perawatan ${activeSlide.name}`}
-          className="grid items-stretch gap-6 lg:grid-cols-12"
+          className="clay-layout"
         >
-          {/* Left Card — Light Grid Edition Input Card */}
-          <div className="oil-shell oil-form-card min-w-0 lg:col-span-6">
+          <div className="oil-shell oil-form-card min-w-0">
             <div className="oil-card-head">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="oil-moto-thumb">
-                  {activeModelMeta.thumb ? (
-                    <img src={activeModelMeta.thumb} alt={activeModelMeta.label} loading="lazy" decoding="async" />
-                  ) : (
-                    <Bike className="h-4 w-4 text-[var(--olive)]" strokeWidth={1.6} aria-hidden="true" />
-                  )}
-                </div>
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={activeSlide.id}
-                    initial={{ opacity: 0, x: swapOffset }}
-                    animate={{ opacity: 1, x: 0, transition: swapEnterTransition }}
-                    exit={{ opacity: 0, x: -swapOffset * 0.65, transition: swapExitTransition }}
-                    className="min-w-0"
-                  >
-                    <h3 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[var(--pine)]">
-                      {activeSlide.name}
-                    </h3>
-                    <span className="mt-0.5 block truncate text-[11.5px] tabular-nums text-[var(--olive)]">
-                      {activeIndex + 1}/{slides.length} · ~{activeSlide.intervalKm.toLocaleString('id-ID')} km
-                    </span>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
               <div className="oil-seg shrink-0" role="group" aria-label="Jenis motor">
                 {[
                   ['matic', 'Matic'],
@@ -932,6 +893,7 @@ export default function OilCalculatorSection({
                       {on && (
                         <motion.span
                           layoutId={reducedMotion ? undefined : 'oil-group-thumb'}
+                          layoutDependency={activeGroup}
                           transition={segSpring}
                           className="oil-seg-thumb"
                           aria-hidden="true"
@@ -1057,7 +1019,7 @@ export default function OilCalculatorSection({
               </div>
 
               {/* Row 2: Compact Date + Mode Grid */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="clay-fields">
                 <div className="space-y-1.5">
                   <label htmlFor="oil-date" className="block text-xs font-medium text-[var(--olive)]">
                     {activeSlide.isOil ? 'Terakhir ganti' : 'Terakhir cek'}
@@ -1091,6 +1053,7 @@ export default function OilCalculatorSection({
                           {on && (
                             <motion.span
                               layoutId={reducedMotion ? undefined : 'oil-mode-thumb'}
+                              layoutDependency={usageMode}
                               transition={segSpring}
                               className="oil-seg-thumb"
                               aria-hidden="true"
@@ -1118,8 +1081,8 @@ export default function OilCalculatorSection({
                     <UsageSlider id="daily-km" label="Jarak per hari" unit="km" max={100} limit={MAX_DAILY_KM}
                       value={dailyKm} raw={dailyKmInput} setRaw={setDailyKmInput} setValue={setDailyKm}
                       onDragStateChange={handleSliderDragState} />
-                    <div className="oil-preset-wrap">
-                      <span className="oil-preset-label">Profil pakai</span>
+                    <details className="clay-presets">
+                      <summary>Pilih profil pemakaian</summary>
                       <div className="oil-preset-row" role="group" aria-label="Preset jarak harian">
                         {OIL_DAILY_PRESETS.map((preset) => {
                           const on = Number(dailyKmInput) === preset.km
@@ -1140,7 +1103,7 @@ export default function OilCalculatorSection({
                           )
                         })}
                       </div>
-                    </div>
+                    </details>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -1151,7 +1114,7 @@ export default function OilCalculatorSection({
                     transition={popoverTransition}
                     className="space-y-3"
                   >
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="clay-fields">
                       <UsageSlider id="weekly-trips" label="Per minggu" unit="kali" max={30}
                         value={weeklyTrips} raw={weeklyTripsInput} setRaw={setWeeklyTripsInput} setValue={setWeeklyTrips}
                         onDragStateChange={handleSliderDragState} />
@@ -1159,8 +1122,8 @@ export default function OilCalculatorSection({
                         value={kmPerTrip} raw={kmPerTripInput} setRaw={setKmPerTripInput} setValue={setKmPerTrip}
                         onDragStateChange={handleSliderDragState} />
                     </div>
-                    <div className="oil-preset-wrap">
-                      <span className="oil-preset-label">Profil pakai</span>
+                    <details className="clay-presets">
+                      <summary>Pilih profil pemakaian</summary>
                       <div className="oil-preset-row" role="group" aria-label="Preset perjalanan mingguan">
                         {OIL_WEEKLY_PRESETS.map((preset) => {
                           const on =
@@ -1185,29 +1148,13 @@ export default function OilCalculatorSection({
                           )
                         })}
                       </div>
-                    </div>
+                    </details>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Footer Tray */}
             <div className="oil-tray">
-              <div className="min-w-0">
-                <span className="oil-tray-label">Pemakaian</span>
-                <p className="oil-tray-value truncate">
-                  {usageMode === 'daily'
-                    ? `${Number(dailyKmInput) || 0} km/hari`
-                    : (() => {
-                        const trips = Number(weeklyTripsInput) || 0
-                        const dist = Number(kmPerTripInput) || 0
-                        const weeklyTotal = trips * dist
-                        if (weeklyTotal <= 0) return '0 km/minggu'
-                        const dailyAvg = (weeklyTotal / 7).toFixed(1).replace('.', ',')
-                        return `${weeklyTotal.toLocaleString('id-ID')} km/minggu (~${dailyAvg} km/hari)`
-                      })()}
-                </p>
-              </div>
               <button
                 type="button"
                 aria-pressed={isCurrentIncluded}
@@ -1232,51 +1179,34 @@ export default function OilCalculatorSection({
                 ) : (
                   <>
                     <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    Simpan ke WA
+                    Simpan ke WhatsApp
                   </>
                 )}
               </button>
             </div>
           </div>
 
-          {/* Right Card — Dark Matte Motorcycle Cockpit Instrument Cluster */}
-          <div ref={resultCardRef} className="flex min-w-0 lg:col-span-6">
+          <div className="clay-result flex min-w-0">
             {activeResult.valid && isUsageReady ? (
               <div className="oil-shell oil-result-card oil-cockpit-card w-full" data-status={statusKey}>
-                <div className="oil-card-head">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={`${activeSlide.id}-${activeResult.headline}`}
-                      initial={{ opacity: 0, x: swapOffset }}
-                      animate={{ opacity: 1, x: 0, transition: swapEnterTransition }}
-                      exit={{ opacity: 0, x: -swapOffset * 0.65, transition: swapExitTransition }}
-                      className="min-w-0"
-                    >
-                      <span className="oil-cockpit-eyebrow block max-w-full truncate">
-                        {(activeModelMeta.isOther ? activeResult.modelName : activeModelMeta.label)} · {activeSlide.shortLabel}
-                      </span>
-                      <h3 className="oil-cockpit-title mt-0.5 max-w-full">
-                        {activeResult.headline}
-                      </h3>
-                    </motion.div>
-                  </AnimatePresence>
-                  <span className="oil-status-tag shrink-0" data-status={statusKey}>
-                    <span className="oil-status-bars" aria-hidden="true">
-                      {[1, 2, 3].map((level) => (
-                        <span
-                          key={level}
-                          className="oil-status-bar"
-                          data-lit={level <= statusBars ? 'true' : undefined}
-                        />
-                      ))}
-                    </span>
-                    <span>{statusBadgeLabel}</span>
-                  </span>
+                <div className="clay-head">
+                  <h3 aria-live="polite" aria-atomic="true">
+                    {statusKey === 'merah' ? resultText : <>
+                      {resultUnit === 'km' ? activeResult.kmUntilService.toLocaleString('id-ID') : activeResult.remainingDays.toLocaleString('id-ID')}
+                      <span> {resultUnit === 'km' ? 'km' : 'hari'} lagi</span>
+                    </>}
+                  </h3>
+                  <p>{activeSlide.shortLabel} · {statusKey === 'merah' ? overdueText : 'Estimasi ' + formattedRecDate}</p>
                 </div>
-
-                <div className="oil-body">
-                  <div className="oil-cockpit-stage">
-                    {/* The needle, arc, readout and caliper share one percentage per render. */}
+                <div className="clay-stage"
+                  onTouchStart={e => { swipeStart.current = e.touches.length === 1 ? e.touches[0] : null }}
+                  onTouchEnd={e => {
+                    const start = swipeStart.current
+                    if (!start) return
+                    const dx = e.changedTouches[0].clientX - start.clientX
+                    const dy = e.changedTouches[0].clientY - start.clientY
+                    if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) handleStepSlide(dx < 0 ? 1 : -1)
+                  }}>
                     <div className="oil-dial-wrap">
                       <svg
                         viewBox="0 0 220 205"
@@ -1341,90 +1271,23 @@ export default function OilCalculatorSection({
                       </div>
                     </div>
 
-                    {/* Right Telemetry: Sight Glass / Wear Caliper + Metrics + Info */}
-                    <div className="oil-cockpit-meta">
-                      <AnimatePresence mode="wait" initial={false}>
-                        {visualMode === 'oil' || visualMode === 'coolant' ? (
-                          <motion.div
-                            key={`inspect-${visualMode}`}
-                            initial={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.985 }}
-                            animate={{ opacity: 1, y: 0, scale: 1, transition: swapEnterTransition }}
-                            exit={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.985, transition: swapExitTransition }}
-                            className="oil-inspect-box"
-                            data-mode={visualMode}
-                          >
-                            <div
-                              className="oil-sight-glass"
-                              data-tone={fluidState.conditionTone}
-                              aria-hidden="true"
-                            >
-                              <div
-                                className="oil-sight-fluid"
-                                style={{
-                                  height: `${fluidState.levelPct}%`,
-                                  '--fluid-top': fluidState.colorTop,
-                                  '--fluid-bottom': fluidState.colorBottom,
-                                  '--fluid-meniscus': fluidState.meniscusColor,
-                                }}
-                              >
-                                <span className="oil-sight-wave" />
-                              </div>
-                              <span className="oil-sight-mark oil-sight-mark--max">MAX</span>
-                              <span className="oil-sight-mark oil-sight-mark--min">MIN</span>
-                              <span className="oil-sight-glare" />
-                            </div>
-                            <div className="oil-inspect-copy">
-                              <span className="oil-inspect-label">
-                                {visualMode === 'coolant' ? 'RESERVOIR COOLANT' : 'KACA INTIP OLI'}
-                              </span>
-                              <strong className="oil-inspect-value">{fluidState.clarityLabel}</strong>
-                              <span className="oil-odo-pill">
-                                <span>ODO</span>
-                                <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
-                                <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
-                              </span>
-                            </div>
-                          </motion.div>
-                        ) : (
-                          <motion.div
-                            key="inspect-caliper"
-                            initial={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.985 }}
-                            animate={{ opacity: 1, y: 0, scale: 1, transition: swapEnterTransition }}
-                            exit={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.985, transition: swapExitTransition }}
-                            className="oil-caliper-box"
-                          >
-                            <div className="oil-caliper-head">
-                              <span className="oil-inspect-label">BEBAN PAKAI</span>
-                              <span className="oil-caliper-pct">Terpakai {shownPct}%</span>
-                            </div>
-                            <div className="oil-caliper-track" aria-hidden="true">
-                              <div
-                                className="oil-caliper-fill"
-                                style={{
-                                  width: `${displayPct.toFixed(2)}%`,
-                                  '--caliper-color': ringColors.mid,
-                                }}
-                              />
-                              <span
-                                className="oil-caliper-jaw"
-                                style={{ left: `${displayPct.toFixed(2)}%` }}
-                              />
-                            </div>
-                            <div className="oil-caliper-ticks" aria-hidden="true">
-                              {CALIPER_TICKS.map((t) => (
-                                <i key={t} data-major={t % 5 === 0 ? 'true' : undefined} />
-                              ))}
-                            </div>
-                            <div className="oil-caliper-foot">
-                              <span className="oil-odo-pill">
-                                <span>ODO</span>
-                                <span>{activeResult.odometerKm.toLocaleString('id-ID')}</span>
-                                <span className="opacity-60">/ {activeResult.intervalKm.toLocaleString('id-ID')} km</span>
-                              </span>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                </div>
+                <div className="clay-info">
+                  <div className="clay-caption">
+                    {statusKey !== 'merah' && (
+                      <div className="clay-switch" role="group" aria-label="Tampilkan sisa interval">
+                        {['km', 'hari'].map(unit => (
+                          <button type="button" key={unit} aria-pressed={resultUnit === unit}
+                            onClick={() => setResultUnit(unit)}>
+                            {unit === 'km' ? 'Jarak' : 'Waktu'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <span className="clay-state" data-status={statusKey}>{statusBadgeLabel} · {dialCaption.toLowerCase()} {shownPct}%{activeResult.rawWearPercent > 100 ? '+' : ''}</span>
+                  </div>
+                  <details>
+                    <summary>Detail perhitungan & pengingat</summary>
 
                       <AnimatePresence mode="wait" initial={false}>
                         <motion.dl
@@ -1485,8 +1348,7 @@ export default function OilCalculatorSection({
                         </motion.dl>
                       </AnimatePresence>
                       <p className="oil-meter-note">{meterNoteText}</p>
-
-                      <div ref={detailPopoverRef} className="oil-detail-wrap">
+                  <div ref={detailPopoverRef} className="oil-detail-wrap">
                         <AnimatePresence initial={false}>
                           {showDetail && (
                             <FoldPanel
@@ -1549,19 +1411,10 @@ export default function OilCalculatorSection({
                       </div>
 
                       <p className="oil-meter-note oil-meter-note--disclaimer">
-                        Perkiraan awal, bukan pengganti cek fisik mekanik.
-                        {activeSlide.isOil
-                          ? vehicleType === 'matic'
-                            ? ' Motor matic: cek juga oli gardan secara berkala.'
-                            : ' Motor manual: cek juga kekencangan rantai berkala.'
-                          : ''}
+                        Panduan dan estimasi awal. Kondisi motor perlu dicek langsung oleh mekanik.
                       </p>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Dark Cockpit Footer Tray */}
-                <div className="oil-tray">
+                  <div className="oil-tray">
                   <div className="min-w-0">
                     <span className="oil-tray-label">Jadwal berikut</span>
                     <AnimatePresence mode="wait" initial={false}>
@@ -1656,6 +1509,8 @@ export default function OilCalculatorSection({
                       )}
                     </button>
                   </div>
+                  </div>
+                  </details>
                 </div>
               </div>
             ) : (

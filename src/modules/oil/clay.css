@@ -1,0 +1,143 @@
+#cek-oli .clay-layout {
+  --field: #f5f5f5;
+  --tint: #ffe2ce;
+  --ink: #171818;
+  display: grid;
+  grid-template-columns: minmax(245px, 26%) minmax(0, 1fr);
+  gap: 5.6%;
+  align-items: start;
+  padding: clamp(52px,5vw,86px) 10%;
+  background: white;
+  border-radius: 28px;
+  color: var(--ink);
+  border: 1px solid #e9e9e9;
+}
+#cek-oli .clay-layout .oil-shell {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  height: auto;
+  color: var(--ink);
+}
+#cek-oli .clay-layout .oil-form-card :is(.oil-body,.oil-card-head,.oil-tray) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#cek-oli .clay-layout .oil-form-card, .clay-fields,
+#cek-oli .clay-layout .oil-form-card .oil-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 19px;
+}
+#cek-oli .clay-layout .oil-body > * { margin:0 }
+#cek-oli .clay-layout .oil-seg,.clay-switch {
+  display:flex;
+  width:100%;
+  padding:3px;
+  background:var(--field);
+  border:0;
+  border-radius:99px;
+  height:44px;
+  box-shadow:none;
+}
+#cek-oli .clay-layout .oil-seg-btn,.clay-switch button {
+  flex:1;
+  font-size:13px;
+  font-weight:550;
+  color:var(--ink);
+  cursor:pointer;
+  border-radius:99px;
+}
+.clay-layout .oil-seg-thumb,.clay-switch button[aria-pressed=true] {
+  border-radius:99px;
+  background:var(--tint);
+  box-shadow:none;
+}
+#cek-oli .clay-layout .oil-form-card :is(.oil-select-trigger,.odp-trigger-light,.oil-field) {
+  border:0;
+  background:var(--field);
+  border-radius:12px;
+  height:46px;
+  padding-inline:14px;
+  box-shadow:none;
+  font-size:14px;
+}
+#cek-oli .clay-layout .oil-form-card .oil-pill-cta {
+  width:100%;
+  min-height:52px;
+  border-radius:99px;
+  justify-content:center;
+  color:white;
+  background:var(--ink);
+  font-size:15px;
+  font-weight:500;
+}
+#cek-oli .clay-layout .oil-form-card .oil-pill-cta:is(:hover,[aria-pressed=true]) { background:var(--moss) }
+.clay-presets summary,.clay-info summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  list-style:none;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:500;
+  color:#515151;
+  min-height:36px;
+}
+.clay-layout summary::-webkit-details-marker { display:none }
+.clay-layout summary::after {
+  content:'';
+  width:7px;
+  height:7px;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+  margin-right:7px;
+}
+.clay-layout details[open] > summary::after { transform:rotate(225deg) }
+.clay-head h3 {
+  font-size:clamp(40px,4.3vw,66px);
+  letter-spacing:-.045em;
+  line-height:1.12;
+  font-weight:550;
+}
+.clay-head h3 span { color:#777; font-weight:450 }
+.clay-head p { margin-top:9px; font-size:14px; color:#535353 }
+.clay-stage {
+  display:grid;
+  place-items:center;
+  height:clamp(235px,22vw,345px);
+  touch-action:pan-y pinch-zoom;
+}
+#cek-oli .clay-stage .oil-dial-wrap {
+  width:min(100%,clamp(230px,21vw,320px));
+  max-width:none;
+  background:none;
+}
+.clay-caption { margin-bottom:18px }
+.clay-caption { display:flex; align-items:center; gap:12px }
+#cek-oli .clay-switch button { min-height:0; height:100% }
+.clay-switch { width:150px; height:44px }
+.clay-state { margin-left:auto; text-align:right; font-size:13px; font-weight:500 }
+.clay-state[data-status=merah] { color:#af3022 }
+.clay-state[data-status=kuning] { color:#925000 }
+#cek-oli .clay-info .oil-meter-note { margin:12px 0; font-size:12px; line-height:1.5 }
+#cek-oli .clay-info .oil-summary-row { flex-wrap:wrap }
+@media(max-width:1100px) {
+  #cek-oli .clay-layout { padding:48px 6% }
+}
+@media(max-width:820px) {
+  #cek-oli .clay-layout { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:20px; border-radius:22px }
+  #cek-oli .clay-result, #cek-oli .clay-layout .oil-result-card[data-status] { display:contents }
+  #cek-oli .clay-layout .oil-form-card { order:1; margin-top:20px; max-width:480px; width:100%; align-self:center }
+  .clay-head { position:sticky; top:78px; z-index:5; padding:10px 0; background:white }
+  .clay-head h3 { font-size:clamp(29px,8vw,40px) }
+  .clay-head p { margin-top:5px; font-size:12px }
+  .clay-stage { height:218px }
+  #cek-oli .clay-stage .oil-dial-wrap { width:212px }
+  .clay-switch { width:126px; flex-shrink:0 }
+  .clay-state,.clay-switch button { font-size:12px }
+  #cek-oli .clay-info .oil-tray { padding:10px; gap:6px }
+}

@@ -839,3 +839,23 @@ Tujuannya mencatat **bagaimana tim mengarahkan AI secara terstruktur untuk memec
   - **Anti-Resize Google Maps saat Footer Naik (`src/styles/workshop-services.css`, `src/utils/useChapterTransitions.js`):** Mempertahankan efek *slide-up* footer menimpa `#info-bengkel`, namun menghapus `clip-path: inset(...)` dan efek *scale/recede* pada kartu Google Maps/Street View agar kartu peta tidak mengecil/terpotong membulat maupun menyebabkan lag saat footer naik (iframe cukup disembunyikan dengan menjaga dimensinya tepat saat tertimpa footer agar tidak tembus ke atas footer).
   - **Interaksi Tap Ringan Hero 3D di HP (`src/components/benchScene.js`):** Menonaktifkan drag bebas dan simulasi benturan berat di perangkat mobile/sentuh agar ringan dan tidak mengganggu gulir, digantikan mikro-interaksi pegas ringan saat diketuk (perkakas mengangkat, bergeser/miring sedikit, lalu kembali mulus ke posisi semula; cakram berputar halus). Fisika drag & tumpukan penuh tetap dipertahankan di desktop.
 - **Validasi:** `npm test` (177/177 lulus), `npm run build` sukses, serta verifikasi visual browser mobile & desktop.
+
+### 31 Desember 2026 — Kalkulator perawatan dengan ilustrasi clay putih
+- Mengganti dial dengan angka sisa jarak, status, indikator 0–100% dan detail lipat. Rumus interval tetap memakai oilCalculator.js.
+- Ilustrasi statis WebP berganti sesuai pilihan komponen. Pada HP hasil berada di atas dan mengikuti scroll, dengan gestur geser pada gambar.
+- Validasi lokal berhasil untuk 177 tes dan build Vite. Lebar halaman sesuai viewport 360×740, 390×844 dan 1440×900. Uji interaksi terisolasi tanpa WebGL/video memeriksa pemilihan busi, detail dan perubahan hasil pada preset 60 km/hari.
+
+### 31 Desember 2026 — Revisi tata letak sesuai referensi kalkulator
+- Satu bidang putih, formulir 26%, ilustrasi di tengah area hasil, tombol hitam, pilihan Jarak/Waktu dan skala persentase. Kalender dan info komponen tersedia di Detail perhitungan & pengingat.
+- Verifikasi Chromium pada 360×740, 390×844, 1440×900 dengan WebGL dan video dinonaktifkan untuk mengisolasi UI. Pergantian satuan, mode mingguan, menu kalender dan pilihan busi berhasil. Semua 177 tes lulus dan build berhasil.
+
+### 31 Desember 2026 — Estimasi servis interaktif dan speedometer perawatan
+- Tata letak putih dengan kategori, pilihan paket, rincian biaya, durasi dan nota. Model Three.js dari Anatomi dimuat saat mendekati layar. Material putih dan sorotan oranye mengikuti pilihan layanan, termasuk beberapa pilihan sekaligus. Konsultasi umum tidak menunjuk komponen tertentu.
+- Speedometer kembali menggantikan ilustrasi di Perawatan. Perhitungan dan pilihan Jarak/Waktu tetap digunakan.
+- Validasi Chromium desktop dan simulasi HP 390×844 serta 360×740. Cek perubahan harga dan sorotan CVT, rem dan ban, nota HP, putar model dengan tombol panah, serta perubahan BeAT ke Scoopy di halaman penuh. Build produksi berhasil dengan peringatan ukuran vendor Three.js dan 178 tes lulus.
+
+### 31 Desember 2026 — Transisi dan performa motor di Estimasi Servis
+- Menyiapkan 12 GLB terkompresi dari geometri Anatomi dengan npm run models:service. Jalankan ulang bila mesh Anatomi berubah. Setiap bagian tetap bisa disorot. Model berukuran 492–699 kB per berkas dan hanya diminta sesuai pilihan.
+- Satu renderer, simpan satu motor sebelumnya, batalkan permintaan yang kedaluwarsa, pertahankan sudut putar dan batasi render per frame. Menu dan motor memakai easing panel, transform dan opacity. Ikuti preferensi pengurangan gerak.
+- Referensi panduan dari secondsky/claude-skills, bagian motion dan react-best-practices.
+- Validasi build produksi dan 190 tes lulus, termasuk pembacaan seluruh GLB. Uji Chromium lokal 390×844 DPR 2 dengan perlambatan CPU 3×, seluruh halaman aktif. Waktu dari pemilihan hingga perintah gambar WebGL pertama untuk Scoopy, Vario 125, Scoopy dan BeAT masing-masing 712, 456, 256 dan 404 ms. Ini simulasi, bukan hasil HP fisik atau waktu hingga animasi selesai. Uji tambahan menyimulasikan respons terlambat, pilihan cepat, mode pengurangan gerak dan layar 360 px.

@@ -1,3 +1,5 @@
+import ServiceBike from './ServiceBike.jsx'
+import './serviceStudio.css'
 import FoldPanel from '../../components/ui/FoldPanel'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -28,7 +30,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { FilterGrid, FilterGridChips, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
+import { FilterGrid, useFilterGrid } from '../../components/ui/FilterGrid.jsx'
 import RollingNumber from '../../components/ui/RollingNumber.jsx'
 import BrandMark, { BrandStamp } from '../../components/BrandMark.jsx'
 import { workshop } from '../../data/workshop.js'
@@ -113,7 +115,7 @@ function formatCompactRupiahRange(min, max, isConsultation) {
 }
 
 function prefersReducedMotion() {
-  return false
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export default function ServiceEstimator({
@@ -129,15 +131,10 @@ export default function ServiceEstimator({
   onOpenBrief,
 }) {
   const sectionRef = useRef(null)
-  const toolbarRef = useRef(null)
   const vehiclePillRef = useRef(null)
   const vehiclePopoverRef = useRef(null)
   const customInputRef = useRef(null)
-  const vehiclePhaseRef = useRef('closed')
   const vehicleCloseTimerRef = useRef(null)
-  const vehicleSettleTimerRef = useRef(null)
-  const vehicleRaf1Ref = useRef(null)
-  const vehicleRaf2Ref = useRef(null)
   const detailSheetRef = useRef(null)
   const notaSheetRef = useRef(null)
   const partsSheetRef = useRef(null)
@@ -146,7 +143,7 @@ export default function ServiceEstimator({
   const baseId = useId()
   const gridId = `${baseId}-services-grid`
   const vehicleDrawerId = `${baseId}-vehicle-drawer`
-  const reducedMotion = false
+  const reducedMotion = useReducedMotion()
   const segSpring = reducedMotion
     ? { duration: 0 }
     : selectionSpring
@@ -162,15 +159,12 @@ export default function ServiceEstimator({
 
   const [revealed, setRevealed] = useState(() => prefersReducedMotion())
   const [vehiclePhase, setVehiclePhase] = useState('closed')
-  const [vehicleSettled, setVehicleSettled] = useState(false)
-  const [vehicleAnchor, setVehicleAnchor] = useState({ width: 224, height: 36, originX: 1 })
-  const [groupSwitched, setGroupSwitched] = useState(false)
   const [activeCategory, setActiveCategory] = useState('harian')
   const [detailServiceId, setDetailServiceId] = useState(null)
   const [notaSheetOpen, setNotaSheetOpen] = useState(false)
   const [partsSheetOpen, setPartsSheetOpen] = useState(false)
 
-  const vehicleOpen = vehiclePhase === 'opening' || vehiclePhase === 'open'
+  const vehicleOpen = vehiclePhase === 'open'
   const vehicleMounted = vehiclePhase !== 'closed'
 
   // Once-only scroll reveal
@@ -194,116 +188,21 @@ export default function ServiceEstimator({
     return () => observer.disconnect()
   }, [revealed])
 
-  useEffect(() => {
-    return () => {
-      if (vehicleCloseTimerRef.current) clearTimeout(vehicleCloseTimerRef.current)
-      if (vehicleSettleTimerRef.current) clearTimeout(vehicleSettleTimerRef.current)
-      if (vehicleRaf1Ref.current !== null) cancelAnimationFrame(vehicleRaf1Ref.current)
-      if (vehicleRaf2Ref.current !== null) cancelAnimationFrame(vehicleRaf2Ref.current)
-    }
-  }, [])
-
-  const clearVehicleTimers = () => {
-    if (vehicleCloseTimerRef.current) {
-      clearTimeout(vehicleCloseTimerRef.current)
-      vehicleCloseTimerRef.current = null
-    }
-    if (vehicleSettleTimerRef.current) {
-      clearTimeout(vehicleSettleTimerRef.current)
-      vehicleSettleTimerRef.current = null
-    }
-    if (vehicleRaf1Ref.current !== null) {
-      cancelAnimationFrame(vehicleRaf1Ref.current)
-      vehicleRaf1Ref.current = null
-    }
-    if (vehicleRaf2Ref.current !== null) {
-      cancelAnimationFrame(vehicleRaf2Ref.current)
-      vehicleRaf2Ref.current = null
-    }
-  }
-
-  const updateVehiclePhase = (next) => {
-    vehiclePhaseRef.current = next
-    setVehiclePhase(next)
-  }
-
-  const measureVehicleAnchor = () => {
-    const pill = vehiclePillRef.current
-    const bar = toolbarRef.current
-    if (!pill || !bar) return
-    const pRect = pill.getBoundingClientRect()
-    const bRect = bar.getBoundingClientRect()
-    if (pRect.width <= 0 || bRect.width <= 0) return
-    const popoverWidth = Math.min(540, bRect.width)
-    const isRightAligned = pRect.right >= bRect.right - 24
-    const originX = isRightAligned
-      ? 1
-      : Math.min(1, Math.max(0, (pRect.left - bRect.left) / Math.max(1, popoverWidth - pRect.width)))
-    setVehicleAnchor({
-      width: Math.round(pRect.width),
-      height: Math.round(pRect.height),
-      originX: Number(originX.toFixed(4)),
-    })
-  }
-
-  const scheduleVehicleSettle = () => {
-    if (vehicleSettleTimerRef.current) clearTimeout(vehicleSettleTimerRef.current)
-    vehicleSettleTimerRef.current = setTimeout(() => {
-      vehicleSettleTimerRef.current = null
-      if (vehiclePhaseRef.current === 'open') setVehicleSettled(true)
-    }, 780)
-  }
-
-  const openVehiclePopover = () => {
-    if (vehiclePhaseRef.current === 'open' || vehiclePhaseRef.current === 'opening') return
-    clearVehicleTimers()
-    measureVehicleAnchor()
-    setGroupSwitched(false)
-    setVehicleSettled(false)
-    const wasClosing = vehiclePhaseRef.current === 'closing'
-    if (prefersReducedMotion()) {
-      updateVehiclePhase('open')
-      setVehicleSettled(true)
-      return
-    }
-    if (wasClosing) {
-      updateVehiclePhase('open')
-      scheduleVehicleSettle()
-      return
-    }
-    updateVehiclePhase('opening')
-    vehicleRaf1Ref.current = requestAnimationFrame(() => {
-      vehicleRaf1Ref.current = null
-      vehicleRaf2Ref.current = requestAnimationFrame(() => {
-        vehicleRaf2Ref.current = null
-        updateVehiclePhase('open')
-        scheduleVehicleSettle()
-      })
-    })
-  }
+  useEffect(() => () => clearTimeout(vehicleCloseTimerRef.current), [])
 
   const closeVehiclePopover = ({ restoreFocus = false } = {}) => {
-    if (vehiclePhaseRef.current === 'closed' || vehiclePhaseRef.current === 'closing') return
-    clearVehicleTimers()
-    measureVehicleAnchor()
-    setVehicleSettled(false)
-    if (prefersReducedMotion()) {
-      updateVehiclePhase('closed')
-    } else {
-      updateVehiclePhase('closing')
-      vehicleCloseTimerRef.current = setTimeout(() => {
-        vehicleCloseTimerRef.current = null
-        updateVehiclePhase('closed')
-      }, 310)
+    clearTimeout(vehicleCloseTimerRef.current)
+    if (reducedMotion) setVehiclePhase('closed')
+    else {
+      setVehiclePhase('closing')
+      vehicleCloseTimerRef.current = setTimeout(() => setVehiclePhase('closed'), 150)
     }
-    if (restoreFocus) {
-      requestAnimationFrame(() => vehiclePillRef.current?.focus({ preventScroll: true }))
-    }
+    if (restoreFocus) vehiclePillRef.current?.focus({preventScroll:true})
   }
 
-  const setVehicleDrawerOpen = (next) => {
-    const nextOpen = typeof next === 'function' ? next(vehicleOpen) : Boolean(next)
-    if (nextOpen) openVehiclePopover()
+  const setVehicleDrawerOpen = (open) => {
+    clearTimeout(vehicleCloseTimerRef.current)
+    if (open) setVehiclePhase('open')
     else closeVehiclePopover()
   }
 
@@ -348,7 +247,6 @@ export default function ServiceEstimator({
 
   const handleChangeGroup = (group) => {
     if (group === activeGroup) return
-    setGroupSwitched(true)
     setDetailServiceId(null)
     const first = VEHICLE_MODELS[group][0]
     onChangeVehicleType?.(first.type, first.id)
@@ -366,7 +264,7 @@ export default function ServiceEstimator({
     if (found.isOther) {
       requestAnimationFrame(() => customInputRef.current?.focus({ preventScroll: true }))
     } else {
-      closeVehiclePopover()
+      closeVehiclePopover({ restoreFocus: true })
     }
   }
 
@@ -393,8 +291,6 @@ export default function ServiceEstimator({
   const {
     active: activeFilter,
     select: selectFilter,
-    counts: filterCounts,
-    total: filterTotal,
   } = useFilterGrid({
     items: availableServices,
     filters: filterDefinitions,
@@ -806,17 +702,9 @@ export default function ServiceEstimator({
           </h2>
         </div>
 
-        {/* Unified Single Toolbar Row: Category Tabs (left) + Vehicle Pill & Floating Popover (right) */}
-        <div ref={toolbarRef} className="est-toolbar-row est-reveal" style={{ '--row-i': 1 }}>
-          <FilterGridChips
-            label="Kategori servis"
-            filters={filterDefinitions}
-            active={activeFilter}
-            counts={filterCounts}
-            total={filterTotal}
-            gridId={gridId}
-            onSelect={(id) => selectFilter(id)}
-          />
+        <div className="service-studio">
+          <div className="service-choices">
+          <div className="service-vehicle">
           <button
             ref={vehiclePillRef}
             type="button"
@@ -824,7 +712,7 @@ export default function ServiceEstimator({
             aria-expanded={vehicleOpen}
             aria-controls={vehicleDrawerId}
             aria-haspopup="dialog"
-            onClick={() => setVehicleDrawerOpen((v) => !v)}
+            onClick={() => setVehicleDrawerOpen(!vehicleOpen)}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
             <span className="est-vehicle-pill-label">Motor:</span>
@@ -848,7 +736,6 @@ export default function ServiceEstimator({
             <div
               className="est-vehicle-popover-wrap"
               data-state={vehiclePhase}
-              data-settled={vehicleSettled ? 'true' : undefined}
             >
               <div
                 ref={vehiclePopoverRef}
@@ -857,13 +744,6 @@ export default function ServiceEstimator({
                 aria-label="Pilih jenis dan model motor"
                 className="est-vehicle-popover"
                 data-state={vehiclePhase}
-                data-settled={vehicleSettled ? 'true' : undefined}
-                data-switched={groupSwitched || undefined}
-                style={{
-                  '--est-pill-w': `${vehicleAnchor.width}px`,
-                  '--est-pill-h': `${vehicleAnchor.height}px`,
-                  '--est-origin-x': vehicleAnchor.originX,
-                }}
               >
               <div className="est-vehicle-pop-head">
                 <div className="est-seg est-seg--compact" role="group" aria-label="Jenis motor">
@@ -881,12 +761,7 @@ export default function ServiceEstimator({
                         className="est-seg-btn"
                       >
                         {on && (
-                          <motion.span
-                            layoutId={reducedMotion || vehiclePhase !== 'open' ? undefined : 'est-group-thumb'}
-                            transition={segSpring}
-                            className="est-seg-thumb"
-                            aria-hidden="true"
-                          />
+                          <span className="est-seg-thumb" aria-hidden="true" />
                         )}
                         <span className="relative z-[1]">{label}</span>
                       </button>
@@ -982,10 +857,17 @@ export default function ServiceEstimator({
           )}
         </div>
 
-        {/* Lightweight Unboxed Quick Symptom Presets ("Keluhan cepat") */}
+        <label className="service-category">
+          Kategori servis
+          <select value={activeFilter} onChange={e => selectFilter(e.target.value)}>
+            {filterDefinitions.map(cat => (
+              <option key={cat.id} value={cat.id}>{cat.label}</option>
+            ))}
+          </select>
+        </label>
         {symptomPresets.length > 0 && (
-          <div className="est-symptom-bar est-reveal" style={{ '--row-i': 2 }}>
-            <span className="est-symptom-label">Keluhan cepat</span>
+          <details className="service-symptoms">
+            <summary>Pilih berdasarkan keluhan <ChevronDown size={15} /></summary>
             <div className="est-symptom-list" role="group" aria-label="Pilih keluhan cepat motor">
               {symptomPresets.map((preset) => {
                 const isActive =
@@ -1005,41 +887,8 @@ export default function ServiceEstimator({
                 )
               })}
             </div>
-          </div>
+          </details>
         )}
-
-        {/* Mobile Static Receipt Stub Bar */}
-        <div className="est-mobile-bar lg:hidden" data-has-items={selectedEntries.length > 0 || undefined}>
-          {selectedEntries.length > 0 ? (
-            <>
-              <div className="est-mobile-bar-info">
-                <span className="est-mobile-stub-meta">
-                  <em className="est-mobile-stub-stamp">SIAP</em>
-                  {selectedEntries.length} layanan
-                </span>
-                <strong>{totalCompact}</strong>
-              </div>
-              <button
-                type="button"
-                className="est-mobile-bar-cta"
-                onClick={() => setNotaSheetOpen(true)}
-              >
-                Buka Nota <ChevronUp size={15} aria-hidden="true" />
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="est-mobile-bar-hint">Centang layanan untuk cetak nota</span>
-              <button type="button" className="est-mobile-bar-parts" onClick={openPartsSheet}>
-                <Package size={14} aria-hidden="true" /> Stok part ({sparePartCatalog.length})
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Split Layout: Natural-height FilterGrid (left) + Sticky Obsidian Nota (right) */}
-        <div className="est-split-grid mt-4 grid gap-5 lg:grid-cols-12 lg:items-start">
-          <div className="min-w-0 lg:col-span-8">
             <FilterGrid
               label="Kategori servis"
               items={availableServices}
@@ -1048,7 +897,7 @@ export default function ServiceEstimator({
               onValueChange={selectFilter}
               getKey={(svc) => svc.id}
               columns={1}
-              gap={8}
+              gap={0}
               hideChips
               gridId={gridId}
               autoHeight
@@ -1186,20 +1035,37 @@ export default function ServiceEstimator({
             />
           </div>
 
-          {/* Desktop Sticky Obsidian Nota Card */}
-          <aside
-            id="ringkasan-servis"
-            className="est-receipt hidden lg:flex lg:col-span-4"
-            tabIndex={0}
-            aria-label="Nota estimasi servis"
-          >
-            <span className="est-nota-clip" aria-hidden="true" />
-            {renderReceiptBody({ inSheet: false })}
+          <aside id="ringkasan-servis" className="service-summary" aria-label="Ringkasan estimasi servis">
+            <div aria-live="polite" aria-atomic="true">
+              <h3>{selectedEntries.length ? formatServicePrice(totals.min, totals.max, allZeroTotal) : 'Rp0'}</h3>
+              <p>{selectedEntries.length ? 'Estimasi biaya servis' : 'Pilih layanan untuk melihat estimasi biaya'}</p>
+            </div>
+            <ServiceBike model={activeModelMeta} group={activeGroup} entries={selectedEntries} />
+            <div className="service-metrics">
+              <span>{selectedEntries.length} layanan</span>
+              <span><Clock size={15} /> {selectedEntries.length ? totalDurationLabel : 'Durasi servis'}</span>
+            </div>
+            {selectedEntries.length > 0 && (
+              <button className="service-review" type="button" onClick={() => setNotaSheetOpen(true)}>
+                Rincian biaya <ChevronRight size={16} />
+              </button>
+            )}
+            <button type="button" onClick={openPartsSheet} className="service-review">
+              Cek stok suku cadang <ChevronRight size={16} />
+            </button>
+            <p className="service-note">Biaya akhir mengikuti suku cadang, perbaikan, dan kondisi motor setelah mekanik memeriksanya.</p>
+            <button type="button" className="service-action" disabled={!selectedEntries.length} onClick={() => onOpenBrief?.()}>
+              Tinjau pesan WhatsApp
+            </button>
           </aside>
+          {selectedEntries.length > 0 && (
+            <button type="button" className="service-mobile-total" onClick={() => setNotaSheetOpen(true)}>
+              <span>{totalCompact}</span> Tinjau ({selectedEntries.length}) <ChevronUp size={15} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Portaled Service Detail & Package Sheet (smooth morph open/close) */}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>
